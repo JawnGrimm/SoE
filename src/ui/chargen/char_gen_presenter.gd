@@ -145,6 +145,13 @@ func _selected_origin_id() -> String:
 	return str(origin_option.get_item_metadata(selected_index))
 
 
+func _selected_origin() -> Dictionary:
+	var selected_id: String = _selected_origin_id()
+	for origin: Dictionary in _origins:
+		if str(origin.get("id", "")) == selected_id:
+			return origin
+	return {}
+
 func _selected_career() -> CareerDef:
 	var selected_index: int = career_option.get_selected()
 	if selected_index < 0:
@@ -176,6 +183,7 @@ func _update_preview() -> void:
 	var origin_id: String = _selected_origin_id()
 	var answers: Dictionary = _selected_answers()
 	var career: CareerDef = _selected_career()
+	var origin: Dictionary = _selected_origin()
 	var modifiers: Dictionary = _setup.preview_modifiers(_era_id, origin_id, answers)
 	if career == null or modifiers.is_empty():
 		preview_label.text = "Choose an origin, answer each question, and select a career."
@@ -185,6 +193,9 @@ func _update_preview() -> void:
 	)
 	var institution: InstitutionDef = _catalog.institutions.get(institution_id)
 	var lines: PackedStringArray = []
+	lines.append("ORIGIN")
+	lines.append(str(origin.get("description", "")))
+	lines.append("")
 	lines.append("CAREER")
 	lines.append(career.display_name)
 	lines.append("Focus skills (career skill values begin at zero): %s" % _format_skill_keys(career))
