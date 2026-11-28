@@ -63,7 +63,9 @@ func build_context(
 			var context_key: String = "skill_%s" % str(key)
 			if not context.has(context_key):
 				context[context_key] = ActionValue.to_int(skill_bonus[key])
-		context["exposure_risk_delta"] = ActionValue.to_float(ability_context.get("exposure_risk_delta", 0.0))
+		context["exposure_risk_delta"] = ActionValue.to_float(
+			ability_context.get("exposure_risk_delta", 0.0)
+		)
 		context["armed_ability_id"] = str(ability_context.get("armed_ability_id", ""))
 		var tags_value: Variant = ability_context.get("tags", [])
 		if tags_value is Array:
