@@ -43,35 +43,6 @@ func _ready() -> void:
 
 
 func configure(context: Dictionary) -> bool:
-	if not _validate_context(context):
-		return false
-	_database = context["database"] as CampaignDB
-	_catalog = context["catalog"] as ContentCatalog
-	_rng = context["rng"] as SimRng
-	_clock = context["clock"] as SimClock
-	_era = context["era_def"] as EraDef
-	_career = context["career_def"] as CareerDef
-	_institution = context["institution_def"] as InstitutionDef
-	_context = context.duplicate(false)
-	_resolver = ActionResolver.new()
-	_career_engine = CareerEngine.new()
-	if (
-		not _resolver.configure(_database, _catalog, _rng, _clock)
-		or not _career_engine.configure(_database, _catalog)
-	):
-		return false
-	_assignment_cards.clear()
-	_challenge_cards.clear()
-	_epic_cards.clear()
-	_selected_assignment_id = &""
-	_selected_challenge_id = ""
-	_refresh_all()
-	_status_label.text = "The desk is ready. Select or drag a work card onto the review surface."
-	_stage.focus_overview()
-	return true
-
-
-func _validate_context(context: Dictionary) -> bool:
 	var database_value: Variant = context.get("database")
 	var catalog_value: Variant = context.get("catalog")
 	var rng_value: Variant = context.get("rng")
@@ -96,6 +67,29 @@ func _validate_context(context: Dictionary) -> bool:
 		or str(context.get("institution_id", "")).is_empty()
 	):
 		return false
+	_database = database_value
+	_catalog = catalog_value
+	_rng = rng_value
+	_clock = clock_value
+	_era = era_value
+	_career = career_value
+	_institution = institution_value
+	_context = context.duplicate(false)
+	_resolver = ActionResolver.new()
+	_career_engine = CareerEngine.new()
+	if (
+		not _resolver.configure(_database, _catalog, _rng, _clock)
+		or not _career_engine.configure(_database, _catalog)
+	):
+		return false
+	_assignment_cards.clear()
+	_challenge_cards.clear()
+	_epic_cards.clear()
+	_selected_assignment_id = &""
+	_selected_challenge_id = ""
+	_refresh_all()
+	_status_label.text = "The desk is ready. Select or drag a work card onto the review surface."
+	_stage.focus_overview()
 	return true
 
 
@@ -746,7 +740,7 @@ func _find_button(container: VBoxContainer, button_name: String) -> Button:
 		return null
 	for child: Node in container.get_children():
 		if child is Button and child.name == button_name:
-			return child as Button
+			return child
 	return null
 
 
