@@ -33,11 +33,9 @@ func _load_career(campaign_id: String, career_id: String) -> bool:
 	if career.is_empty() or definition == null:
 		return false
 	var tree_ids_value: Variant = definition.metadata.get("skill_tree_ids", [])
-	if not tree_ids_value is Array:
-		return false
-	var tree_ids: Array = tree_ids_value
+	var tree_ids: Array = tree_ids_value if tree_ids_value is Array else []
 	var trees: Array[TKSkillTree] = _resolve_trees(tree_ids)
-	if not tree_ids.is_empty() and trees.is_empty():
+	if not tree_ids_value is Array or (not tree_ids.is_empty() and trees.is_empty()):
 		return false
 	if _skills == null:
 		_skills = TKSkills.new()
