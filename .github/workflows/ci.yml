@@ -45,11 +45,7 @@ jobs:
         shell: bash
         run: |
           mapfile -t gd_files < <(git ls-files '*.gd' | grep -v '^vendor/')
-          gdformat "${gd_files[@]}"
-          for source in src/sim/career/campaign_setup.gd src/ui/app_root.gd src/ui/chargen/char_gen_presenter.gd src/ui/dialogue/soe_dialogue_balloon.gd tests/test_intro_chargen_dialogue.gd; do
-            echo "=== FORMAT SOURCE: ${source} ==="
-            cat "${source}"
-          done
+          gdformat --check "${gd_files[@]}"
 
   godot-and-tests:
     name: Godot import, script check, and gdUnit4
@@ -78,20 +74,6 @@ jobs:
 
       - name: Headless editor import and script scan
         run: godot --headless --editor --path . --quit
-
-      - name: Configure Cuneiform font MSDF import
-        shell: bash
-        run: |
-          echo "=== FONT DIRECTORY AFTER EDITOR IMPORT ==="
-          ls -la assets/fonts
-          echo "=== CUNEIFORM IMPORT SIDECAR ==="
-          if [[ -f assets/fonts/NotoSansCuneiform-Regular.ttf.import ]]; then
-            cat assets/fonts/NotoSansCuneiform-Regular.ttf.import
-          else
-            echo "SIDECAR NOT PRESENT"
-          fi
-          echo "=== IMPORTED FONT CACHE ==="
-          find .godot/imported -maxdepth 1 -iname "*Cuneiform*" -print
 
       - name: Headless gdUnit4 tests
         run: godot --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests --ignoreHeadlessMode
