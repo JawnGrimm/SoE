@@ -2,3 +2,8 @@
 	path = vendor/gdUnit4
 	url = https://github.com/godot-gdunit-labs/gdUnit4.git
 	branch = v6.2.3
+
+[submodule "vendor/godot-resource-groups"]
+	path = vendor/godot-resource-groups
+	url = https://github.com/derkork/godot-resource-groups.git
+	branch = v0.4.2
