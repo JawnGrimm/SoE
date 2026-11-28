@@ -447,7 +447,7 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			failure_message = "Assignment outcome is invalid."
 			break
 		var outcome: Dictionary = outcome_value
-		var effects: Dictionary = _effects_for_action(outcome, is_forged)
+		var effects: Dictionary = ActionValue.effects_for_action(outcome, is_forged)
 		if not _apply_effects(campaign_id, career_id, command.actor_id, institution_id, effects):
 			failure_code = &"effect_failed"
 			failure_message = "Assignment effects could not be applied."
@@ -920,20 +920,6 @@ func _validate_assignment_institution(
 	return false
 
 
-func _effects_for_action(outcome: Dictionary, is_forged: bool) -> Dictionary:
-	var selected: Variant = outcome.get("official", outcome)
-	var effects: Dictionary = {}
-	if selected is Dictionary:
-		var selected_dictionary: Dictionary = selected
-		effects = selected_dictionary.duplicate(true)
-	if is_forged:
-		var hidden: Variant = outcome.get("hidden", {})
-		if hidden is Dictionary:
-			var hidden_effects: Dictionary = hidden
-			for key: Variant in hidden_effects:
-				effects[key] = hidden_effects[key]
-		effects["is_forged"] = true
-	return effects
 
 
 func _apply_epic_advances(
