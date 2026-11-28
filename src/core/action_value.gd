@@ -13,3 +13,7 @@ static func to_float(value: Variant) -> float:
 static func to_bool(value: Variant) -> bool:
 	var normalized: String = str(value).to_lower()
 	return normalized == "true" or normalized == "1"
+
+
+static func to_dictionary(value: Variant) -> Dictionary:
+	return value if value is Dictionary else {}
