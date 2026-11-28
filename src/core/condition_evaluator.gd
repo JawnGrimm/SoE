@@ -3,48 +3,41 @@ extends RefCounted
 
 
 func validate_expression(source: String, input_names: Array[String] = []) -> bool:
+	return validate_expression_detailed(source, input_names).is_empty()
+
+
+func validate_expression_detailed(source: String, input_names: Array[String] = []) -> String:
 	if source.strip_edges().is_empty():
-		return false
+		return "Expression must not be empty."
 	var expression: Expression = Expression.new()
-	var parse_error: int = expression.parse(source, input_names)
-	return parse_error == OK
+	var parse_error: Error = expression.parse(source, PackedStringArray(input_names))
+	if parse_error != OK:
+		var detail: String = expression.get_error_text()
+		return detail if not detail.is_empty() else error_string(parse_error)
+	return ""
 
 
 func evaluate_boolean(source: String, context: Dictionary) -> Dictionary:
 	if source.strip_edges().is_empty():
 		return _failure("Expression must not be empty.")
-
 	var input_names: Array[String] = []
 	for key: Variant in context.keys():
 		input_names.append(str(key))
 	input_names.sort()
-
 	var arguments: Array = []
 	for input_name: String in input_names:
 		arguments.append(context[input_name])
-
 	var expression: Expression = Expression.new()
-	var parse_error: int = expression.parse(source, input_names)
+	var parse_error: Error = expression.parse(source, PackedStringArray(input_names))
 	if parse_error != OK:
-		return _failure("Expression parse failed: %s" % error_string(parse_error))
-
+		return _failure(validate_expression_detailed(source, input_names))
 	var result: Variant = expression.execute(arguments, null, false)
 	if expression.has_execute_failed():
-		return _failure("Expression execution failed.")
-
+		return _failure("Expression execution failed: %s" % expression.get_error_text())
 	if typeof(result) != TYPE_BOOL:
 		return _failure("Condition expression must evaluate to bool.")
-
-	return {
-		"ok": true,
-		"value": result as bool,
-		"error": "",
-	}
+	return {"ok": true, "value": result as bool, "error": ""}
 
 
 func _failure(message: String) -> Dictionary:
-	return {
-		"ok": false,
-		"value": false,
-		"error": message,
-	}
+	return {"ok": false, "value": false, "error": message}
