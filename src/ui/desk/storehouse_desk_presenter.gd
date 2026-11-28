@@ -444,7 +444,7 @@ func _on_assignment_card_clicked(card: Card) -> void:
 	if _assignment_slot.get_card() != docket_card:
 		var previous: Card = _assignment_slot.get_card()
 		if previous != null:
-			previous.move_to(_assignment_hand, Card.MoveConfig.new(0.0))
+			_move_card(previous, _assignment_hand, 0.0)
 		docket__move_card(card, _assignment_slot, 0.0)
 	_stage.focus_assignment()
 
