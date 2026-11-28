@@ -20,23 +20,25 @@ var _epic_cards: Dictionary = {}
 var _selected_assignment_id: StringName = &""
 var _selected_challenge_id: String = ""
 
-@onready var _stage: DeskStageController = get_node("Scroll/Margin/Page/StageContainer/SubViewport/DeskStage") as DeskStageController
-@onready var _assignment_hand: CardHand = get_node("Scroll/Margin/Page/Columns/AssignmentColumn/AssignmentHand") as CardHand
-@onready var _assignment_slot: DocketCardSlot = get_node("Scroll/Margin/Page/Columns/AssignmentColumn/AssignmentSlot") as DocketCardSlot
-@onready var _assignment_empty_label: Label = get_node("Scroll/Margin/Page/Columns/AssignmentColumn/AssignmentSlot/AssignmentEmptyLabel") as Label
-@onready var _challenge_hand: CardHand = get_node("Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeHand") as CardHand
-@onready var _challenge_slot: DocketCardSlot = get_node("Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeSlot") as DocketCardSlot
-@onready var _challenge_empty_label: Label = get_node("Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeSlot/ChallengeEmptyLabel") as Label
-@onready var _challenge_archive: CardHand = get_node("Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeArchive") as CardHand
-@onready var _active_epic_hand: CardHand = get_node("Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHand") as CardHand
-@onready var _completed_epic_hand: CardHand = get_node("Scroll/Margin/Page/Columns/EpicColumn/CompletedEpicHand") as CardHand
-@onready var _action_buttons: VBoxContainer = get_node("Scroll/Margin/Page/Columns/AssignmentColumn/AssignmentActions") as VBoxContainer
-@onready var _challenge_buttons: VBoxContainer = get_node("Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeOptions") as VBoxContainer
-@onready var _status_label: Label = get_node("Scroll/Margin/Page/StatusPanel/StatusLabel") as Label
-@onready var _career_label: Label = get_node("Scroll/Margin/Page/Hud/CareerLabel") as Label
-@onready var _resource_label: Label = get_node("Scroll/Margin/Page/Hud/ResourceLabel") as Label
-@onready var _work_log: RichTextLabel = get_node("Scroll/Margin/Page/WorkLog") as RichTextLabel
-@onready var _advance_period_button: Button = get_node("Scroll/Margin/Page/Header/AdvancePeriod") as Button
+@onready var _stage: DeskStageController = (
+	get_node("Scroll/Margin/Page/StageContainer/SubViewport/DeskStage") as DeskStageController
+)
+@onready var _assignment_hand: CardHand = %AssignmentHand as CardHand
+@onready var _assignment_slot: DocketCardSlot = %AssignmentSlot as DocketCardSlot
+@onready var _assignment_empty_label: Label = %AssignmentEmptyLabel as Label
+@onready var _challenge_hand: CardHand = %ChallengeHand as CardHand
+@onready var _challenge_slot: DocketCardSlot = %ChallengeSlot as DocketCardSlot
+@onready var _challenge_empty_label: Label = %ChallengeEmptyLabel as Label
+@onready var _challenge_archive: CardHand = %ChallengeArchive as CardHand
+@onready var _active_epic_hand: CardHand = %ActiveEpicHand as CardHand
+@onready var _completed_epic_hand: CardHand = %CompletedEpicHand as CardHand
+@onready var _action_buttons: VBoxContainer = %AssignmentActions as VBoxContainer
+@onready var _challenge_buttons: VBoxContainer = %ChallengeOptions as VBoxContainer
+@onready var _status_label: Label = %StatusLabel as Label
+@onready var _career_label: Label = %CareerLabel as Label
+@onready var _resource_label: Label = %ResourceLabel as Label
+@onready var _work_log: RichTextLabel = %WorkLog as RichTextLabel
+@onready var _advance_period_button: Button = %AdvancePeriod as Button
 
 
 func _ready() -> void:
