@@ -442,13 +442,15 @@ func evaluate_epic_starts(
 		)
 		if not _as_bool(result.get("ok", false)) or not _as_bool(result.get("value", false)):
 			continue
-		var definition_pattern: String = "%" + '"definition_id":"' + str(definition.id) + '"%'
+		# Epic identity is represented by authored title and campaign columns in
+		# the current schema. Avoid searching serialized state_json with LIKE:
+		# it is fragile to JSON formatting and does not use indexed identity.
 		var existing: Array[Dictionary] = (
 			_database
 			. query(
-				"""SELECT id FROM epics WHERE campaign_id = ? AND outcome = 'active'
-			AND state_json LIKE ?;""",
-				[campaign_id, definition_pattern]
+				"""SELECT id FROM epics
+				WHERE campaign_id = ? AND title = ? LIMIT 1;""",
+				[campaign_id, definition.display_name]
 			)
 		)
 		if not existing.is_empty():
