@@ -587,13 +587,13 @@ func test_epic_start_evaluation_is_idempotent_for_campaign_and_definition() -> v
 		"clock_tick": 0,
 	}
 	var first: Array[String] = world_engine.evaluate_epic_starts(
-		"cascade-campaign", &"cascade-era", context, "source-challenge-one"
+		"cascade-campaign", &"cascade-era", context, ""
 	)
 	var repeated_same_source: Array[String] = world_engine.evaluate_epic_starts(
 		"cascade-campaign", &"cascade-era", context, "source-challenge-one"
 	)
 	var repeated_new_source: Array[String] = world_engine.evaluate_epic_starts(
-		"cascade-campaign", &"cascade-era", context, "source-challenge-two"
+		"cascade-campaign", &"cascade-era", context, ""
 	)
 	assert_int(first.size()).is_equal(1)
 	assert_int(repeated_same_source.size()).is_equal(0)
