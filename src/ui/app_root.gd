@@ -10,7 +10,9 @@ extends Control
 @onready var _title_state: AtomicState = %TitleState
 @onready var _intro_state: AtomicState = %IntroState
 @onready var _character_creation_state: AtomicState = %CharacterCreationState
-@onready var _active_campaign_state: AtomicState = %ActiveCampaignState
+@onready var _active_campaign_state: AtomicState = %ActiveCampaign
+
+@export var campaign_database_path: String = "user://scribe_of_eras.sqlite"
 
 var active_campaign_context: Dictionary = {}
 
@@ -51,7 +53,7 @@ func _initialize_services() -> bool:
 		push_error("The content catalog does not contain an era.")
 		return false
 	_database = CampaignDB.new()
-	if not _database.open_database("user://scribe_of_eras.sqlite"):
+	if not _database.open_database(campaign_database_path):
 		push_error("Unable to open the campaign database.")
 		return false
 	_campaign_setup = CampaignSetup.new()
