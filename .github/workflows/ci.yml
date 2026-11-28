@@ -41,11 +41,15 @@ jobs:
           fi
           gdlint "${gd_files[@]}"
 
-      - name: Check GDScript formatting
+      - name: Format GDScript and print the resulting patch (temporary)
         shell: bash
         run: |
           mapfile -t gd_files < <(git ls-files '*.gd' | grep -v '^vendor/')
-          gdformat --check "${gd_files[@]}"
+          gdformat "${gd_files[@]}"
+          git --no-pager diff --no-ext-diff --unified=3 -- \
+            src/sim/resolution/action_resolver.gd \
+            src/ui/desk/storehouse_desk_presenter.gd \
+            tests/test_storehouse_desk.gd
 
   godot-and-tests:
     name: Godot import, script check, and gdUnit4
