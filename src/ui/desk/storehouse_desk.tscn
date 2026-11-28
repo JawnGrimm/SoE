@@ -21,6 +21,7 @@ horizontal_scroll_mode = 0
 
 [node name="Margin" type="MarginContainer" parent="Scroll"]
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/margin_left = 24
 theme_override_constants/margin_top = 18
 theme_override_constants/margin_right = 24

@@ -142,7 +142,6 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 	desk.queue_free()
 	await get_tree().process_frame
 
-
 func test_all_four_career_paths_play_assignments_challenges_and_epics() -> void:
 	var setup_data: Dictionary = _create_catalog_and_database()
 	var catalog_value: Variant = setup_data.get("catalog")
@@ -164,7 +163,6 @@ func test_all_four_career_paths_play_assignments_challenges_and_epics() -> void:
 		var context: Dictionary = _create_campaign_context(catalog, database, setup, career_id)
 		await _resolve_campaign_loop(context)
 	database.close_database()
-
 
 func test_phantom_camera_frames_the_desk_and_switches_to_work_focus() -> void:
 	var stage_resource: Resource = load("res://src/ui/desk/desk_stage.tscn")
@@ -206,8 +204,6 @@ func test_phantom_camera_frames_the_desk_and_switches_to_work_focus() -> void:
 	stage.queue_free()
 	await get_tree().process_frame
 
-
-
 func test_storehouse_stage_is_viewport_isolated_from_control_transform() -> void:
 	var setup_data: Dictionary = _create_catalog_and_database()
 	var catalog: ContentCatalog = setup_data["catalog"]
@@ -238,7 +234,6 @@ func test_storehouse_stage_is_viewport_isolated_from_control_transform() -> void
 	database.close_database()
 	await get_tree().process_frame
 
-
 func test_docket_slots_accept_only_their_configured_card_kind() -> void:
 	var assignment_slot: DocketCardSlot = DocketCardSlot.new()
 	assignment_slot.accepted_kind = &"assignment"
@@ -260,7 +255,6 @@ func test_docket_slots_accept_only_their_configured_card_kind() -> void:
 	challenge_slot.free()
 	assignment_card.free()
 	challenge_card.free()
-
 
 func test_app_root_enters_active_campaign_with_configured_desk_and_no_orphans() -> void:
 	var app_scene: PackedScene = load("res://src/ui/app_root.tscn") as PackedScene
@@ -317,8 +311,6 @@ func test_app_root_enters_active_campaign_with_configured_desk_and_no_orphans() 
 	await get_tree().process_frame
 	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
 
-
-
 func test_assignment_preview_uses_parent_xp_fallback_and_action_forgery_flag() -> void:
 	var setup_data: Dictionary = _create_catalog_and_database()
 	var catalog: ContentCatalog = setup_data["catalog"]
@@ -346,9 +338,10 @@ func test_assignment_preview_uses_parent_xp_fallback_and_action_forgery_flag() -
 	if assignment == null:
 		return
 	var action_type: StringName = assignment.allowed_actions[0]
-	var original_value: Variant = assignment.action_outcomes.get(
-		action_type, assignment.action_outcomes.get(str(action_type), {})
+	var outcome_key: Variant = (
+		action_type if assignment.action_outcomes.has(action_type) else str(action_type)
 	)
+	var original_value: Variant = assignment.action_outcomes.get(outcome_key, {})
 	assert_bool(original_value is Dictionary).is_true()
 	if not original_value is Dictionary:
 		return
@@ -362,7 +355,7 @@ func test_assignment_preview_uses_parent_xp_fallback_and_action_forgery_flag() -
 	official.erase("xp_delta")
 	modified_outcome["xp_delta"] = 37
 	modified_outcome["official"] = official
-	assignment.action_outcomes[action_type] = modified_outcome
+	assignment.action_outcomes[outcome_key] = modified_outcome
 	var preview: Dictionary = resolver.preview_assignment_actions(
 		str(context["campaign_id"]),
 		str(context["career_id"]),
@@ -391,5 +384,5 @@ func test_assignment_preview_uses_parent_xp_fallback_and_action_forgery_flag() -
 	assert_bool(selected_action_found).is_true()
 	if assignment.allowed_actions.has(&"forge"):
 		assert_bool(saw_forge).is_true()
-	assignment.action_outcomes[action_type] = original_outcome
+	assignment.action_outcomes[outcome_key] = original_outcome
 	database.close_database()

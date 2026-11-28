@@ -38,6 +38,7 @@ var _selected_challenge_id: String = ""
 @onready var _work_log: RichTextLabel = %WorkLog
 @onready var _advance_period_button: Button = %AdvancePeriod
 
+
 func _ready() -> void:
 	_advance_period_button.pressed.connect(_on_advance_period_pressed)
 	_assignment_slot.card_added.connect(_on_assignment_slot_card_added)
