@@ -71,6 +71,26 @@ func test_location_graph_addon_runtime_and_locked_gate() -> void:
 	runtime.free()
 
 
+func test_travel_to_current_location_is_rejected_without_advancing_clock() -> void:
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database(":memory:")).is_true()
+	var context: Dictionary = _create_campaign(database, "same_location_travel")
+	var resolver: ActionResolver = ActionResolver.new()
+	assert_bool(resolver.configure(database, context["catalog"], context["rng"], context["clock"])).is_true()
+	var result: ResolutionResult = resolver.resolve_travel(
+		_make_travel_command(context, "storehouse")
+	)
+	assert_bool(result.accepted).is_false()
+	assert_str(str(result.result_code)).is_equal("already_at_destination")
+	assert_int(context["clock"].tick).is_equal(0)
+	assert_str(
+		database._get_current_location(
+			str(context["options"]["campaign_id"]), str(context["options"]["actor_id"])
+		)
+	).is_equal("storehouse")
+	database.close_database()
+
+
 func test_travel_locked_route_fails_without_mutation() -> void:
 	var database: CampaignDB = CampaignDB.new()
 	assert_bool(database.open_database(":memory:")).is_true()
