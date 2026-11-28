@@ -517,8 +517,9 @@ func _render_assignment_actions() -> void:
 		]
 		action_button.tooltip_text = str(action.get("consequence", action.get("reason", "")))
 		if _as_bool(action.get("is_forged", false)):
+			var exposure_risk: float = _as_float(action.get("exposure_risk", 0.0))
 			action_button.tooltip_text += " Exposure risk: %d%%." % roundi(
-				float(action.get("exposure_risk", 0.0)) * 100.0
+				exposure_risk * 100.0
 			)
 		action_button.disabled = not _as_bool(action.get("available", false))
 		action_button.pressed.connect(_on_assignment_action_pressed.bind(action_id))
@@ -687,7 +688,7 @@ func _refresh_hud() -> void:
 	var career: Dictionary = _career_engine.get_career(
 		str(_context["campaign_id"]), str(_context["career_id"])
 	)
-	var rank_index: int = int(career.get("rank_value", 0))
+	var rank_index: int = _as_int(career.get("rank_value", 0))
 	var rank_name: String = "Unranked"
 	if rank_index >= 0 and rank_index < _career.ranks.size():
 		rank_name = str(_career.ranks[rank_index].get("display_name", rank_name))
@@ -706,7 +707,7 @@ func _refresh_hud() -> void:
 	for row: Dictionary in resource_rows:
 		resources.append("%s %s" % [
 			str(row.get("resource_key", "")).replace("_", " "),
-			_format_quantity(float(str(row.get("quantity", 0.0)))),
+			_format_quantity(_as_float(row.get("quantity", 0.0))),
 		])
 	_resource_label.text = "%s: %s" % [_institution.display_name, " · ".join(resources)]
 
@@ -720,7 +721,7 @@ func _refresh_work_log() -> void:
 	)
 	var lines: PackedStringArray = []
 	for row: Dictionary in rows:
-		var forged_marker: String = " · altered" if int(row.get("is_forged", 0)) == 1 else ""
+		var forged_marker: String = " · altered" if _as_int(row.get("is_forged", 0)) == 1 else ""
 		lines.append(
 			"[b]Period %s · %s[/b] — %s%s\n%s" % [
 				str(row.get("created_tick", 0)),
@@ -758,6 +759,30 @@ func _format_quantity(quantity: float) -> String:
 	if is_equal_approx(quantity, roundf(quantity)):
 		return str(roundi(quantity))
 	return "%.1f" % quantity
+
+
+func _as_int(value: Variant, default_value: int = 0) -> int:
+	if value is int:
+		return value
+	if value is float:
+		return roundi(value)
+	if value is bool:
+		return 1 if value else 0
+	if value is String or value is StringName:
+		return str(value).to_int()
+	return default_value
+
+
+func _as_float(value: Variant, default_value: float = 0.0) -> float:
+	if value is float:
+		return value
+	if value is int:
+		return float(value)
+	if value is bool:
+		return 1.0 if value else 0.0
+	if value is String or value is StringName:
+		return str(value).to_float()
+	return default_value
 
 
 func _as_bool(value: Variant) -> bool:
