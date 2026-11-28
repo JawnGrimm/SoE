@@ -1,9 +1,12 @@
 extends GdUnitTestSuite
 
 
+func _fixture_group() -> ResourceGroup:
+	return load("res://tests/fixtures/fixture_group.tres") as ResourceGroup
+
+
 func _fixture_resources() -> Array[Resource]:
-	var group: ResourceGroup = load("res://tests/fixtures/fixture_group.tres") as ResourceGroup
-	return group.load_all()
+	return _fixture_group().load_all()
 
 
 func _catalog(resources: Array[Resource]) -> ContentCatalog:
@@ -13,7 +16,7 @@ func _catalog(resources: Array[Resource]) -> ContentCatalog:
 
 
 func test_resource_group_loads_all_six_fixture_schemas() -> void:
-	var group: ResourceGroup = load("res://tests/fixtures/fixture_group.tres") as ResourceGroup
+	var group: ResourceGroup = _fixture_group()
 	var resources: Array[Resource] = group.load_all()
 	assert_int(resources.size()).is_equal(6)
 	var catalog: ContentCatalog = ContentCatalog.new()
