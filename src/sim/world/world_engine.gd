@@ -272,25 +272,38 @@ func evaluate_challenge_triggers(
 		var result: Dictionary = _evaluator.evaluate_boolean(definition.trigger_expr, context)
 		if not _as_bool(result.get("ok", false)) or not _as_bool(result.get("value", false)):
 			continue
-		var definition_pattern: String = "%" + '"definition_id":"' + str(definition.id) + '"%'
-		var existing: Array[Dictionary] = (
-			_database
-			. query(
-				"""SELECT id FROM challenges
-			WHERE campaign_id = ? AND status = 'open' AND payload_json LIKE ?;""",
-				[campaign_id, definition_pattern]
-			)
-		)
-		if not existing.is_empty():
-			continue
-		var challenge_id: String = _stable_id(
-			"challenge", [campaign_id, str(definition.id), str(context.get("record_count", 0))]
-		)
 		var actor_id: String = str(context.get("actor_id", ""))
 		var institution_id: String = str(context.get("institution_id", ""))
 		var source_work_record_id: String = str(context.get("source_work_record_id", ""))
 		if actor_id.is_empty() or source_work_record_id.is_empty():
 			continue
+		var definition_pattern: String = "%" + '"definition_id":"' + str(definition.id) + '"%'
+		var repeatable: bool = _as_bool(definition.metadata.get("repeatable", false))
+		var existing: Array[Dictionary] = []
+		if repeatable:
+			existing = (
+				_database
+				. query(
+					"""SELECT id FROM challenges
+				WHERE campaign_id = ? AND payload_json LIKE ?
+					AND source_work_record_id = ? LIMIT 1;""",
+					[campaign_id, definition_pattern, source_work_record_id]
+				)
+			)
+		else:
+			existing = (
+				_database
+				. query(
+					"""SELECT id FROM challenges
+				WHERE campaign_id = ? AND payload_json LIKE ? LIMIT 1;""",
+					[campaign_id, definition_pattern]
+				)
+			)
+		if not existing.is_empty():
+			continue
+		var challenge_id: String = _stable_id(
+			"challenge", [campaign_id, str(definition.id), source_work_record_id]
+		)
 		var payload: Dictionary = {
 			"definition_id": str(definition.id),
 			"era_id": str(era_id),
@@ -317,7 +330,6 @@ func evaluate_challenge_triggers(
 		if inserted:
 			created.append(challenge_id)
 	return created
-
 
 func evaluate_epic_starts(
 	campaign_id: String, era_id: StringName, context: Dictionary, source_challenge_id: String
