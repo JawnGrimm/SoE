@@ -44,12 +44,9 @@ func test_expression_rejects_missing_inputs() -> void:
 	assert_that(result["ok"]).is_equal(false)
 
 
-
 func test_expression_resolves_stringname_context_keys() -> void:
 	var evaluator: ConditionEvaluator = ConditionEvaluator.new()
-	var result: Dictionary = evaluator.evaluate_boolean(
-		"has_authority", {&"has_authority": true}
-	)
+	var result: Dictionary = evaluator.evaluate_boolean("has_authority", {&"has_authority": true})
 	assert_that(result["ok"]).is_equal(true)
 	assert_that(result["value"]).is_equal(true)
 
