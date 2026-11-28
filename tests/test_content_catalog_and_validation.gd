@@ -77,3 +77,43 @@ func test_invalid_expression_fails_validation() -> void:
 	challenge.trigger_expr = "unresolved_records >"
 	var catalog: ContentCatalog = _catalog(resources)
 	assert_bool(ContentValidator.new().validate(catalog).is_empty()).is_false()
+
+
+
+func test_empty_challenge_option_condition_is_unconditional() -> void:
+	var resources: Array[Resource] = _fixture_resources()
+	var challenge: ChallengeDef = null
+	for resource: Resource in resources:
+		if resource is ChallengeDef:
+			challenge = resource as ChallengeDef
+	challenge.resolution_options[0]["condition_expr"] = ""
+	var catalog: ContentCatalog = _catalog(resources)
+	assert_int(ContentValidator.new().validate(catalog).size()).is_equal(0)
+
+
+func test_empty_terminal_epic_advance_expression_is_allowed() -> void:
+	var resources: Array[Resource] = _fixture_resources()
+	var epic: EpicDef = null
+	for resource: Resource in resources:
+		if resource is EpicDef:
+			epic = resource as EpicDef
+	epic.stages[0]["advance_expr"] = ""
+	var catalog: ContentCatalog = _catalog(resources)
+	assert_int(ContentValidator.new().validate(catalog).size()).is_equal(0)
+
+
+func test_empty_non_terminal_epic_advance_expression_is_rejected() -> void:
+	var resources: Array[Resource] = _fixture_resources()
+	var epic: EpicDef = null
+	for resource: Resource in resources:
+		if resource is EpicDef:
+			epic = resource as EpicDef
+	epic.stages = [
+		{"id": "stage_one", "advance_expr": "", "effects": {}},
+		{"id": "stage_two", "advance_expr": "true", "effects": {}}
+	]
+	var catalog: ContentCatalog = _catalog(resources)
+	var errors: PackedStringArray = ContentValidator.new().validate(catalog)
+	assert_bool(errors.any(func(error: String) -> bool:
+		return error.contains("Non-terminal Epic stage advance_expr")
+	)).is_true()
