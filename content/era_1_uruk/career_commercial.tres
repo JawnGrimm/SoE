@@ -7,4 +7,4 @@ display_name = "Commercial Scribe"
 available_era_ids = Array[StringName]([&"uruk"])
 ranks = Array[Dictionary]([{"id":"counter_clerk","display_name":"Counter Clerk","min_xp":0},{"id":"trusted_agent","display_name":"Trusted Agent","min_xp":40},{"id":"trade_factor","display_name":"Trade Factor","min_xp":120}])
 primary_skill_keys = Array[StringName]([&"accounting", &"negotiation"])
-metadata = {"profession":"trade and exchange"}
+metadata = {"profession":"trade and exchange", "starting_institution_id":"trade_house"}
