@@ -295,7 +295,7 @@ func evaluate_epic_starts(
 		var result: Dictionary = _evaluator.evaluate_boolean(
 			definition.start_condition_expr, context
 		)
-		if not bool(result.get("ok", false)) or not bool(result.get("value", false)):
+		if not _as_bool(result.get("ok", false)) or not _as_bool(result.get("value", false)):
 			continue
 		var existing: Array[Dictionary] = _database.query(
 			"""SELECT id FROM epics WHERE campaign_id = ? AND outcome = 'active'
@@ -322,7 +322,7 @@ func evaluate_epic_starts(
 				actor_id,
 				source_challenge_id if not source_challenge_id.is_empty() else null,
 				definition.display_name,
-				int(context.get("clock_tick", 0)),
+				_as_int(context.get("clock_tick", 0)),
 				JSON.stringify(state),
 			]
 		):
@@ -380,7 +380,7 @@ func advance_epics(campaign_id: String, context: Dictionary) -> Array[String]:
 		if expression.is_empty():
 			continue
 		var result: Dictionary = _evaluator.evaluate_boolean(expression, context)
-		if not bool(result.get("ok", false)) or not bool(result.get("value", false)):
+		if not _as_bool(result.get("ok", false)) or not _as_bool(result.get("value", false)):
 			continue
 		var stage_rows: Array[Dictionary] = _database.query(
 			"""SELECT id FROM epic_stages
@@ -431,3 +431,12 @@ func _stable_id(prefix: String, parts: Array) -> String:
 
 func _ready() -> bool:
 	return _database != null and _database.is_open() and _catalog != null
+
+
+
+func _as_int(value: Variant) -> int:
+	return int(str(value))
+
+
+func _as_bool(value: Variant) -> bool:
+	return str(value).to_lower() == "true"
