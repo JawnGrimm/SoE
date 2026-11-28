@@ -26,7 +26,8 @@ func create_career(
 		0, ActionValue.to_int(career.metadata.get("starting_skill_points", 0))
 	)
 	var initial_career_state: Dictionary = {
-		"skill_ability": {
+		"skill_ability":
+		{
 			"tree_data": {"version": 1, "points": starting_points, "ranks": {}},
 			"armed_ability": "",
 			"cooldowns": {},
@@ -94,14 +95,18 @@ func add_xp(campaign_id: String, career_id: String, amount: int) -> bool:
 	)
 	if next_rank > old_rank and point_award > 0:
 		tree_data["points"] = (
-			maxi(0, ActionValue.to_int(tree_data.get("points", 0))) + (next_rank - old_rank) * point_award
+			maxi(0, ActionValue.to_int(tree_data.get("points", 0)))
+			+ (next_rank - old_rank) * point_award
 		)
 		skill_state["tree_data"] = tree_data
 		career_state["skill_ability"] = skill_state
-	return _database.execute(
-		"""UPDATE careers SET career_xp = ?, rank_value = ?, career_state_json = ?
+	return (
+		_database
+		. execute(
+			"""UPDATE careers SET career_xp = ?, rank_value = ?, career_state_json = ?
 		WHERE campaign_id = ? AND id = ?;""",
-		[next_xp, next_rank, JSON.stringify(career_state), campaign_id, career_id]
+			[next_xp, next_rank, JSON.stringify(career_state), campaign_id, career_id]
+		)
 	)
 
 
