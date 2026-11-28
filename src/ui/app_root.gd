@@ -33,7 +33,7 @@ func _ready() -> void:
 	_char_gen.cancel_requested.connect(_on_cancel_character_creation)
 	if not _initialize_services():
 		_begin_button.disabled = true
-		_campaign_status.text = "The campaign services could not be initialized."
+		push_error("The campaign services could not be initialized.")
 
 
 func _exit_tree() -> void:
@@ -100,7 +100,7 @@ func _show_title() -> void:
 func _show_intro() -> void:
 	_title_screen.hide()
 	_char_gen.hide()
-	_active_campaign_screen.hide()
+	_desk.hide()
 	var dialogue_path: String = str(_era.metadata.get("intro_dialogue_path", ""))
 	if dialogue_path.is_empty():
 		push_error("The selected EraDef does not declare an intro dialogue path.")
