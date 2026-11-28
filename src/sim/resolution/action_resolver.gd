@@ -111,6 +111,9 @@ func preview_assignment_actions(
 		var context: Dictionary = _context_builder.build_context(
 			campaign_id, career_id, era_id, actor_id, institution_id
 		)
+		var required_tag: String = str(assignment.metadata.get("required_action_tag", ""))
+		if not required_tag.is_empty() and not ActionValue.to_bool(context.get("action_tag_%s" % required_tag, false)):
+			unavailable_reason = "Requires action tag: %s." % required_tag.replace("_", " ")
 		for skill_key: Variant in assignment.required_skills:
 			var required: Variant = assignment.required_skills[skill_key]
 			if not required is int:
@@ -406,6 +409,13 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 		if not failure_code.is_empty():
 			break
 		failure_context["has_authority"] = ActionValue.to_bool(payload.get("has_authority", false))
+		var required_tag: String = str(assignment.metadata.get("required_action_tag", ""))
+		if not required_tag.is_empty() and not ActionValue.to_bool(
+			failure_context.get("action_tag_%s" % required_tag, false)
+		):
+			failure_code = &"action_tag_locked"
+			failure_message = "Required action tag is not active."
+			break
 		if not assignment.precondition_expr.is_empty():
 			var precondition: Dictionary = _evaluator.evaluate_boolean(
 				assignment.precondition_expr, failure_context
