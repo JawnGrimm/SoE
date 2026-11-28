@@ -20,8 +20,14 @@ func test_real_era_1_content_group_loads_and_validates_completely() -> void:
 	assert_int(catalog.epics.size()).is_equal(1)
 	var era: EraDef = catalog.eras[&"uruk"]
 	assert_that(era.metadata["choice_markers"]).is_equal(["𒁹", "𒈫", "𒐈", "𒐉"])
-	assert_int(era.metadata["origins"].size()).is_equal(3)
-	assert_int(era.metadata["backstory_questions"].size()).is_equal(2)
+	var origins_value: Variant = era.metadata["origins"]
+	var questions_value: Variant = era.metadata["backstory_questions"]
+	assert_bool(origins_value is Array).is_true()
+	assert_bool(questions_value is Array).is_true()
+	var origins: Array = origins_value
+	var questions: Array = questions_value
+	assert_int(origins.size()).is_equal(3)
+	assert_int(questions.size()).is_equal(2)
 
 
 func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
