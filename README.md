@@ -6,7 +6,7 @@ Scribe of Eras is a single-player historical career RPG and administrative simul
 
 - The production engine pin is **Godot 4.7.2-stable Standard**.
 - Do not use a beta, release candidate, or .NET build for the production project.
-- Godot 4.8 is currently in release-candidate development. Re-evaluate the engine pin only after 4.8 stable is released and the project, addons, import pipeline, and CI have been tested against it. Upgrade through a deliberate reviewed change.
+- Godot 4.8 is currently at RC1. Re-evaluate the engine pin only after 4.8 stable is released and the project, addons, import pipeline, and CI have been tested against it. Upgrade through a deliberate reviewed change.
 
 ## Architectural rules
 
@@ -35,14 +35,19 @@ Authored content belongs in `content/`; schemas belong in `src/data/`; simulatio
 
 Git does not track empty directories. Directory contract documents establish the intended boundaries without adding dummy code or placeholder content.
 
+## gdUnit4 dependency
+
+gdUnit4 v6.2.3 is pinned to its exact upstream release commit as a Git submodule at `vendor/gdUnit4`. The upstream checkout is a standalone Godot project, so Godot ignores it when nested directly in `addons/`. The setup script stages only the official addon directory into the ignored local path `addons/gdUnit4/`.
+
 ## Local development
 
 Use Godot 4.7.2-stable Standard and Python 3.10+.
 
-Initialize the pinned gdUnit4 submodule:
+Initialize the pinned gdUnit4 source and stage its addon:
 
 ```sh
 git submodule update --init --recursive
+bash scripts/setup_addons.sh
 ```
 
 Install the pinned lint/format tool:
@@ -54,8 +59,8 @@ python -m pip install -r requirements-dev.txt
 Lint and format-check tracked project GDScript (excluding the vendored test framework):
 
 ```sh
-gdlint $(git ls-files '*.gd' | grep -v '^addons/gdUnit4/')
-gdformat --check $(git ls-files '*.gd' | grep -v '^addons/gdUnit4/')
+gdlint $(git ls-files '*.gd' | grep -v '^vendor/gdUnit4/')
+gdformat --check $(git ls-files '*.gd' | grep -v '^vendor/gdUnit4/')
 ```
 
 Import and parse the project:
@@ -67,7 +72,7 @@ godot --headless --editor --path . --quit
 Run gdUnit4 headlessly:
 
 ```sh
-godot --headless --path . -s -d --remote-debug tcp://127.0.0.1:0 res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests
+godot --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests
 ```
 
 CI runs these checks on pull requests and pushes to `main`. The gdUnit4 runner's orphan detection is part of the test gate.
