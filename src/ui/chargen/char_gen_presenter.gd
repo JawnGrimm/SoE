@@ -209,7 +209,10 @@ func _update_preview() -> void:
 		modifiers.get("actor_attribute_deltas", {})
 	)
 	lines.append("Attribute changes: %s" % attribute_changes)
-	lines.append("Institution resource changes: %s" % _format_numeric_dictionary(modifiers.get("resource_deltas", {})))
+	var resource_changes: String = _format_numeric_dictionary(
+		modifiers.get("resource_deltas", {})
+	)
+	lines.append("Institution resource changes: %s" % resource_changes)
 	lines.append("Obligations:")
 	lines.append_array(_format_obligations(modifiers.get("obligation_add", null)))
 	preview_label.text = "\n".join(lines)
