@@ -9,6 +9,10 @@ config/name="Scribe of Eras"
 run/main_scene="res://src/ui/app_root.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
+[autoload]
+
+DialogueManager="*res://addons/dialogue_manager/dialogue_manager.gd"
+
 [debug]
 
 gdscript/warnings/untyped_declaration=2
