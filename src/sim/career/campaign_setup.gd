@@ -162,7 +162,7 @@ func _merge_effects(target: Dictionary, value: Variant) -> void:
 				)
 			target[key] = merged
 		elif key == "xp_delta":
-			target[key] = int(str(target.get(key, 0))) + int(str(incoming))
+			target[key] = int(float(str(target.get(key, 0)))) + int(float(str(incoming)))
 		else:
 			target[key] = incoming
 
@@ -179,7 +179,7 @@ func _apply_modifiers(
 	if skills is Dictionary and not (skills as Dictionary).is_empty():
 		var skill_deltas: Dictionary = {}
 		for key: Variant in skills:
-			skill_deltas[key] = int(str(skills[key]))
+			skill_deltas[key] = int(float(str(skills[key])))
 		if not _career.apply_skill_deltas(campaign_id, career_id, skill_deltas):
 			return false
 	var resources: Variant = modifiers.get("resource_deltas", {})
@@ -189,7 +189,7 @@ func _apply_modifiers(
 	var obligation: Variant = modifiers.get("obligation_add", null)
 	if obligation != null and not _career.add_obligation(campaign_id, career_id, obligation):
 		return false
-	var xp_delta: int = int(str(modifiers.get("xp_delta", 0)))
+	var xp_delta: int = int(float(str(modifiers.get("xp_delta", 0))))
 	if xp_delta > 0 and not _career.add_xp(campaign_id, career_id, xp_delta):
 		return false
 	return true
