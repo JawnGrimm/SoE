@@ -109,7 +109,7 @@ func preview_assignment_actions(
 						"reason": action_reason,
 						"outcome": str(official.get("outcome", "resolved")),
 						"consequence": str(official.get("consequence", "")),
-						"xp_delta": _as_int(official.get("xp_delta", 0)),
+						"xp_delta": _as_int(official.get("xp_delta", outcome.get("xp_delta", 0))),
 						"is_forged": is_forged,
 						"exposure_risk": assignment.base_exposure_risk if is_forged else 0.0,
 					}
@@ -247,7 +247,7 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 	var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
 	var era_id: StringName = StringName(str(payload.get("era_id", "")))
 	var action_type: StringName = StringName(str(payload.get("action_type", "")))
-	var is_forged: bool = _as_bool(payload.get("is_forged", false))
+	var is_forged: bool = action_type == &"forge"
 	var institution_id: String = str(payload.get("institution_id", ""))
 	var record_id: String = _command_record_id(command)
 	var failure_context: Dictionary = {}

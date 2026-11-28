@@ -2,7 +2,6 @@ class_name StorehouseDeskPresenter
 extends Control
 
 const DOCKET_CARD_SCENE: PackedScene = preload("res://src/ui/desk/docket_card.tscn")
-const DESK_STAGE_SCENE: PackedScene = preload("res://src/ui/desk/desk_stage.tscn")
 
 var _context: Dictionary = {}
 var _database: CampaignDB
@@ -15,21 +14,23 @@ var _institution: InstitutionDef
 var _resolver: ActionResolver
 var _career_engine: CareerEngine
 
-var _stage: DeskStageController
-var _assignment_hand: CardHand
-var _assignment_slot: DocketCardSlot
-var _challenge_hand: CardHand
-var _challenge_slot: DocketCardSlot
-var _challenge_archive: CardHand
-var _active_epic_hand: CardHand
-var _completed_epic_hand: CardHand
-var _action_buttons: VBoxContainer
-var _challenge_buttons: VBoxContainer
-var _status_label: Label
-var _career_label: Label
-var _resource_label: Label
-var _work_log: RichTextLabel
-var _advance_period_button: Button
+@onready var _stage: DeskStageController = %DeskStage
+@onready var _assignment_hand: CardHand = %AssignmentHand
+@onready var _assignment_slot: DocketCardSlot = %AssignmentSlot
+@onready var _assignment_empty_label: Label = %AssignmentEmptyLabel
+@onready var _challenge_hand: CardHand = %ChallengeHand
+@onready var _challenge_slot: DocketCardSlot = %ChallengeSlot
+@onready var _challenge_empty_label: Label = %ChallengeEmptyLabel
+@onready var _challenge_archive: CardHand = %ChallengeArchive
+@onready var _active_epic_hand: CardHand = %ActiveEpicHand
+@onready var _completed_epic_hand: CardHand = %CompletedEpicHand
+@onready var _action_buttons: VBoxContainer = %AssignmentActions
+@onready var _challenge_buttons: VBoxContainer = %ChallengeOptions
+@onready var _status_label: Label = %StatusLabel
+@onready var _career_label: Label = %CareerLabel
+@onready var _resource_label: Label = %ResourceLabel
+@onready var _work_log: RichTextLabel = %WorkLog
+@onready var _advance_period_button: Button = %AdvancePeriod
 
 var _assignment_cards: Dictionary = {}
 var _challenge_cards: Dictionary = {}
@@ -39,7 +40,44 @@ var _selected_challenge_id: String = ""
 
 
 func _ready() -> void:
-	_build_interface()
+	_advance_period_button.pressed.connect(_on_advance_period_pressed)
+	_assignment_slot.card_added.connect(_on_assignment_slot_card_added)
+	_assignment_slot.card_removed.connect(_on_assignment_slot_card_removed)
+	_assignment_slot.card_added.connect(
+		func(_card: Card, _index: int) -> void: _assignment_empty_label.hide()
+	)
+	_assignment_slot.card_removed.connect(
+		func(_card: Card, _index: int) -> void:
+			if _assignment_slot.is_empty():
+				_assignment_empty_label.show()
+	)
+	_challenge_slot.card_added.connect(_on_challenge_slot_card_added)
+	_challenge_slot.card_removed.connect(_on_challenge_slot_card_removed)
+	_challenge_slot.card_added.connect(
+		func(_card: Card, _index: int) -> void: _challenge_empty_label.hide()
+	)
+	_challenge_slot.card_removed.connect(
+		func(_card: Card, _index: int) -> void:
+			if _challenge_slot.is_empty():
+				_challenge_empty_label.show()
+	)
+	_assignment_hand.shape = LineShape.new()
+	_challenge_hand.shape = LineShape.new()
+	_challenge_archive.shape = LineShape.new()
+	_active_epic_hand.shape = LineShape.new()
+	_completed_epic_hand.shape = LineShape.new()
+	_assignment_hand.card_move_duration = 0.18
+	_challenge_hand.card_move_duration = 0.18
+	_challenge_archive.card_move_duration = 0.18
+	_active_epic_hand.card_move_duration = 0.18
+	_completed_epic_hand.card_move_duration = 0.18
+	_challenge_archive.cards_focusable = false
+	_active_epic_hand.cards_focusable = false
+	_completed_epic_hand.cards_focusable = false
+	_assignment_slot.allow_swap = true
+	_assignment_slot.card_move_duration = 0.16
+	_challenge_slot.allow_swap = true
+	_challenge_slot.card_move_duration = 0.16
 
 
 func configure(context: Dictionary) -> bool:
@@ -120,165 +158,6 @@ func get_assignment_action_button(action_id: String) -> Button:
 
 func get_challenge_option_button(option_id: String) -> Button:
 	return _find_button(_challenge_buttons, "ChallengeOption_%s" % option_id)
-
-
-func _build_interface() -> void:
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(scroll)
-
-	var margin: MarginContainer = MarginContainer.new()
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_top", 18)
-	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_bottom", 18)
-	scroll.add_child(margin)
-
-	var page: VBoxContainer = VBoxContainer.new()
-	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page.add_theme_constant_override("separation", 10)
-	margin.add_child(page)
-
-	var header: HBoxContainer = HBoxContainer.new()
-	page.add_child(header)
-	var heading: Label = Label.new()
-	heading.text = "THE STOREHOUSE DESK"
-	heading.add_theme_font_size_override("font_size", 24)
-	header.add_child(heading)
-	var header_spacer: Control = Control.new()
-	header_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(header_spacer)
-	_advance_period_button = Button.new()
-	_advance_period_button.name = "AdvancePeriod"
-	_advance_period_button.text = "Close period"
-	_advance_period_button.tooltip_text = "Advance one simulation period and update ongoing epics."
-	_advance_period_button.pressed.connect(_on_advance_period_pressed)
-	header.add_child(_advance_period_button)
-
-	var stage_container: SubViewportContainer = SubViewportContainer.new()
-	stage_container.custom_minimum_size = Vector2(0, 176)
-	stage_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stage_container.stretch = true
-	page.add_child(stage_container)
-	var viewport: SubViewport = SubViewport.new()
-	viewport.size = Vector2i(1280, 200)
-	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	stage_container.add_child(viewport)
-	var stage_node: Node = DESK_STAGE_SCENE.instantiate()
-	if stage_node is DeskStageController:
-		_stage = stage_node
-		viewport.add_child(_stage)
-	else:
-		push_error("The storehouse desk stage scene has an invalid root type.")
-
-	var hud: HBoxContainer = HBoxContainer.new()
-	page.add_child(hud)
-	_career_label = Label.new()
-	_career_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hud.add_child(_career_label)
-	_resource_label = Label.new()
-	_resource_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_resource_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hud.add_child(_resource_label)
-
-	var columns: HBoxContainer = HBoxContainer.new()
-	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	columns.add_theme_constant_override("separation", 16)
-	page.add_child(columns)
-
-	var assignment_column: VBoxContainer = _make_column(columns, "ASSIGNMENTS")
-	_assignment_hand = _make_hand(assignment_column, 230)
-	_assignment_slot = _make_slot(assignment_column, &"assignment", "Review surface")
-	_assignment_slot.card_added.connect(_on_assignment_slot_card_added)
-	_assignment_slot.card_removed.connect(_on_assignment_slot_card_removed)
-	_action_buttons = VBoxContainer.new()
-	_action_buttons.add_theme_constant_override("separation", 4)
-	assignment_column.add_child(_action_buttons)
-
-	var challenge_column: VBoxContainer = _make_column(columns, "CHALLENGES")
-	_challenge_hand = _make_hand(challenge_column, 180)
-	_challenge_slot = _make_slot(challenge_column, &"challenge", "Challenge review")
-	_challenge_slot.card_added.connect(_on_challenge_slot_card_added)
-	_challenge_slot.card_removed.connect(_on_challenge_slot_card_removed)
-	_challenge_buttons = VBoxContainer.new()
-	_challenge_buttons.add_theme_constant_override("separation", 4)
-	challenge_column.add_child(_challenge_buttons)
-	_challenge_archive = _make_hand(challenge_column, 156)
-	_challenge_archive.cards_focusable = false
-
-	var epic_column: VBoxContainer = _make_column(columns, "EPICS")
-	_active_epic_hand = _make_hand(epic_column, 180)
-	_active_epic_hand.cards_focusable = false
-	_completed_epic_hand = _make_hand(epic_column, 156)
-	_completed_epic_hand.cards_focusable = false
-
-	var status_panel: PanelContainer = PanelContainer.new()
-	page.add_child(status_panel)
-	_status_label = Label.new()
-	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	status_panel.add_child(_status_label)
-
-	var log_heading: Label = Label.new()
-	log_heading.text = "WORK RECORD"
-	page.add_child(log_heading)
-	_work_log = RichTextLabel.new()
-	_work_log.custom_minimum_size = Vector2(0, 116)
-	_work_log.fit_content = true
-	_work_log.scroll_active = true
-	_work_log.bbcode_enabled = true
-	page.add_child(_work_log)
-
-
-func _make_column(parent: HBoxContainer, heading_text: String) -> VBoxContainer:
-	var column: VBoxContainer = VBoxContainer.new()
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override("separation", 6)
-	parent.add_child(column)
-	var heading: Label = Label.new()
-	heading.text = heading_text
-	heading.add_theme_font_size_override("font_size", 16)
-	column.add_child(heading)
-	return column
-
-
-func _make_hand(parent: VBoxContainer, minimum_height: float) -> CardHand:
-	var hand: CardHand = CardHand.new()
-	hand.custom_minimum_size = Vector2(0, minimum_height)
-	hand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hand.card_move_duration = 0.18
-	hand.shape = LineShape.new()
-	parent.add_child(hand)
-	return hand
-
-
-func _make_slot(parent: VBoxContainer, kind: StringName, heading_text: String) -> DocketCardSlot:
-	var heading: Label = Label.new()
-	heading.text = heading_text
-	parent.add_child(heading)
-	var slot: DocketCardSlot = DocketCardSlot.new()
-	slot.accepted_kind = kind
-	slot.allow_swap = true
-	slot.custom_minimum_size = Vector2(0, 156)
-	slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slot.card_move_duration = 0.16
-	parent.add_child(slot)
-	var empty_label: Label = Label.new()
-	empty_label.name = "EmptySlotLabel"
-	empty_label.text = "Place a card here"
-	empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	empty_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	empty_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	empty_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slot.add_child(empty_label)
-	slot.card_added.connect(func(_card: Card, _index: int) -> void: empty_label.hide())
-	slot.card_removed.connect(
-		func(_card: Card, _index: int) -> void:
-			if slot.is_empty():
-				empty_label.show()
-	)
-	return slot
 
 
 func _refresh_all() -> void:
