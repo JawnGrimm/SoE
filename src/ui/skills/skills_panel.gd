@@ -54,9 +54,7 @@ func configure(
 	_tree_view.skills = _skills
 	if not _service.state_changed.is_connected(_refresh_active_abilities):
 		_service.state_changed.connect(_refresh_active_abilities)
-	_status_label.text = (
-		"Learn skills to unlock active abilities. Arm one for your next Assignment or Challenge."
-	)
+	_status_label.text = ("Learn skills to unlock active abilities. Arm one for your next Assignment or Challenge.")
 	_refresh_active_abilities()
 	return true
 
@@ -92,9 +90,11 @@ func _refresh_active_abilities() -> void:
 		button.text = (
 			"Armed · %s" % ability.display_name
 			if armed_id == ability_id
-			else "%s · cooldown %d" % [ability.display_name, cooldown]
-			if cooldown > 0
-			else "Arm · %s" % ability.display_name
+			else (
+				"%s · cooldown %d" % [ability.display_name, cooldown]
+				if cooldown > 0
+				else "Arm · %s" % ability.display_name
+			)
 		)
 		button.disabled = cooldown > 0 and armed_id != ability_id
 		button.tooltip_text = ability.display_name
@@ -108,19 +108,16 @@ func _on_ability_pressed(ability_id: StringName) -> void:
 		_resolver.disarm_ability(_campaign_id, _career_id)
 		if armed_id == ability_id
 		else _resolver.arm_ability(
-			_campaign_id,
-			_career_id,
-			_actor_id,
-			_era_id,
-			_institution_id,
-			ability_id
+			_campaign_id, _career_id, _actor_id, _era_id, _institution_id, ability_id
 		)
 	)
 	_status_label.text = (
 		"Ability armed for the next Assignment or Challenge."
 		if succeeded and armed_id != ability_id
-		else "Ability disarmed."
-		if succeeded
-		else "Ability is locked, on cooldown, or its conditions/resources are not met."
+		else (
+			"Ability disarmed."
+			if succeeded
+			else "Ability is locked, on cooldown, or its conditions/resources are not met."
+		)
 	)
 	_refresh_active_abilities()
