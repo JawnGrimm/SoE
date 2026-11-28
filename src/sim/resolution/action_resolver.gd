@@ -51,17 +51,13 @@ func preview_assignment_actions(
 			if career.is_empty() or str(career.get("actor_id", "")) != actor_id:
 				failure_message = "The selected career does not belong to this actor."
 			else:
-				var career_path: StringName = StringName(
-					str(career.get("career_path", ""))
-				)
+				var career_path: StringName = StringName(str(career.get("career_path", "")))
 				if (
 					not assignment.career_ids.is_empty()
 					and not assignment.career_ids.has(career_path)
 				):
 					failure_message = "This assignment is not available to this career."
-				elif not _validate_assignment_institution(
-					campaign_id, assignment, institution_id
-				):
+				elif not _validate_assignment_institution(campaign_id, assignment, institution_id):
 					failure_message = "This assignment belongs to another institution."
 	if failure_message.is_empty() and assignment != null:
 		var unavailable_reason: String = ""
@@ -74,8 +70,7 @@ func preview_assignment_actions(
 				break
 			if _as_int(skills.get(str(skill_key), 0)) < int(str(required)):
 				unavailable_reason = (
-					"Required skill: %s %s."
-					% [str(skill_key).replace("_", " "), str(required)]
+					"Required skill: %s %s." % [str(skill_key).replace("_", " "), str(required)]
 				)
 				break
 		var context: Dictionary = _build_context(
@@ -104,18 +99,21 @@ func preview_assignment_actions(
 			var action_reason: String = unavailable_reason
 			if is_forged and not assignment.forgery_allowed:
 				action_reason = "Forgery is not permitted for this assignment."
-			actions.append(
-				{
-					"id": str(action_type),
-					"label": _action_label(action_type),
-					"available": action_reason.is_empty(),
-					"reason": action_reason,
-					"outcome": str(official.get("outcome", "resolved")),
-					"consequence": str(official.get("consequence", "")),
-					"xp_delta": _as_int(official.get("xp_delta", 0)),
-					"is_forged": is_forged,
-					"exposure_risk": assignment.base_exposure_risk if is_forged else 0.0,
-				}
+			(
+				actions
+				. append(
+					{
+						"id": str(action_type),
+						"label": _action_label(action_type),
+						"available": action_reason.is_empty(),
+						"reason": action_reason,
+						"outcome": str(official.get("outcome", "resolved")),
+						"consequence": str(official.get("consequence", "")),
+						"xp_delta": _as_int(official.get("xp_delta", 0)),
+						"is_forged": is_forged,
+						"exposure_risk": assignment.base_exposure_risk if is_forged else 0.0,
+					}
+				)
 			)
 		preview["actions"] = actions
 		preview["ok"] = not actions.is_empty()
@@ -140,15 +138,15 @@ func preview_challenge_options(
 	elif not _campaign_era_matches(campaign_id, era_id):
 		failure_message = "The campaign era does not match this challenge."
 	else:
-		var challenge_rows: Array[Dictionary] = _database.query(
-			"""SELECT actor_id, status, payload_json, institution_id
+		var challenge_rows: Array[Dictionary] = (
+			_database
+			. query(
+				"""SELECT actor_id, status, payload_json, institution_id
 			FROM challenges WHERE campaign_id = ? AND id = ?;""",
-			[campaign_id, challenge_id]
+				[campaign_id, challenge_id]
+			)
 		)
-		if (
-			challenge_rows.is_empty()
-			or str(challenge_rows[0].get("actor_id", "")) != actor_id
-		):
+		if challenge_rows.is_empty() or str(challenge_rows[0].get("actor_id", "")) != actor_id:
 			failure_message = "This challenge does not belong to the current actor."
 		else:
 			var challenge_row: Dictionary = challenge_rows[0]
@@ -180,9 +178,7 @@ func preview_challenge_options(
 								campaign_id, career_id, era_id, actor_id, institution_id
 							)
 							for option: Dictionary in definition.resolution_options:
-								var condition_expr: String = str(
-									option.get("condition_expr", "")
-								)
+								var condition_expr: String = str(option.get("condition_expr", ""))
 								var available: bool = true
 								var reason: String = ""
 								if not condition_expr.is_empty():
@@ -194,24 +190,24 @@ func preview_challenge_options(
 										and _as_bool(condition.get("value", false))
 									)
 									if not available:
-										reason = (
-											"The conditions for this resolution are not met."
-										)
+										reason = ("The conditions for this resolution are not met.")
 								var effects_value: Variant = option.get("effects", {})
 								var effects: Dictionary = (
 									effects_value if effects_value is Dictionary else {}
 								)
-								options.append(
-									{
-										"id": str(option.get("id", "")),
-										"label": str(
-											option.get("label", option.get("id", "Resolve"))
-										),
-										"available": available,
-										"reason": reason,
-										"outcome": str(effects.get("outcome", "resolved")),
-										"consequence": str(effects.get("consequence", "")),
-									}
+								(
+									options
+									. append(
+										{
+											"id": str(option.get("id", "")),
+											"label":
+											str(option.get("label", option.get("id", "Resolve"))),
+											"available": available,
+											"reason": reason,
+											"outcome": str(effects.get("outcome", "resolved")),
+											"consequence": str(effects.get("consequence", "")),
+										}
+									)
 								)
 	preview["options"] = options
 	preview["ok"] = not options.is_empty()

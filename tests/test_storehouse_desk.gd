@@ -90,8 +90,7 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 		return
 	var database: CampaignDB = database_value
 	var open_challenges: Array[Dictionary] = database.query(
-		"SELECT id FROM challenges WHERE campaign_id = ? AND status = 'open';",
-		[campaign_id]
+		"SELECT id FROM challenges WHERE campaign_id = ? AND status = 'open';", [campaign_id]
 	)
 	assert_int(open_challenges.size()).is_equal(1)
 	var challenge_id: String = str(open_challenges[0]["id"])
@@ -108,8 +107,7 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 	await get_tree().process_frame
 
 	var epics: Array[Dictionary] = database.query(
-		"SELECT id, outcome FROM epics WHERE campaign_id = ?;",
-		[campaign_id]
+		"SELECT id, outcome FROM epics WHERE campaign_id = ?;", [campaign_id]
 	)
 	assert_int(epics.size()).is_equal(1)
 	var epic_id: String = str(epics[0]["id"])
@@ -129,8 +127,7 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 	advance_button.pressed.emit()
 	await get_tree().process_frame
 	var completed_epics: Array[Dictionary] = database.query(
-		"SELECT id, outcome FROM epics WHERE campaign_id = ? AND id = ?;",
-		[campaign_id, epic_id]
+		"SELECT id, outcome FROM epics WHERE campaign_id = ? AND id = ?;", [campaign_id, epic_id]
 	)
 	assert_int(completed_epics.size()).is_equal(1)
 	assert_bool(str(completed_epics[0].get("outcome", "")) != "active").is_true()
@@ -164,9 +161,7 @@ func test_all_four_career_paths_play_assignments_challenges_and_epics() -> void:
 	var database: CampaignDB = database_value
 	var setup: CampaignSetup = setup_value
 	for career_id: StringName in CAREER_IDS:
-		var context: Dictionary = _create_campaign_context(
-			catalog, database, setup, career_id
-		)
+		var context: Dictionary = _create_campaign_context(catalog, database, setup, career_id)
 		await _resolve_campaign_loop(context)
 	database.close_database()
 

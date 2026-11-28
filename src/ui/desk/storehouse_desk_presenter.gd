@@ -312,9 +312,9 @@ func _refresh_assignments() -> void:
 		data.kind = &"assignment"
 		data.definition_id = assignment_id
 		data.title = definition.display_name
-		data.subtitle = str(
-			definition.metadata.get("document_type", "record")
-		).replace("_", " ").capitalize()
+		data.subtitle = (
+			str(definition.metadata.get("document_type", "record")).replace("_", " ").capitalize()
+		)
 		data.body = str(definition.metadata.get("theme", "Institutional work"))
 		data.footer = "Available work · %s" % _institution.display_name
 		var card: DocketCard = get_assignment_card(assignment_id)
@@ -330,11 +330,14 @@ func _refresh_assignments() -> void:
 
 
 func _refresh_challenges() -> void:
-	var rows: Array[Dictionary] = _database.query(
-		"""SELECT id, status, created_tick, payload_json, resolution
+	var rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT id, status, created_tick, payload_json, resolution
 		FROM challenges WHERE campaign_id = ? AND actor_id = ?
 		ORDER BY created_tick, id;""",
-		[str(_context["campaign_id"]), str(_context["actor_id"])]
+			[str(_context["campaign_id"]), str(_context["actor_id"])]
+		)
 	)
 	for row: Dictionary in rows:
 		var challenge_id: String = str(row.get("id", ""))
@@ -352,9 +355,9 @@ func _refresh_challenges() -> void:
 		data.definition_id = definition_id
 		data.record_id = challenge_id
 		data.title = definition.display_name
-		data.subtitle = "Severity %d · %s" % [
-			definition.severity, "Open" if status == "open" else "Resolved"
-		]
+		data.subtitle = (
+			"Severity %d · %s" % [definition.severity, "Open" if status == "open" else "Resolved"]
+		)
 		data.body = str(definition.metadata.get("theme", "A matter requiring judgment"))
 		data.footer = (
 			"Opened at period %s" % str(row.get("created_tick", 0))
@@ -379,11 +382,14 @@ func _refresh_challenges() -> void:
 
 
 func _refresh_epics() -> void:
-	var rows: Array[Dictionary] = _database.query(
-		"""SELECT id, title, outcome, created_tick, state_json
+	var rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT id, title, outcome, created_tick, state_json
 		FROM epics WHERE campaign_id = ? AND actor_id = ?
 		ORDER BY created_tick, id;""",
-		[str(_context["campaign_id"]), str(_context["actor_id"])]
+			[str(_context["campaign_id"]), str(_context["actor_id"])]
+		)
 	)
 	for row: Dictionary in rows:
 		var epic_id: String = str(row.get("id", ""))
@@ -395,10 +401,13 @@ func _refresh_epics() -> void:
 		var definition: EpicDef = _catalog.epics.get(definition_id)
 		if definition == null:
 			continue
-		var stage_rows: Array[Dictionary] = _database.query(
-			"""SELECT stage_key, stage_order, stage_status, stage_payload_json
+		var stage_rows: Array[Dictionary] = (
+			_database
+			. query(
+				"""SELECT stage_key, stage_order, stage_status, stage_payload_json
 			FROM epic_stages WHERE campaign_id = ? AND epic_id = ? ORDER BY stage_order;""",
-			[str(_context["campaign_id"]), epic_id]
+				[str(_context["campaign_id"]), epic_id]
+			)
 		)
 		var completed_count: int = 0
 		var active_stage: Dictionary = {}
@@ -512,15 +521,13 @@ func _render_assignment_actions() -> void:
 		var action_id: String = str(action.get("id", ""))
 		var action_button: Button = Button.new()
 		action_button.name = "AssignmentAction_%s" % action_id
-		action_button.text = "%s (+%s XP)" % [
-			str(action.get("label", action_id)), str(action.get("xp_delta", 0))
-		]
+		action_button.text = (
+			"%s (+%s XP)" % [str(action.get("label", action_id)), str(action.get("xp_delta", 0))]
+		)
 		action_button.tooltip_text = str(action.get("consequence", action.get("reason", "")))
 		if _as_bool(action.get("is_forged", false)):
 			var exposure_risk: float = _as_float(action.get("exposure_risk", 0.0))
-			action_button.tooltip_text += " Exposure risk: %d%%." % roundi(
-				exposure_risk * 100.0
-			)
+			action_button.tooltip_text += " Exposure risk: %d%%." % roundi(exposure_risk * 100.0)
 		action_button.disabled = not _as_bool(action.get("available", false))
 		action_button.pressed.connect(_on_assignment_action_pressed.bind(action_id))
 		_action_buttons.add_child(action_button)
@@ -629,9 +636,7 @@ func _render_challenge_options() -> void:
 
 func _on_challenge_option_pressed(option_id: String) -> void:
 	var command: ActionCommand = ActionCommand.new()
-	command.command_id = "desk-challenge-%s-%d" % [
-		_selected_challenge_id, _clock.tick
-	]
+	command.command_id = "desk-challenge-%s-%d" % [_selected_challenge_id, _clock.tick]
 	command.actor_id = str(_context["actor_id"])
 	command.action_type = &"resolve_challenge"
 	command.issued_tick = _clock.tick
@@ -662,9 +667,7 @@ func _on_epic_card_clicked(_card: Card) -> void:
 
 func _on_advance_period_pressed() -> void:
 	var command: ActionCommand = ActionCommand.new()
-	command.command_id = "desk-period-%s-%d" % [
-		str(_context["campaign_id"]), _clock.tick
-	]
+	command.command_id = "desk-period-%s-%d" % [str(_context["campaign_id"]), _clock.tick]
 	command.actor_id = str(_context["actor_id"])
 	command.action_type = &"advance_period"
 	command.issued_tick = _clock.tick
@@ -692,44 +695,67 @@ func _refresh_hud() -> void:
 	var rank_name: String = "Unranked"
 	if rank_index >= 0 and rank_index < _career.ranks.size():
 		rank_name = str(_career.ranks[rank_index].get("display_name", rank_name))
-	_career_label.text = "%s · %s · %s XP · Period %s" % [
-		_career.display_name,
-		rank_name,
-		str(career.get("career_xp", 0)),
-		str(_clock.tick),
-	]
-	var resource_rows: Array[Dictionary] = _database.query(
-		"""SELECT resource_key, quantity FROM institutional_resources
+	_career_label.text = (
+		"%s · %s · %s XP · Period %s"
+		% [
+			_career.display_name,
+			rank_name,
+			str(career.get("career_xp", 0)),
+			str(_clock.tick),
+		]
+	)
+	var resource_rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT resource_key, quantity FROM institutional_resources
 		WHERE campaign_id = ? AND institution_id = ? ORDER BY resource_key;""",
-		[str(_context["campaign_id"]), str(_context["institution_id"])]
+			[str(_context["campaign_id"]), str(_context["institution_id"])]
+		)
 	)
 	var resources: PackedStringArray = []
 	for row: Dictionary in resource_rows:
-		resources.append("%s %s" % [
-			str(row.get("resource_key", "")).replace("_", " "),
-			_format_quantity(_as_float(row.get("quantity", 0.0))),
-		])
+		(
+			resources
+			. append(
+				(
+					"%s %s"
+					% [
+						str(row.get("resource_key", "")).replace("_", " "),
+						_format_quantity(_as_float(row.get("quantity", 0.0))),
+					]
+				)
+			)
+		)
 	_resource_label.text = "%s: %s" % [_institution.display_name, " · ".join(resources)]
 
 
 func _refresh_work_log() -> void:
-	var rows: Array[Dictionary] = _database.query(
-		"""SELECT document_type, subject, outcome, consequence, created_tick, is_forged
+	var rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT document_type, subject, outcome, consequence, created_tick, is_forged
 		FROM work_records WHERE campaign_id = ?
 		ORDER BY created_tick DESC, id DESC LIMIT 8;""",
-		[str(_context["campaign_id"])]
+			[str(_context["campaign_id"])]
+		)
 	)
 	var lines: PackedStringArray = []
 	for row: Dictionary in rows:
 		var forged_marker: String = " · altered" if _as_int(row.get("is_forged", 0)) == 1 else ""
-		lines.append(
-			"[b]Period %s · %s[/b] — %s%s\n%s" % [
-				str(row.get("created_tick", 0)),
-				str(row.get("subject", row.get("document_type", "Record"))),
-				str(row.get("outcome", "resolved")),
-				forged_marker,
-				str(row.get("consequence", "")),
-			]
+		(
+			lines
+			. append(
+				(
+					"[b]Period %s · %s[/b] — %s%s\n%s"
+					% [
+						str(row.get("created_tick", 0)),
+						str(row.get("subject", row.get("document_type", "Record"))),
+						str(row.get("outcome", "resolved")),
+						forged_marker,
+						str(row.get("consequence", "")),
+					]
+				)
+			)
 		)
 	_work_log.text = "\n\n".join(lines) if not lines.is_empty() else "No work has been entered yet."
 
