@@ -2,6 +2,23 @@
 .godot/
 .import/
 
-# The gdUnit4 addon is staged from its pinned source submodule by the setup script.
-# Do not commit the generated copy; the source pin lives under vendor/gdUnit4.
- /addons/gdUnit4/
+# gdUnit4 is staged from its pinned source submodule by the setup script.
+# The generated addon copy is local; the source pin lives under vendor/gdUnit4.
+/addons/gdUnit4/
+
+# Exported builds and generated packages
+/export/
+/exports/
+/build/
+/dist/
+/out/
+
+# Godot logs and temporary files
+*.log
+*.tmp
+*.temp
+
+# Operating system noise
+.DS_Store
+Thumbs.db
+Desktop.ini
