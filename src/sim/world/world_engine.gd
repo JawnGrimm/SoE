@@ -442,22 +442,15 @@ func evaluate_epic_starts(
 		)
 		if not _as_bool(result.get("ok", false)) or not _as_bool(result.get("value", false)):
 			continue
-		# Epic identity is represented by authored title and campaign columns in
-		# the current schema. Avoid searching serialized state_json with LIKE:
-		# it is fragile to JSON formatting and does not use indexed identity.
-		var existing: Array[Dictionary] = (
-			_database
-			. query(
-				"""SELECT id FROM epics
-				WHERE campaign_id = ? AND title = ? LIMIT 1;""",
-				[campaign_id, definition.display_name]
-			)
+		# One campaign has one Epic instance per authored definition. Use its
+		# deterministic primary key, not serialized JSON or source-challenge text.
+		var epic_id: String = _stable_id("epic", [campaign_id, str(definition.id)])
+		var existing: Array[Dictionary] = _database.query(
+			"SELECT id FROM epics WHERE campaign_id = ? AND id = ? LIMIT 1;",
+			[campaign_id, epic_id]
 		)
 		if not existing.is_empty():
 			continue
-		var epic_id: String = _stable_id(
-			"epic", [campaign_id, str(definition.id), source_challenge_id]
-		)
 		var actor_id: String = str(context.get("actor_id", ""))
 		if actor_id.is_empty():
 			continue
