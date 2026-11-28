@@ -40,7 +40,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2(38, 32), Vector2(1204, 296)), Color("#8b694b"), false, 4.0)
 	draw_string(
 		ThemeDB.fallback_font,
-		Vector2(72, 70),
+		Vector2(72, 104),
 		"URUK  /  THE SCRIBE'S WORKTABLE",
 		HORIZONTAL_ALIGNMENT_LEFT,
 		-1,
