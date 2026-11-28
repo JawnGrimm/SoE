@@ -294,6 +294,10 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 				failure_code = &"travel_start_missing"
 				failure_message = "The actor has no valid current location."
 				break
+		if destination_id == current_id:
+			failure_code = &"already_at_destination"
+			failure_message = "The actor is already at this location."
+			break
 		if (
 			runtime.get_location_node(current_id) == null
 			or runtime.get_location_node(destination_id) == null
