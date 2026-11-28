@@ -34,9 +34,10 @@ func evaluate_boolean(source: String, context: Dictionary) -> Dictionary:
 	var result: Variant = expression.execute(arguments, null, false)
 	if expression.has_execute_failed():
 		return _failure("Expression execution failed: %s" % expression.get_error_text())
-	if typeof(result) != TYPE_BOOL:
+	if not result is bool:
 		return _failure("Condition expression must evaluate to bool.")
-	return {"ok": true, "value": result as bool, "error": ""}
+	var boolean_result: bool = result
+	return {"ok": true, "value": boolean_result, "error": ""}
 
 
 func _failure(message: String) -> Dictionary:
