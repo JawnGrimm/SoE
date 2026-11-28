@@ -284,6 +284,7 @@ func test_location_and_route_overrides_survive_save_manager_reload() -> void:
 
 
 func test_province_map_and_camera_are_isolated_from_control_ui() -> void:
+	var orphan_count_before: int = Node.get_orphan_node_ids().size()
 	var era_resource: Resource = load("res://content/era_1_uruk/era_uruk.tres")
 	assert_object(era_resource).is_not_null()
 	assert_bool(era_resource is EraDef).is_true()
@@ -311,7 +312,7 @@ func test_province_map_and_camera_are_isolated_from_control_ui() -> void:
 	assert_bool(map_view.get_node("Footer/TravelButton").get_viewport() != viewport).is_true()
 	map_view.free()
 	await get_tree().process_frame
-	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
+	assert_int(Node.get_orphan_node_ids().size()).is_equal(orphan_count_before)
 
 
 func test_travel_to_location_effect_sets_location_and_province_context() -> void:
