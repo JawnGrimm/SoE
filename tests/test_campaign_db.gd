@@ -112,6 +112,60 @@ func test_rng_and_clock_round_trip_are_deterministic() -> void:
 	assert_bool(database.close_database()).is_true()
 
 
+func test_high_bit_rng_seed_and_state_round_trip_through_sqlite() -> void:
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database()).is_true()
+	assert_bool(database.create_campaign("campaign-high-bit", "test-date", 0)).is_true()
+	var high_bit_seed: int = -81985529216486896
+	var rng: SimRng = SimRng.new()
+	rng.seed_rng(high_bit_seed)
+	var rng_snapshot: Dictionary = rng.save_state()
+	var clock: SimClock = SimClock.new()
+	assert_bool(database.save_simulation_state("campaign-high-bit", rng, clock)).is_true()
+	var persisted_rows: Array[Dictionary] = database.query(
+		"SELECT rng_seed, rng_state FROM campaigns WHERE id = ?;",
+		["campaign-high-bit"]
+	)
+	assert_int(persisted_rows.size()).is_equal(1)
+	assert_int(int(str(persisted_rows[0]["rng_seed"]))).is_equal(high_bit_seed)
+	assert_int(int(str(persisted_rows[0]["rng_state"]))).is_equal(
+		int(str(rng_snapshot["state"]))
+	)
+	var restored_rng: SimRng = SimRng.new()
+	var restored_clock: SimClock = SimClock.new()
+	assert_bool(
+		database.restore_simulation_state("campaign-high-bit", restored_rng, restored_clock)
+	).is_true()
+	var restored_snapshot: Dictionary = restored_rng.save_state()
+	assert_int(int(str(restored_snapshot["seed"]))).is_equal(high_bit_seed)
+	assert_int(int(str(restored_snapshot["state"]))).is_equal(int(str(rng_snapshot["state"])))
+	assert_bool(database.close_database()).is_true()
+
+
+func test_transaction_rollback_discards_campaign_insert() -> void:
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database()).is_true()
+	assert_bool(database.begin_transaction()).is_true()
+	assert_bool(database.create_campaign("campaign-rolled-back", "test-date", 17)).is_true()
+	assert_bool(database.rollback_transaction()).is_true()
+	var campaign_rows: Array[Dictionary] = database.query(
+		"SELECT id FROM campaigns WHERE id = ?;",
+		["campaign-rolled-back"]
+	)
+	assert_int(campaign_rows.size()).is_equal(0)
+	assert_bool(database.close_database()).is_true()
+
+
+func test_save_simulation_state_returns_false_for_missing_campaign() -> void:
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database()).is_true()
+	var rng: SimRng = SimRng.new()
+	rng.seed_rng(101)
+	var clock: SimClock = SimClock.new()
+	assert_bool(database.save_simulation_state("missing-campaign", rng, clock)).is_false()
+	assert_bool(database.close_database()).is_true()
+
+
 func test_file_database_reopens_with_campaign_data() -> void:
 	var database_path: String = "user://campaign_db_integration.sqlite"
 	var absolute_path: String = ProjectSettings.globalize_path(database_path)
