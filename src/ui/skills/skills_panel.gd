@@ -82,7 +82,7 @@ func _refresh_active_abilities() -> void:
 		var ability: AbilityDef = _service.get_ability_definition(ability_id)
 		if ability == null:
 			continue
-		var cooldown: int = int(cooldowns.get(str(ability_id), 0))
+		var cooldown: int = ActionValue.to_int(cooldowns.get(str(ability_id), 0))
 		var button := Button.new()
 		button.name = "Ability_%s" % str(ability_id)
 		button.text = (
