@@ -938,8 +938,8 @@ func _restore(snapshot: Dictionary) -> void:
 		var clock_snapshot: Dictionary = clock_value
 		_clock.load_state(clock_snapshot)
 	if _skill_service != null:
-		_skill_service.reload_current()
-		_skill_service.notify_state_changed()
+		_skill_service._reload_current()
+		_skill_service._notify_state_changed()
 
 
 func _fail(
