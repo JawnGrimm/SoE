@@ -250,6 +250,8 @@ func get_context_modifiers(campaign_id: String, career_id: String) -> Dictionary
 		for tag_value: Variant in extra_tags:
 			tags.append(StringName(str(tag_value)))
 	result["tags"] = tags
+	result["effect_kind"] = str(ability.effect_kind)
+	result["modifiers"] = ability.modifiers.duplicate(true)
 	result["armed_ability_id"] = str(ability.id)
 	return result
 
