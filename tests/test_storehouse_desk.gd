@@ -221,7 +221,7 @@ func test_storehouse_stage_is_viewport_isolated_from_control_transform() -> void
 	var database: CampaignDB = setup_data["database"]
 	var setup: CampaignSetup = setup_data["setup"]
 	var context: Dictionary = _create_campaign_context(catalog, database, setup, &"civil")
-	var desk: StorehouseDeskPresenter = StorehouseDeskPresenter.new()
+	var desk: StorehouseDeskPresenter = _instantiate_desk()
 	desk.position = Vector2(37.0, 51.0)
 	desk.scale = Vector2(1.1, 0.9)
 	add_child(desk)

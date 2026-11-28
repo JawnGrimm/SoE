@@ -20,25 +20,41 @@ var _epic_cards: Dictionary = {}
 var _selected_assignment_id: StringName = &""
 var _selected_challenge_id: String = ""
 
-@onready var _stage: DeskStageController = (
-	get_node("Scroll/Margin/Page/StageContainer/SubViewport/DeskStage") as DeskStageController
-)
-@onready var _assignment_hand: CardHand = %AssignmentHand as CardHand
-@onready var _assignment_slot: DocketCardSlot = %AssignmentSlot as DocketCardSlot
-@onready var _assignment_empty_label: Label = %AssignmentEmptyLabel as Label
-@onready var _challenge_hand: CardHand = %ChallengeHand as CardHand
-@onready var _challenge_slot: DocketCardSlot = %ChallengeSlot as DocketCardSlot
-@onready var _challenge_empty_label: Label = %ChallengeEmptyLabel as Label
-@onready var _challenge_archive: CardHand = %ChallengeArchive as CardHand
-@onready var _active_epic_hand: CardHand = %ActiveEpicHand as CardHand
-@onready var _completed_epic_hand: CardHand = %CompletedEpicHand as CardHand
-@onready var _action_buttons: VBoxContainer = %AssignmentActions as VBoxContainer
-@onready var _challenge_buttons: VBoxContainer = %ChallengeOptions as VBoxContainer
-@onready var _status_label: Label = %StatusLabel as Label
-@onready var _career_label: Label = %CareerLabel as Label
-@onready var _resource_label: Label = %ResourceLabel as Label
-@onready var _work_log: RichTextLabel = %WorkLog as RichTextLabel
-@onready var _advance_period_button: Button = %AdvancePeriod as Button
+const DESK_STAGE_PATH: NodePath = ^"Scroll/Margin/Page/StageContainer/SubViewport/DeskStage"
+const ASSIGNMENT_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/AssignmentColumn/AssignmentHand"
+const ASSIGNMENT_SLOT_PATH: NodePath = ^"Scroll/Margin/Page/Columns/AssignmentColumn/AssignmentSlot"
+const ASSIGNMENT_EMPTY_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/Columns/AssignmentColumn/AssignmentSlot/AssignmentEmptyLabel"
+const CHALLENGE_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeHand"
+const CHALLENGE_SLOT_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeSlot"
+const CHALLENGE_EMPTY_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeSlot/ChallengeEmptyLabel"
+const CHALLENGE_ARCHIVE_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeArchive"
+const ACTIVE_EPIC_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHand"
+const COMPLETED_EPIC_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/EpicColumn/CompletedEpicHand"
+const ASSIGNMENT_ACTIONS_PATH: NodePath = ^"Scroll/Margin/Page/Columns/AssignmentColumn/AssignmentActions"
+const CHALLENGE_OPTIONS_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeOptions"
+const STATUS_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/StatusPanel/StatusLabel"
+const CAREER_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/Hud/CareerLabel"
+const RESOURCE_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/Hud/ResourceLabel"
+const WORK_LOG_PATH: NodePath = ^"Scroll/Margin/Page/WorkLog"
+const ADVANCE_PERIOD_PATH: NodePath = ^"Scroll/Margin/Page/Header/AdvancePeriod"
+
+@onready var _stage: DeskStageController = get_node(DESK_STAGE_PATH) as DeskStageController
+@onready var _assignment_hand: CardHand = get_node(ASSIGNMENT_HAND_PATH) as CardHand
+@onready var _assignment_slot: DocketCardSlot = get_node(ASSIGNMENT_SLOT_PATH) as DocketCardSlot
+@onready var _assignment_empty_label: Label = get_node(ASSIGNMENT_EMPTY_LABEL_PATH) as Label
+@onready var _challenge_hand: CardHand = get_node(CHALLENGE_HAND_PATH) as CardHand
+@onready var _challenge_slot: DocketCardSlot = get_node(CHALLENGE_SLOT_PATH) as DocketCardSlot
+@onready var _challenge_empty_label: Label = get_node(CHALLENGE_EMPTY_LABEL_PATH) as Label
+@onready var _challenge_archive: CardHand = get_node(CHALLENGE_ARCHIVE_PATH) as CardHand
+@onready var _active_epic_hand: CardHand = get_node(ACTIVE_EPIC_HAND_PATH) as CardHand
+@onready var _completed_epic_hand: CardHand = get_node(COMPLETED_EPIC_HAND_PATH) as CardHand
+@onready var _action_buttons: VBoxContainer = get_node(ASSIGNMENT_ACTIONS_PATH) as VBoxContainer
+@onready var _challenge_buttons: VBoxContainer = get_node(CHALLENGE_OPTIONS_PATH) as VBoxContainer
+@onready var _status_label: Label = get_node(STATUS_LABEL_PATH) as Label
+@onready var _career_label: Label = get_node(CAREER_LABEL_PATH) as Label
+@onready var _resource_label: Label = get_node(RESOURCE_LABEL_PATH) as Label
+@onready var _work_log: RichTextLabel = get_node(WORK_LOG_PATH) as RichTextLabel
+@onready var _advance_period_button: Button = get_node(ADVANCE_PERIOD_PATH) as Button
 
 
 func _ready() -> void:
