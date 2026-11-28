@@ -11,6 +11,32 @@ func _create_app_root() -> SoeAppRoot:
 	return app
 
 
+func _find_dialogue_balloon() -> SoeDialogueBalloon:
+	for child: Node in get_tree().root.get_children():
+		if child is SoeDialogueBalloon:
+			return child
+	return null
+
+
+func _advance_intro_to_character_creation(app: SoeAppRoot) -> SoeDialogueBalloon:
+	var begin_button: Button = app.get_node("TitleScreen/TitleLayout/BeginButton") as Button
+	begin_button.pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var balloon: SoeDialogueBalloon = _find_dialogue_balloon()
+	assert_object(balloon).is_not_null()
+	var intro_state: AtomicState = app.get_node("StateChart/AppFlow/Intro") as AtomicState
+	var continue_button: Button = balloon.get_node("Panel/Margin/Content/Continue") as Button
+	var advance_count: int = 0
+	while is_instance_valid(balloon) and intro_state.active and advance_count < 16:
+		if continue_button.visible:
+			continue_button.pressed.emit()
+			advance_count += 1
+		await get_tree().process_frame
+		await get_tree().process_frame
+	return balloon
+
+
 func test_uruk_intro_dialogue_compiles_and_contains_the_opening_beats() -> void:
 	var loaded_resource: Resource = load("res://content/era_1_uruk/intro_uruk.dialogue")
 	assert_bool(loaded_resource is DialogueResource).is_true()
@@ -19,37 +45,58 @@ func test_uruk_intro_dialogue_compiles_and_contains_the_opening_beats() -> void:
 	var first_line: DialogueLine = await dialogue.get_next_dialogue_line("start")
 	assert_object(first_line).is_not_null()
 	assert_bool(first_line.text.contains("Before writing became memory")).is_true()
+	assert_bool(first_line.text.contains("𒁾")).is_true()
 
 
-func test_state_chart_moves_through_the_four_application_states() -> void:
+func test_begin_button_runs_intro_balloon_and_enters_character_creation_automatically() -> void:
 	var app: SoeAppRoot = _create_app_root()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var chart: StateChart = app.get_node("StateChart") as StateChart
 	var title_state: AtomicState = app.get_node("StateChart/AppFlow/Title") as AtomicState
 	var intro_state: AtomicState = app.get_node("StateChart/AppFlow/Intro") as AtomicState
 	var creation_state: AtomicState = (
 		app.get_node("StateChart/AppFlow/CharacterCreation") as AtomicState
 	)
-	var active_state: AtomicState = app.get_node("StateChart/AppFlow/ActiveCampaign") as AtomicState
 	assert_bool(title_state.active).is_true()
-	chart.send_event(&"begin_intro")
+	var begin_button: Button = app.get_node("TitleScreen/TitleLayout/BeginButton") as Button
+	begin_button.pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
 	assert_bool(intro_state.active).is_true()
-	app._on_intro_finished()
+	var balloon: SoeDialogueBalloon = _find_dialogue_balloon()
+	assert_object(balloon).is_not_null()
+	var panel: PanelContainer = balloon.get_node("Panel") as PanelContainer
+	assert_bool(panel.theme == app.theme).is_true()
+	var dialogue_label: RichTextLabel = balloon.get_node(
+		"Panel/Margin/Content/Dialogue"
+	) as RichTextLabel
+	var balloon_font: FontFile = panel.theme.default_font as FontFile
+	assert_object(balloon_font).is_not_null()
+	assert_int(balloon_font.fallbacks.size()).is_equal(1)
+	assert_str(balloon_font.fallbacks[0].resource_path).is_equal(
+		"res://assets/fonts/NotoSansCuneiform-Regular.ttf"
+	)
+	assert_bool(dialogue_label.text.contains("Before writing became memory")).is_true()
+	var continue_button: Button = balloon.get_node("Panel/Margin/Content/Continue") as Button
+	var advance_count: int = 0
+	while is_instance_valid(balloon) and intro_state.active and advance_count < 16:
+		if continue_button.visible:
+			continue_button.pressed.emit()
+			advance_count += 1
+		await get_tree().process_frame
+		await get_tree().process_frame
 	assert_bool(creation_state.active).is_true()
-	chart.send_event(&"campaign_created")
-	assert_bool(active_state.active).is_true()
+	assert_bool(_find_dialogue_balloon() == null).is_true()
 	app.queue_free()
 	await get_tree().process_frame
+	assert_int(get_tree().get_orphan_node_ids().size()).is_equal(0)
 
 
 func test_character_creation_persists_a_campaign_and_keeps_live_context() -> void:
 	var app: SoeAppRoot = _create_app_root()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var chart: StateChart = app.get_node("StateChart") as StateChart
-	chart.send_event(&"begin_intro")
-	app._on_intro_finished()
+	await _advance_intro_to_character_creation(app)
 	var presenter: CharGenPresenter = app.get_node("CharGenPresenter") as CharGenPresenter
 	var actor_name: LineEdit = presenter.get_node("Panel/Margin/Layout/ActorName") as LineEdit
 	actor_name.text = "Ninsun"
