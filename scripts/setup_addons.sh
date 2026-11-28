@@ -26,8 +26,8 @@ for required_file in \
   "${maaack_menus_source}/base/nodes/windows/popup_window_panel.tscn" \
   "${maaack_menus_source}/examples/scenes/windows/pause_menu.tscn" \
   "${maaack_scene_loader_source}/base/nodes/autoloads/scene_loader/scene_loader.tscn" \
-  "${province_map_source}/plugin.cfg" \\
-  "${addon_root}/skill_tree_kit/plugin.cfg" \\
+  "${province_map_source}/plugin.cfg" \
+  "${addon_root}/skill_tree_kit/plugin.cfg" \
   "${addon_root}/inventory_kit/plugin.cfg"; do
   if [[ ! -f "${required_file}" ]]; then
     echo "Pinned or tracked addon source missing: ${required_file}" >&2
@@ -86,7 +86,7 @@ grep -q 'version="2.14"' "${simple_cards_source}/plugin.cfg" || {
 cp -a "${simple_cards_source}" "${addon_root}/simple_cards"
 
 echo "Downloading Skill Tree Kit + bundled Inventory Kit at ${skill_tree_kit_commit}..."
-curl --fail --location --retry 3 --output "${skill_tree_kit_archive}" \\
+curl --fail --location --retry 3 --output "${skill_tree_kit_archive}" \
   "https://github.com/BennyTheHeal/godot-skill-tree-kit/archive/${skill_tree_kit_commit}.zip"
 unzip -q "${skill_tree_kit_archive}" -d "${temp_dir}/skill-tree-kit"
 skill_tree_source="$(find "${temp_dir}/skill-tree-kit" -type f -path '*/addons/skill_tree_kit/plugin.cfg' -print -quit)"
