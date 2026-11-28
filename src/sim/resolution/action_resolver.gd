@@ -95,7 +95,7 @@ func preview_assignment_actions(
 			var outcome: Dictionary = outcome_value
 			var official_value: Variant = outcome.get("official", outcome)
 			var official: Dictionary = official_value if official_value is Dictionary else {}
-			var is_forged: bool = action_type == &"forge"
+			var is_forged: bool = _as_bool(payload.get("is_forged", false))
 			var action_reason: String = unavailable_reason
 			if is_forged and not assignment.forgery_allowed:
 				action_reason = "Forgery is not permitted for this assignment."
