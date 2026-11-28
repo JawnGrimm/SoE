@@ -60,7 +60,11 @@ func test_loss_and_descendant_handoff_use_existing_actor_lineage_schema() -> voi
 	assert_int(descendant_rows.size()).is_equal(1)
 	assert_str(str(descendant_rows[0]["lineage_id"])).is_equal("cascade-lineage")
 	assert_str(str(descendant_rows[0]["lineage_role"])).is_equal("descendant")
-	var payload: Dictionary = JSON.parse_string(str(descendant_rows[0]["actor_payload_json"]))
+	var payload_value: Variant = JSON.parse_string(
+		str(descendant_rows[0]["actor_payload_json"])
+	)
+	assert_bool(payload_value is Dictionary).is_true()
+	var payload: Dictionary = payload_value
 	assert_str(str(payload["parent_actor_id"])).is_equal("cascade-actor")
 	assert_bool(database.close_database()).is_true()
 
@@ -91,21 +95,29 @@ func test_seeded_replay_produces_identical_records_and_random_state() -> void:
 	var second: Dictionary = _setup_campaign()
 	var first_command: ActionCommand = _assignment_command()
 	var second_command: ActionCommand = _assignment_command()
-	var first_result: ResolutionResult = first["resolver"].resolve_assignment(first_command)
-	var second_result: ResolutionResult = second["resolver"].resolve_assignment(second_command)
+	var first_resolver: ActionResolver = first["resolver"] as ActionResolver
+	var second_resolver: ActionResolver = second["resolver"] as ActionResolver
+	var first_result: ResolutionResult = first_resolver.resolve_assignment(first_command)
+	var second_result: ResolutionResult = second_resolver.resolve_assignment(second_command)
 	assert_bool(first_result.accepted).is_true()
 	assert_bool(second_result.accepted).is_true()
-	var first_rows: Array[Dictionary] = first["database"].query(
+	var first_database: CampaignDB = first["database"] as CampaignDB
+	var second_database: CampaignDB = second["database"] as CampaignDB
+	var first_rng: SimRng = first["rng"] as SimRng
+	var second_rng: SimRng = second["rng"] as SimRng
+	var first_clock: SimClock = first["clock"] as SimClock
+	var second_clock: SimClock = second["clock"] as SimClock
+	var first_rows: Array[Dictionary] = first_database.query(
 		"SELECT payload_json, created_tick FROM work_records ORDER BY id;"
 	)
-	var second_rows: Array[Dictionary] = second["database"].query(
+	var second_rows: Array[Dictionary] = second_database.query(
 		"SELECT payload_json, created_tick FROM work_records ORDER BY id;"
 	)
 	assert_that(first_rows).is_equal(second_rows)
-	assert_that(first["rng"].save_state()).is_equal(second["rng"].save_state())
-	assert_that(first["clock"].save_state()).is_equal(second["clock"].save_state())
-	first["database"].close_database()
-	second["database"].close_database()
+	assert_that(first_rng.save_state()).is_equal(second_rng.save_state())
+	assert_that(first_clock.save_state()).is_equal(second_clock.save_state())
+	first_database.close_database()
+	second_database.close_database()
 
 
 func _setup_campaign() -> Dictionary:
@@ -178,7 +190,8 @@ func _setup_campaign() -> Dictionary:
 	epic.stages = [
 		{"id": "recover", "advance_expr": "institution_stable", "effects": {}},
 	]
-	catalog.load_from_resources([era, career_def, assignment, challenge, epic])
+	var resources: Array[Resource] = [era, career_def, assignment, challenge, epic]
+	catalog.load_from_resources(resources)
 	var career_engine: CareerEngine = CareerEngine.new()
 	career_engine.configure(database, catalog)
 	career_engine.create_career(

@@ -123,25 +123,28 @@ func set_status(campaign_id: String, career_id: String, status: String) -> bool:
 	)
 
 
-func append_work_record(
-	campaign_id: String,
-	actor_id: String,
-	institution_id: String,
-	document_type: String,
-	subject: String,
-	outcome: String,
-	consequence: String,
-	created_tick: int,
-	source_work_record_id: String,
-	is_forged: bool,
-	action_type: StringName,
-	payload: Dictionary,
-	consequences: Dictionary,
-	record_id: String,
-	era_id: String
-) -> bool:
+func append_work_record(record: Dictionary) -> bool:
+	var campaign_id: String = str(record.get("campaign_id", ""))
+	var actor_id: String = str(record.get("actor_id", ""))
+	var institution_id: String = str(record.get("institution_id", ""))
+	var document_type: String = str(record.get("document_type", "record"))
+	var subject: String = str(record.get("subject", ""))
+	var outcome: String = str(record.get("outcome", "resolved"))
+	var consequence: String = str(record.get("consequence", ""))
+	var created_tick: int = int(record.get("created_tick", -1))
+	var source_work_record_id: String = str(record.get("source_work_record_id", ""))
+	var is_forged: bool = bool(record.get("is_forged", false))
+	var action_type: StringName = StringName(str(record.get("action_type", "")))
+	var payload_value: Variant = record.get("payload", {})
+	var consequences_value: Variant = record.get("consequences", {})
+	var record_id: String = str(record.get("record_id", ""))
+	var era_id: String = str(record.get("era_id", ""))
 	if not _ready() or record_id.is_empty() or created_tick < 0:
 		return false
+	if not payload_value is Dictionary or not consequences_value is Dictionary:
+		return false
+	var payload: Dictionary = payload_value
+	var consequences: Dictionary = consequences_value
 	var record_payload: Dictionary = payload.duplicate(true)
 	record_payload["action_type"] = str(action_type)
 	record_payload["consequences"] = consequences.duplicate(true)

@@ -232,7 +232,9 @@ func set_ownership(
 	)
 
 
-func evaluate_challenge_triggers(campaign_id: String, era_id: StringName, context: Dictionary) -> Array[String]:
+func evaluate_challenge_triggers(
+	campaign_id: String, era_id: StringName, context: Dictionary
+) -> Array[String]:
 	var created: Array[String] = []
 	if not _ready():
 		return created

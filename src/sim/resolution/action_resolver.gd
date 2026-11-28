@@ -39,80 +39,126 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 	var snapshot: Dictionary = _snapshot()
 	if not _database.begin_transaction():
 		return _reject(result, &"transaction_failed", "Could not begin transaction.")
+	var failure_code: StringName = &""
+	var failure_message: String = ""
 	var payload: Dictionary = command.payload
 	var campaign_id: String = str(payload.get("campaign_id", ""))
 	var career_id: String = str(payload.get("career_id", ""))
 	var assignment_id: StringName = StringName(str(payload.get("assignment_id", "")))
 	var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
-	if assignment == null or campaign_id.is_empty() or career_id.is_empty():
-		return _fail(result, snapshot, &"invalid_assignment", "Assignment definition or career missing.")
-	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
-	if career.is_empty() or str(career["actor_id"]) != command.actor_id:
-		return _fail(result, snapshot, &"career_missing", "Career does not belong to actor.")
+	var career: Dictionary = {}
 	var era_id: StringName = StringName(str(payload.get("era_id", "")))
-	if not assignment.era_ids.has(era_id):
-		return _fail(result, snapshot, &"wrong_era", "Assignment is unavailable in this era.")
-	var career_path: StringName = StringName(str(career["career_path"]))
-	if not assignment.career_ids.is_empty() and not assignment.career_ids.has(career_path):
-		return _fail(result, snapshot, &"wrong_career", "Assignment is unavailable to this career.")
 	var action_type: StringName = StringName(str(payload.get("action_type", "")))
-	if not assignment.allowed_actions.has(action_type):
-		return _fail(result, snapshot, &"action_not_allowed", "Action is not allowed.")
 	var is_forged: bool = bool(payload.get("is_forged", false))
-	if is_forged and not assignment.forgery_allowed:
-		return _fail(result, snapshot, &"forgery_not_allowed", "Forgery is not permitted.")
-	for skill_key: Variant in assignment.required_skills:
-		var required: Variant = assignment.required_skills[skill_key]
-		if not required is int:
-			return _fail(result, snapshot, &"invalid_skill_requirement", "Skill requirement is invalid.")
-		if int(career["skills"].get(str(skill_key), 0)) < int(required):
-			return _fail(result, snapshot, &"skill_check_failed", "Required skill level not met.")
 	var institution_id: String = str(payload.get("institution_id", ""))
-	var context: Dictionary = _build_context(
-		campaign_id, career_id, era_id, command.actor_id, institution_id
-	)
-	context["has_authority"] = bool(payload.get("has_authority", false))
-	var precondition: Dictionary = _evaluator.evaluate_boolean(
-		assignment.precondition_expr, context
-	)
-	if not bool(precondition.get("ok", false)) or not bool(precondition.get("value", false)):
-		return _fail(result, snapshot, &"precondition_failed", "Assignment precondition failed.")
-	var outcome_value: Variant = assignment.action_outcomes.get(
-		action_type, assignment.action_outcomes.get(str(action_type), {})
-	)
-	if not outcome_value is Dictionary:
-		return _fail(result, snapshot, &"invalid_outcome", "Assignment outcome is invalid.")
-	var effects: Dictionary = _effects_for_action(outcome_value, payload, is_forged)
-	if not _apply_effects(campaign_id, career_id, command.actor_id, institution_id, effects):
-		return _fail(result, snapshot, &"effect_failed", "Assignment effects could not be applied.")
+	var effects: Dictionary = {}
 	var record_id: String = _command_record_id(command)
-	if not _career_engine.append_work_record(
-		campaign_id, command.actor_id, institution_id,
-		str(payload.get("document_type", "record")),
-		str(payload.get("subject", assignment.display_name)),
-		str(effects.get("outcome", "resolved")),
-		str(effects.get("consequence", "")), _clock.tick,
-		str(payload.get("source_work_record_id", "")), is_forged,
-		action_type, payload, effects, record_id, str(era_id)
-	):
-		return _fail(result, snapshot, &"record_failed", "Could not append work record.")
-	_clock.advance()
-	if not _database.save_simulation_state(campaign_id, _rng, _clock):
-		return _fail(result, snapshot, &"state_save_failed", "Could not save simulation state.")
-	context = _build_context(
-		campaign_id, career_id, era_id, command.actor_id, institution_id
-	)
-	var challenges: Array[String] = _world_engine.evaluate_challenge_triggers(
-		campaign_id, era_id, context
-	)
-	for challenge_id: String in challenges:
-		result.affected_record_ids.append(challenge_id)
-	var epics: Array[String] = _world_engine.evaluate_epic_starts(
-		campaign_id, era_id, context,
-		challenges[0] if not challenges.is_empty() else ""
-	)
-	for epic_id: String in epics:
-		result.affected_record_ids.append(epic_id)
+	var context: Dictionary = {}
+	while true:
+		if assignment == null or campaign_id.is_empty() or career_id.is_empty():
+			failure_code = &"invalid_assignment"
+			failure_message = "Assignment definition or career missing."
+			break
+		career = _career_engine.get_career(campaign_id, career_id)
+		if career.is_empty() or str(career["actor_id"]) != command.actor_id:
+			failure_code = &"career_missing"
+			failure_message = "Career does not belong to actor."
+			break
+		if not assignment.era_ids.has(era_id):
+			failure_code = &"wrong_era"
+			failure_message = "Assignment is unavailable in this era."
+			break
+		var career_path: StringName = StringName(str(career["career_path"]))
+		if not assignment.career_ids.is_empty() and not assignment.career_ids.has(career_path):
+			failure_code = &"wrong_career"
+			failure_message = "Assignment is unavailable to this career."
+			break
+		if not assignment.allowed_actions.has(action_type):
+			failure_code = &"action_not_allowed"
+			failure_message = "Action is not allowed."
+			break
+		if is_forged and not assignment.forgery_allowed:
+			failure_code = &"forgery_not_allowed"
+			failure_message = "Forgery is not permitted."
+			break
+		for skill_key: Variant in assignment.required_skills:
+			var required: Variant = assignment.required_skills[skill_key]
+			if not required is int:
+				failure_code = &"invalid_skill_requirement"
+				failure_message = "Skill requirement is invalid."
+				break
+			if int(career["skills"].get(str(skill_key), 0)) < int(required):
+				failure_code = &"skill_check_failed"
+				failure_message = "Required skill level not met."
+				break
+		if not failure_code.is_empty():
+			break
+		context = _build_context(
+			campaign_id, career_id, era_id, command.actor_id, institution_id
+		)
+		context["has_authority"] = bool(payload.get("has_authority", false))
+		var precondition: Dictionary = _evaluator.evaluate_boolean(
+			assignment.precondition_expr, context
+		)
+		if not bool(precondition.get("ok", false)) or not bool(precondition.get("value", false)):
+			failure_code = &"precondition_failed"
+			failure_message = "Assignment precondition failed."
+			break
+		var outcome_value: Variant = assignment.action_outcomes.get(
+			action_type, assignment.action_outcomes.get(str(action_type), {})
+		)
+		if not outcome_value is Dictionary:
+			failure_code = &"invalid_outcome"
+			failure_message = "Assignment outcome is invalid."
+			break
+		effects = _effects_for_action(outcome_value, payload, is_forged)
+		if not _apply_effects(campaign_id, career_id, command.actor_id, institution_id, effects):
+			failure_code = &"effect_failed"
+			failure_message = "Assignment effects could not be applied."
+			break
+		var record: Dictionary = {
+			"campaign_id": campaign_id,
+			"actor_id": command.actor_id,
+			"institution_id": institution_id,
+			"document_type": str(payload.get("document_type", "record")),
+			"subject": str(payload.get("subject", assignment.display_name)),
+			"outcome": str(effects.get("outcome", "resolved")),
+			"consequence": str(effects.get("consequence", "")),
+			"created_tick": _clock.tick,
+			"source_work_record_id": str(payload.get("source_work_record_id", "")),
+			"is_forged": is_forged,
+			"action_type": str(action_type),
+			"payload": payload,
+			"consequences": effects,
+			"record_id": record_id,
+			"era_id": str(era_id),
+		}
+		if not _career_engine.append_work_record(record):
+			failure_code = &"record_failed"
+			failure_message = "Could not append work record."
+			break
+		_clock.advance()
+		if not _database.save_simulation_state(campaign_id, _rng, _clock):
+			failure_code = &"state_save_failed"
+			failure_message = "Could not save simulation state."
+			break
+		context = _build_context(
+			campaign_id, career_id, era_id, command.actor_id, institution_id
+		)
+		var challenges: Array[String] = _world_engine.evaluate_challenge_triggers(
+			campaign_id, era_id, context
+		)
+		for challenge_id: String in challenges:
+			result.affected_record_ids.append(challenge_id)
+		var epics: Array[String] = _world_engine.evaluate_epic_starts(
+			campaign_id, era_id, context,
+			challenges[0] if not challenges.is_empty() else ""
+		)
+		for epic_id: String in epics:
+			result.affected_record_ids.append(epic_id)
+		break
+	if not failure_code.is_empty():
+		return _fail(result, snapshot, failure_code, failure_message)
 	if not _database.commit_transaction():
 		return _fail(result, snapshot, &"commit_failed", "Could not commit assignment.")
 	result.accepted = true
@@ -129,71 +175,104 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 	var snapshot: Dictionary = _snapshot()
 	if not _database.begin_transaction():
 		return _reject(result, &"transaction_failed", "Could not begin transaction.")
+	var failure_code: StringName = &""
+	var failure_message: String = ""
 	var payload: Dictionary = command.payload
 	var campaign_id: String = str(payload.get("campaign_id", ""))
 	var challenge_id: String = str(payload.get("challenge_id", ""))
 	var option_id: String = str(payload.get("option_id", ""))
-	var challenge_rows: Array[Dictionary] = _database.query(
-		"""SELECT actor_id, status, payload_json FROM challenges
-		WHERE campaign_id = ? AND id = ?;""",
-		[campaign_id, challenge_id]
-	)
-	if challenge_rows.is_empty() or str(challenge_rows[0]["actor_id"]) != command.actor_id:
-		return _fail(result, snapshot, &"challenge_missing", "Challenge does not exist for actor.")
-	if str(challenge_rows[0]["status"]) != "open":
-		return _fail(result, snapshot, &"challenge_closed", "Challenge is not open.")
-	var challenge_value: Variant = JSON.parse_string(str(challenge_rows[0]["payload_json"]))
-	if not challenge_value is Dictionary:
-		return _fail(result, snapshot, &"challenge_invalid", "Challenge payload is invalid.")
-	var challenge_payload: Dictionary = challenge_value
-	var definition_id: StringName = StringName(str(challenge_payload.get("definition_id", "")))
-	var definition: ChallengeDef = _catalog.challenges.get(definition_id)
-	if definition == null:
-		return _fail(result, snapshot, &"challenge_definition_missing", "Challenge definition missing.")
-	var selected_option: Dictionary = {}
-	for option: Dictionary in definition.resolution_options:
-		if str(option.get("id", "")) == option_id:
-			selected_option = option
-			break
-	if selected_option.is_empty():
-		return _fail(result, snapshot, &"option_missing", "Resolution option is not defined.")
 	var career_id: String = str(payload.get("career_id", ""))
 	var era_id: StringName = StringName(str(payload.get("era_id", "")))
 	var institution_id: String = str(payload.get("institution_id", ""))
-	var context: Dictionary = _build_context(
-		campaign_id, career_id, era_id, command.actor_id, institution_id
-	)
-	for key: Variant in payload:
-		context[str(key)] = payload[key]
-	var condition_expr: String = str(selected_option.get("condition_expr", ""))
-	if not condition_expr.is_empty():
-		var condition: Dictionary = _evaluator.evaluate_boolean(condition_expr, context)
-		if not bool(condition.get("ok", false)) or not bool(condition.get("value", false)):
-			return _fail(result, snapshot, &"option_condition_failed", "Resolution option condition failed.")
-	var effects_value: Variant = selected_option.get("effects", {})
-	if not effects_value is Dictionary:
-		return _fail(result, snapshot, &"invalid_effects", "Challenge effects are invalid.")
-	var effects: Dictionary = effects_value
-	if not _apply_effects(campaign_id, career_id, command.actor_id, institution_id, effects):
-		return _fail(result, snapshot, &"effect_failed", "Challenge effects could not be applied.")
-	if not _database.execute(
-		"UPDATE challenges SET status = 'completed', resolution = ? WHERE id = ?;",
-		[option_id, challenge_id]
-	):
-		return _fail(result, snapshot, &"challenge_update_failed", "Challenge could not be completed.")
-	_clock.advance()
-	context = _build_context(
-		campaign_id, career_id, era_id, command.actor_id, institution_id
-	)
-	for key: Variant in payload:
-		context[str(key)] = payload[key]
-	context["challenge_resolved"] = true
-	var epics: Array[String] = _world_engine.evaluate_epic_starts(
-		campaign_id, era_id, context, challenge_id
-	)
-	var advanced: Array[String] = _world_engine.advance_epics(campaign_id, context)
-	if not _database.save_simulation_state(campaign_id, _rng, _clock):
-		return _fail(result, snapshot, &"state_save_failed", "Could not save simulation state.")
+	var context: Dictionary = {}
+	var epics: Array[String] = []
+	var advanced: Array[String] = []
+	while true:
+		var challenge_rows: Array[Dictionary] = _database.query(
+			"""SELECT actor_id, status, payload_json FROM challenges
+			WHERE campaign_id = ? AND id = ?;""",
+			[campaign_id, challenge_id]
+		)
+		if challenge_rows.is_empty() or str(challenge_rows[0]["actor_id"]) != command.actor_id:
+			failure_code = &"challenge_missing"
+			failure_message = "Challenge does not exist for actor."
+			break
+		if str(challenge_rows[0]["status"]) != "open":
+			failure_code = &"challenge_closed"
+			failure_message = "Challenge is not open."
+			break
+		var challenge_value: Variant = JSON.parse_string(
+			str(challenge_rows[0]["payload_json"])
+		)
+		if not challenge_value is Dictionary:
+			failure_code = &"challenge_invalid"
+			failure_message = "Challenge payload is invalid."
+			break
+		var challenge_payload: Dictionary = challenge_value
+		var definition_id: StringName = StringName(
+			str(challenge_payload.get("definition_id", ""))
+		)
+		var definition: ChallengeDef = _catalog.challenges.get(definition_id)
+		if definition == null:
+			failure_code = &"challenge_definition_missing"
+			failure_message = "Challenge definition missing."
+			break
+		var selected_option: Dictionary = {}
+		for option: Dictionary in definition.resolution_options:
+			if str(option.get("id", "")) == option_id:
+				selected_option = option
+				break
+		if selected_option.is_empty():
+			failure_code = &"option_missing"
+			failure_message = "Resolution option is not defined."
+			break
+		context = _build_context(
+			campaign_id, career_id, era_id, command.actor_id, institution_id
+		)
+		for key: Variant in payload:
+			context[str(key)] = payload[key]
+		var condition_expr: String = str(selected_option.get("condition_expr", ""))
+		if not condition_expr.is_empty():
+			var condition: Dictionary = _evaluator.evaluate_boolean(condition_expr, context)
+			if not bool(condition.get("ok", false)) or not bool(condition.get("value", false)):
+				failure_code = &"option_condition_failed"
+				failure_message = "Resolution option condition failed."
+				break
+		var effects_value: Variant = selected_option.get("effects", {})
+		if not effects_value is Dictionary:
+			failure_code = &"invalid_effects"
+			failure_message = "Challenge effects are invalid."
+			break
+		if not _apply_effects(
+			campaign_id, career_id, command.actor_id, institution_id, effects_value
+		):
+			failure_code = &"effect_failed"
+			failure_message = "Challenge effects could not be applied."
+			break
+		if not _database.execute(
+			"UPDATE challenges SET status = 'completed', resolution = ? WHERE id = ?;",
+			[option_id, challenge_id]
+		):
+			failure_code = &"challenge_update_failed"
+			failure_message = "Challenge could not be completed."
+			break
+		_clock.advance()
+		context = _build_context(
+			campaign_id, career_id, era_id, command.actor_id, institution_id
+		)
+		for key: Variant in payload:
+			context[str(key)] = payload[key]
+		context["challenge_resolved"] = true
+		epics = _world_engine.evaluate_epic_starts(
+			campaign_id, era_id, context, challenge_id
+		)
+		advanced = _world_engine.advance_epics(campaign_id, context)
+		if not _database.save_simulation_state(campaign_id, _rng, _clock):
+			failure_code = &"state_save_failed"
+			failure_message = "Could not save simulation state."
+		break
+	if not failure_code.is_empty():
+		return _fail(result, snapshot, failure_code, failure_message)
 	if not _database.commit_transaction():
 		return _fail(result, snapshot, &"commit_failed", "Could not commit challenge.")
 	result.accepted = true
@@ -311,49 +390,47 @@ func _apply_effects(
 	institution_id: String,
 	effects: Dictionary
 ) -> bool:
+	var success: bool = true
 	var xp_delta: int = int(effects.get("xp_delta", 0))
 	if xp_delta < 0:
-		return false
-	if xp_delta > 0 and not _career_engine.add_xp(campaign_id, career_id, xp_delta):
-		return false
+		success = false
+	elif xp_delta > 0:
+		success = _career_engine.add_xp(campaign_id, career_id, xp_delta)
 	var skill_deltas: Variant = effects.get("skill_deltas", {})
-	if skill_deltas is Dictionary and not skill_deltas.is_empty():
-		if not _career_engine.apply_skill_deltas(campaign_id, career_id, skill_deltas):
-			return false
+	if success and skill_deltas is Dictionary and not skill_deltas.is_empty():
+		success = _career_engine.apply_skill_deltas(campaign_id, career_id, skill_deltas)
 	var resource_deltas: Variant = effects.get("resource_deltas", {})
-	if resource_deltas is Dictionary and not resource_deltas.is_empty():
-		if institution_id.is_empty():
-			return false
-		if not _world_engine.apply_resource_deltas(campaign_id, institution_id, resource_deltas):
-			return false
+	if success and resource_deltas is Dictionary and not resource_deltas.is_empty():
+		success = not institution_id.is_empty()
+		if success:
+			success = _world_engine.apply_resource_deltas(
+				campaign_id, institution_id, resource_deltas
+			)
 	var attribute_deltas: Variant = effects.get("actor_attribute_deltas", {})
-	if attribute_deltas is Dictionary and not attribute_deltas.is_empty():
-		if not _apply_actor_attributes(campaign_id, actor_id, attribute_deltas):
-			return false
-	if effects.has("actor_status"):
-		if not _set_actor_status(campaign_id, actor_id, str(effects["actor_status"])):
-			return false
-	if effects.has("obligation_add"):
-		if not _career_engine.add_obligation(campaign_id, career_id, effects["obligation_add"]):
-			return false
-	if effects.has("obligation_clear"):
-		if not _career_engine.clear_obligation(
+	if success and attribute_deltas is Dictionary and not attribute_deltas.is_empty():
+		success = _apply_actor_attributes(campaign_id, actor_id, attribute_deltas)
+	if success and effects.has("actor_status"):
+		success = _set_actor_status(campaign_id, actor_id, str(effects["actor_status"]))
+	if success and effects.has("obligation_add"):
+		success = _career_engine.add_obligation(
+			campaign_id, career_id, effects["obligation_add"]
+		)
+	if success and effects.has("obligation_clear"):
+		success = _career_engine.clear_obligation(
 			campaign_id, career_id, str(effects["obligation_clear"])
-		):
-			return false
-	if effects.has("career_status"):
-		if not _career_engine.set_status(campaign_id, career_id, str(effects["career_status"])):
-			return false
-	if effects.has("spawn_descendant"):
+		)
+	if success and effects.has("career_status"):
+		success = _career_engine.set_status(
+			campaign_id, career_id, str(effects["career_status"])
+		)
+	if success and effects.has("spawn_descendant"):
 		var descendant: Variant = effects["spawn_descendant"]
-		if not descendant is Dictionary:
-			return false
-		if not _spawn_descendant(campaign_id, actor_id, descendant):
-			return false
-	if effects.has("next_era_id"):
-		if not _set_campaign_era(campaign_id, str(effects["next_era_id"])):
-			return false
-	return true
+		success = descendant is Dictionary
+		if success:
+			success = _spawn_descendant(campaign_id, actor_id, descendant)
+	if success and effects.has("next_era_id"):
+		success = _set_campaign_era(campaign_id, str(effects["next_era_id"]))
+	return success
 
 
 func _apply_actor_attributes(
