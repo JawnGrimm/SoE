@@ -114,6 +114,8 @@ func test_empty_non_terminal_epic_advance_expression_is_rejected() -> void:
 	]
 	var catalog: ContentCatalog = _catalog(resources)
 	var errors: PackedStringArray = ContentValidator.new().validate(catalog)
-	assert_bool(errors.any(func(error: String) -> bool:
-		return error.contains("Non-terminal Epic stage advance_expr")
-	)).is_true()
+	var found_error: bool = false
+	for error: String in errors:
+		if error.contains("Non-terminal Epic stage advance_expr"):
+			found_error = true
+	assert_bool(found_error).is_true()
