@@ -123,7 +123,7 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 				errors.append("Ability %s charge_cost exceeds max_charges." % ability.id)
 			_expr(ability.precondition_expr, "Ability.precondition_expr", errors)
 			for cost: Variant in ability.resource_cost.values():
-				if not (cost is int or cost is float) or float(cost) < 0.0:
+				if not (cost is int or cost is float) or ActionValue.to_float(cost) < 0.0:
 					errors.append("Ability resource costs must be non-negative numbers.")
 			for bonus: Variant in ability.skill_bonus.values():
 				if not (bonus is int or bonus is float):
