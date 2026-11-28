@@ -134,8 +134,14 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 			for problem: String in tree.validate():
 				errors.append("Skill tree %s: %s" % [tree.id, problem])
 			for skill: TKSkill in tree.skills:
-				if skill != null and not skill.ability.is_empty() and not catalog.abilities.has(skill.ability):
-					errors.append("Skill %s unlocks unknown ability %s." % [skill.id, skill.ability])
+				if (
+					skill != null
+					and not skill.ability.is_empty()
+					and not catalog.abilities.has(skill.ability)
+				):
+					errors.append(
+						"Skill %s unlocks unknown ability %s." % [skill.id, skill.ability]
+					)
 
 		elif resource is EpicDef:
 			var epic: EpicDef = resource as EpicDef
@@ -175,7 +181,9 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 		else:
 			for tree_id_value: Variant in tree_ids_value:
 				if not catalog.skill_trees.has(StringName(str(tree_id_value))):
-					errors.append("Career %s references unknown skill tree %s." % [career.id, tree_id_value])
+					errors.append(
+						"Career %s references unknown skill tree %s." % [career.id, tree_id_value]
+					)
 	for institution: InstitutionDef in catalog.institutions.values():
 		_refs(institution.era_ids, eras, "Institution.era_ids", errors)
 	for assignment: AssignmentDef in catalog.assignments.values():
