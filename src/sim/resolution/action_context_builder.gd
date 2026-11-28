@@ -178,3 +178,32 @@ func _as_float(value: Variant) -> float:
 func _as_bool(value: Variant) -> bool:
 	var normalized: String = str(value).to_lower()
 	return normalized == "true" or normalized == "1"
+
+
+func validate_assignment_institution(
+	campaign_id: String, assignment: AssignmentDef, institution_id: String
+) -> bool:
+	if institution_id.is_empty():
+		return assignment.institution_ids.is_empty()
+	var rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT institution_payload_json FROM institutions
+		WHERE campaign_id = ? AND id = ?;""",
+			[campaign_id, institution_id]
+		)
+	)
+	if rows.is_empty():
+		return false
+	if assignment.institution_ids.is_empty():
+		return true
+	var parsed: Variant = JSON.parse_string(str(rows[0]["institution_payload_json"]))
+	var institution_payload: Dictionary = parsed if parsed is Dictionary else {}
+	var definition_id: String = str(institution_payload.get("institution_def_id", institution_id))
+	for allowed_id: StringName in assignment.institution_ids:
+		if str(allowed_id) == definition_id:
+			return true
+	return false
+
+
+
