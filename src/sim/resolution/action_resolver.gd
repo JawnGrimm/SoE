@@ -72,8 +72,7 @@ func preview_assignment_actions(
 					failure_message = "This assignment belongs to another institution."
 	if failure_message.is_empty() and assignment != null:
 		var unavailable_reason: String = ""
-		var skills_value: Variant = career.get("skills", {})
-		var skills: Dictionary = skills_value if skills_value is Dictionary else {}
+		var skills: Dictionary = ActionValue.to_dictionary(career.get("skills", {}))
 		for skill_key: Variant in assignment.required_skills:
 			var required: Variant = assignment.required_skills[skill_key]
 			if not required is int:
