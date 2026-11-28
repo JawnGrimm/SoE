@@ -208,17 +208,9 @@ func test_passive_bonuses_and_rank_up_points_enter_action_context() -> void:
 	assert_int(skills.points).is_equal(5)
 	var clock: SimClock = context["clock"]
 	var builder: ActionContextBuilder = ActionContextBuilder.new()
-	assert_bool(
-		builder.configure(
-			database, catalog, career_engine, clock, service
-		)
-	).is_true()
+	assert_bool(builder.configure(database, catalog, career_engine, clock, service)).is_true()
 	var action_context: Dictionary = builder.build_context(
-		campaign_id,
-		career_id,
-		&"uruk",
-		str(options["actor_id"]),
-		str(options["institution_id"])
+		campaign_id, career_id, &"uruk", str(options["actor_id"]), str(options["institution_id"])
 	)
 	assert_int(ActionValue.to_int(action_context["skill_accounting"])).is_equal(4)
 	assert_bool(database.close_database()).is_true()
@@ -247,11 +239,14 @@ func test_passive_exposure_reduction_and_active_ability_modifiers() -> void:
 		campaign_id, career_id, actor_id, &"uruk", institution_id, &"grain_reckoning"
 	)
 	assert_float(ActionValue.to_float(before_preview["actions"][1]["exposure_risk"])).is_equal(0.25)
-	assert_bool(
-		resolver.arm_ability(
-			campaign_id, career_id, actor_id, &"uruk", institution_id, &"ability_civil_audit"
+	(
+		assert_bool(
+			resolver.arm_ability(
+				campaign_id, career_id, actor_id, &"uruk", institution_id, &"ability_civil_audit"
+			)
 		)
-	).is_true()
+		. is_true()
+	)
 	var active_context: Dictionary = resolver._context_builder.build_context(
 		campaign_id, career_id, &"uruk", actor_id, institution_id
 	)
@@ -262,6 +257,7 @@ func test_passive_exposure_reduction_and_active_ability_modifiers() -> void:
 	)
 	assert_float(ActionValue.to_float(active_preview["actions"][1]["exposure_risk"])).is_equal(0.0)
 	assert_bool(database.close_database()).is_true()
+
 
 func test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks() -> void:
 	var database: CampaignDB = CampaignDB.new()
@@ -281,11 +277,14 @@ func test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks() -> void:
 	)
 	assert_int(rows.size()).is_equal(1)
 	var challenge_id: String = str(rows[0]["id"])
-	assert_bool(
-		resolver.arm_ability(
-			campaign_id, career_id, actor_id, &"uruk", institution_id, &"ability_civil_witness"
+	(
+		assert_bool(
+			resolver.arm_ability(
+				campaign_id, career_id, actor_id, &"uruk", institution_id, &"ability_civil_witness"
+			)
 		)
-	).is_true()
+		. is_true()
+	)
 	var preview: Dictionary = resolver.preview_challenge_options(
 		campaign_id, challenge_id, career_id, actor_id, &"uruk"
 	)
@@ -320,16 +319,19 @@ func test_invalid_assignment_rolls_back_armed_ability_rng_and_clock() -> void:
 	var options: Dictionary = context["options"]
 	var campaign_id: String = str(options["campaign_id"])
 	var career_id: String = str(options["career_id"])
-	assert_bool(
-		resolver.arm_ability(
-			campaign_id,
-			career_id,
-			str(options["actor_id"]),
-			&"uruk",
-			str(options["institution_id"]),
-			&"ability_civil_witness"
+	(
+		assert_bool(
+			resolver.arm_ability(
+				campaign_id,
+				career_id,
+				str(options["actor_id"]),
+				&"uruk",
+				str(options["institution_id"]),
+				&"ability_civil_witness"
+			)
 		)
-	).is_true()
+		. is_true()
+	)
 	var rng: SimRng = context["rng"]
 	var before_rng: Dictionary = rng.save_state()
 	var command: ActionCommand = _assignment_command(context, "not_authored")
@@ -341,9 +343,7 @@ func test_invalid_assignment_rolls_back_armed_ability_rng_and_clock() -> void:
 	assert_that(rng.save_state()).is_equal(before_rng)
 	var skill_service: SkillAbilityService = resolver.get_skill_ability_service()
 	var ui_state: Dictionary = skill_service.get_ability_ui_state(campaign_id, career_id)
-	assert_str(str(ui_state.get("armed_ability_id", ""))).is_equal(
-		"ability_civil_witness"
-	)
+	assert_str(str(ui_state.get("armed_ability_id", ""))).is_equal("ability_civil_witness")
 	var record_rows: Array[Dictionary] = database.query(
 		"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ?;", [campaign_id]
 	)
@@ -386,12 +386,18 @@ func test_descendant_succession_starts_with_fresh_skill_tree() -> void:
 	assert_bool(database.open_database(":memory:")).is_true()
 	var context: Dictionary = _create_campaign(database, "skill_succession")
 	var service: SkillAbilityService = context["service"]
-	assert_bool(
-		service.learn_skill("skill_succession", "skill_succession_career", &"civil_accounting")
-	).is_true()
-	assert_bool(
-		service.learn_skill("skill_succession", "skill_succession_career", &"civil_accounting")
-	).is_true()
+	(
+		assert_bool(
+			service.learn_skill("skill_succession", "skill_succession_career", &"civil_accounting")
+		)
+		. is_true()
+	)
+	(
+		assert_bool(
+			service.learn_skill("skill_succession", "skill_succession_career", &"civil_accounting")
+		)
+		. is_true()
+	)
 	var resolver: ActionResolver = context["resolver"]
 	assert_bool(resolver.resolve_assignment(_assignment_command(context)).accepted).is_true()
 	var rows: Array[Dictionary] = database.query(
@@ -401,11 +407,14 @@ func test_descendant_succession_starts_with_fresh_skill_tree() -> void:
 		_challenge_command(context, str(rows[0]["id"]), "succession")
 	)
 	assert_bool(result.accepted).is_true()
-	var descendant_rows: Array[Dictionary] = database.query(
-		"""SELECT c.career_state_json FROM careers c
+	var descendant_rows: Array[Dictionary] = (
+		database
+		. query(
+			"""SELECT c.career_state_json FROM careers c
 		INNER JOIN actors a ON a.id = c.actor_id AND a.campaign_id = c.campaign_id
 		WHERE c.campaign_id = ? AND a.lineage_role = 'descendant';""",
-		["skill_succession"]
+			["skill_succession"]
+		)
 	)
 	assert_int(descendant_rows.size()).is_equal(1)
 	var state_value: Variant = JSON.parse_string(str(descendant_rows[0]["career_state_json"]))
@@ -428,24 +437,30 @@ func test_skills_panel_instantiates_tree_view_without_orphan_nodes() -> void:
 	var options: Dictionary = context["options"]
 	var service: SkillAbilityService = context["service"]
 	var resolver: ActionResolver = context["resolver"]
-	assert_bool(
-		panel.configure(
-			service,
-			resolver,
-			str(options["campaign_id"]),
-			str(options["career_id"]),
-			str(options["actor_id"]),
-			&"uruk",
-			str(options["institution_id"])
+	(
+		assert_bool(
+			panel.configure(
+				service,
+				resolver,
+				str(options["campaign_id"]),
+				str(options["career_id"]),
+				str(options["actor_id"]),
+				&"uruk",
+				str(options["institution_id"])
+			)
 		)
-	).is_true()
+		. is_true()
+	)
 	await get_tree().process_frame
 	var tree_host: Control = panel.get_node("Margin/Column/TreeHost")
 	assert_int(tree_host.get_child_count()).is_equal(1)
 	assert_bool(tree_host.get_child(0) is TKTreeView).is_true()
 	panel.queue_free()
 	await get_tree().process_frame
-	assert_int(
-		ActionValue.to_int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
-	).is_equal(0)
+	(
+		assert_int(
+			ActionValue.to_int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		)
+		. is_equal(0)
+	)
 	assert_bool(database.close_database()).is_true()
