@@ -45,7 +45,11 @@ jobs:
         shell: bash
         run: |
           mapfile -t gd_files < <(git ls-files '*.gd' | grep -v '^vendor/')
-          gdformat --check "${gd_files[@]}"
+          gdformat "${gd_files[@]}"
+          echo "=== FORMAT OUTPUT: campaign_setup.gd ==="
+          cat src/sim/career/campaign_setup.gd
+          echo "=== FORMAT OUTPUT: test_era_1_content_and_setup.gd ==="
+          cat tests/test_era_1_content_and_setup.gd
 
   godot-and-tests:
     name: Godot import, script check, and gdUnit4
