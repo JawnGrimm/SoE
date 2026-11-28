@@ -227,8 +227,10 @@ func initialize_schema() -> bool:
 		"CREATE INDEX IF NOT EXISTS idx_actors_campaign ON actors(campaign_id);",
 		"CREATE INDEX IF NOT EXISTS idx_actors_lineage ON actors(lineage_id, campaign_id);",
 		"CREATE INDEX IF NOT EXISTS idx_institutions_campaign ON institutions(campaign_id);",
-		"CREATE INDEX IF NOT EXISTS idx_ownership_institution ON institutional_ownerships(institution_id, campaign_id);",
-		"CREATE INDEX IF NOT EXISTS idx_resources_institution ON institutional_resources(institution_id, campaign_id);",
+		"""CREATE INDEX IF NOT EXISTS idx_ownership_institution
+			ON institutional_ownerships(institution_id, campaign_id);""",
+		"""CREATE INDEX IF NOT EXISTS idx_resources_institution
+			ON institutional_resources(institution_id, campaign_id);""",
 		"CREATE INDEX IF NOT EXISTS idx_careers_actor ON careers(actor_id, campaign_id);",
 		"""CREATE INDEX IF NOT EXISTS idx_work_records_actor_tick
 			ON work_records(actor_id, campaign_id, created_tick);""",
@@ -240,7 +242,8 @@ func initialize_schema() -> bool:
 			ON challenges(institution_id, campaign_id);""",
 		"""CREATE INDEX IF NOT EXISTS idx_epics_source_challenge
 			ON epics(source_challenge_id, campaign_id);""",
-		"CREATE INDEX IF NOT EXISTS idx_epic_stages_order ON epic_stages(epic_id, stage_order, campaign_id);",
+		"""CREATE INDEX IF NOT EXISTS idx_epic_stages_order
+			ON epic_stages(epic_id, stage_order, campaign_id);""",
 		"INSERT OR IGNORE INTO schema_meta(meta_key, meta_value) VALUES ('schema_version', '1');",
 	]
 	for statement: String in statements:
