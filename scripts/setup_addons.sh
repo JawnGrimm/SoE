@@ -56,6 +56,14 @@ master_options_scene="${addon_root}/maaacks_menus_template/examples/scenes/menus
 sed -i '/script = ExtResource("1_n7gec")/a force_show_controls = true' "${master_options_scene}"
 # Scene Loader runtime is used as an autoload; its editor plugin is not needed.
 cp -a "${maaack_scene_loader_source}" "${addon_root}/maaacks_scene_loader"
+
+# These upstream scenes contain script UIDs that do not match the staged scripts.
+# Resolve these two script references by their stable resource paths; Godot can
+# regenerate valid UIDs when the staged addon is imported in the editor.
+sed -i -E '/path="res:\/\/addons\/dialogue_manager\/test_scene\.gd"/s/ uid="[^"]+"//' \
+  "${addon_root}/dialogue_manager/test_scene.tscn"
+sed -i -E '/path="res:\/\/addons\/maaacks_scene_loader\/base\/nodes\/autoloads\/scene_loader\/scene_loader\.gd"/s/ uid="[^"]+"//' \
+  "${addon_root}/maaacks_scene_loader/base/nodes/autoloads/scene_loader/scene_loader.tscn"
 rm -f "${addon_root}/maaacks_scene_loader/plugin.gd" \
   "${addon_root}/maaacks_scene_loader/plugin.gd.uid" \
   "${addon_root}/maaacks_scene_loader/plugin.cfg"
@@ -154,6 +162,11 @@ if [[ -z "${extension_path}" ]]; then
 fi
 sqlite_addon_source="$(dirname "${extension_path}")"
 cp -a "${sqlite_addon_source}" "${addon_root}/godot-sqlite"
+
+if [[ ! -f "${addon_root}/godot-sqlite/gdsqlite.gdextension" ]]; then
+  echo "godot-sqlite staging failed: gdsqlite.gdextension is missing." >&2
+  exit 1
+fi
 
 if [[ ! -f "${addon_root}/gdUnit4/bin/GdUnitCmdTool.gd" ]]; then
   echo "gdUnit4 staging failed: command-line runner is missing." >&2
