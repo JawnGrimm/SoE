@@ -939,6 +939,7 @@ func _restore(snapshot: Dictionary) -> void:
 		_clock.load_state(clock_snapshot)
 	if _skill_service != null:
 		_skill_service.reload_current()
+		_skill_service.notify_state_changed()
 
 
 func _fail(
