@@ -396,22 +396,18 @@ func _pay_resources(institution_id: String, costs: Dictionary) -> bool:
 
 
 func dispose() -> void:
-	if not is_instance_valid(_skills):
+	if is_instance_valid(_skills):
+		_skills.free()
 		_skills = null
-		return
-	if _skills.changed.is_connected(_on_skills_changed):
-		_skills.changed.disconnect(_on_skills_changed)
-	_skills.free()
-	_skills = null
 
 
 func _notification(what: int) -> void:
-	if what != NOTIFICATION_PREDELETE or not is_instance_valid(_skills):
-		return
-	if _skills.changed.is_connected(_on_skills_changed):
-		_skills.changed.disconnect(_on_skills_changed)
-	_skills.free()
-	_skills = null
+	if what == NOTIFICATION_PREDELETE:
+		# Freeing the Object disconnects signals in Godot's native object layer.
+		# Do not access signals or methods while this RefCounted is predeleting.
+		if is_instance_valid(_skills):
+			_skills.free()
+			_skills = null
 
 
 func _ready() -> bool:
