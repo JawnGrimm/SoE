@@ -5,11 +5,17 @@ repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 addon_root="${repository_root}/addons"
 resource_groups_source="${repository_root}/vendor/godot-resource-groups/addons/godot_resource_groups"
 gdunit_source="${repository_root}/vendor/gdUnit4/addons/gdUnit4"
+dialogue_source="${repository_root}/vendor/godot_dialogue_manager/addons/dialogue_manager"
+statecharts_source="${repository_root}/vendor/godot-statecharts/addons/godot_state_charts"
 sqlite_version="v4.9"
 sqlite_archive_url="https://github.com/2shady4u/godot-sqlite/releases/download/${sqlite_version}/addons.zip"
 sqlite_archive_sha256="95e91b72fe32984a84edaf6357a78753661f37a170cb362f5b948e0ede7c2cb0"
 
-for required_file in "${gdunit_source}/plugin.cfg" "${resource_groups_source}/plugin.cfg"; do
+for required_file in \
+  "${gdunit_source}/plugin.cfg" \
+  "${resource_groups_source}/plugin.cfg" \
+  "${dialogue_source}/plugin.cfg" \
+  "${statecharts_source}/plugin.cfg"; do
   if [[ ! -f "${required_file}" ]]; then
     echo "Pinned addon source missing: ${required_file}" >&2
     echo "Initialize submodules first: git submodule update --init --recursive" >&2
@@ -19,8 +25,11 @@ done
 
 mkdir -p "${addon_root}"
 rm -rf "${addon_root}/gdUnit4" "${addon_root}/godot_resource_groups" "${addon_root}/godot-sqlite"
+rm -rf "${addon_root}/dialogue_manager" "${addon_root}/godot_state_charts"
 cp -a "${gdunit_source}" "${addon_root}/gdUnit4"
 cp -a "${resource_groups_source}" "${addon_root}/godot_resource_groups"
+cp -a "${dialogue_source}" "${addon_root}/dialogue_manager"
+cp -a "${statecharts_source}" "${addon_root}/godot_state_charts"
 
 temp_dir="$(mktemp -d)"
 trap 'rm -rf "${temp_dir}"' EXIT
@@ -50,6 +59,14 @@ if [[ ! -f "${addon_root}/godot_resource_groups/plugin.cfg" ]]; then
   echo "Resource Groups staging failed: plugin.cfg is missing." >&2
   exit 1
 fi
+if [[ ! -f "${addon_root}/dialogue_manager/plugin.cfg" ]]; then
+  echo "Dialogue Manager staging failed: plugin.cfg is missing." >&2
+  exit 1
+fi
+if [[ ! -f "${addon_root}/godot_state_charts/plugin.cfg" ]]; then
+  echo "State Charts staging failed: plugin.cfg is missing." >&2
+  exit 1
+fi
 if [[ ! -f "${addon_root}/godot-sqlite/gdsqlite.gdextension" ]]; then
   echo "godot-sqlite staging failed: extension descriptor is missing." >&2
   exit 1
@@ -61,4 +78,4 @@ else
   echo "Verified: godot-sqlite v4.9 archive has no plugin.cfg; gdsqlite.gdextension is the auto-loading integration."
 fi
 
-echo "Staged gdUnit4 v6.2.3, Godot Resource Groups v0.4.2, and godot-sqlite ${sqlite_version}."
+echo "Staged gdUnit4 v6.2.3, Godot Resource Groups v0.4.2, Dialogue Manager v4.2.0, State Charts v0.22.5, and godot-sqlite ${sqlite_version}."
