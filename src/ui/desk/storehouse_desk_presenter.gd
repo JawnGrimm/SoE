@@ -38,15 +38,27 @@ const EPIC_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/EpicColumn"
 @onready var _stage: DeskStageController = get_node(DESK_STAGE_PATH) as DeskStageController
 @onready var _assignment_hand: CardHand = get_node(ASSIGNMENT_HAND_PATH) as CardHand
 @onready var _assignment_slot: DocketCardSlot = get_node(ASSIGNMENT_SLOT_PATH) as DocketCardSlot
-@onready var _assignment_empty_label: Label = get_node(ASSIGNMENT_SLOT_PATH).get_node("AssignmentEmptyLabel") as Label
+@onready var _assignment_empty_label: Label = (
+	get_node(ASSIGNMENT_SLOT_PATH).get_node("AssignmentEmptyLabel") as Label
+)
 @onready var _challenge_hand: CardHand = get_node(CHALLENGE_HAND_PATH) as CardHand
 @onready var _challenge_slot: DocketCardSlot = get_node(CHALLENGE_SLOT_PATH) as DocketCardSlot
-@onready var _challenge_empty_label: Label = get_node(CHALLENGE_SLOT_PATH).get_node("ChallengeEmptyLabel") as Label
-@onready var _challenge_archive: CardHand = get_node(CHALLENGE_COLUMN_PATH).get_node("ChallengeArchive") as CardHand
+@onready var _challenge_empty_label: Label = (
+	get_node(CHALLENGE_SLOT_PATH).get_node("ChallengeEmptyLabel") as Label
+)
+@onready var _challenge_archive: CardHand = (
+	get_node(CHALLENGE_COLUMN_PATH).get_node("ChallengeArchive") as CardHand
+)
 @onready var _active_epic_hand: CardHand = get_node(ACTIVE_EPIC_HAND_PATH) as CardHand
-@onready var _completed_epic_hand: CardHand = get_node(EPIC_COLUMN_PATH).get_node("CompletedEpicHand") as CardHand
-@onready var _action_buttons: VBoxContainer = get_node(ASSIGNMENT_COLUMN_PATH).get_node("AssignmentActions") as VBoxContainer
-@onready var _challenge_buttons: VBoxContainer = get_node(CHALLENGE_COLUMN_PATH).get_node("ChallengeOptions") as VBoxContainer
+@onready var _completed_epic_hand: CardHand = (
+	get_node(EPIC_COLUMN_PATH).get_node("CompletedEpicHand") as CardHand
+)
+@onready var _action_buttons: VBoxContainer = (
+	get_node(ASSIGNMENT_COLUMN_PATH).get_node("AssignmentActions") as VBoxContainer
+)
+@onready var _challenge_buttons: VBoxContainer = (
+	get_node(CHALLENGE_COLUMN_PATH).get_node("ChallengeOptions") as VBoxContainer
+)
 @onready var _status_label: Label = get_node(STATUS_LABEL_PATH) as Label
 @onready var _career_label: Label = get_node(CAREER_LABEL_PATH) as Label
 @onready var _resource_label: Label = get_node(RESOURCE_LABEL_PATH) as Label
