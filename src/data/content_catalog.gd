@@ -36,7 +36,9 @@ func load_from_resources(resources: Array[Resource]) -> bool:
 
 
 func get_definition(id: StringName) -> Resource:
-	for index: Dictionary in [eras, careers, institutions, assignments, challenges, epics, abilities, skill_trees]:
+	for index: Dictionary in [
+		eras, careers, institutions, assignments, challenges, epics, abilities, skill_trees
+	]:
 		if index.has(id):
 			var candidate: Variant = index[id]
 			if candidate is Resource:
