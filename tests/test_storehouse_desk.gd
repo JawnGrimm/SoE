@@ -316,3 +316,71 @@ func test_app_root_enters_active_campaign_with_configured_desk_and_no_orphans() 
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_int(Engine.get_orphan_node_id_count()).is_equal(0)
+
+
+
+func test_assignment_preview_uses_parent_xp_fallback_and_action_forgery_flag() -> void:
+	var setup_data: Dictionary = _create_catalog_and_database()
+	var catalog: ContentCatalog = setup_data["catalog"]
+	var database: CampaignDB = setup_data["database"]
+	var setup: CampaignSetup = setup_data["setup"]
+	var context: Dictionary = _create_campaign_context(catalog, database, setup, &"civil")
+	var resolver: ActionResolver = ActionResolver.new()
+	assert_bool(resolver.configure(database, catalog, context["rng"], context["clock"])).is_true()
+	var career_path: StringName = context["career_def"].id
+	var assignment: AssignmentDef = null
+	for candidate_id: StringName in catalog.assignments:
+		var candidate: AssignmentDef = catalog.assignments[candidate_id]
+		if not candidate.era_ids.has(&"uruk"):
+			continue
+		if not candidate.career_ids.is_empty() and not candidate.career_ids.has(career_path):
+			continue
+		if candidate.allowed_actions.is_empty():
+			continue
+		assignment = candidate
+		break
+	assert_object(assignment).is_not_null()
+	if assignment == null:
+		return
+	var action_type: StringName = assignment.allowed_actions[0]
+	var original_outcome: Dictionary = assignment.action_outcomes.get(
+		action_type, assignment.action_outcomes.get(str(action_type), {})
+	).duplicate(true)
+	var modified_outcome: Dictionary = original_outcome.duplicate(true)
+	var official_value: Variant = modified_outcome.get("official", modified_outcome)
+	var official: Dictionary = (
+		official_value.duplicate(true) if official_value is Dictionary else {}
+	)
+	official.erase("xp_delta")
+	modified_outcome["xp_delta"] = 37
+	modified_outcome["official"] = official
+	assignment.action_outcomes[action_type] = modified_outcome
+	var preview: Dictionary = resolver.preview_assignment_actions(
+		str(context["campaign_id"]),
+		str(context["career_id"]),
+		str(context["actor_id"]),
+		&"uruk",
+		str(context["institution_id"]),
+		assignment.id
+	)
+	assert_bool(preview.get("ok", false)).is_true()
+	var preview_actions: Array = preview.get("actions", [])
+	var saw_forge: bool = false
+	var selected_action_found: bool = false
+	for action_value: Variant in preview_actions:
+		if not action_value is Dictionary:
+			continue
+		var action: Dictionary = action_value
+		if str(action.get("id", "")) == str(action_type):
+			assert_int(int(action.get("xp_delta", 0))).is_equal(37)
+			selected_action_found = true
+		if str(action.get("id", "")) == "forge":
+			assert_bool(action.get("is_forged", false)).is_true()
+			saw_forge = true
+		else:
+			assert_bool(action.get("is_forged", false)).is_false()
+	assert_bool(selected_action_found).is_true()
+	if assignment.allowed_actions.has(&"forge"):
+		assert_bool(saw_forge).is_true()
+	assignment.action_outcomes[action_type] = original_outcome
+	database.close_database()
