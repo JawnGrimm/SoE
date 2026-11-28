@@ -9,7 +9,9 @@ var _skill_service: SkillAbilityService
 
 
 func configure(
-	database: CampaignDB, catalog: ContentCatalog, career_engine: CareerEngine,
+	database: CampaignDB,
+	catalog: ContentCatalog,
+	career_engine: CareerEngine,
 	clock: SimClock,
 	skill_service: SkillAbilityService = null
 ) -> bool:
@@ -210,6 +212,3 @@ func validate_assignment_institution(
 		if str(allowed_id) == definition_id:
 			return true
 	return false
-
-
-
