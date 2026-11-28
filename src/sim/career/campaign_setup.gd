@@ -207,7 +207,9 @@ func _merge_effects(target: Dictionary, value: Variant) -> void:
 			merged_tags.append_array(incoming)
 			target[key] = merged_tags
 		elif key == "xp_delta":
-			if (incoming is int or incoming is float) and (current == null or current is int or current is float):
+			if (incoming is int or incoming is float) and (
+				current == null or current is int or current is float
+			):
 				target[key] = int(float(current if current != null else 0) + float(incoming))
 			else:
 				target[key] = incoming
@@ -244,21 +246,26 @@ func _apply_modifiers(
 	if not resource_deltas.is_empty():
 		if not _world.apply_resource_deltas(campaign_id, institution_id, resource_deltas):
 			return false
-	var obligation: Variant = modifiers.get("obligation_add", null)
-	if obligation is Dictionary:
-		if not _career.add_obligation(campaign_id, career_id, obligation):
-			return false
-	elif obligation is Array:
-		for obligation_entry: Variant in obligation:
-			if not obligation_entry is Dictionary:
-				return false
-			if not _career.add_obligation(campaign_id, career_id, obligation_entry):
-				return false
-	elif obligation != null:
+	if not _apply_obligations(campaign_id, career_id, modifiers.get("obligation_add", null)):
 		return false
 	var xp_delta: int = int(float(str(modifiers.get("xp_delta", 0))))
 	if xp_delta > 0 and not _career.add_xp(campaign_id, career_id, xp_delta):
 		return false
+	return true
+
+
+func _apply_obligations(campaign_id: String, career_id: String, value: Variant) -> bool:
+	if value == null:
+		return true
+	if value is Dictionary:
+		return _career.add_obligation(campaign_id, career_id, value)
+	if not value is Array:
+		return false
+	for entry: Variant in value:
+		if not entry is Dictionary:
+			return false
+		if not _career.add_obligation(campaign_id, career_id, entry):
+			return false
 	return true
 
 
