@@ -69,10 +69,10 @@ Import and parse the project:
 godot --headless --editor --path . --quit
 ```
 
-Run gdUnit4 headlessly:
+Run gdUnit4 headlessly (v6 requires explicitly acknowledging headless limitations; this suite does not use UI interaction):
 
 ```sh
-godot --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests
+godot --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests --ignoreHeadlessMode
 ```
 
 CI runs these checks on pull requests and pushes to `main`. The gdUnit4 runner's orphan detection is part of the test gate.
