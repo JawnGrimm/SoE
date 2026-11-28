@@ -383,6 +383,9 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			failure_code = &"forgery_not_allowed"
 			failure_message = "Forgery is not permitted."
 			break
+		failure_context = _context_builder.build_context(
+			campaign_id, career_id, era_id, command.actor_id, institution_id
+		)
 		var career_skills: Dictionary = career["skills"]
 		for skill_key: Variant in assignment.required_skills:
 			var required: Variant = assignment.required_skills[skill_key]
@@ -391,7 +394,9 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 				failure_message = "Skill requirement is invalid."
 				break
 			if (
-				ActionValue.to_int(career_skills.get(str(skill_key), 0))
+				ActionValue.to_int(
+					failure_context.get("skill_%s" % str(skill_key), career_skills.get(str(skill_key), 0))
+				)
 				< ActionValue.to_int(required)
 			):
 				failure_code = &"skill_check_failed"
@@ -399,9 +404,6 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 				break
 		if not failure_code.is_empty():
 			break
-		failure_context = _context_builder.build_context(
-			campaign_id, career_id, era_id, command.actor_id, institution_id
-		)
 		failure_context["has_authority"] = ActionValue.to_bool(payload.get("has_authority", false))
 		if not assignment.precondition_expr.is_empty():
 			var precondition: Dictionary = _evaluator.evaluate_boolean(
@@ -427,9 +429,20 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			failure_code = &"effect_failed"
 			failure_message = "Assignment effects could not be applied."
 			break
+		var ability_effects: Dictionary = _skill_service.get_armed_effects(campaign_id, career_id)
+		if not ability_effects.is_empty() and not _apply_effects(
+			campaign_id, career_id, command.actor_id, institution_id, ability_effects
+		):
+			failure_code = &"ability_effect_failed"
+			failure_message = "Armed ability effects could not be applied."
+			break
 		var exposed: bool = false
+		var exposure_risk: float = clampf(
+			assignment.base_exposure_risk + float(failure_context.get("exposure_risk_delta", 0.0)),
+			0.0, 1.0
+		)
 		if is_forged:
-			exposed = _rng.randf() < assignment.base_exposure_risk
+			exposed = _rng.randf() < exposure_risk
 		var record_payload: Dictionary = payload.duplicate(true)
 		record_payload["exposed"] = exposed
 		var record: Dictionary = {
@@ -469,6 +482,10 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 		if not _apply_epic_advances(campaign_id, career_id, institution_id, advanced):
 			failure_code = &"epic_effect_failed"
 			failure_message = "Epic stage effects could not be applied."
+			break
+		if not _skill_service.consume_armed_ability(campaign_id, career_id):
+			failure_code = &"ability_consume_failed"
+			failure_message = "Armed ability could not be consumed."
 			break
 		break
 	if not failure_code.is_empty():
