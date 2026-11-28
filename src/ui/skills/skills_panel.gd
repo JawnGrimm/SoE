@@ -42,6 +42,8 @@ func configure(
 	_skills = _service.get_skills(campaign_id, career_id)
 	if _skills == null:
 		return false
+	if _skills.get_parent() == null:
+		add_child(_skills)
 	if _tree_view == null:
 		_tree_view = TKTreeView.new()
 		_tree_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
