@@ -45,24 +45,26 @@ func test_loss_and_descendant_handoff_use_existing_actor_lineage_schema() -> voi
 	var command: ActionCommand = _assignment_command()
 	command.payload["effects"] = {
 		"actor_attribute_deltas": {"standing": -3},
-		"spawn_descendant": {
+		"spawn_descendant":
+		{
 			"actor_id": "cascade-descendant",
 			"display_name": "Successor",
 		},
 	}
 	var result: ResolutionResult = resolver.resolve_assignment(command)
 	assert_bool(result.accepted).is_true()
-	var descendant_rows: Array[Dictionary] = database.query(
-		"""SELECT actor_payload_json, lineage_id, lineage_role FROM actors
+	var descendant_rows: Array[Dictionary] = (
+		database
+		. query(
+			"""SELECT actor_payload_json, lineage_id, lineage_role FROM actors
 		WHERE campaign_id = ? AND id = ?;""",
-		["cascade-campaign", "cascade-descendant"]
+			["cascade-campaign", "cascade-descendant"]
+		)
 	)
 	assert_int(descendant_rows.size()).is_equal(1)
 	assert_str(str(descendant_rows[0]["lineage_id"])).is_equal("cascade-lineage")
 	assert_str(str(descendant_rows[0]["lineage_role"])).is_equal("descendant")
-	var payload_value: Variant = JSON.parse_string(
-		str(descendant_rows[0]["actor_payload_json"])
-	)
+	var payload_value: Variant = JSON.parse_string(str(descendant_rows[0]["actor_payload_json"]))
 	assert_bool(payload_value is Dictionary).is_true()
 	var payload: Dictionary = payload_value
 	assert_str(str(payload["parent_actor_id"])).is_equal("cascade-actor")
@@ -124,18 +126,27 @@ func _setup_campaign() -> Dictionary:
 	var database: CampaignDB = CampaignDB.new()
 	database.open_database()
 	database.create_campaign("cascade-campaign", "fixture-date", 1337)
-	database.execute(
-		"""INSERT INTO lineages(id, campaign_id, name, lineage_type)
+	(
+		database
+		. execute(
+			"""INSERT INTO lineages(id, campaign_id, name, lineage_type)
 		VALUES ('cascade-lineage', 'cascade-campaign', 'Household', 'family');"""
+		)
 	)
-	database.execute(
-		"""INSERT INTO actors(
+	(
+		database
+		. execute(
+			"""INSERT INTO actors(
 			id, campaign_id, display_name, actor_kind, lineage_id
 		) VALUES ('cascade-actor', 'cascade-campaign', 'Scribe', 'person', 'cascade-lineage');"""
+		)
 	)
-	database.execute(
-		"""INSERT INTO institutions(id, campaign_id, name, institution_type)
+	(
+		database
+		. execute(
+			"""INSERT INTO institutions(id, campaign_id, name, institution_type)
 		VALUES ('cascade-institution', 'cascade-campaign', 'Storehouse', 'institution');"""
+		)
 	)
 	var rng: SimRng = SimRng.new()
 	rng.seed_rng(1337)
@@ -165,8 +176,10 @@ func _setup_campaign() -> Dictionary:
 	assignment.allowed_actions = [&"stamp"]
 	assignment.precondition_expr = "true"
 	assignment.action_outcomes = {
-		"stamp": {
-			"official": {
+		"stamp":
+		{
+			"official":
+			{
 				"xp_delta": 10,
 				"outcome": "balanced",
 				"consequence": "Ledger reconciled",

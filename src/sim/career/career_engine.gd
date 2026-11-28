@@ -14,10 +14,7 @@ func configure(database: CampaignDB, catalog: ContentCatalog) -> bool:
 
 
 func create_career(
-	campaign_id: String,
-	career_id: String,
-	actor_id: String,
-	career_path: StringName
+	campaign_id: String, career_id: String, actor_id: String, career_path: StringName
 ) -> bool:
 	if not _ready() or _catalog.careers.get(career_path) == null:
 		return false
@@ -25,26 +22,39 @@ func create_career(
 	var initial_skills: Dictionary = {}
 	for skill_key: StringName in career.primary_skill_keys:
 		initial_skills[str(skill_key)] = 0
-	return _database.execute(
-		"""INSERT INTO careers(
+	return (
+		_database
+		. execute(
+			"""INSERT INTO careers(
 			id, campaign_id, actor_id, career_path, rank_value, career_xp,
 			skills_json, obligations_json, career_state_json
 		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);""",
-		[
-			career_id, campaign_id, actor_id, str(career_path), _rank_for_xp(career, 0),
-			0, JSON.stringify(initial_skills), "[]", "{}",
-		]
+			[
+				career_id,
+				campaign_id,
+				actor_id,
+				str(career_path),
+				_rank_for_xp(career, 0),
+				0,
+				JSON.stringify(initial_skills),
+				"[]",
+				"{}",
+			]
+		)
 	)
 
 
 func get_career(campaign_id: String, career_id: String) -> Dictionary:
 	if not _ready():
 		return {}
-	var rows: Array[Dictionary] = _database.query(
-		"""SELECT id, actor_id, career_path, rank_value, career_xp,
+	var rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT id, actor_id, career_path, rank_value, career_xp,
 			skills_json, obligations_json, career_state_json
 		FROM careers WHERE campaign_id = ? AND id = ?;""",
-		[campaign_id, career_id]
+			[campaign_id, career_id]
+		)
 	)
 	if rows.is_empty():
 		return {}
@@ -159,20 +169,31 @@ func append_work_record(record: Dictionary) -> bool:
 			"action_type": str(action_type),
 			"details": payload.get("forgery", {}),
 		}
-	return _database.execute(
-		"""INSERT INTO work_records(
+	return (
+		_database
+		. execute(
+			"""INSERT INTO work_records(
 			id, campaign_id, actor_id, institution_id, document_type, subject,
 			outcome, consequence, created_tick, source_work_record_id, era_id,
 			is_forged, forgery_payload_json, payload_json
 		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""",
-		[
-			record_id, campaign_id, actor_id,
-			institution_id if not institution_id.is_empty() else null,
-			document_type, subject, outcome, consequence, created_tick,
-			source_work_record_id if not source_work_record_id.is_empty() else null,
-			era_id, 1 if is_forged else 0, JSON.stringify(forgery_payload),
-			JSON.stringify(record_payload),
-		]
+			[
+				record_id,
+				campaign_id,
+				actor_id,
+				institution_id if not institution_id.is_empty() else null,
+				document_type,
+				subject,
+				outcome,
+				consequence,
+				created_tick,
+				source_work_record_id if not source_work_record_id.is_empty() else null,
+				era_id,
+				1 if is_forged else 0,
+				JSON.stringify(forgery_payload),
+				JSON.stringify(record_payload),
+			]
+		)
 	)
 
 

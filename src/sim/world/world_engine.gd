@@ -39,25 +39,27 @@ func create_actor(
 		payload["parent_lineage_id"] = parent_lineage
 	if not lineage_id.is_empty():
 		var lineage_rows: Array[Dictionary] = _database.query(
-			"SELECT id FROM lineages WHERE campaign_id = ? AND id = ?;",
-			[campaign_id, lineage_id]
+			"SELECT id FROM lineages WHERE campaign_id = ? AND id = ?;", [campaign_id, lineage_id]
 		)
 		if lineage_rows.is_empty():
 			return false
-	return _database.execute(
-		"""INSERT INTO actors(
+	return (
+		_database
+		. execute(
+			"""INSERT INTO actors(
 			id, campaign_id, display_name, actor_kind, lineage_id, lineage_role,
 			actor_payload_json
 		) VALUES (?, ?, ?, ?, ?, ?, ?);""",
-		[
-			actor_id,
-			campaign_id,
-			display_name,
-			actor_kind,
-			lineage_id if not lineage_id.is_empty() else null,
-			"descendant" if not parent_actor_id.is_empty() else "",
-			JSON.stringify(payload),
-		]
+			[
+				actor_id,
+				campaign_id,
+				display_name,
+				actor_kind,
+				lineage_id if not lineage_id.is_empty() else null,
+				"descendant" if not parent_actor_id.is_empty() else "",
+				JSON.stringify(payload),
+			]
+		)
 	)
 
 
@@ -70,42 +72,44 @@ func create_lineage(
 ) -> bool:
 	if not _ready() or lineage_id.is_empty() or name.is_empty():
 		return false
-	return _database.execute(
-		"""INSERT INTO lineages(
+	return (
+		_database
+		. execute(
+			"""INSERT INTO lineages(
 			id, campaign_id, name, lineage_type, parent_lineage_id
 		) VALUES (?, ?, ?, ?, ?);""",
-		[
-			lineage_id,
-			campaign_id,
-			name,
-			lineage_type,
-			parent_lineage_id if not parent_lineage_id.is_empty() else null,
-		]
+			[
+				lineage_id,
+				campaign_id,
+				name,
+				lineage_type,
+				parent_lineage_id if not parent_lineage_id.is_empty() else null,
+			]
+		)
 	)
 
 
-func create_institution(
-	campaign_id: String,
-	institution_id: String,
-	era_id: StringName
-) -> bool:
+func create_institution(campaign_id: String, institution_id: String, era_id: StringName) -> bool:
 	if not _ready():
 		return false
 	var definition: InstitutionDef = _catalog.institutions.get(StringName(institution_id))
 	if definition == null or not definition.era_ids.has(era_id):
 		return false
-	if not _database.execute(
-		"""INSERT INTO institutions(
+	if not (
+		_database
+		. execute(
+			"""INSERT INTO institutions(
 			id, campaign_id, name, institution_type, ownership_state_json,
 			resource_state_json, institution_payload_json
 		) VALUES (?, ?, ?, ?, '{}', ?, '{}');""",
-		[
-			institution_id,
-			campaign_id,
-			definition.display_name,
-			"institution",
-			JSON.stringify(definition.starting_resources),
-		]
+			[
+				institution_id,
+				campaign_id,
+				definition.display_name,
+				"institution",
+				JSON.stringify(definition.starting_resources),
+			]
+		)
 	):
 		return false
 	for key: Variant in definition.starting_resources:
@@ -119,56 +123,64 @@ func create_institution(
 
 
 func set_resource(
-	campaign_id: String,
-	institution_id: String,
-	resource_key: String,
-	quantity: float
+	campaign_id: String, institution_id: String, resource_key: String, quantity: float
 ) -> bool:
 	if not _ready() or resource_key.is_empty():
 		return false
-	var existing: Array[Dictionary] = _database.query(
-		"""SELECT id FROM institutional_resources
+	var existing: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT id FROM institutional_resources
 		WHERE campaign_id = ? AND institution_id = ? AND resource_key = ?;""",
-		[campaign_id, institution_id, resource_key]
+			[campaign_id, institution_id, resource_key]
+		)
 	)
 	if existing.is_empty():
 		var resource_id: String = _stable_id(
 			"resource", [campaign_id, institution_id, resource_key]
 		)
-		if not _database.execute(
-			"""INSERT INTO institutional_resources(
+		if not (
+			_database
+			. execute(
+				"""INSERT INTO institutional_resources(
 				id, campaign_id, institution_id, resource_key, quantity
 			) VALUES (?, ?, ?, ?, ?);""",
-			[resource_id, campaign_id, institution_id, resource_key, quantity]
+				[resource_id, campaign_id, institution_id, resource_key, quantity]
+			)
 		):
 			return false
 	else:
-		if not _database.execute(
-			"""UPDATE institutional_resources SET quantity = ?
+		if not (
+			_database
+			. execute(
+				"""UPDATE institutional_resources SET quantity = ?
 			WHERE campaign_id = ? AND institution_id = ? AND resource_key = ?;""",
-			[quantity, campaign_id, institution_id, resource_key]
+				[quantity, campaign_id, institution_id, resource_key]
+			)
 		):
 			return false
-	var resource_rows: Array[Dictionary] = _database.query(
-		"""SELECT resource_key, quantity FROM institutional_resources
+	var resource_rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT resource_key, quantity FROM institutional_resources
 		WHERE campaign_id = ? AND institution_id = ? ORDER BY resource_key;""",
-		[campaign_id, institution_id]
+			[campaign_id, institution_id]
+		)
 	)
 	var resource_state: Dictionary = {}
 	for row: Dictionary in resource_rows:
 		resource_state[str(row["resource_key"])] = float(str(row["quantity"]))
-	return _database.execute(
-		"""UPDATE institutions SET resource_state_json = ?
+	return (
+		_database
+		. execute(
+			"""UPDATE institutions SET resource_state_json = ?
 		WHERE campaign_id = ? AND id = ?;""",
-		[JSON.stringify(resource_state), campaign_id, institution_id]
+			[JSON.stringify(resource_state), campaign_id, institution_id]
+		)
 	)
 
 
-func apply_resource_deltas(
-	campaign_id: String,
-	institution_id: String,
-	deltas: Dictionary
-) -> bool:
+func apply_resource_deltas(campaign_id: String, institution_id: String, deltas: Dictionary) -> bool:
 	for key: Variant in deltas:
 		var resource_key: String = str(key)
 		var delta: Variant = deltas[key]
@@ -183,10 +195,13 @@ func apply_resource_deltas(
 func get_resource(campaign_id: String, institution_id: String, resource_key: String) -> float:
 	if not _ready():
 		return 0.0
-	var rows: Array[Dictionary] = _database.query(
-		"""SELECT quantity FROM institutional_resources
+	var rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT quantity FROM institutional_resources
 		WHERE campaign_id = ? AND institution_id = ? AND resource_key = ?;""",
-		[campaign_id, institution_id, resource_key]
+			[campaign_id, institution_id, resource_key]
+		)
 	)
 	return float(str(rows[0]["quantity"])) if not rows.is_empty() else 0.0
 
@@ -205,30 +220,39 @@ func set_ownership(
 	var ownership_id: String = _stable_id(
 		"ownership", [campaign_id, institution_id, owner_actor_id, owner_lineage_id]
 	)
-	if not _database.execute(
-		"""INSERT OR REPLACE INTO institutional_ownerships(
+	if not (
+		_database
+		. execute(
+			"""INSERT OR REPLACE INTO institutional_ownerships(
 			id, campaign_id, institution_id, owner_actor_id, owner_lineage_id,
 			ownership_share, ownership_payload_json
 		) VALUES (?, ?, ?, ?, ?, ?, '{}');""",
-		[
-			ownership_id,
-			campaign_id,
-			institution_id,
-			owner_actor_id if not owner_actor_id.is_empty() else null,
-			owner_lineage_id if not owner_lineage_id.is_empty() else null,
-			share,
-		]
+			[
+				ownership_id,
+				campaign_id,
+				institution_id,
+				owner_actor_id if not owner_actor_id.is_empty() else null,
+				owner_lineage_id if not owner_lineage_id.is_empty() else null,
+				share,
+			]
+		)
 	):
 		return false
-	var owners: Array[Dictionary] = _database.query(
-		"""SELECT owner_actor_id, owner_lineage_id, ownership_share
+	var owners: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT owner_actor_id, owner_lineage_id, ownership_share
 		FROM institutional_ownerships WHERE campaign_id = ? AND institution_id = ?;""",
-		[campaign_id, institution_id]
+			[campaign_id, institution_id]
+		)
 	)
-	return _database.execute(
-		"""UPDATE institutions SET ownership_state_json = ?
+	return (
+		_database
+		. execute(
+			"""UPDATE institutions SET ownership_state_json = ?
 		WHERE campaign_id = ? AND id = ?;""",
-		[JSON.stringify(owners), campaign_id, institution_id]
+			[JSON.stringify(owners), campaign_id, institution_id]
+		)
 	)
 
 
@@ -246,10 +270,13 @@ func evaluate_challenge_triggers(
 		var evaluation_value: bool = str(result.get("value", false)).to_lower() == "true"
 		if not evaluation_ok or not evaluation_value:
 			continue
-		var existing: Array[Dictionary] = _database.query(
-			"""SELECT id FROM challenges
+		var existing: Array[Dictionary] = (
+			_database
+			. query(
+				"""SELECT id FROM challenges
 			WHERE campaign_id = ? AND status = 'open' AND payload_json LIKE ?;""",
-			[campaign_id, "%\"definition_id\":\"%s\"%" % str(definition.id)]
+				[campaign_id, '%"definition_id":"%s"%' % str(definition.id)]
+			)
 		)
 		if not existing.is_empty():
 			continue
@@ -261,19 +288,22 @@ func evaluate_challenge_triggers(
 		if actor_id.is_empty():
 			continue
 		var payload: Dictionary = {"definition_id": str(definition.id)}
-		var inserted: bool = _database.execute(
-			"""INSERT INTO challenges(
+		var inserted: bool = (
+			_database
+			. execute(
+				"""INSERT INTO challenges(
 				id, campaign_id, actor_id, status, created_tick, institution_id,
 				conditions_json, payload_json
 			) VALUES (?, ?, ?, 'open', ?, ?, '[]', ?);""",
-			[
-				challenge_id,
-				campaign_id,
-				actor_id,
-				int(str(context.get("clock_tick", 0))),
-				institution_id if not institution_id.is_empty() else null,
-				JSON.stringify(payload),
-			]
+				[
+					challenge_id,
+					campaign_id,
+					actor_id,
+					int(str(context.get("clock_tick", 0))),
+					institution_id if not institution_id.is_empty() else null,
+					JSON.stringify(payload),
+				]
+			)
 		)
 		if inserted:
 			created.append(challenge_id)
@@ -281,10 +311,7 @@ func evaluate_challenge_triggers(
 
 
 func evaluate_epic_starts(
-	campaign_id: String,
-	era_id: StringName,
-	context: Dictionary,
-	source_challenge_id: String
+	campaign_id: String, era_id: StringName, context: Dictionary, source_challenge_id: String
 ) -> Array[String]:
 	var created: Array[String] = []
 	if not _ready():
@@ -297,10 +324,13 @@ func evaluate_epic_starts(
 		)
 		if not _as_bool(result.get("ok", false)) or not _as_bool(result.get("value", false)):
 			continue
-		var existing: Array[Dictionary] = _database.query(
-			"""SELECT id FROM epics WHERE campaign_id = ? AND outcome = 'active'
+		var existing: Array[Dictionary] = (
+			_database
+			. query(
+				"""SELECT id FROM epics WHERE campaign_id = ? AND outcome = 'active'
 			AND state_json LIKE ?;""",
-			[campaign_id, "%\"definition_id\":\"%s\"%" % str(definition.id)]
+				[campaign_id, '%"definition_id":"%s"%' % str(definition.id)]
+			)
 		)
 		if not existing.is_empty():
 			continue
@@ -311,42 +341,46 @@ func evaluate_epic_starts(
 		if actor_id.is_empty():
 			continue
 		var state: Dictionary = {"definition_id": str(definition.id), "stage_index": 0}
-		if not _database.execute(
-			"""INSERT INTO epics(
+		if not (
+			_database
+			. execute(
+				"""INSERT INTO epics(
 				id, campaign_id, actor_id, source_challenge_id, title, outcome,
 				created_tick, stages_json, state_json
 			) VALUES (?, ?, ?, ?, ?, 'active', ?, '[]', ?);""",
-			[
-				epic_id,
-				campaign_id,
-				actor_id,
-				source_challenge_id if not source_challenge_id.is_empty() else null,
-				definition.display_name,
-				_as_int(context.get("clock_tick", 0)),
-				JSON.stringify(state),
-			]
+				[
+					epic_id,
+					campaign_id,
+					actor_id,
+					source_challenge_id if not source_challenge_id.is_empty() else null,
+					definition.display_name,
+					_as_int(context.get("clock_tick", 0)),
+					JSON.stringify(state),
+				]
+			)
 		):
 			continue
 		var stage_index: int = 0
 		for stage: Dictionary in definition.stages:
-			var stage_id: String = _stable_id(
-				"epic-stage", [epic_id, str(stage.get("id", ""))]
-			)
+			var stage_id: String = _stable_id("epic-stage", [epic_id, str(stage.get("id", ""))])
 			var stage_status: String = "active" if stage_index == 0 else "pending"
-			if not _database.execute(
-				"""INSERT INTO epic_stages(
+			if not (
+				_database
+				. execute(
+					"""INSERT INTO epic_stages(
 					id, campaign_id, epic_id, stage_key, stage_order,
 					stage_status, stage_payload_json
 				) VALUES (?, ?, ?, ?, ?, ?, ?);""",
-				[
-					stage_id,
-					campaign_id,
-					epic_id,
-					str(stage.get("id", "")),
-					stage_index,
-					stage_status,
-					JSON.stringify(stage),
-				]
+					[
+						stage_id,
+						campaign_id,
+						epic_id,
+						str(stage.get("id", "")),
+						stage_index,
+						stage_status,
+						JSON.stringify(stage),
+					]
+				)
 			):
 				return created
 			stage_index += 1
@@ -358,10 +392,13 @@ func advance_epics(campaign_id: String, context: Dictionary) -> Array[String]:
 	var advanced: Array[String] = []
 	if not _ready():
 		return advanced
-	var rows: Array[Dictionary] = _database.query(
-		"""SELECT id, state_json FROM epics
+	var rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT id, state_json FROM epics
 		WHERE campaign_id = ? AND outcome = 'active' ORDER BY created_tick, id;""",
-		[campaign_id]
+			[campaign_id]
+		)
 	)
 	for row: Dictionary in rows:
 		var state_value: Variant = JSON.parse_string(str(row["state_json"]))
@@ -382,10 +419,13 @@ func advance_epics(campaign_id: String, context: Dictionary) -> Array[String]:
 		var result: Dictionary = _evaluator.evaluate_boolean(expression, context)
 		if not _as_bool(result.get("ok", false)) or not _as_bool(result.get("value", false)):
 			continue
-		var stage_rows: Array[Dictionary] = _database.query(
-			"""SELECT id FROM epic_stages
+		var stage_rows: Array[Dictionary] = (
+			_database
+			. query(
+				"""SELECT id FROM epic_stages
 			WHERE campaign_id = ? AND epic_id = ? AND stage_order = ?;""",
-			[campaign_id, str(row["id"]), stage_index]
+				[campaign_id, str(row["id"]), stage_index]
+			)
 		)
 		if stage_rows.is_empty():
 			continue
@@ -403,10 +443,13 @@ func advance_epics(campaign_id: String, context: Dictionary) -> Array[String]:
 			):
 				continue
 		else:
-			var next_stage_rows: Array[Dictionary] = _database.query(
-				"""SELECT id FROM epic_stages
+			var next_stage_rows: Array[Dictionary] = (
+				_database
+				. query(
+					"""SELECT id FROM epic_stages
 				WHERE campaign_id = ? AND epic_id = ? AND stage_order = ?;""",
-				[campaign_id, str(row["id"]), stage_index]
+					[campaign_id, str(row["id"]), stage_index]
+				)
 			)
 			if next_stage_rows.is_empty():
 				continue
@@ -431,7 +474,6 @@ func _stable_id(prefix: String, parts: Array) -> String:
 
 func _ready() -> bool:
 	return _database != null and _database.is_open() and _catalog != null
-
 
 
 func _as_int(value: Variant) -> int:
