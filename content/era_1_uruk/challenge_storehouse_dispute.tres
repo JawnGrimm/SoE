@@ -9,6 +9,7 @@ trigger_expr = "record_count > 0"
 severity = 2
 resolution_options = Array[Dictionary]([
 {"id":"settle_loss","label":"Accept the shortfall","condition_expr":"res_grain >= 1","effects":{"resource_deltas":{"grain":-2},"xp_delta":8,"outcome":"shortfall accepted","consequence":"The storehouse records a loss and closes the account."}},
-{"id":"succession","label":"Name a household successor","condition_expr":"record_count >= 1","effects":{"actor_attribute_deltas":{"standing":-1},"spawn_descendant":{"actor_id":"successor","display_name":"Recognized Successor"},"outcome":"succession recognized","consequence":"Responsibility passes to the next generation."}}
+{"id":"succession","label":"Name a household successor","condition_expr":"record_count >= 1","effects":{"actor_attribute_deltas":{"standing":-1},"spawn_descendant":{"actor_id":"successor","display_name":"Recognized Successor"},"outcome":"succession recognized","consequence":"Responsibility passes to the next generation."}},
+{"id":"call_witness","label":"Call a trusted witness","condition_expr":"action_tag_ally == true","effects":{"xp_delta":6,"outcome":"witnessed","consequence":"A witness confirms the measure."}}
 ])
 metadata = {"repeatable": false, "theme":"loss, responsibility, and succession", "historical_note":"Administrative fiction grounded in early urban institutions; individual details are authored for play."}
