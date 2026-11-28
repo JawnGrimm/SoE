@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AssignmentDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://src/data/assignment_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"river_account"
+display_name = "The River Account"
+era_ids = Array[StringName]([&"uruk"])
+career_ids = Array[StringName]([&"commercial"])
+institution_ids = Array[StringName]([&"trade_house"])
+required_skills = {}
+allowed_actions = Array[StringName]([&"forge", &"ally"])
+forgery_allowed = true
+base_exposure_risk = 0.45
+precondition_expr = "res_silver >= 1"
+action_outcomes = {
+"forge": {"official": {"xp_delta": 10, "outcome": "adjusted", "consequence": "A disputed exchange receives a new total."}, "hidden": {"actor_attribute_deltas": {"trade_connections": 1}, "record_tags": ["altered_exchange"]}},
+"ally": {"official": {"xp_delta": 12, "skill_deltas": {"negotiation": 1}, "resource_deltas": {"silver": -1}, "outcome": "witnessed", "consequence": "A trading partner stands beside the account."}, "hidden": {"actor_attribute_deltas": {"patronage": 1}}}
+}
+metadata = {"document_type":"exchange_account", "theme":"trust and exchange"}

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="InstitutionDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://src/data/institution_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"storehouse"
+display_name = "City Storehouse"
+era_ids = Array[StringName]([&"uruk"])
+starting_resources = {"clay": 8.0, "grain": 24.0, "beer": 8.0, "reed": 5.0, "silver": 2.0}
+authority_tags = Array[StringName]([&"civic", &"accounting"])
+metadata = {"location":"city"}

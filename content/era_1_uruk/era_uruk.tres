@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="EraDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://src/data/era_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"uruk"
+display_name = "Uruk — Clay Tablet Era"
+order_index = 0
+resource_keys = Array[StringName]([&"clay", &"grain", &"beer", &"reed", &"silver"])
+skill_keys = Array[StringName]([&"accounting", &"literacy", &"administration", &"negotiation", &"ritual_knowledge", &"logistics"])
+document_medium = &"clay_tablet"
+transition_expr = "era_ready == true"
+metadata = {
+"choice_markers": ["𒁹", "𒈫", "𒐈", "𒐉"],
+"origins": [
+{"id": "city", "display_name": "City", "description": "Raised among the crowded lanes, workshops, and storehouses of Uruk.", "modifiers": {"actor_attribute_deltas": {"urban_connections": 2, "rivercraft": 0}, "skill_deltas": {"administration": 1}, "resource_deltas": {"clay": 2}}},
+{"id": "outer_village", "display_name": "Outer Village", "description": "From a settlement beyond the city walls, where fields and obligations meet.", "modifiers": {"actor_attribute_deltas": {"rural_connections": 2, "rivercraft": 0}, "skill_deltas": {"logistics": 1}, "resource_deltas": {"grain": 2}}},
+{"id": "marshy_hinterlands", "display_name": "Marshy Hinterlands", "description": "From the reed beds and waterways beyond the settled fields.", "modifiers": {"actor_attribute_deltas": {"rivercraft": 2, "urban_connections": 0}, "skill_deltas": {"negotiation": 1}, "resource_deltas": {"reed": 2}}}
+],
+"backstory_questions": [
+{"id": "household_trade", "prompt": "What did your household depend on?", "options": [
+{"id": "grain", "label": "The grain measure", "modifiers": {"skill_deltas": {"accounting": 1}, "actor_attribute_deltas": {"household_obligations": 1}}},
+{"id": "craft", "label": "A craft workshop", "modifiers": {"skill_deltas": {"administration": 1}, "resource_deltas": {"clay": 1}}},
+{"id": "boats", "label": "River traffic", "modifiers": {"skill_deltas": {"negotiation": 1}, "actor_attribute_deltas": {"rivercraft": 1}}}
+]},
+{"id": "first_lesson", "prompt": "Who first taught you to keep a record?", "options": [
+{"id": "elder", "label": "An elder who remembered every obligation", "modifiers": {"skill_deltas": {"accounting": 1}, "actor_attribute_deltas": {"reputation": 1}}},
+{"id": "temple", "label": "A temple attendant", "modifiers": {"skill_deltas": {"ritual_knowledge": 1}, "actor_attribute_deltas": {"temple_connections": 1}}},
+{"id": "merchant", "label": "A travelling trader", "modifiers": {"skill_deltas": {"negotiation": 1}, "actor_attribute_deltas": {"trade_connections": 1}}}
+]}
+]
+}

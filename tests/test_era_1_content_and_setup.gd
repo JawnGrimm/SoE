@@ -1,0 +1,178 @@
+extends GdUnitTestSuite
+
+
+func _load_era_1_catalog() -> ContentCatalog:
+	var catalog: ContentCatalog = ContentCatalog.new()
+	var loaded: bool = catalog.load_from_group_path("res://content/content_group.tres")
+	assert_bool(loaded).is_true()
+	return catalog
+
+
+func test_real_era_1_content_group_loads_and_validates_completely() -> void:
+	var catalog: ContentCatalog = _load_era_1_catalog()
+	var errors: PackedStringArray = ContentValidator.new().validate(catalog)
+	assert_int(errors.size()).is_equal(0)
+	assert_int(catalog.eras.size()).is_equal(1)
+	assert_int(catalog.careers.size()).is_equal(4)
+	assert_int(catalog.institutions.size()).is_equal(4)
+	assert_int(catalog.assignments.size()).is_equal(4)
+	assert_int(catalog.challenges.size()).is_equal(1)
+	assert_int(catalog.epics.size()).is_equal(1)
+	var era: EraDef = catalog.eras[&"uruk"]
+	assert_that(era.metadata["choice_markers"]).is_equal(["𒁹", "𒈫", "𒐈", "𒐉"])
+	assert_int(era.metadata["origins"].size()).is_equal(3)
+	assert_int(era.metadata["backstory_questions"].size()).is_equal(2)
+
+
+func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
+	var catalog: ContentCatalog = _load_era_1_catalog()
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database()).is_true()
+	var rng: SimRng = SimRng.new()
+	var clock: SimClock = SimClock.new()
+	var setup: CampaignSetup = CampaignSetup.new()
+	assert_bool(setup.configure(database, catalog)).is_true()
+	var options: Dictionary = {
+		"campaign_id": "uruk-content-campaign",
+		"actor_id": "uruk-content-scribe",
+		"actor_name": "Enlil-barni",
+		"lineage_id": "uruk-content-household",
+		"lineage_name": "Household of the River Landing",
+		"career_id": "uruk-content-career",
+		"career_def_id": "civil",
+		"institution_id": "uruk-content-storehouse",
+		"institution_def_id": "storehouse",
+		"era_id": "uruk",
+		"origin_id": "city",
+		"backstory_answers": {"household_trade": "grain", "first_lesson": "elder"},
+		"rng_seed": 3200,
+		"created_at": "campaign_start"
+	}
+	assert_bool(setup.initialize_campaign(rng, clock, options)).is_true()
+	var era_rows: Array[Dictionary] = database.query(
+		"SELECT meta_value FROM schema_meta WHERE meta_key = ?;",
+		["campaign_era:uruk-content-campaign"]
+	)
+	assert_int(era_rows.size()).is_equal(1)
+	assert_str(str(era_rows[0]["meta_value"])).is_equal("uruk")
+	var career_rows: Array[Dictionary] = database.query(
+		"SELECT skills_json FROM careers WHERE campaign_id = ?;",
+		["uruk-content-campaign"]
+	)
+	assert_int(career_rows.size()).is_equal(1)
+	var skills_value: Variant = JSON.parse_string(str(career_rows[0]["skills_json"]))
+	assert_bool(skills_value is Dictionary).is_true()
+	var skills: Dictionary = skills_value
+	assert_int(int(str(skills["accounting"]))).is_equal(2)
+	assert_int(int(str(skills["administration"]))).is_equal(1)
+	var resolver: ActionResolver = ActionResolver.new()
+	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
+	var assignment_command: ActionCommand = ActionCommand.new()
+	assignment_command.command_id = "uruk-content-grain-record"
+	assignment_command.actor_id = "uruk-content-scribe"
+	assignment_command.action_type = &"resolve_assignment"
+	assignment_command.issued_tick = clock.tick
+	assignment_command.payload = {
+		"campaign_id": "uruk-content-campaign",
+		"career_id": "uruk-content-career",
+		"assignment_id": "grain_reckoning",
+		"era_id": "uruk",
+		"action_type": "stamp",
+		"institution_id": "uruk-content-storehouse",
+		"subject": "Household grain tally",
+		"has_authority": true
+	}
+	var assignment_result: ResolutionResult = resolver.resolve_assignment(assignment_command)
+	assert_bool(assignment_result.accepted).is_true()
+	var challenge_rows: Array[Dictionary] = database.query(
+		"SELECT id, source_work_record_id FROM challenges WHERE campaign_id = ?;",
+		["uruk-content-campaign"]
+	)
+	assert_int(challenge_rows.size()).is_equal(1)
+	assert_str(str(challenge_rows[0]["source_work_record_id"])).is_equal(
+		"uruk-content-grain-record"
+	)
+	var challenge_command: ActionCommand = ActionCommand.new()
+	challenge_command.command_id = "uruk-content-resolve-dispute"
+	challenge_command.actor_id = "uruk-content-scribe"
+	challenge_command.action_type = &"resolve_challenge"
+	challenge_command.issued_tick = clock.tick
+	challenge_command.payload = {
+		"campaign_id": "uruk-content-campaign",
+		"career_id": "uruk-content-career",
+		"challenge_id": str(challenge_rows[0]["id"]),
+		"option_id": "settle_loss",
+		"era_id": "uruk"
+	}
+	var challenge_result: ResolutionResult = resolver.resolve_challenge(challenge_command)
+	assert_bool(challenge_result.accepted).is_true()
+	var period_command: ActionCommand = ActionCommand.new()
+	period_command.command_id = "uruk-content-next-period"
+	period_command.actor_id = "uruk-content-scribe"
+	period_command.action_type = &"advance_period"
+	period_command.issued_tick = clock.tick
+	period_command.payload = {
+		"campaign_id": "uruk-content-campaign",
+		"career_id": "uruk-content-career",
+		"era_id": "uruk",
+		"institution_id": "uruk-content-storehouse",
+		"amount": 1
+	}
+	var period_result: ResolutionResult = resolver.advance_period(period_command)
+	assert_bool(period_result.accepted).is_true()
+	var epic_rows: Array[Dictionary] = database.query(
+		"SELECT outcome FROM epics WHERE campaign_id = ?;",
+		["uruk-content-campaign"]
+	)
+	assert_int(epic_rows.size()).is_equal(1)
+	assert_str(str(epic_rows[0]["outcome"])).is_equal("completed")
+	var record_rows: Array[Dictionary] = database.query(
+		"SELECT id FROM work_records WHERE campaign_id = ?;",
+		["uruk-content-campaign"]
+	)
+	assert_int(record_rows.size()).is_equal(1)
+	assert_bool(database.close_database()).is_true()
+
+
+func test_origin_and_backstory_modifiers_are_data_driven_and_transactional() -> void:
+	var catalog: ContentCatalog = _load_era_1_catalog()
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database()).is_true()
+	var rng: SimRng = SimRng.new()
+	rng.seed_rng(77)
+	var clock: SimClock = SimClock.new()
+	var setup: CampaignSetup = CampaignSetup.new()
+	assert_bool(setup.configure(database, catalog)).is_true()
+	var options: Dictionary = {
+		"campaign_id": "uruk-marsh-campaign",
+		"actor_id": "uruk-marsh-scribe",
+		"actor_name": "A Scribe",
+		"lineage_id": "uruk-marsh-household",
+		"career_id": "uruk-marsh-career",
+		"career_def_id": "commercial",
+		"institution_id": "uruk-marsh-trade-house",
+		"institution_def_id": "trade_house",
+		"era_id": "uruk",
+		"origin_id": "marshy_hinterlands",
+		"backstory_answers": {"household_trade": "boats", "first_lesson": "merchant"},
+		"rng_seed": 77
+	}
+	assert_bool(setup.initialize_campaign(rng, clock, options)).is_true()
+	var actor_rows: Array[Dictionary] = database.query(
+		"SELECT actor_payload_json FROM actors WHERE campaign_id = ?;",
+		["uruk-marsh-campaign"]
+	)
+	var actor_payload: Dictionary = JSON.parse_string(str(actor_rows[0]["actor_payload_json"]))
+	var attributes: Dictionary = actor_payload["attributes"]
+	assert_float(float(str(attributes["rivercraft"]))).is_equal(3.0)
+	assert_int(database.query(
+		"SELECT id FROM campaigns WHERE id = ?;", ["uruk-marsh-campaign"]
+	).size()).is_equal(1)
+	var invalid_options: Dictionary = options.duplicate(true)
+	invalid_options["campaign_id"] = "invalid-origin-campaign"
+	invalid_options["origin_id"] = "hard_coded_missing_origin"
+	assert_bool(setup.initialize_campaign(rng, clock, invalid_options)).is_false()
+	assert_int(database.query(
+		"SELECT id FROM campaigns WHERE id = ?;", ["invalid-origin-campaign"]
+	).size()).is_equal(0)
+	assert_bool(database.close_database()).is_true()

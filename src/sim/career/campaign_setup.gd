@@ -1,0 +1,227 @@
+class_name CampaignSetup
+extends RefCounted
+
+var _database: CampaignDB
+var _catalog: ContentCatalog
+var _world: WorldEngine
+var _career: CareerEngine
+
+
+func configure(database: CampaignDB, catalog: ContentCatalog) -> bool:
+	if database == null or not database.is_open() or catalog == null:
+		return false
+	var errors: PackedStringArray = ContentValidator.new().validate(catalog)
+	if not errors.is_empty():
+		return false
+	_database = database
+	_catalog = catalog
+	_world = WorldEngine.new()
+	_career = CareerEngine.new()
+	return _world.configure(database, catalog) and _career.configure(database, catalog)
+
+
+func initialize_campaign(rng: SimRng, clock: SimClock, options: Dictionary) -> bool:
+	if not _ready() or rng == null or clock == null:
+		return false
+	var campaign_id: String = str(options.get("campaign_id", ""))
+	var actor_id: String = str(options.get("actor_id", ""))
+	var actor_name: String = str(options.get("actor_name", ""))
+	var lineage_id: String = str(options.get("lineage_id", ""))
+	var lineage_name: String = str(options.get("lineage_name", actor_name))
+	var career_id: String = str(options.get("career_id", ""))
+	var institution_id: String = str(options.get("institution_id", ""))
+	var era_id: StringName = StringName(str(options.get("era_id", "")))
+	var career_def_id: StringName = StringName(str(options.get("career_def_id", "")))
+	var institution_def_id: StringName = StringName(str(options.get("institution_def_id", "")))
+	var origin_id: String = str(options.get("origin_id", ""))
+	var answers_value: Variant = options.get("backstory_answers", {})
+	if campaign_id.is_empty() or actor_id.is_empty() or actor_name.is_empty():
+		return false
+	if lineage_id.is_empty() or career_id.is_empty() or institution_id.is_empty():
+		return false
+	if not answers_value is Dictionary:
+		return false
+	var era: EraDef = _catalog.eras.get(era_id)
+	var career_def: CareerDef = _catalog.careers.get(career_def_id)
+	var institution_def: InstitutionDef = _catalog.institutions.get(institution_def_id)
+	if era == null or career_def == null or institution_def == null:
+		return false
+	if not career_def.available_era_ids.has(era_id) or not institution_def.era_ids.has(era_id):
+		return false
+	var modifiers: Dictionary = _resolve_modifiers(era, origin_id, answers_value)
+	if modifiers.is_empty():
+		return false
+	var rng_snapshot: Dictionary = rng.save_state()
+	var clock_snapshot: Dictionary = clock.save_state()
+	if not _database.begin_transaction():
+		return false
+	var seed: int = int(str(options.get("rng_seed", 1)))
+	rng.seed_rng(seed)
+	clock.tick = 0
+	var success: bool = _database.create_campaign(
+		campaign_id, str(options.get("created_at", "campaign_start")), seed
+	)
+	if success:
+		success = _database.execute(
+			"INSERT INTO schema_meta(meta_key, meta_value) VALUES (?, ?);",
+			["campaign_era:%s" % campaign_id, str(era_id)]
+		)
+	if success:
+		success = _world.create_lineage(campaign_id, lineage_id, lineage_name, "household")
+	if success:
+		success = _world.create_actor(campaign_id, actor_id, actor_name, "person", lineage_id)
+	if success:
+		success = _career.create_career(campaign_id, career_id, actor_id, career_def_id)
+	if success:
+		success = _world.create_institution(
+			campaign_id, institution_id, institution_def_id, era_id
+		)
+	if success:
+		success = _apply_modifiers(
+			campaign_id, actor_id, career_id, institution_id, modifiers
+		)
+	if success:
+		var actor_rows: Array[Dictionary] = _database.query(
+			"SELECT actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;",
+			[campaign_id, actor_id]
+		)
+		if actor_rows.is_empty():
+			success = false
+		else:
+			var actor_value: Variant = JSON.parse_string(
+				str(actor_rows[0].get("actor_payload_json", "{}"))
+			)
+			var actor_payload: Dictionary = actor_value if actor_value is Dictionary else {}
+			actor_payload["origin_id"] = origin_id
+			actor_payload["backstory_answers"] = answers_value.duplicate(true)
+			success = _database.execute(
+				"UPDATE actors SET actor_payload_json = ? WHERE campaign_id = ? AND id = ?;",
+				[JSON.stringify(actor_payload), campaign_id, actor_id]
+			)
+	if success:
+		success = _database.save_simulation_state(campaign_id, rng, clock)
+	if success:
+		success = _database.commit_transaction()
+	if not success:
+		_database.rollback_transaction()
+		rng.load_state(rng_snapshot)
+		clock.load_state(clock_snapshot)
+	return success
+
+
+func _resolve_modifiers(era: EraDef, origin_id: String, answers: Dictionary) -> Dictionary:
+	var origins_value: Variant = era.metadata.get("origins", [])
+	if not origins_value is Array:
+		return {}
+	var selected_origin: Dictionary = {}
+	for origin: Variant in origins_value:
+		if origin is Dictionary and str(origin.get("id", "")) == origin_id:
+			selected_origin = origin
+			break
+	if selected_origin.is_empty():
+		return {}
+	var combined: Dictionary = {}
+	_merge_effects(combined, selected_origin.get("modifiers", {}))
+	var questions_value: Variant = era.metadata.get("backstory_questions", [])
+	if not questions_value is Array:
+		return {}
+	for question: Variant in questions_value:
+		if not question is Dictionary:
+			return {}
+		var question_data: Dictionary = question
+		var question_id: String = str(question_data.get("id", ""))
+		if not answers.has(question_id):
+			return {}
+		var chosen_id: String = str(answers[question_id])
+		var options_value: Variant = question_data.get("options", [])
+		if not options_value is Array:
+			return {}
+		var found: bool = false
+		for answer_option: Variant in options_value:
+			if answer_option is Dictionary and str(answer_option.get("id", "")) == chosen_id:
+				_merge_effects(combined, answer_option.get("modifiers", {}))
+				found = true
+				break
+		if not found:
+			return {}
+	return combined
+
+
+func _merge_effects(target: Dictionary, value: Variant) -> void:
+	if not value is Dictionary:
+		return
+	var effects: Dictionary = value
+	for key: Variant in effects:
+		var incoming: Variant = effects[key]
+		if incoming is Dictionary:
+			var current: Variant = target.get(key, {})
+			var merged: Dictionary = current.duplicate(true) if current is Dictionary else {}
+			for nested_key: Variant in incoming:
+				merged[nested_key] = (
+					float(str(merged.get(nested_key, 0))) + float(str(incoming[nested_key]))
+				)
+			target[key] = merged
+		elif key == "xp_delta":
+			target[key] = int(str(target.get(key, 0))) + int(str(incoming))
+		else:
+			target[key] = incoming
+
+
+func _apply_modifiers(
+	campaign_id: String, actor_id: String, career_id: String,
+	institution_id: String, modifiers: Dictionary
+) -> bool:
+	var attributes: Variant = modifiers.get("actor_attribute_deltas", {})
+	if attributes is Dictionary and not (attributes as Dictionary).is_empty():
+		if not _apply_actor_attributes(campaign_id, actor_id, attributes):
+			return false
+	var skills: Variant = modifiers.get("skill_deltas", {})
+	if skills is Dictionary and not (skills as Dictionary).is_empty():
+		var skill_deltas: Dictionary = {}
+		for key: Variant in skills:
+			skill_deltas[key] = int(str(skills[key]))
+		if not _career.apply_skill_deltas(campaign_id, career_id, skill_deltas):
+			return false
+	var resources: Variant = modifiers.get("resource_deltas", {})
+	if resources is Dictionary and not (resources as Dictionary).is_empty():
+		if not _world.apply_resource_deltas(campaign_id, institution_id, resources):
+			return false
+	var obligation: Variant = modifiers.get("obligation_add", null)
+	if obligation != null and not _career.add_obligation(campaign_id, career_id, obligation):
+		return false
+	var xp_delta: int = int(str(modifiers.get("xp_delta", 0)))
+	if xp_delta > 0 and not _career.add_xp(campaign_id, career_id, xp_delta):
+		return false
+	return true
+
+
+func _apply_actor_attributes(campaign_id: String, actor_id: String, deltas: Dictionary) -> bool:
+	var rows: Array[Dictionary] = _database.query(
+		"SELECT actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;",
+		[campaign_id, actor_id]
+	)
+	if rows.is_empty():
+		return false
+	var parsed: Variant = JSON.parse_string(str(rows[0]["actor_payload_json"]))
+	var payload: Dictionary = parsed if parsed is Dictionary else {}
+	var values: Variant = payload.get("attributes", {})
+	var attributes: Dictionary = values if values is Dictionary else {}
+	for key: Variant in deltas:
+		var delta: Variant = deltas[key]
+		if not delta is int and not delta is float:
+			return false
+		attributes[str(key)] = (
+			float(str(attributes.get(str(key), 0.0))) + float(str(delta))
+		)
+	payload["attributes"] = attributes
+	return _database.execute(
+		"UPDATE actors SET actor_payload_json = ? WHERE campaign_id = ? AND id = ?;",
+		[JSON.stringify(payload), campaign_id, actor_id]
+	)
+
+
+func _ready() -> bool:
+	return (
+		_database != null and _database.is_open() and _catalog != null
+		and _world != null and _career != null
+	)

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ChallengeDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://src/data/challenge_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"storehouse_dispute"
+display_name = "The Disputed Measure"
+era_ids = Array[StringName]([&"uruk"])
+trigger_expr = "record_count > 0"
+severity = 2
+resolution_options = Array[Dictionary]([
+{"id":"settle_loss","label":"Accept the shortfall","condition_expr":"res_grain >= 1","effects":{"resource_deltas":{"grain":-2},"xp_delta":8,"outcome":"shortfall accepted","consequence":"The storehouse records a loss and closes the account."}},
+{"id":"succession","label":"Name a household successor","condition_expr":"record_count >= 1","effects":{"actor_attribute_deltas":{"standing":-1},"spawn_descendant":{"actor_id":"successor","display_name":"Recognized Successor"},"outcome":"succession recognized","consequence":"Responsibility passes to the next generation."}}
+])
+metadata = {"theme":"loss, responsibility, and succession", "historical_note":"Administrative fiction grounded in early urban institutions; individual details are authored for play."}

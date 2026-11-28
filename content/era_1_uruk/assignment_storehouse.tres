@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AssignmentDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://src/data/assignment_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"grain_reckoning"
+display_name = "The Grain Reckoning"
+era_ids = Array[StringName]([&"uruk"])
+career_ids = Array[StringName]([&"civil"])
+institution_ids = Array[StringName]([&"storehouse"])
+required_skills = {}
+allowed_actions = Array[StringName]([&"stamp", &"forge"])
+forgery_allowed = true
+base_exposure_risk = 0.35
+precondition_expr = "res_grain >= 1"
+action_outcomes = {
+"stamp": {"official": {"xp_delta": 12, "skill_deltas": {"accounting": 1}, "resource_deltas": {"grain": -1}, "outcome": "reconciled", "consequence": "The storehouse account bears your seal."}, "hidden": {}},
+"forge": {"official": {"xp_delta": 8, "outcome": "altered", "consequence": "A replacement total enters the record."}, "hidden": {"actor_attribute_deltas": {"risk_taking": 1}, "record_tags": ["altered_measure"]}}
+}
+metadata = {"document_type":"ration_ledger", "theme":"public obligation"}

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="InstitutionDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://src/data/institution_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"temple"
+display_name = "Temple Household"
+era_ids = Array[StringName]([&"uruk"])
+starting_resources = {"clay": 6.0, "grain": 18.0, "beer": 10.0, "reed": 4.0, "silver": 1.0}
+authority_tags = Array[StringName]([&"temple", &"ritual"])
+metadata = {"location":"sacred precinct"}

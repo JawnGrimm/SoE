@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EpicDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://src/data/epic_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"storehouse_reckoning"
+display_name = "The Storehouse Reckoning"
+era_ids = Array[StringName]([&"uruk"])
+start_condition_expr = "challenge_resolved == true"
+stages = Array[Dictionary]([
+{"id":"account_reopened","advance_expr":"challenge_resolved == true","effects":{"resource_deltas":{"grain":2},"actor_attribute_deltas":{"institutional_trust":1},"outcome":"account reopened","consequence":"The loss is entered and the storehouse resumes issuing provisions."}},
+{"id":"household_obligation","advance_expr":"clock_tick >= 3","effects":{"actor_attribute_deltas":{"household_obligations":1},"career_status":"trusted","outcome":"obligations recorded","consequence":"The household accepts a continuing obligation to the institution."}}
+])
+metadata = {"theme":"administrative judgment", "completion":"The account survives, but its consequences remain with the household."}
