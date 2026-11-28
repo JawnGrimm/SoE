@@ -20,6 +20,15 @@ func configure(database: CampaignDB, catalog: ContentCatalog) -> bool:
 	return _world.configure(database, catalog) and _career.configure(database, catalog)
 
 
+func preview_modifiers(era_id: StringName, origin_id: String, answers: Dictionary) -> Dictionary:
+	if _catalog == null:
+		return {}
+	var era: EraDef = _catalog.eras.get(era_id)
+	if era == null:
+		return {}
+	return _resolve_modifiers(era, origin_id, answers).duplicate(true)
+
+
 func initialize_campaign(rng: SimRng, clock: SimClock, options: Dictionary) -> bool:
 	if not _ready() or rng == null or clock == null:
 		return false
