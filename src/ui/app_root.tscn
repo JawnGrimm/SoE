@@ -45,7 +45,7 @@ horizontal_alignment = 1
 [node name="BeginButton" type="Button" parent="TitleScreen/TitleLayout"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Begin in Uruk"
+text = "Begin"
 
 [node name="CharGenPresenter" parent="." instance=ExtResource("2")]
 unique_name_in_owner = true
