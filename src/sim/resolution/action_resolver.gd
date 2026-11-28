@@ -64,7 +64,10 @@ func arm_ability(
 			campaign_id, career_id, era_id, actor_id, institution_id
 		)
 		var condition: Dictionary = _evaluator.evaluate_boolean(ability.precondition_expr, context)
-		if not ActionValue.to_bool(condition.get("ok", false)) or not ActionValue.to_bool(condition.get("value", false)):
+		if (
+			not ActionValue.to_bool(condition.get("ok", false))
+			or not ActionValue.to_bool(condition.get("value", false))
+		):
 			return false
 	return _skill_service.arm_ability(campaign_id, career_id, ability_id, institution_id)
 
@@ -112,7 +115,9 @@ func preview_assignment_actions(
 			campaign_id, career_id, era_id, actor_id, institution_id
 		)
 		var required_tag: String = str(assignment.metadata.get("required_action_tag", ""))
-		if not required_tag.is_empty() and not ActionValue.to_bool(context.get("action_tag_%s" % required_tag, false)):
+		if not required_tag.is_empty() and not ActionValue.to_bool(
+			context.get("action_tag_%s" % required_tag, false)
+		):
 			unavailable_reason = "Requires action tag: %s." % required_tag.replace("_", " ")
 		for skill_key: Variant in assignment.required_skills:
 			var required: Variant = assignment.required_skills[skill_key]
@@ -165,7 +170,14 @@ func preview_assignment_actions(
 						"xp_delta":
 						ActionValue.to_int(official.get("xp_delta", outcome.get("xp_delta", 0))),
 						"is_forged": is_forged,
-						"exposure_risk": clampf(assignment.base_exposure_risk + float(context.get("exposure_risk_delta", 0.0)), 0.0, 1.0) if is_forged else 0.0,
+						"exposure_risk":
+		clampf(
+			assignment.base_exposure_risk + float(context.get("exposure_risk_delta", 0.0)),
+			0.0,
+			1.0
+		)
+		if is_forged
+		else 0.0,
 					}
 				)
 			)
