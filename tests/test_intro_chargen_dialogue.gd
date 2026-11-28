@@ -12,10 +12,8 @@ func _create_app_root() -> SoeAppRoot:
 
 
 func _find_dialogue_balloon() -> SoeDialogueBalloon:
-	for child: Node in get_tree().root.get_children():
-		if child is SoeDialogueBalloon:
-			return child
-	return null
+	var balloon_node: Node = get_tree().root.find_child("SoeDialogueBalloon", true, false)
+	return balloon_node as SoeDialogueBalloon
 
 
 func _advance_intro_to_character_creation(app: SoeAppRoot) -> SoeDialogueBalloon:
