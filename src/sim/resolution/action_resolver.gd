@@ -56,7 +56,8 @@ func arm_ability(
 	if not _ready():
 		return false
 	var ability: AbilityDef = _catalog.abilities.get(ability_id)
-	if ability == null:
+	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
+	if ability == null or career.is_empty() or str(career.get("actor_id", "")) != actor_id:
 		return false
 	if not ability.precondition_expr.is_empty():
 		var context: Dictionary = _context_builder.build_context(
@@ -951,6 +952,8 @@ func _restore(snapshot: Dictionary) -> void:
 	if clock_value is Dictionary:
 		var clock_snapshot: Dictionary = clock_value
 		_clock.load_state(clock_snapshot)
+	if _skill_service != null:
+		_skill_service.reload_current()
 
 
 func _fail(
@@ -982,4 +985,6 @@ func _ready() -> bool:
 		and _clock != null
 		and _career_engine != null
 		and _world_engine != null
+		and _skill_service != null
+		and _challenge_preview != null
 	)
