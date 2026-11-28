@@ -41,8 +41,11 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 				var rank_id := StringName(str(rank.get("id", "")))
 				if rank_id == &"" or str(rank.get("display_name", "")).strip_edges().is_empty():
 					errors.append("Career rank requires id and display_name.")
-				if not rank.get("min_xp", null) is int or int(rank.get("min_xp", -1)) < 0:
-					errors.append("Career rank min_xp must be a non-negative integer.")
+				var minimum_xp: Variant = rank.get("min_xp", null)
+				if not minimum_xp is int:
+					errors.append("Career rank min_xp must be an integer.")
+				elif minimum_xp < 0:
+					errors.append("Career rank min_xp must be non-negative.")
 				if rank_ids.has(rank_id): errors.append("Duplicate career rank id %s." % rank_id)
 				rank_ids[rank_id] = true
 		elif resource is InstitutionDef:
@@ -57,8 +60,13 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 			if assignment.base_exposure_risk < 0.0 or assignment.base_exposure_risk > 1.0:
 				errors.append("Assignment.base_exposure_risk must be in [0, 1].")
 			for action: StringName in assignment.allowed_actions:
-				if not assignment.action_outcomes.has(action) and not assignment.action_outcomes.has(str(action)):
-					errors.append("Assignment %s has no action_outcomes for %s." % [assignment.id, action])
+				var has_symbol_key: bool = assignment.action_outcomes.has(action)
+				var has_string_key: bool = assignment.action_outcomes.has(str(action))
+				if not has_symbol_key and not has_string_key:
+					errors.append(
+						"Assignment %s has no action_outcomes for %s."
+						% [assignment.id, action]
+					)
 		elif resource is ChallengeDef:
 			var challenge := resource as ChallengeDef
 			_nonempty(challenge.era_ids, "Challenge.era_ids", errors)
@@ -75,7 +83,8 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 					errors.append("Challenge resolution option requires id and label.")
 				if option_ids.has(option_id): errors.append("Duplicate resolution option id %s." % option_id)
 				option_ids[option_id] = true
-				if not option.get("effects", null) is Dictionary: errors.append("Challenge option effects must be Dictionary.")
+				if not option.get("effects", null) is Dictionary:
+					errors.append("Challenge option effects must be Dictionary.")
 				var condition := str(option.get("condition_expr", ""))
 				if condition.is_empty(): errors.append("Challenge option condition_expr is required.")
 				else: _expr(condition, "Challenge option condition_expr", errors)
@@ -95,7 +104,8 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 				var advance := str(stage.get("advance_expr", ""))
 				if advance.is_empty(): errors.append("Epic stage advance_expr is required.")
 				else: _expr(advance, "Epic stage advance_expr", errors)
-				if not stage.get("effects", null) is Dictionary: errors.append("Epic stage effects must be Dictionary.")
+				if not stage.get("effects", null) is Dictionary:
+					errors.append("Epic stage effects must be Dictionary.")
 	for career: CareerDef in catalog.careers.values():
 		_refs(career.available_era_ids, eras, "Career.available_era_ids", errors)
 	for institution: InstitutionDef in catalog.institutions.values():
@@ -112,32 +122,52 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 
 
 func _id(resource: Resource) -> StringName:
-	if resource is EraDef: return (resource as EraDef).id
-	if resource is CareerDef: return (resource as CareerDef).id
-	if resource is InstitutionDef: return (resource as InstitutionDef).id
-	if resource is AssignmentDef: return (resource as AssignmentDef).id
-	if resource is ChallengeDef: return (resource as ChallengeDef).id
-	if resource is EpicDef: return (resource as EpicDef).id
-	return &""
+	var result: StringName = &""
+	if resource is EraDef:
+		result = (resource as EraDef).id
+	elif resource is CareerDef:
+		result = (resource as CareerDef).id
+	elif resource is InstitutionDef:
+		result = (resource as InstitutionDef).id
+	elif resource is AssignmentDef:
+		result = (resource as AssignmentDef).id
+	elif resource is ChallengeDef:
+		result = (resource as ChallengeDef).id
+	elif resource is EpicDef:
+		result = (resource as EpicDef).id
+	return result
 
 
 func _display_name(resource: Resource) -> String:
-	if resource is EraDef: return (resource as EraDef).display_name
-	if resource is CareerDef: return (resource as CareerDef).display_name
-	if resource is InstitutionDef: return (resource as InstitutionDef).display_name
-	if resource is AssignmentDef: return (resource as AssignmentDef).display_name
-	if resource is ChallengeDef: return (resource as ChallengeDef).display_name
-	if resource is EpicDef: return (resource as EpicDef).display_name
-	return ""
+	var result: String = ""
+	if resource is EraDef:
+		result = (resource as EraDef).display_name
+	elif resource is CareerDef:
+		result = (resource as CareerDef).display_name
+	elif resource is InstitutionDef:
+		result = (resource as InstitutionDef).display_name
+	elif resource is AssignmentDef:
+		result = (resource as AssignmentDef).display_name
+	elif resource is ChallengeDef:
+		result = (resource as ChallengeDef).display_name
+	elif resource is EpicDef:
+		result = (resource as EpicDef).display_name
+	return result
 
 
 func _nonempty(values: Array, label: String, errors: PackedStringArray) -> void:
 	if values.is_empty(): errors.append("%s must not be empty." % label)
 
 
-func _refs(values: Array[StringName], known: Dictionary[StringName, bool], label: String, errors: PackedStringArray) -> void:
+func _refs(
+	values: Array[StringName],
+	known: Dictionary[StringName, bool],
+	label: String,
+	errors: PackedStringArray
+) -> void:
 	for value: StringName in values:
-		if not known.has(value): errors.append("%s contains dangling reference %s." % [label, value])
+		if not known.has(value):
+			errors.append("%s contains dangling reference %s." % [label, value])
 
 
 func _expr(source: String, label: String, errors: PackedStringArray) -> void:
