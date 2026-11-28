@@ -40,6 +40,7 @@ mkdir -p "${addon_root}"
 rm -rf "${addon_root}/gdUnit4" "${addon_root}/godot_resource_groups" "${addon_root}/godot-sqlite"
 rm -rf "${addon_root}/dialogue_manager" "${addon_root}/godot_state_charts"
 rm -rf "${addon_root}/simple_cards" "${addon_root}/phantom_camera" "${addon_root}/location_graph_editor"
+rm -rf "${addon_root}/skill_tree_kit" "${addon_root}/inventory_kit"
 rm -rf "${addon_root}/maaacks_menus_template" "${addon_root}/maaacks_scene_loader"
 cp -a "${gdunit_source}" "${addon_root}/gdUnit4"
 cp -a "${resource_groups_source}" "${addon_root}/godot_resource_groups"
@@ -186,6 +187,14 @@ if [[ ! -f "${addon_root}/maaacks_menus_template/examples/scenes/windows/pause_m
 fi
 if [[ ! -f "${addon_root}/location_graph_editor/plugin.cfg" ]]; then
   echo "Location Graph Editor staging failed: plugin.cfg is missing." >&2
+  exit 1
+fi
+if [[ ! -f "${addon_root}/skill_tree_kit/plugin.cfg" ]]; then
+  echo "Skill Tree Kit staging failed: plugin.cfg is missing." >&2
+  exit 1
+fi
+if [[ ! -f "${addon_root}/inventory_kit/plugin.cfg" ]]; then
+  echo "Inventory Kit staging failed: plugin.cfg is missing." >&2
   exit 1
 fi
 if [[ ! -f "${province_map_source}/plugin.cfg" ]]; then
