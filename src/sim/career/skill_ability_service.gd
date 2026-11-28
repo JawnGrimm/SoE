@@ -163,12 +163,17 @@ func arm_ability(
 		if ActionValue.to_int(_cooldowns.get(str(ability_id), 0)) > 0:
 			break
 		if ability.charge_cost > 0:
-			var charges: int = ActionValue.to_int(_charges.get(str(ability_id), ability.max_charges))
+			var charges: int = ActionValue.to_int(
+				_charges.get(str(ability_id), ability.max_charges)
+			)
 			if ability.max_charges <= 0 or charges < ability.charge_cost:
 				break
 			_charges[str(ability_id)] = charges - ability.charge_cost
 		if not ability.resource_cost.is_empty():
-			if institution_id.is_empty() or not _pay_resources(institution_id, ability.resource_cost):
+			if (
+				institution_id.is_empty()
+				or not _pay_resources(institution_id, ability.resource_cost)
+			):
 				break
 		_armed_ability_id = ability_id
 		if not _save_current():
@@ -200,8 +205,6 @@ func disarm_ability(campaign_id: String, career_id: String) -> bool:
 	return true
 
 
-
-
 func _get_armed_ability(campaign_id: String, career_id: String) -> AbilityDef:
 	if not _load_career(campaign_id, career_id) or _armed_ability_id.is_empty():
 		return null
@@ -219,7 +222,9 @@ func get_context_modifiers(campaign_id: String, career_id: String) -> Dictionary
 		if key.begins_with("skill_"):
 			passive_skill_bonus[key.trim_prefix("skill_")] = ActionValue.to_float(bonuses[stat])
 	result["skill_bonus"] = passive_skill_bonus
-	result["exposure_risk_delta"] = -ActionValue.to_float(bonuses.get("exposure_risk_reduction", 0.0))
+	result["exposure_risk_delta"] = -ActionValue.to_float(
+		bonuses.get("exposure_risk_reduction", 0.0)
+	)
 	var ability: AbilityDef = _catalog.abilities.get(_armed_ability_id)
 	if ability == null:
 		return result
@@ -233,9 +238,9 @@ func get_context_modifiers(campaign_id: String, career_id: String) -> Dictionary
 			)
 	for skill_key: Variant in active_bonus:
 		passive_skill_bonus[str(skill_key)] = (
-				ActionValue.to_float(passive_skill_bonus.get(str(skill_key), 0.0))
-				+ ActionValue.to_float(active_bonus[skill_key])
-			)
+			ActionValue.to_float(passive_skill_bonus.get(str(skill_key), 0.0))
+			+ ActionValue.to_float(active_bonus[skill_key])
+		)
 	result["skill_bonus"] = passive_skill_bonus
 	result["exposure_risk_delta"] = (
 		ActionValue.to_float(result["exposure_risk_delta"])
@@ -362,21 +367,27 @@ func _pay_resources(institution_id: String, costs: Dictionary) -> bool:
 		var amount: Variant = costs[key]
 		if not (amount is int or amount is float) or ActionValue.to_float(amount) < 0.0:
 			return false
-		var rows: Array[Dictionary] = _database.query(
-			"""SELECT quantity FROM institutional_resources
+		var rows: Array[Dictionary] = (
+			_database
+			. query(
+				"""SELECT quantity FROM institutional_resources
 			WHERE campaign_id = ? AND institution_id = ? AND resource_key = ?;""",
-			[_campaign_id, institution_id, str(key)]
+				[_campaign_id, institution_id, str(key)]
+			)
 		)
-		if rows.is_empty() or (
-			ActionValue.to_float(rows[0].get("quantity", 0.0))
-			< ActionValue.to_float(amount)
+		if (
+			rows.is_empty()
+			or (ActionValue.to_float(rows[0].get("quantity", 0.0)) < ActionValue.to_float(amount))
 		):
 			return false
 	for key: Variant in costs:
-		if not _database.execute(
-			"""UPDATE institutional_resources SET quantity = quantity - ?
+		if not (
+			_database
+			. execute(
+				"""UPDATE institutional_resources SET quantity = quantity - ?
 			WHERE campaign_id = ? AND institution_id = ? AND resource_key = ?;""",
-			[ActionValue.to_float(costs[key]), _campaign_id, institution_id, str(key)]
+				[ActionValue.to_float(costs[key]), _campaign_id, institution_id, str(key)]
+			)
 		):
 			return false
 	return true
