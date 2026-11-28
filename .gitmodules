@@ -7,3 +7,13 @@
 	path = vendor/godot-resource-groups
 	url = https://github.com/derkork/godot-resource-groups.git
 	branch = v0.4.2
+
+[submodule "vendor/godot_dialogue_manager"]
+	path = vendor/godot_dialogue_manager
+	url = https://github.com/nathanhoad/godot_dialogue_manager.git
+	branch = v4.2.0
+
+[submodule "vendor/godot-statecharts"]
+	path = vendor/godot-statecharts
+	url = https://github.com/derkork/godot-statecharts.git
+	branch = v0.22.5
