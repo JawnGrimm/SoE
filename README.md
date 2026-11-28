@@ -1,0 +1,73 @@
+# Scribe of Eras
+
+Scribe of Eras is a single-player historical career RPG and administrative simulation. This repository is bootstrapped for Godot **4.7.2-stable Standard (GDScript)**.
+
+## Engine policy
+
+- The production engine pin is **Godot 4.7.2-stable Standard**.
+- Do not use a beta, release candidate, or .NET build for the production project.
+- Godot 4.8 is currently in release-candidate development. Re-evaluate the engine pin only after 4.8 stable is released and the project, addons, import pipeline, and CI have been tested against it. Upgrade through a deliberate reviewed change.
+
+## Architectural rules
+
+The project has three architectural layers:
+
+1. **Presentation** — desk, archive, map, and interface. Presentation reads state and dispatches typed commands; it never mutates simulation state directly.
+2. **Simulation** — career and historical-world rules. Player actions enter through the command/resolution boundary; the resolver validates and applies consequences.
+3. **Persistence** — versioned campaign snapshots and the multi-era ledger. Persistence serializes state; it does not own or decide game rules.
+
+Simulation advances through discrete events and scheduled periods. There are no per-frame simulation ticks. Deterministic seeded randomness is required for reproducible simulation and tests.
+
+Static authored definitions (eras, careers, institutions, works/documents, challenges, and historical epics) are native typed Godot Resources tracked in Git. Dynamic campaign state and the multi-era ledger are pure GDScript indexed state, saved through versioned snapshots. No database or GDExtension is part of the bootstrap architecture.
+
+Authored content belongs in `content/`; schemas belong in `src/data/`; simulation rules belong in `src/sim/`; presentation belongs in `src/ui/`. Keep content out of hard-coded gameplay logic. Do not add placeholder scripts, dummy scenes, empty stubs, or invented content.
+
+## Repository layout
+
+- `src/core/` — deterministic primitives, IDs, discrete clock, and command/result contracts.
+- `src/data/` — typed Resource schemas and validation.
+- `src/sim/career/` — career state and career rules.
+- `src/sim/world/` — historical actors, institutions, resource flows, challenges, and epics.
+- `src/sim/resolution/` — the single action-resolution boundary.
+- `src/ui/` — presentation that dispatches commands and renders results.
+- `content/` — authored Resource definitions.
+- `tests/` — automated tests and invariants.
+
+Git does not track empty directories. Directory contract documents establish the intended boundaries without adding dummy code or placeholder content.
+
+## Local development
+
+Use Godot 4.7.2-stable Standard and Python 3.10+.
+
+Initialize the pinned gdUnit4 submodule:
+
+```sh
+git submodule update --init --recursive
+```
+
+Install the pinned lint/format tool:
+
+```sh
+python -m pip install -r requirements-dev.txt
+```
+
+Lint and format-check tracked project GDScript (excluding the vendored test framework):
+
+```sh
+gdlint $(git ls-files '*.gd' | grep -v '^addons/gdUnit4/')
+gdformat --check $(git ls-files '*.gd' | grep -v '^addons/gdUnit4/')
+```
+
+Import and parse the project:
+
+```sh
+godot --headless --editor --path . --quit
+```
+
+Run gdUnit4 headlessly:
+
+```sh
+godot --headless --path . -s -d --remote-debug tcp://127.0.0.1:0 res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests
+```
+
+CI runs these checks on pull requests and pushes to `main`. The gdUnit4 runner's orphan detection is part of the test gate.

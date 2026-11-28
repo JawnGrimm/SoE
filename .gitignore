@@ -1,2 +1,20 @@
-# Godot project ignore rules; expanded in PR #1.
+# Godot editor cache and imported/generated data
 .godot/
+.import/
+
+# Exported builds and generated packages
+/export/
+/exports/
+/build/
+/dist/
+/out/
+
+# Godot logs and temporary files
+*.log
+*.tmp
+*.temp
+
+# Operating system noise
+.DS_Store
+Thumbs.db
+Desktop.ini
