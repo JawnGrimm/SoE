@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="TKSkillTree" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://addons/skill_tree_kit/core/skill_tree.gd" id="1"]
+[ext_resource type="Script" path="res://addons/skill_tree_kit/core/skill.gd" id="2"]
+
+[sub_resource type="Resource" id="TKSkill_1"]
+script = ExtResource("2")
+id = &"civil_accounting"
+title = "Account Books"
+description = ""
+position = Vector2i(0, 0)
+max_rank = 3
+cost = 1
+requires = {}
+effects = {&"accounting":1.0}
+ability = &""
+ability_rank = 1
+exclusive_group = &""
+
+[sub_resource type="Resource" id="TKSkill_2"]
+script = ExtResource("2")
+id = &"civil_administration"
+title = "Office Procedure"
+description = ""
+position = Vector2i(0, 1)
+max_rank = 2
+cost = 1
+requires = {&"civil_accounting":2}
+effects = {&"administration":1.0}
+ability = &""
+ability_rank = 1
+exclusive_group = &""
+
+[sub_resource type="Resource" id="TKSkill_3"]
+script = ExtResource("2")
+id = &"civil_precision"
+title = "Exacting Hand"
+description = ""
+position = Vector2i(0, 2)
+max_rank = 1
+cost = 1
+requires = {&"civil_administration":1}
+effects = {&"exposure_risk_reduction":0.1}
+ability = &"ability_civil_audit"
+ability_rank = 1
+exclusive_group = &"civil_method"
+
+[sub_resource type="Resource" id="TKSkill_4"]
+script = ExtResource("2")
+id = &"civil_discretion"
+title = "Quiet Counsel"
+description = ""
+position = Vector2i(2, 2)
+max_rank = 1
+cost = 1
+requires = {&"civil_accounting":3}
+effects = {&"administration":1.0}
+ability = &"ability_civil_witness"
+ability_rank = 1
+exclusive_group = &"civil_method"
+
+[resource]
+script = ExtResource("1")
+id = &"tree_civil"
+title = "Civil Scribe"
+skills = Array[TKSkill]([SubResource("TKSkill_1"), SubResource("TKSkill_2"), SubResource("TKSkill_3"), SubResource("TKSkill_4")])
+points_per_row = 2
