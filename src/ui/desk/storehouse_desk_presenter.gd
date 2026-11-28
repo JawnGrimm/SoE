@@ -166,8 +166,12 @@ func _build_interface() -> void:
 	viewport.size = Vector2i(1280, 360)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	stage_container.add_child(viewport)
-	_stage = DESK_STAGE_SCENE.instantiate() as DeskStageController
-	viewport.add_child(_stage)
+	var stage_node: Node = DESK_STAGE_SCENE.instantiate()
+	if stage_node is DeskStageController:
+		_stage = stage_node
+		viewport.add_child(_stage)
+	else:
+		push_error("The storehouse desk stage scene has an invalid root type.")
 
 	var hud: HBoxContainer = HBoxContainer.new()
 	page.add_child(hud)
