@@ -25,8 +25,10 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 			var era := resource as EraDef
 			eras[era.id] = true
 			if era.order_index < 0: errors.append("Era %s order_index must be >= 0." % era.id)
-			elif orders.has(era.order_index): errors.append("Duplicate era order_index %d." % era.order_index)
-			else: orders[era.order_index] = true
+			elif orders.has(era.order_index):
+				errors.append("Duplicate era order_index %d." % era.order_index)
+			else:
+				orders[era.order_index] = true
 			_nonempty(era.resource_keys, "Era.resource_keys", errors)
 			_nonempty(era.skill_keys, "Era.skill_keys", errors)
 			_expr(era.transition_expr, "Era.transition_expr", errors)
