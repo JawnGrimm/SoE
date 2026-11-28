@@ -76,7 +76,10 @@ func test_travel_to_current_location_is_rejected_without_advancing_clock() -> vo
 	assert_bool(database.open_database(":memory:")).is_true()
 	var context: Dictionary = _create_campaign(database, "same_location_travel")
 	var resolver: ActionResolver = ActionResolver.new()
-	assert_bool(resolver.configure(database, context["catalog"], context["rng"], context["clock"])).is_true()
+	var catalog: ContentCatalog = context["catalog"]
+	var rng: SimRng = context["rng"]
+	var clock: SimClock = context["clock"]
+	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
 	var result: ResolutionResult = resolver.resolve_travel(
 		_make_travel_command(context, "storehouse")
 	)
