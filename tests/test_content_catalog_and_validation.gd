@@ -19,7 +19,7 @@ func test_resource_group_loads_all_six_fixture_schemas() -> void:
 	var catalog: ContentCatalog = ContentCatalog.new()
 	assert_bool(catalog.load_from_group(group)).is_true()
 	assert_int(catalog.definitions.size()).is_equal(6)
-	assert_object(catalog.get_definition(&"assignment_fixture")).is_instanceof(AssignmentDef)
+	assert_bool(catalog.get_definition(&"assignment_fixture") is AssignmentDef).is_true()
 
 
 func test_explicit_resource_array_load_and_cross_linked_content_validate() -> void:
