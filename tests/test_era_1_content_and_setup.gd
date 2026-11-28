@@ -190,4 +190,3 @@ func test_origin_and_backstory_modifiers_are_data_driven_and_transactional() -> 
 		. is_equal(0)
 	)
 	assert_bool(database.close_database()).is_true()
-
