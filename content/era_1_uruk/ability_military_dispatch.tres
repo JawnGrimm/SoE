@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AbilityDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/ability_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ability_military_dispatch"
+display_name = "Verified Dispatch"
+cooldown_periods = 2
+resource_cost = {}
+charge_cost = 0
+max_charges = 0
+effect_kind = &"command"
+modifiers = {}
+exposure_risk_delta = -0.15
+skill_bonus = {&"command":2}
+unlocks_action_tag = &"stamp"
+precondition_expr = ""
+effects = {}
