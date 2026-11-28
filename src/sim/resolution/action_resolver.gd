@@ -19,6 +19,7 @@ var _skill_service: SkillAbilityService
 var _challenge_preview: ChallengePreviewService
 var _evaluator: ConditionEvaluator = ConditionEvaluator.new()
 
+
 func configure(database: CampaignDB, catalog: ContentCatalog, rng: SimRng, clock: SimClock) -> bool:
 	if database == null or not database.is_open() or catalog == null:
 		return false
@@ -43,13 +44,16 @@ func configure(database: CampaignDB, catalog: ContentCatalog, rng: SimRng, clock
 	_challenge_preview = ChallengePreviewService.new()
 	return _challenge_preview.configure(database, catalog, _career_engine, _context_builder)
 
+
 func get_skill_ability_service() -> SkillAbilityService:
 	return _skill_service
+
 
 func dispose() -> void:
 	if _skill_service != null:
 		_skill_service.dispose()
 		_skill_service = null
+
 
 func arm_ability(
 	campaign_id: String,
@@ -77,8 +81,10 @@ func arm_ability(
 			return false
 	return _skill_service.arm_ability(campaign_id, career_id, ability_id, institution_id)
 
+
 func disarm_ability(campaign_id: String, career_id: String) -> bool:
 	return _skill_service.disarm_ability(campaign_id, career_id) if _ready() else false
+
 
 func preview_assignment_actions(
 	campaign_id: String,
@@ -200,6 +206,7 @@ func preview_assignment_actions(
 	preview["message"] = failure_message
 	return preview
 
+
 func preview_challenge_options(
 	campaign_id: String,
 	challenge_id: String,
@@ -210,6 +217,7 @@ func preview_challenge_options(
 	return _challenge_preview.preview_options(
 		campaign_id, challenge_id, career_id, actor_id, era_id
 	)
+
 
 func resolve_travel(command: ActionCommand) -> ResolutionResult:
 	var result: ResolutionResult = _new_result()
@@ -349,6 +357,7 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 	for advanced: Dictionary in advanced_epics:
 		result.affected_record_ids.append(str(advanced.get("epic_id", "")))
 	return result
+
 
 func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 	var result: ResolutionResult = _new_result()
@@ -548,6 +557,7 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 	result.affected_record_ids.append(record_id)
 	return result
 
+
 func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 	var result: ResolutionResult = _new_result()
 	if not ActionCommandValidator.is_valid(command, &"resolve_challenge", _clock, _ready()):
@@ -694,6 +704,7 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 		result.affected_record_ids.append(str(advanced_epic.get("epic_id", "")))
 	return result
 
+
 func advance_period(command: ActionCommand) -> ResolutionResult:
 	var result: ResolutionResult = _new_result()
 	if not ActionCommandValidator.is_valid(command, &"advance_period", _clock, _ready()):
@@ -747,6 +758,7 @@ func advance_period(command: ActionCommand) -> ResolutionResult:
 	result.result_code = &"period_advanced"
 	result.resolved_tick = _clock.tick
 	return result
+
 
 func _apply_effects(
 	campaign_id: String,
@@ -857,6 +869,7 @@ func _apply_effects(
 		success = _set_campaign_era(campaign_id, str(effects["next_era_id"]))
 	return success
 
+
 func _apply_actor_attributes(campaign_id: String, actor_id: String, deltas: Dictionary) -> bool:
 	var rows: Array[Dictionary] = _database.query(
 		"SELECT actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;",
@@ -881,8 +894,10 @@ func _apply_actor_attributes(campaign_id: String, actor_id: String, deltas: Dict
 		[JSON.stringify(payload), campaign_id, actor_id]
 	)
 
+
 func _spawn_descendant(campaign_id: String, actor_id: String, spec: Dictionary) -> bool:
 	return _world_engine.spawn_descendant_career(campaign_id, actor_id, spec)
+
 
 func _get_campaign_era(campaign_id: String) -> String:
 	var key: String = "campaign_era:%s" % campaign_id
@@ -890,6 +905,7 @@ func _get_campaign_era(campaign_id: String) -> String:
 		"SELECT meta_value FROM schema_meta WHERE meta_key = ?;", [key]
 	)
 	return str(rows[0]["meta_value"]) if not rows.is_empty() else ""
+
 
 func _set_campaign_era(campaign_id: String, era_id: String) -> bool:
 	if _catalog.eras.get(StringName(era_id)) == null:
@@ -906,9 +922,11 @@ func _set_campaign_era(campaign_id: String, era_id: String) -> bool:
 		"UPDATE schema_meta SET meta_value = ? WHERE meta_key = ?;", [era_id, key]
 	)
 
+
 func _campaign_era_matches(campaign_id: String, command_era_id: StringName) -> bool:
 	var active_era: String = _get_campaign_era(campaign_id)
 	return active_era.is_empty() or active_era == str(command_era_id)
+
 
 func _apply_epic_advances(
 	campaign_id: String, career_id: String, institution_id: String, advances: Array[Dictionary]
@@ -923,17 +941,21 @@ func _apply_epic_advances(
 			return false
 	return true
 
+
 func _count(sql: String, bindings: Array) -> int:
 	var rows: Array[Dictionary] = _database.query(sql, bindings)
 	return ActionValue.to_int(rows[0].get("count", 0)) if not rows.is_empty() else 0
+
 
 func _command_record_id(command: ActionCommand) -> String:
 	if not command.command_id.is_empty():
 		return command.command_id
 	return "work-%s" % str(_rng.next_uint32())
 
+
 func _snapshot() -> Dictionary:
 	return {"rng": _rng.save_state(), "clock": _clock.save_state()}
+
 
 func _restore(snapshot: Dictionary) -> void:
 	var rng_value: Variant = snapshot.get("rng", {})
@@ -948,12 +970,14 @@ func _restore(snapshot: Dictionary) -> void:
 		_skill_service._reload_current()
 		_skill_service._notify_state_changed()
 
+
 func _fail(
 	result: ResolutionResult, snapshot: Dictionary, code: StringName, message: String
 ) -> ResolutionResult:
 	_database.rollback_transaction()
 	_restore(snapshot)
 	return _reject(result, code, message)
+
 
 func _reject(result: ResolutionResult, code: StringName, message: String) -> ResolutionResult:
 	result.accepted = false
@@ -962,8 +986,10 @@ func _reject(result: ResolutionResult, code: StringName, message: String) -> Res
 	result.resolved_tick = _clock.tick if _clock != null else 0
 	return result
 
+
 func _new_result() -> ResolutionResult:
 	return ResolutionResult.new()
+
 
 func _ready() -> bool:
 	return (
