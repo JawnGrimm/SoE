@@ -45,7 +45,6 @@ jobs:
         shell: bash
         run: |
           mapfile -t gd_files < <(git ls-files '*.gd' | grep -v '^vendor/')
-          gdformat --diff "${gd_files[@]}"
           gdformat --check "${gd_files[@]}"
 
   godot-and-tests:
