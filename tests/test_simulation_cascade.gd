@@ -95,18 +95,18 @@ func test_seeded_replay_produces_identical_records_and_random_state() -> void:
 	var second: Dictionary = _setup_campaign()
 	var first_command: ActionCommand = _assignment_command()
 	var second_command: ActionCommand = _assignment_command()
-	var first_resolver: ActionResolver = first["resolver"] as ActionResolver
-	var second_resolver: ActionResolver = second["resolver"] as ActionResolver
+	var first_resolver: ActionResolver = first["resolver"]
+	var second_resolver: ActionResolver = second["resolver"]
 	var first_result: ResolutionResult = first_resolver.resolve_assignment(first_command)
 	var second_result: ResolutionResult = second_resolver.resolve_assignment(second_command)
 	assert_bool(first_result.accepted).is_true()
 	assert_bool(second_result.accepted).is_true()
-	var first_database: CampaignDB = first["database"] as CampaignDB
-	var second_database: CampaignDB = second["database"] as CampaignDB
-	var first_rng: SimRng = first["rng"] as SimRng
-	var second_rng: SimRng = second["rng"] as SimRng
-	var first_clock: SimClock = first["clock"] as SimClock
-	var second_clock: SimClock = second["clock"] as SimClock
+	var first_database: CampaignDB = first["database"]
+	var second_database: CampaignDB = second["database"]
+	var first_rng: SimRng = first["rng"]
+	var second_rng: SimRng = second["rng"]
+	var first_clock: SimClock = first["clock"]
+	var second_clock: SimClock = second["clock"]
 	var first_rows: Array[Dictionary] = first_database.query(
 		"SELECT payload_json, created_tick FROM work_records ORDER BY id;"
 	)

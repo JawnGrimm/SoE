@@ -41,6 +41,18 @@ jobs:
           fi
           gdlint "${gd_files[@]}"
 
+      - name: Apply canonical formatting for PR #4 files
+        run: |
+          gdformat src/sim/career/career_engine.gd src/sim/world/world_engine.gd src/sim/resolution/action_resolver.gd tests/test_simulation_cascade.gd
+      - name: Upload canonical PR #4 scripts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr4-formatted-scripts
+          path: |
+            src/sim/career/career_engine.gd
+            src/sim/world/world_engine.gd
+            src/sim/resolution/action_resolver.gd
+            tests/test_simulation_cascade.gd
       - name: Check GDScript formatting
         shell: bash
         run: |
