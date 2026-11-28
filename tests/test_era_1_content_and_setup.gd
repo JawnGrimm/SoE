@@ -70,8 +70,9 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 	var skills: Dictionary = skills_value if skills_value is Dictionary else {}
 	assert_int(int(str(skills["accounting"]))).is_equal(2)
 	assert_int(int(str(skills["administration"]))).is_equal(1)
+	var backstory_answers: Dictionary = options["backstory_answers"]
 	var merged_modifiers: Dictionary = setup._resolve_modifiers(
-		catalog.eras[&"uruk"], "city", options["backstory_answers"]
+		catalog.eras[&"uruk"], "city", backstory_answers
 	)
 	var merged_obligations: Variant = merged_modifiers.get("obligation_add", null)
 	assert_bool(merged_obligations is Array).is_true()
