@@ -43,6 +43,35 @@ func _ready() -> void:
 
 
 func configure(context: Dictionary) -> bool:
+	if not _validate_context(context):
+		return false
+	_database = context["database"] as CampaignDB
+	_catalog = context["catalog"] as ContentCatalog
+	_rng = context["rng"] as SimRng
+	_clock = context["clock"] as SimClock
+	_era = context["era_def"] as EraDef
+	_career = context["career_def"] as CareerDef
+	_institution = context["institution_def"] as InstitutionDef
+	_context = context.duplicate(false)
+	_resolver = ActionResolver.new()
+	_career_engine = CareerEngine.new()
+	if (
+		not _resolver.configure(_database, _catalog, _rng, _clock)
+		or not _career_engine.configure(_database, _catalog)
+	):
+		return false
+	_assignment_cards.clear()
+	_challenge_cards.clear()
+	_epic_cards.clear()
+	_selected_assignment_id = &""
+	_selected_challenge_id = ""
+	_refresh_all()
+	_status_label.text = "The desk is ready. Select or drag a work card onto the review surface."
+	_stage.focus_overview()
+	return true
+
+
+func _validate_context(context: Dictionary) -> bool:
 	var database_value: Variant = context.get("database")
 	var catalog_value: Variant = context.get("catalog")
 	var rng_value: Variant = context.get("rng")
@@ -60,36 +89,13 @@ func configure(context: Dictionary) -> bool:
 		or not institution_value is InstitutionDef
 	):
 		return false
-	_database = database_value
-	_catalog = catalog_value
-	_rng = rng_value
-	_clock = clock_value
-	_era = era_value
-	_career = career_value
-	_institution = institution_value
-	_context = context.duplicate(false)
-	if str(_context.get("campaign_id", "")).is_empty():
+	if (
+		str(context.get("campaign_id", "")).is_empty()
+		or str(context.get("actor_id", "")).is_empty()
+		or str(context.get("career_id", "")).is_empty()
+		or str(context.get("institution_id", "")).is_empty()
+	):
 		return false
-	if str(_context.get("actor_id", "")).is_empty():
-		return false
-	if str(_context.get("career_id", "")).is_empty():
-		return false
-	if str(_context.get("institution_id", "")).is_empty():
-		return false
-	_resolver = ActionResolver.new()
-	if not _resolver.configure(_database, _catalog, _rng, _clock):
-		return false
-	_career_engine = CareerEngine.new()
-	if not _career_engine.configure(_database, _catalog):
-		return false
-	_assignment_cards.clear()
-	_challenge_cards.clear()
-	_epic_cards.clear()
-	_selected_assignment_id = &""
-	_selected_challenge_id = ""
-	_refresh_all()
-	_status_label.text = "The desk is ready. Select or drag a work card onto the review surface."
-	_stage.focus_overview()
 	return true
 
 
@@ -289,7 +295,10 @@ func _refresh_assignments() -> void:
 			continue
 		if not definition.career_ids.is_empty() and not definition.career_ids.has(career_path):
 			continue
-		if not definition.institution_ids.is_empty() and not definition.institution_ids.has(institution_def_id):
+		if (
+			not definition.institution_ids.is_empty()
+			and not definition.institution_ids.has(institution_def_id)
+		):
 			continue
 		assignment_ids.append(assignment_id)
 	assignment_ids.sort()
@@ -299,7 +308,9 @@ func _refresh_assignments() -> void:
 		data.kind = &"assignment"
 		data.definition_id = assignment_id
 		data.title = definition.display_name
-		data.subtitle = str(definition.metadata.get("document_type", "record")).replace("_", " ").capitalize()
+		data.subtitle = str(
+			definition.metadata.get("document_type", "record")
+		).replace("_", " ").capitalize()
 		data.body = str(definition.metadata.get("theme", "Institutional work"))
 		data.footer = "Available work · %s" % _institution.display_name
 		var card: DocketCard = get_assignment_card(assignment_id)
