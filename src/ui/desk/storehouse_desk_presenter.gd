@@ -2,6 +2,20 @@ class_name StorehouseDeskPresenter
 extends Control
 
 const DOCKET_CARD_SCENE: PackedScene = preload("res://src/ui/desk/docket_card.tscn")
+const DESK_STAGE_PATH: NodePath = ^"Scroll/Margin/Page/StageContainer/SubViewport/DeskStage"
+const ASSIGNMENT_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/AssignmentColumn/AssignmentHand"
+const ASSIGNMENT_SLOT_PATH: NodePath = ^"Scroll/Margin/Page/Columns/AssignmentColumn/AssignmentSlot"
+const CHALLENGE_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeHand"
+const CHALLENGE_SLOT_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeSlot"
+const ACTIVE_EPIC_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHand"
+const STATUS_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/StatusPanel/StatusLabel"
+const CAREER_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/Hud/CareerLabel"
+const RESOURCE_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/Hud/ResourceLabel"
+const WORK_LOG_PATH: NodePath = ^"Scroll/Margin/Page/WorkLog"
+const ADVANCE_PERIOD_PATH: NodePath = ^"Scroll/Margin/Page/Header/AdvancePeriod"
+const ASSIGNMENT_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/AssignmentColumn"
+const CHALLENGE_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn"
+const EPIC_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/EpicColumn"
 
 var _context: Dictionary = {}
 var _database: CampaignDB
@@ -19,21 +33,6 @@ var _challenge_cards: Dictionary = {}
 var _epic_cards: Dictionary = {}
 var _selected_assignment_id: StringName = &""
 var _selected_challenge_id: String = ""
-
-const DESK_STAGE_PATH: NodePath = ^"Scroll/Margin/Page/StageContainer/SubViewport/DeskStage"
-const ASSIGNMENT_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/AssignmentColumn/AssignmentHand"
-const ASSIGNMENT_SLOT_PATH: NodePath = ^"Scroll/Margin/Page/Columns/AssignmentColumn/AssignmentSlot"
-const CHALLENGE_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeHand"
-const CHALLENGE_SLOT_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeSlot"
-const ACTIVE_EPIC_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHand"
-const STATUS_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/StatusPanel/StatusLabel"
-const CAREER_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/Hud/CareerLabel"
-const RESOURCE_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/Hud/ResourceLabel"
-const WORK_LOG_PATH: NodePath = ^"Scroll/Margin/Page/WorkLog"
-const ADVANCE_PERIOD_PATH: NodePath = ^"Scroll/Margin/Page/Header/AdvancePeriod"
-const ASSIGNMENT_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/AssignmentColumn"
-const CHALLENGE_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn"
-const EPIC_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/EpicColumn"
 
 @onready var _stage: DeskStageController = get_node(DESK_STAGE_PATH) as DeskStageController
 @onready var _assignment_hand: CardHand = get_node(ASSIGNMENT_HAND_PATH) as CardHand
