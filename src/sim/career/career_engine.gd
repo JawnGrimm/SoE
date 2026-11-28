@@ -22,7 +22,9 @@ func create_career(
 	var initial_skills: Dictionary = {}
 	for skill_key: StringName in career.primary_skill_keys:
 		initial_skills[str(skill_key)] = 0
-	var starting_points: int = maxi(0, ActionValue.to_int(career.metadata.get("starting_skill_points", 0)))
+	var starting_points: int = maxi(
+		0, ActionValue.to_int(career.metadata.get("starting_skill_points", 0))
+	)
 	var initial_career_state: Dictionary = {
 		"skill_ability": {
 			"tree_data": {"version": 1, "points": starting_points, "ranks": {}},
@@ -87,7 +89,9 @@ func add_xp(campaign_id: String, career_id: String, amount: int) -> bool:
 	var skill_state: Dictionary = skill_state_value if skill_state_value is Dictionary else {}
 	var tree_data_value: Variant = skill_state.get("tree_data", {})
 	var tree_data: Dictionary = tree_data_value if tree_data_value is Dictionary else {}
-	var point_award: int = maxi(0, ActionValue.to_int(definition.metadata.get("skill_points_per_rank", 0)))
+	var point_award: int = maxi(
+		0, ActionValue.to_int(definition.metadata.get("skill_points_per_rank", 0))
+	)
 	if next_rank > old_rank and point_award > 0:
 		tree_data["points"] = (
 			maxi(0, ActionValue.to_int(tree_data.get("points", 0))) + (next_rank - old_rank) * point_award
