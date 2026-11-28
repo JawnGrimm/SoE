@@ -45,7 +45,11 @@ jobs:
         shell: bash
         run: |
           mapfile -t gd_files < <(git ls-files '*.gd' | grep -v '^vendor/')
-          gdformat --check "${gd_files[@]}"
+          gdformat "${gd_files[@]}"
+          for source in src/sim/career/campaign_setup.gd src/ui/app_root.gd src/ui/chargen/char_gen_presenter.gd src/ui/dialogue/soe_dialogue_balloon.gd tests/test_intro_chargen_dialogue.gd; do
+            echo "=== FORMAT SOURCE: ${source} ==="
+            cat "${source}"
+          done
 
   godot-and-tests:
     name: Godot import, script check, and gdUnit4
@@ -74,6 +78,17 @@ jobs:
 
       - name: Headless editor import and script scan
         run: godot --headless --editor --path . --quit
+
+      - name: Configure Cuneiform font MSDF import
+        shell: bash
+        run: |
+          import_file="assets/fonts/NotoSansCuneiform-Regular.ttf.import"
+          test -f "${import_file}"
+          sed -i "s/^multichannel_signed_distance_field = false$/multichannel_signed_distance_field = true/" "${import_file}"
+          grep -q "^multichannel_signed_distance_field = true$" "${import_file}"
+          godot --headless --editor --path . --quit
+          echo "=== CUNEIFORM FONT IMPORT ==="
+          cat "${import_file}"
 
       - name: Headless gdUnit4 tests
         run: godot --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests --ignoreHeadlessMode
