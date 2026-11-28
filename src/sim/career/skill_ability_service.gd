@@ -20,8 +20,6 @@ func configure(database: CampaignDB, catalog: ContentCatalog, career_engine: Car
 	_database = database
 	_catalog = catalog
 	_career_engine = career_engine
-	_skills = TKSkills.new()
-	_skills.changed.connect(_on_skills_changed)
 	return true
 
 
@@ -43,6 +41,9 @@ func load_career(campaign_id: String, career_id: String) -> bool:
 		if tree == null:
 			return false
 		trees.append(tree)
+	if _skills == null:
+		_skills = TKSkills.new()
+		_skills.changed.connect(_on_skills_changed)
 	_skills.trees = trees
 	var state_value: Variant = career.get("career_state", {})
 	var career_state: Dictionary = state_value if state_value is Dictionary else {}
