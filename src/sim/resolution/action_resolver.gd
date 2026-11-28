@@ -49,6 +49,12 @@ func get_skill_ability_service() -> SkillAbilityService:
 	return _skill_service
 
 
+func dispose() -> void:
+	if _skill_service != null:
+		_skill_service.dispose()
+		_skill_service = null
+
+
 func arm_ability(
 	campaign_id: String,
 	career_id: String,
