@@ -27,16 +27,25 @@ func test_assignment_challenge_and_epic_cascade_uses_persisted_context() -> void
 	)
 	assert_int(epic_rows.size()).is_equal(1)
 	assert_str(str(epic_rows[0]["outcome"])).is_equal("completed")
-	assert_float(
-		float(str(database.query(
-			"""SELECT quantity FROM institutional_resources
+	(
+		assert_float(
+			float(
+				str(
+					(
+						database
+						. query(
+							"""SELECT quantity FROM institutional_resources
 			WHERE campaign_id = ? AND institution_id = ? AND resource_key = ?;""",
-			["cascade-campaign", "cascade-institution", "grain"]
-		)[0]["quantity"]))
-	).is_equal(15.0)
+							["cascade-campaign", "cascade-institution", "grain"]
+						)[0]["quantity"]
+					)
+				)
+			)
+		)
+		. is_equal(15.0)
+	)
 	var era_rows: Array[Dictionary] = database.query(
-		"SELECT meta_value FROM schema_meta WHERE meta_key = ?;",
-		["campaign_era:cascade-campaign"]
+		"SELECT meta_value FROM schema_meta WHERE meta_key = ?;", ["campaign_era:cascade-campaign"]
 	)
 	assert_str(str(era_rows[0]["meta_value"])).is_equal("cascade-era-next")
 	var stale_command: ActionCommand = _assignment_command()
@@ -62,10 +71,13 @@ func test_loss_and_descendant_handoff_come_from_authored_challenge_option() -> v
 		_challenge_command(challenge_id, "succession", 1)
 	)
 	assert_bool(result.accepted).is_true()
-	var descendant_rows: Array[Dictionary] = database.query(
-		"""SELECT actor_payload_json, lineage_id, lineage_role FROM actors
+	var descendant_rows: Array[Dictionary] = (
+		database
+		. query(
+			"""SELECT actor_payload_json, lineage_id, lineage_role FROM actors
 		WHERE campaign_id = ? AND id = ?;""",
-		["cascade-campaign", "cascade-descendant"]
+			["cascade-campaign", "cascade-descendant"]
+		)
 	)
 	assert_int(descendant_rows.size()).is_equal(1)
 	assert_str(str(descendant_rows[0]["lineage_id"])).is_equal("cascade-lineage")
@@ -143,12 +155,8 @@ func test_seeded_replay_produces_identical_records_and_random_state() -> void:
 	var second_rng: SimRng = second["rng"]
 	var first_clock: SimClock = first["clock"]
 	var second_clock: SimClock = second["clock"]
-	var first_result: ResolutionResult = first_resolver.resolve_assignment(
-		_assignment_command()
-	)
-	var second_result: ResolutionResult = second_resolver.resolve_assignment(
-		_assignment_command()
-	)
+	var first_result: ResolutionResult = first_resolver.resolve_assignment(_assignment_command())
+	var second_result: ResolutionResult = second_resolver.resolve_assignment(_assignment_command())
 	assert_bool(first_result.accepted).is_true()
 	assert_bool(second_result.accepted).is_true()
 	var first_database: CampaignDB = first["database"]
@@ -170,22 +178,46 @@ func _setup_campaign(use_forgery_condition: bool = false) -> Dictionary:
 	var database: CampaignDB = CampaignDB.new()
 	assert_bool(database.open_database()).is_true()
 	assert_bool(database.create_campaign("cascade-campaign", "fixture-date", 1337)).is_true()
-	assert_bool(database.execute(
-		"""INSERT INTO schema_meta(meta_key, meta_value)
+	(
+		assert_bool(
+			(
+				database
+				. execute(
+					"""INSERT INTO schema_meta(meta_key, meta_value)
 		VALUES ('campaign_era:cascade-campaign', 'cascade-era');"""
-	)).is_true()
-	assert_bool(database.execute(
-		"""INSERT INTO lineages(id, campaign_id, name, lineage_type)
+				)
+			)
+		)
+		. is_true()
+	)
+	(
+		assert_bool(
+			(
+				database
+				. execute(
+					"""INSERT INTO lineages(id, campaign_id, name, lineage_type)
 		VALUES ('cascade-lineage', 'cascade-campaign', 'Household', 'family');"""
-	)).is_true()
-	assert_bool(database.execute(
-		"""INSERT INTO actors(
+				)
+			)
+		)
+		. is_true()
+	)
+	(
+		assert_bool(
+			(
+				database
+				. execute(
+					"""INSERT INTO actors(
 			id, campaign_id, display_name, actor_kind, lineage_id, actor_payload_json
 		) VALUES (
 			'cascade-actor', 'cascade-campaign', 'Scribe', 'person',
 			'cascade-lineage', '{"attributes":{"standing":0}}'
 		);"""
-	)).is_true()
+				)
+			)
+		)
+		. is_true()
+	)
 	var rng: SimRng = SimRng.new()
 	rng.seed_rng(1337)
 	var clock: SimClock = SimClock.new()
@@ -227,8 +259,10 @@ func _setup_campaign(use_forgery_condition: bool = false) -> Dictionary:
 	assignment.forgery_allowed = true
 	assignment.base_exposure_risk = 1.0
 	assignment.action_outcomes = {
-		"stamp": {
-			"official": {
+		"stamp":
+		{
+			"official":
+			{
 				"xp_delta": 10,
 				"outcome": "balanced",
 				"consequence": "Ledger reconciled",
@@ -249,7 +283,8 @@ func _setup_campaign(use_forgery_condition: bool = false) -> Dictionary:
 			"id": "settle",
 			"label": "Settle",
 			"condition_expr": option_condition,
-			"effects": {
+			"effects":
+			{
 				"resource_deltas": {"grain": 2},
 			},
 		},
@@ -257,9 +292,11 @@ func _setup_campaign(use_forgery_condition: bool = false) -> Dictionary:
 			"id": "succession",
 			"label": "Recognize successor",
 			"condition_expr": "record_count >= 1",
-			"effects": {
+			"effects":
+			{
 				"actor_attribute_deltas": {"standing": -3},
-				"spawn_descendant": {
+				"spawn_descendant":
+				{
 					"actor_id": "cascade-descendant",
 					"display_name": "Successor",
 				},
@@ -275,7 +312,8 @@ func _setup_campaign(use_forgery_condition: bool = false) -> Dictionary:
 		{
 			"id": "recover",
 			"advance_expr": "res_grain >= 12",
-			"effects": {
+			"effects":
+			{
 				"resource_deltas": {"grain": 3},
 				"career_status": "recovered",
 				"next_era_id": "cascade-era-next",
@@ -287,17 +325,27 @@ func _setup_campaign(use_forgery_condition: bool = false) -> Dictionary:
 	)
 	var career_engine: CareerEngine = CareerEngine.new()
 	assert_bool(career_engine.configure(database, catalog)).is_true()
-	assert_bool(career_engine.create_career(
-		"cascade-campaign", "cascade-career", "cascade-actor", &"cascade-path"
-	)).is_true()
+	(
+		assert_bool(
+			career_engine.create_career(
+				"cascade-campaign", "cascade-career", "cascade-actor", &"cascade-path"
+			)
+		)
+		. is_true()
+	)
 	var world_engine: WorldEngine = WorldEngine.new()
 	assert_bool(world_engine.configure(database, catalog)).is_true()
-	assert_bool(world_engine.create_institution(
-		"cascade-campaign",
-		"cascade-institution",
-		&"cascade-institution-def",
-		&"cascade-era"
-	)).is_true()
+	(
+		assert_bool(
+			world_engine.create_institution(
+				"cascade-campaign",
+				"cascade-institution",
+				&"cascade-institution-def",
+				&"cascade-era"
+			)
+		)
+		. is_true()
+	)
 	var resolver: ActionResolver = ActionResolver.new()
 	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
 	return {
