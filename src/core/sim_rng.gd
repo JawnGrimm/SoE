@@ -16,6 +16,10 @@ func next_int(minimum: int, maximum: int) -> int:
 	return _rng.randi_range(minimum, maximum)
 
 
+func randf() -> float:
+	return _rng.randf()
+
+
 func save_state() -> Dictionary:
 	return {
 		"seed": _rng.seed,
