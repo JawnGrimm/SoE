@@ -164,6 +164,7 @@ func test_learning_obeys_prerequisites_row_gates_and_exclusive_branches() -> voi
 	assert_bool(skills.learn(&"civil_precision").ok).is_true()
 	assert_bool(skills.can_learn(&"civil_discretion").ok).is_false()
 	assert_bool(skills.can_unlearn(&"civil_accounting").ok).is_false()
+	skills.free()
 
 
 func test_passive_bonuses_and_rank_up_points_enter_action_context() -> void:
