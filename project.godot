@@ -6,6 +6,7 @@ config_version=5
 [application]
 
 config/name="Scribe of Eras"
+run/main_scene="res://src/ui/app_root.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [debug]
