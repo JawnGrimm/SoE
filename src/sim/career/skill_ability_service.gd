@@ -24,7 +24,7 @@ func configure(database: CampaignDB, catalog: ContentCatalog, career_engine: Car
 
 
 func load_career(campaign_id: String, career_id: String) -> bool:
-	if not _ready():
+	if not _ready() or campaign_id.is_empty() or career_id.is_empty():
 		return false
 	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
 	if career.is_empty():
@@ -32,15 +32,9 @@ func load_career(campaign_id: String, career_id: String) -> bool:
 	var definition: CareerDef = _catalog.careers.get(StringName(str(career.get("career_path", ""))))
 	if definition == null:
 		return false
-	var tree_ids_value: Variant = definition.metadata.get("skill_tree_ids", [])
-	if not tree_ids_value is Array:
+	var trees: Array[TKSkillTree] = _resolve_trees(definition.metadata.get("skill_tree_ids", []))
+	if trees.is_empty():
 		return false
-	var trees: Array[TKSkillTree] = []
-	for tree_id_value: Variant in tree_ids_value:
-		var tree: TKSkillTree = _catalog.skill_trees.get(StringName(str(tree_id_value)))
-		if tree == null:
-			return false
-		trees.append(tree)
 	if _skills == null:
 		_skills = TKSkills.new()
 		_skills.changed.connect(_on_skills_changed)
@@ -68,8 +62,22 @@ func load_career(campaign_id: String, career_id: String) -> bool:
 	return true
 
 
+func _resolve_trees(value: Variant) -> Array[TKSkillTree]:
+	var trees: Array[TKSkillTree] = []
+	if not value is Array:
+		return trees
+	for tree_id_value: Variant in value:
+		var tree: TKSkillTree = _catalog.skill_trees.get(StringName(str(tree_id_value)))
+		if tree == null:
+			return []
+		trees.append(tree)
+	return trees
+
+
 func reload_current() -> bool:
-	return load_career(_campaign_id, _career_id) if not _campaign_id.is_empty() and not _career_id.is_empty() else true
+	if _campaign_id.is_empty() or _career_id.is_empty():
+		return true
+	return load_career(_campaign_id, _career_id)
 
 
 func get_ability_definition(ability_id: StringName) -> AbilityDef:
@@ -113,32 +121,34 @@ func arm_ability(
 ) -> bool:
 	if not _database.begin_transaction():
 		return false
-	if not load_career(campaign_id, career_id):
-		_database.rollback_transaction()
-		return false
-	var ability: AbilityDef = _catalog.abilities.get(ability_id)
-	if ability == null or not _skills.has_ability(ability_id):
-		_database.rollback_transaction()
-		return false
-	if int(_cooldowns.get(str(ability_id), 0)) > 0:
-		_database.rollback_transaction()
-		return false
-	if ability.charge_cost > 0:
-		var charges: int = int(_charges.get(str(ability_id), ability.max_charges))
-		if ability.max_charges <= 0 or charges < ability.charge_cost:
-			_database.rollback_transaction()
-			return false
-		_charges[str(ability_id)] = charges - ability.charge_cost
-	if not ability.resource_cost.is_empty():
-		if institution_id.is_empty() or not _pay_resources(institution_id, ability.resource_cost):
-			_database.rollback_transaction()
-			return false
-	_armed_ability_id = ability_id
-	if not _save_current() or not _database.commit_transaction():
+	var success: bool = false
+	while true:
+		if not load_career(campaign_id, career_id):
+			break
+		var ability: AbilityDef = _catalog.abilities.get(ability_id)
+		if ability == null or not _skills.has_ability(ability_id):
+			break
+		if int(_cooldowns.get(str(ability_id), 0)) > 0:
+			break
+		if ability.charge_cost > 0:
+			var charges: int = int(_charges.get(str(ability_id), ability.max_charges))
+			if ability.max_charges <= 0 or charges < ability.charge_cost:
+				break
+			_charges[str(ability_id)] = charges - ability.charge_cost
+		if not ability.resource_cost.is_empty():
+			if institution_id.is_empty() or not _pay_resources(institution_id, ability.resource_cost):
+				break
+		_armed_ability_id = ability_id
+		if not _save_current():
+			break
+		if not _database.commit_transaction():
+			break
+		success = true
+		break
+	if not success:
 		_database.rollback_transaction()
 		load_career(campaign_id, career_id)
-		return false
-	return true
+	return success
 
 
 func disarm_ability(campaign_id: String, career_id: String) -> bool:
@@ -186,11 +196,19 @@ func get_context_modifiers(campaign_id: String, career_id: String) -> Dictionary
 	var extra_bonus: Variant = ability.modifiers.get("skill_bonus", {})
 	if extra_bonus is Dictionary:
 		for skill_key: Variant in extra_bonus:
-			active_bonus[str(skill_key)] = float(active_bonus.get(str(skill_key), 0.0)) + float(extra_bonus[skill_key])
+			active_bonus[str(skill_key)] = (
+				float(active_bonus.get(str(skill_key), 0.0)) + float(extra_bonus[skill_key])
+			)
 	for skill_key: Variant in active_bonus:
-		passive_skill_bonus[str(skill_key)] = float(passive_skill_bonus.get(str(skill_key), 0.0)) + float(active_bonus[skill_key])
+		passive_skill_bonus[str(skill_key)] = (
+				float(passive_skill_bonus.get(str(skill_key), 0.0)) + float(active_bonus[skill_key])
+			)
 	result["skill_bonus"] = passive_skill_bonus
-	result["exposure_risk_delta"] = float(result["exposure_risk_delta"]) + ability.exposure_risk_delta + float(ability.modifiers.get("exposure_risk_delta", 0.0))
+	result["exposure_risk_delta"] = (
+		float(result["exposure_risk_delta"])
+		+ ability.exposure_risk_delta
+		+ float(ability.modifiers.get("exposure_risk_delta", 0.0))
+	)
 	var tags: Array[StringName] = []
 	if not ability.unlocks_action_tag.is_empty():
 		tags.append(ability.unlocks_action_tag)
@@ -302,14 +320,16 @@ func _pay_resources(institution_id: String, costs: Dictionary) -> bool:
 		if not (amount is int or amount is float) or float(amount) < 0.0:
 			return false
 		var rows: Array[Dictionary] = _database.query(
-			"SELECT quantity FROM institutional_resources WHERE campaign_id = ? AND institution_id = ? AND resource_key = ?;",
+			"""SELECT quantity FROM institutional_resources
+			WHERE campaign_id = ? AND institution_id = ? AND resource_key = ?;""",
 			[_campaign_id, institution_id, str(key)]
 		)
 		if rows.is_empty() or float(rows[0].get("quantity", 0.0)) < float(amount):
 			return false
 	for key: Variant in costs:
 		if not _database.execute(
-			"UPDATE institutional_resources SET quantity = quantity - ? WHERE campaign_id = ? AND institution_id = ? AND resource_key = ?;",
+			"""UPDATE institutional_resources SET quantity = quantity - ?
+			WHERE campaign_id = ? AND institution_id = ? AND resource_key = ?;""",
 			[float(costs[key]), _campaign_id, institution_id, str(key)]
 		):
 			return false
