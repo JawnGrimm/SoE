@@ -502,4 +502,5 @@ func _as_int(value: Variant) -> int:
 
 
 func _as_bool(value: Variant) -> bool:
-	return str(value).to_lower() == "true"
+	var normalized: String = str(value).to_lower()
+	return normalized == "true" or normalized == "1"

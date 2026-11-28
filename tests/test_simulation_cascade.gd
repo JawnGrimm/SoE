@@ -26,6 +26,13 @@ func test_assignment_challenge_and_epic_cascade_uses_persisted_context() -> void
 		"SELECT outcome FROM epics WHERE campaign_id = ?;", ["cascade-campaign"]
 	)
 	assert_int(epic_rows.size()).is_equal(1)
+	assert_str(str(epic_rows[0]["outcome"])).is_equal("active")
+	var period_command: ActionCommand = _period_command(2)
+	var period_result: ResolutionResult = resolver.advance_period(period_command)
+	assert_bool(period_result.accepted).is_true()
+	epic_rows = database.query(
+		"SELECT outcome FROM epics WHERE campaign_id = ?;", ["cascade-campaign"]
+	)
 	assert_str(str(epic_rows[0]["outcome"])).is_equal("completed")
 	(
 		assert_float(
@@ -50,10 +57,40 @@ func test_assignment_challenge_and_epic_cascade_uses_persisted_context() -> void
 	assert_str(str(era_rows[0]["meta_value"])).is_equal("cascade-era-next")
 	var stale_command: ActionCommand = _assignment_command()
 	stale_command.command_id = "stale-era-command"
-	stale_command.issued_tick = 2
+	stale_command.issued_tick = 3
 	var stale_result: ResolutionResult = resolver.resolve_assignment(stale_command)
 	assert_bool(stale_result.accepted).is_false()
 	assert_that(stale_result.result_code).is_equal(&"wrong_campaign_era")
+	assert_bool(database.close_database()).is_true()
+
+
+func test_assignment_resolution_advances_existing_epic_stages() -> void:
+	var setup: Dictionary = _setup_campaign()
+	var database: CampaignDB = setup["database"]
+	var resolver: ActionResolver = setup["resolver"]
+	var world_engine: WorldEngine = setup["world_engine"]
+	var seeded_epics: Array[String] = world_engine.evaluate_epic_starts(
+		"cascade-campaign",
+		&"cascade-era",
+		{"record_count": 0, "actor_id": "cascade-actor", "clock_tick": 0},
+		""
+	)
+	assert_int(seeded_epics.size()).is_equal(1)
+	var assignment_result: ResolutionResult = resolver.resolve_assignment(_assignment_command())
+	assert_bool(assignment_result.accepted).is_true()
+	var epic_rows: Array[Dictionary] = database.query(
+		"SELECT outcome FROM epics WHERE campaign_id = ?;", ["cascade-campaign"]
+	)
+	assert_str(str(epic_rows[0]["outcome"])).is_equal("completed")
+	var actor_rows: Array[Dictionary] = database.query(
+		"SELECT actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;",
+		["cascade-campaign", "cascade-actor"]
+	)
+	var actor_value: Variant = JSON.parse_string(str(actor_rows[0]["actor_payload_json"]))
+	assert_bool(actor_value is Dictionary).is_true()
+	var actor_payload: Dictionary = actor_value
+	var attributes: Dictionary = actor_payload["attributes"]
+	assert_float(float(str(attributes["assignment_epic"]))).is_equal(1.0)
 	assert_bool(database.close_database()).is_true()
 
 
@@ -316,12 +353,37 @@ func _setup_campaign(use_forgery_condition: bool = false) -> Dictionary:
 			{
 				"resource_deltas": {"grain": 3},
 				"career_status": "recovered",
-				"next_era_id": "cascade-era-next",
 			},
+		},
+		{
+			"id": "ratify",
+			"advance_expr": "res_grain >= 15",
+			"effects": {"next_era_id": "cascade-era-next"},
+		},
+	]
+	var assignment_epic: EpicDef = EpicDef.new()
+	assignment_epic.id = &"assignment-epic"
+	assignment_epic.display_name = "Assignment Follow-through"
+	assignment_epic.era_ids = [&"cascade-era"]
+	assignment_epic.start_condition_expr = "record_count == 0"
+	assignment_epic.stages = [
+		{
+			"id": "recorded",
+			"advance_expr": "record_count > 0",
+			"effects": {"actor_attribute_deltas": {"assignment_epic": 1}},
 		},
 	]
 	catalog.load_from_resources(
-		[era, next_era, career_def, institution_def, assignment, challenge, epic]
+		[
+			era,
+			next_era,
+			career_def,
+			institution_def,
+			assignment,
+			challenge,
+			epic,
+			assignment_epic,
+		]
 	)
 	var career_engine: CareerEngine = CareerEngine.new()
 	assert_bool(career_engine.configure(database, catalog)).is_true()
@@ -353,6 +415,7 @@ func _setup_campaign(use_forgery_condition: bool = false) -> Dictionary:
 		"resolver": resolver,
 		"rng": rng,
 		"clock": clock,
+		"world_engine": world_engine,
 	}
 
 
@@ -371,6 +434,22 @@ func _assignment_command() -> ActionCommand:
 		"institution_id": "cascade-institution",
 		"has_authority": true,
 		"subject": "Grain tally",
+	}
+	return command
+
+
+func _period_command(issued_tick: int) -> ActionCommand:
+	var command: ActionCommand = ActionCommand.new()
+	command.command_id = "advance-cascade-period"
+	command.actor_id = "cascade-actor"
+	command.action_type = &"advance_period"
+	command.issued_tick = issued_tick
+	command.payload = {
+		"campaign_id": "cascade-campaign",
+		"career_id": "cascade-career",
+		"era_id": "cascade-era",
+		"institution_id": "cascade-institution",
+		"amount": 1,
 	}
 	return command
 
