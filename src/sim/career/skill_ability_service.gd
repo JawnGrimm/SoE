@@ -1,6 +1,8 @@
 class_name SkillAbilityService
 extends RefCounted
 
+signal state_changed
+
 var _database: CampaignDB
 var _catalog: ContentCatalog
 var _career_engine: CareerEngine
@@ -96,6 +98,20 @@ func reload_current() -> bool:
 	return load_career(_campaign_id, _career_id)
 
 
+func get_ability_ui_state(campaign_id: String, career_id: String) -> Dictionary:
+	if not load_career(campaign_id, career_id):
+		return {}
+	return {
+		"armed_ability_id": str(_armed_ability_id),
+		"cooldowns": _cooldowns.duplicate(true),
+		"unlocked_abilities": _skills.get_abilities(),
+	}
+
+
+func notify_state_changed() -> void:
+	state_changed.emit()
+
+
 func get_ability_definition(ability_id: StringName) -> AbilityDef:
 	return _catalog.abilities.get(ability_id) if _catalog != null else null
 
@@ -164,6 +180,8 @@ func arm_ability(
 	if not success:
 		_database.rollback_transaction()
 		load_career(campaign_id, career_id)
+	else:
+		state_changed.emit()
 	return success
 
 
@@ -178,6 +196,7 @@ func disarm_ability(campaign_id: String, career_id: String) -> bool:
 		_database.rollback_transaction()
 		load_career(campaign_id, career_id)
 		return false
+	state_changed.emit()
 	return true
 
 
@@ -254,7 +273,10 @@ func consume_armed_ability(campaign_id: String, career_id: String) -> bool:
 		return false
 	_cooldowns[str(ability.id)] = ability.cooldown_periods
 	_armed_ability_id = &""
-	return _save_current()
+	if not _save_current():
+		return false
+	state_changed.emit()
+	return true
 
 
 func advance_cooldowns(campaign_id: String, career_id: String, periods: int) -> bool:
@@ -267,7 +289,10 @@ func advance_cooldowns(campaign_id: String, career_id: String, periods: int) -> 
 			var ability: AbilityDef = _catalog.abilities.get(StringName(str(ability_id)))
 			if ability != null and ability.max_charges > 0:
 				_charges[str(ability_id)] = ability.max_charges
-	return _save_current()
+	if not _save_current():
+		return false
+	state_changed.emit()
+	return true
 
 
 func get_cooldowns(campaign_id: String, career_id: String) -> Dictionary:
@@ -303,6 +328,7 @@ func _finish_mutation(success: bool) -> bool:
 		load_career(_campaign_id, _career_id)
 		return false
 	_saving_transaction = false
+	state_changed.emit()
 	return true
 
 
@@ -313,6 +339,7 @@ func _on_skills_changed() -> void:
 	if not owns_transaction:
 		return
 	if _save_current() and _database.commit_transaction():
+		state_changed.emit()
 		return
 	_database.rollback_transaction()
 	load_career(_campaign_id, _career_id)
