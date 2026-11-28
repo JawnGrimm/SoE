@@ -74,6 +74,7 @@ func _populate_choices() -> bool:
 	origin_option.select(0)
 
 	for child: Node in backstory_questions.get_children():
+		backstory_questions.remove_child(child)
 		child.queue_free()
 	_answer_selects.clear()
 	for question_index: int in range(_questions.size()):
