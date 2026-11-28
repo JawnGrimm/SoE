@@ -137,10 +137,16 @@ func test_invalid_command_rolls_back_database_rng_and_clock() -> void:
 func test_seeded_replay_produces_identical_records_and_random_state() -> void:
 	var first: Dictionary = _setup_campaign()
 	var second: Dictionary = _setup_campaign()
-	var first_result: ResolutionResult = first["resolver"].resolve_assignment(
+	var first_resolver: ActionResolver = first["resolver"]
+	var second_resolver: ActionResolver = second["resolver"]
+	var first_rng: SimRng = first["rng"]
+	var second_rng: SimRng = second["rng"]
+	var first_clock: SimClock = first["clock"]
+	var second_clock: SimClock = second["clock"]
+	var first_result: ResolutionResult = first_resolver.resolve_assignment(
 		_assignment_command()
 	)
-	var second_result: ResolutionResult = second["resolver"].resolve_assignment(
+	var second_result: ResolutionResult = second_resolver.resolve_assignment(
 		_assignment_command()
 	)
 	assert_bool(first_result.accepted).is_true()
@@ -154,8 +160,8 @@ func test_seeded_replay_produces_identical_records_and_random_state() -> void:
 		"SELECT payload_json, created_tick FROM work_records ORDER BY id;"
 	)
 	assert_that(first_rows).is_equal(second_rows)
-	assert_that(first["rng"].save_state()).is_equal(second["rng"].save_state())
-	assert_that(first["clock"].save_state()).is_equal(second["clock"].save_state())
+	assert_that(first_rng.save_state()).is_equal(second_rng.save_state())
+	assert_that(first_clock.save_state()).is_equal(second_clock.save_state())
 	first_database.close_database()
 	second_database.close_database()
 
