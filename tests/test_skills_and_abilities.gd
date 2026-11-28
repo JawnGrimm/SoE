@@ -177,7 +177,8 @@ func test_passive_bonuses_and_rank_up_points_enter_action_context() -> void:
 	var resolver: ActionResolver = context["resolver"]
 	var skills: TKSkills = context["skills"]
 	assert_int(skills.points).is_equal(5)
-	var assignment: AssignmentDef = context["catalog"].assignments[&"grain_reckoning"]
+	var catalog: ContentCatalog = context["catalog"]
+	var assignment: AssignmentDef = catalog.assignments[&"grain_reckoning"]
 	assignment.required_skills = {"accounting": 4}
 	var before_preview: Dictionary = resolver.preview_assignment_actions(
 		campaign_id,
@@ -203,12 +204,12 @@ func test_passive_bonuses_and_rank_up_points_enter_action_context() -> void:
 	assert_bool(after_preview["actions"][0]["available"]).is_true()
 	var career_engine: CareerEngine = context["career_engine"]
 	assert_bool(career_engine.add_xp(campaign_id, career_id, 40)).is_true()
-	var skills: TKSkills = service.get_skills(campaign_id, career_id)
+	skills = service.get_skills(campaign_id, career_id)
 	assert_int(skills.points).is_equal(5)
 	var builder: ActionContextBuilder = ActionContextBuilder.new()
 	assert_bool(
 		builder.configure(
-			database, context["catalog"], career_engine, context["clock"], service
+			database, catalog, career_engine, context["clock"], service
 		)
 	).is_true()
 	var action_context: Dictionary = builder.build_context(
@@ -218,7 +219,7 @@ func test_passive_bonuses_and_rank_up_points_enter_action_context() -> void:
 		str(options["actor_id"]),
 		str(options["institution_id"])
 	)
-	assert_int(int(action_context["skill_accounting"])).is_equal(4)
+	assert_int(ActionValue.to_int(action_context["skill_accounting"])).is_equal(4)
 	assert_bool(database.close_database()).is_true()
 
 
@@ -240,11 +241,11 @@ func test_passive_exposure_reduction_and_active_ability_modifiers() -> void:
 	var base_context: Dictionary = resolver._context_builder.build_context(
 		campaign_id, career_id, &"uruk", actor_id, institution_id
 	)
-	assert_float(float(base_context["exposure_risk_delta"])).is_equal(-0.1)
+	assert_float(ActionValue.to_float(base_context["exposure_risk_delta"])).is_equal(-0.1)
 	var before_preview: Dictionary = resolver.preview_assignment_actions(
 		campaign_id, career_id, actor_id, &"uruk", institution_id, &"grain_reckoning"
 	)
-	assert_float(float(before_preview["actions"][1]["exposure_risk"])).is_equal(0.25)
+	assert_float(ActionValue.to_float(before_preview["actions"][1]["exposure_risk"])).is_equal(0.25)
 	assert_bool(
 		resolver.arm_ability(
 			campaign_id, career_id, actor_id, &"uruk", institution_id, &"ability_civil_audit"
@@ -253,12 +254,12 @@ func test_passive_exposure_reduction_and_active_ability_modifiers() -> void:
 	var active_context: Dictionary = resolver._context_builder.build_context(
 		campaign_id, career_id, &"uruk", actor_id, institution_id
 	)
-	assert_float(float(active_context["exposure_risk_delta"])).is_equal(-0.35)
+	assert_float(ActionValue.to_float(active_context["exposure_risk_delta"])).is_equal(-0.35)
 	assert_bool(active_context["ability_ability_civil_audit_active"]).is_true()
 	var active_preview: Dictionary = resolver.preview_assignment_actions(
 		campaign_id, career_id, actor_id, &"uruk", institution_id, &"grain_reckoning"
 	)
-	assert_float(float(active_preview["actions"][1]["exposure_risk"])).is_equal(0.0)
+	assert_float(ActionValue.to_float(active_preview["actions"][1]["exposure_risk"])).is_equal(0.0)
 	assert_bool(database.close_database()).is_true()
 
 func test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks() -> void:
@@ -267,6 +268,7 @@ func test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks() -> void:
 	var context: Dictionary = _create_campaign(database, "skill_challenge_ability")
 	assert_bool(_learn_civil_witness(context)).is_true()
 	var resolver: ActionResolver = context["resolver"]
+	var service: SkillAbilityService = context["service"]
 	var options: Dictionary = context["options"]
 	var campaign_id: String = str(options["campaign_id"])
 	var career_id: String = str(options["career_id"])
@@ -291,7 +293,7 @@ func test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks() -> void:
 	var option_available: bool = false
 	for option: Dictionary in options_value:
 		if str(option.get("id", "")) == "call_witness":
-			option_available = bool(option.get("available", false))
+			option_available = ActionValue.to_bool(option.get("available", false))
 	assert_bool(option_available).is_true()
 	var resolved: ResolutionResult = resolver.resolve_challenge(
 		_challenge_command(context, challenge_id, "call_witness")
@@ -299,10 +301,10 @@ func test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks() -> void:
 	assert_bool(resolved.accepted).is_true()
 	assert_str(str(service.get_armed_id(campaign_id, career_id))).is_empty()
 	var cooldowns: Dictionary = service.get_cooldowns(campaign_id, career_id)
-	assert_int(int(cooldowns.get("ability_civil_witness", 0))).is_equal(1)
+	assert_int(ActionValue.to_int(cooldowns.get("ability_civil_witness", 0))).is_equal(1)
 	assert_bool(resolver.advance_period(_period_command(context)).accepted).is_true()
 	cooldowns = service.get_cooldowns(campaign_id, career_id)
-	assert_int(int(cooldowns.get("ability_civil_witness", 0))).is_equal(0)
+	assert_int(ActionValue.to_int(cooldowns.get("ability_civil_witness", 0))).is_equal(0)
 	assert_bool(database.close_database()).is_true()
 
 
@@ -341,7 +343,7 @@ func test_invalid_assignment_rolls_back_armed_ability_rng_and_clock() -> void:
 	var record_rows: Array[Dictionary] = database.query(
 		"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ?;", [campaign_id]
 	)
-	assert_int(int(record_rows[0]["count"])).is_equal(0)
+	assert_int(ActionValue.to_int(record_rows[0]["count"])).is_equal(0)
 	assert_bool(database.close_database()).is_true()
 
 
@@ -404,10 +406,10 @@ func test_descendant_succession_starts_with_fresh_skill_tree() -> void:
 	assert_int(descendant_rows.size()).is_equal(1)
 	var state_value: Variant = JSON.parse_string(str(descendant_rows[0]["career_state_json"]))
 	assert_bool(state_value is Dictionary).is_true()
-	var career_state: Dictionary = state_value
-	var skill_state: Dictionary = career_state["skill_ability"]
-	var tree_data: Dictionary = skill_state["tree_data"]
-	assert_int(int(tree_data["points"])).is_equal(5)
+	var career_state: Dictionary = ActionValue.to_dictionary(state_value)
+	var skill_state: Dictionary = ActionValue.to_dictionary(career_state.get("skill_ability", {}))
+	var tree_data: Dictionary = ActionValue.to_dictionary(skill_state.get("tree_data", {}))
+	assert_int(ActionValue.to_int(tree_data["points"])).is_equal(5)
 	assert_that(tree_data["ranks"]).is_equal({})
 	assert_bool(database.close_database()).is_true()
 
@@ -437,5 +439,7 @@ func test_skills_panel_instantiates_tree_view_without_orphan_nodes() -> void:
 	assert_object(panel.get_node_or_null("Margin/Column/TreeHost/TKTreeView")).is_not_null()
 	panel.queue_free()
 	await get_tree().process_frame
-	assert_int(Node.get_orphan_node_count()).is_equal(0)
+	assert_int(
+		ActionValue.to_int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	).is_equal(0)
 	assert_bool(database.close_database()).is_true()
