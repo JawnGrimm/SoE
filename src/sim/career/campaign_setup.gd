@@ -45,9 +45,10 @@ func initialize_campaign(rng: SimRng, clock: SimClock, options: Dictionary) -> b
 		or institution_def == null
 	):
 		return false
+	var answers: Dictionary = answers_value
 	if not career_def.available_era_ids.has(era_id) or not institution_def.era_ids.has(era_id):
 		return false
-	var modifiers: Dictionary = _resolve_modifiers(era, origin_id, answers_value)
+	var modifiers: Dictionary = _resolve_modifiers(era, origin_id, answers)
 	if modifiers.is_empty():
 		return false
 	var rng_snapshot: Dictionary = rng.save_state()
@@ -92,7 +93,7 @@ func initialize_campaign(rng: SimRng, clock: SimClock, options: Dictionary) -> b
 			)
 			var actor_payload: Dictionary = actor_value if actor_value is Dictionary else {}
 			actor_payload["origin_id"] = origin_id
-			actor_payload["backstory_answers"] = answers_value.duplicate(true)
+			actor_payload["backstory_answers"] = answers.duplicate(true)
 			success = _database.execute(
 				"UPDATE actors SET actor_payload_json = ? WHERE campaign_id = ? AND id = ?;",
 				[JSON.stringify(actor_payload), campaign_id, actor_id]
@@ -112,10 +113,12 @@ func _resolve_modifiers(era: EraDef, origin_id: String, answers: Dictionary) -> 
 	var origins_value: Variant = era.metadata.get("origins", [])
 	if not origins_value is Array:
 		return {}
+	var origins: Array = origins_value
 	var selected_origin: Dictionary = {}
-	for origin: Variant in origins_value:
-		if origin is Dictionary and str(origin.get("id", "")) == origin_id:
-			selected_origin = origin
+	for origin: Variant in origins:
+		var origin_data: Dictionary = origin if origin is Dictionary else {}
+		if not origin_data.is_empty() and str(origin_data.get("id", "")) == origin_id:
+			selected_origin = origin_data
 			break
 	if selected_origin.is_empty():
 		return {}
@@ -123,12 +126,13 @@ func _resolve_modifiers(era: EraDef, origin_id: String, answers: Dictionary) -> 
 	_merge_effects(combined, selected_origin.get("modifiers", {}))
 	var questions_value: Variant = era.metadata.get("backstory_questions", [])
 	var valid: bool = questions_value is Array
+	var questions: Array = questions_value if questions_value is Array else []
 	if valid:
-		for question: Variant in questions_value:
-			if not question is Dictionary:
+		for question: Variant in questions:
+			var question_data: Dictionary = question if question is Dictionary else {}
+			if question_data.is_empty():
 				valid = false
 				break
-			var question_data: Dictionary = question
 			var question_id: String = str(question_data.get("id", ""))
 			if not answers.has(question_id):
 				valid = false
@@ -138,10 +142,17 @@ func _resolve_modifiers(era: EraDef, origin_id: String, answers: Dictionary) -> 
 			if not options_value is Array:
 				valid = false
 				break
+			var option_list: Array = options_value
 			var found: bool = false
-			for answer_option: Variant in options_value:
-				if answer_option is Dictionary and str(answer_option.get("id", "")) == chosen_id:
-					_merge_effects(combined, answer_option.get("modifiers", {}))
+			for answer_option: Variant in option_list:
+				var option_data: Dictionary = (
+					answer_option if answer_option is Dictionary else {}
+				)
+				if (
+					not option_data.is_empty()
+					and str(option_data.get("id", "")) == chosen_id
+				):
+					_merge_effects(combined, option_data.get("modifiers", {}))
 					found = true
 					break
 			if not found:
@@ -152,7 +163,7 @@ func _resolve_modifiers(era: EraDef, origin_id: String, answers: Dictionary) -> 
 func _merge_effects(target: Dictionary, value: Variant) -> void:
 	if not value is Dictionary:
 		return
-	var effects: Dictionary = value
+	var effects: Dictionary = value if value is Dictionary else {}
 	for key: Variant in effects:
 		var incoming: Variant = effects[key]
 		if incoming is Dictionary:
@@ -174,19 +185,22 @@ func _apply_modifiers(
 	institution_id: String, modifiers: Dictionary
 ) -> bool:
 	var attributes: Variant = modifiers.get("actor_attribute_deltas", {})
-	if attributes is Dictionary and not (attributes as Dictionary).is_empty():
-		if not _apply_actor_attributes(campaign_id, actor_id, attributes):
+	var attribute_deltas: Dictionary = attributes if attributes is Dictionary else {}
+	if not attribute_deltas.is_empty():
+		if not _apply_actor_attributes(campaign_id, actor_id, attribute_deltas):
 			return false
 	var skills: Variant = modifiers.get("skill_deltas", {})
-	if skills is Dictionary and not (skills as Dictionary).is_empty():
+	var skill_values: Dictionary = skills if skills is Dictionary else {}
+	if not skill_values.is_empty():
 		var skill_deltas: Dictionary = {}
-		for key: Variant in skills:
-			skill_deltas[key] = int(float(str(skills[key])))
+		for key: Variant in skill_values:
+			skill_deltas[key] = int(float(str(skill_values[key])))
 		if not _career.apply_skill_deltas(campaign_id, career_id, skill_deltas):
 			return false
 	var resources: Variant = modifiers.get("resource_deltas", {})
-	if resources is Dictionary and not (resources as Dictionary).is_empty():
-		if not _world.apply_resource_deltas(campaign_id, institution_id, resources):
+	var resource_deltas: Dictionary = resources if resources is Dictionary else {}
+	if not resource_deltas.is_empty():
+		if not _world.apply_resource_deltas(campaign_id, institution_id, resource_deltas):
 			return false
 	var obligation: Variant = modifiers.get("obligation_add", null)
 	if obligation != null and not _career.add_obligation(campaign_id, career_id, obligation):
