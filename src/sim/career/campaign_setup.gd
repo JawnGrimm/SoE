@@ -177,7 +177,9 @@ func _merge_effects(target: Dictionary, value: Variant) -> void:
 				if incoming_number is int or incoming_number is float:
 					var current_number: Variant = merged.get(nested_key, 0)
 					if current_number is int or current_number is float:
-						merged[nested_key] = float(str(current_number)) + float(str(incoming_number))
+						merged[nested_key] = (
+							float(str(current_number)) + float(str(incoming_number))
+						)
 					else:
 						merged[nested_key] = incoming_number
 				else:
