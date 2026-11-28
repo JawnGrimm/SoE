@@ -86,11 +86,14 @@ func test_travel_to_current_location_is_rejected_without_advancing_clock() -> vo
 	assert_bool(result.accepted).is_false()
 	assert_str(str(result.result_code)).is_equal("already_at_destination")
 	assert_int(context["clock"].tick).is_equal(0)
-	assert_str(
-		database._get_current_location(
-			str(context["options"]["campaign_id"]), str(context["options"]["actor_id"])
+	(
+		assert_str(
+			database._get_current_location(
+				str(context["options"]["campaign_id"]), str(context["options"]["actor_id"])
+			)
 		)
-	).is_equal("storehouse")
+		. is_equal("storehouse")
+	)
 	database.close_database()
 
 
