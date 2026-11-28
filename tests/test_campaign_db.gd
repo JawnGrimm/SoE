@@ -123,19 +123,17 @@ func test_high_bit_rng_seed_and_state_round_trip_through_sqlite() -> void:
 	var clock: SimClock = SimClock.new()
 	assert_bool(database.save_simulation_state("campaign-high-bit", rng, clock)).is_true()
 	var persisted_rows: Array[Dictionary] = database.query(
-		"SELECT rng_seed, rng_state FROM campaigns WHERE id = ?;",
-		["campaign-high-bit"]
+		"SELECT rng_seed, rng_state FROM campaigns WHERE id = ?;", ["campaign-high-bit"]
 	)
 	assert_int(persisted_rows.size()).is_equal(1)
 	assert_int(int(str(persisted_rows[0]["rng_seed"]))).is_equal(high_bit_seed)
-	assert_int(int(str(persisted_rows[0]["rng_state"]))).is_equal(
-		int(str(rng_snapshot["state"]))
-	)
+	assert_int(int(str(persisted_rows[0]["rng_state"]))).is_equal(int(str(rng_snapshot["state"])))
 	var restored_rng: SimRng = SimRng.new()
 	var restored_clock: SimClock = SimClock.new()
-	assert_bool(
-		database.restore_simulation_state("campaign-high-bit", restored_rng, restored_clock)
-	).is_true()
+	var state_restored: bool = database.restore_simulation_state(
+		"campaign-high-bit", restored_rng, restored_clock
+	)
+	assert_bool(state_restored).is_true()
 	var restored_snapshot: Dictionary = restored_rng.save_state()
 	assert_int(int(str(restored_snapshot["seed"]))).is_equal(high_bit_seed)
 	assert_int(int(str(restored_snapshot["state"]))).is_equal(int(str(rng_snapshot["state"])))
@@ -149,8 +147,7 @@ func test_transaction_rollback_discards_campaign_insert() -> void:
 	assert_bool(database.create_campaign("campaign-rolled-back", "test-date", 17)).is_true()
 	assert_bool(database.rollback_transaction()).is_true()
 	var campaign_rows: Array[Dictionary] = database.query(
-		"SELECT id FROM campaigns WHERE id = ?;",
-		["campaign-rolled-back"]
+		"SELECT id FROM campaigns WHERE id = ?;", ["campaign-rolled-back"]
 	)
 	assert_int(campaign_rows.size()).is_equal(0)
 	assert_bool(database.close_database()).is_true()
