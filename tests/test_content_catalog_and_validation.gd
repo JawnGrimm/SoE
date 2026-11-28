@@ -118,3 +118,16 @@ func test_empty_non_terminal_epic_advance_expression_is_rejected() -> void:
 		if error.contains("Non-terminal Epic stage advance_expr"):
 			found_error = true
 	assert_bool(found_error).is_true()
+
+
+func test_catalog_ignores_non_definition_resources_and_loads_project_group() -> void:
+	var resources: Array[Resource] = _fixture_resources()
+	resources.append(Resource.new())
+	var catalog: ContentCatalog = ContentCatalog.new()
+	assert_bool(catalog.load_from_resources(resources)).is_true()
+	assert_int(catalog.definitions.size()).is_equal(6)
+	assert_bool(catalog.get_definition(&"assignment_fixture") is AssignmentDef).is_true()
+
+	var project_catalog: ContentCatalog = ContentCatalog.new()
+	assert_bool(project_catalog.load_from_group_path("res://content/content_group.tres")).is_true()
+	assert_bool(project_catalog.definitions.size() > 0).is_true()
