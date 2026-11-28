@@ -272,9 +272,7 @@ func evaluate_challenge_triggers(
 		var result: Dictionary = _evaluator.evaluate_boolean(definition.trigger_expr, context)
 		if not _as_bool(result.get("ok", false)) or not _as_bool(result.get("value", false)):
 			continue
-		var definition_pattern: String = (
-			"%" + "\"definition_id\":\"" + str(definition.id) + "\"%"
-		)
+		var definition_pattern: String = "%" + '"definition_id":"' + str(definition.id) + '"%'
 		var existing: Array[Dictionary] = (
 			_database
 			. query(
@@ -335,9 +333,7 @@ func evaluate_epic_starts(
 		)
 		if not _as_bool(result.get("ok", false)) or not _as_bool(result.get("value", false)):
 			continue
-		var definition_pattern: String = (
-			"%" + "\"definition_id\":\"" + str(definition.id) + "\"%"
-		)
+		var definition_pattern: String = "%" + '"definition_id":"' + str(definition.id) + '"%'
 		var existing: Array[Dictionary] = (
 			_database
 			. query(
