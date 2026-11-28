@@ -28,6 +28,7 @@ func preview_modifiers(era_id: StringName, origin_id: String, answers: Dictionar
 		return {}
 	return _resolve_modifiers(era, origin_id, answers).duplicate(true)
 
+
 func initialize_campaign(rng: SimRng, clock: SimClock, options: Dictionary) -> bool:
 	if not _ready() or rng == null or clock == null:
 		return false
