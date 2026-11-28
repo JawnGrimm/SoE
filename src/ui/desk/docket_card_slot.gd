@@ -7,5 +7,9 @@ extends CardSlot
 func _check_conditions(card: Card) -> bool:
 	if not card is DocketCard:
 		return false
-	var data: DocketCardData = card.card_data as DocketCardData
-	return data != null and data.kind == accepted_kind
+	var docket_card: DocketCard = card
+	var data_value: Variant = docket_card.card_data
+	if not data_value is DocketCardData:
+		return false
+	var data: DocketCardData = data_value
+	return data.kind == accepted_kind
