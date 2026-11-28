@@ -172,7 +172,7 @@ func preview_assignment_actions(
 						"is_forged": is_forged,
 						"exposure_risk":
 		clampf(
-			assignment.base_exposure_risk + float(context.get("exposure_risk_delta", 0.0)),
+			assignment.base_exposure_risk + ActionValue.to_float(context.get("exposure_risk_delta", 0.0)),
 			0.0,
 			1.0
 		)
@@ -461,7 +461,7 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			break
 		var exposed: bool = false
 		var exposure_risk: float = clampf(
-			assignment.base_exposure_risk + float(failure_context.get("exposure_risk_delta", 0.0)),
+			assignment.base_exposure_risk + ActionValue.to_float(failure_context.get("exposure_risk_delta", 0.0)),
 			0.0, 1.0
 		)
 		if is_forged:
