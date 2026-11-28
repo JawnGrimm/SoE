@@ -276,7 +276,9 @@ func _setup_campaign(use_forgery_condition: bool = false) -> Dictionary:
 			},
 		},
 	]
-	catalog.load_from_resources([era, next_era, career_def, institution_def, assignment, challenge, epic])
+	catalog.load_from_resources(
+		[era, next_era, career_def, institution_def, assignment, challenge, epic]
+	)
 	var career_engine: CareerEngine = CareerEngine.new()
 	assert_bool(career_engine.configure(database, catalog)).is_true()
 	assert_bool(career_engine.create_career(

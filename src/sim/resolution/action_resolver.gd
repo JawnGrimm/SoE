@@ -319,24 +319,34 @@ func advance_period(command: ActionCommand) -> ResolutionResult:
 	var era_id: StringName = StringName(str(command.payload.get("era_id", "")))
 	var institution_id: String = str(command.payload.get("institution_id", ""))
 	var amount: int = _as_int(command.payload.get("amount", 1))
-	if amount < 1 or campaign_id.is_empty():
-		return _fail(result, snapshot, &"invalid_period", "Period advance amount is invalid.")
-	if not _campaign_era_matches(campaign_id, era_id):
-		return _fail(
-			result, snapshot, &"wrong_campaign_era",
-			"Command era does not match the active campaign era."
+	var failure_code: StringName = &""
+	var failure_message: String = ""
+	var advanced: Array[Dictionary] = []
+	while true:
+		if amount < 1 or campaign_id.is_empty():
+			failure_code = &"invalid_period"
+			failure_message = "Period advance amount is invalid."
+			break
+		if not _campaign_era_matches(campaign_id, era_id):
+			failure_code = &"wrong_campaign_era"
+			failure_message = "Command era does not match the active campaign era."
+			break
+		_clock.advance(amount)
+		var context: Dictionary = _build_context(
+			campaign_id, career_id, era_id, command.actor_id, institution_id
 		)
-	_clock.advance(amount)
-	var context: Dictionary = _build_context(
-		campaign_id, career_id, era_id, command.actor_id, institution_id
-	)
-	var advanced: Array[Dictionary] = _world_engine.advance_epics(campaign_id, context)
-	if not _apply_epic_advances(campaign_id, career_id, institution_id, advanced):
-		return _fail(
-			result, snapshot, &"epic_effect_failed", "Epic stage effects could not be applied."
-		)
-	if not _database.save_simulation_state(campaign_id, _rng, _clock):
-		return _fail(result, snapshot, &"state_save_failed", "Could not save simulation state.")
+		advanced = _world_engine.advance_epics(campaign_id, context)
+		if not _apply_epic_advances(campaign_id, career_id, institution_id, advanced):
+			failure_code = &"epic_effect_failed"
+			failure_message = "Epic stage effects could not be applied."
+			break
+		if not _database.save_simulation_state(campaign_id, _rng, _clock):
+			failure_code = &"state_save_failed"
+			failure_message = "Could not save simulation state."
+			break
+		break
+	if not failure_code.is_empty():
+		return _fail(result, snapshot, failure_code, failure_message)
 	if not _database.commit_transaction():
 		return _fail(result, snapshot, &"commit_failed", "Could not commit period advance.")
 	result.accepted = true
