@@ -101,7 +101,9 @@ func _validate_context(context: Dictionary) -> bool:
 
 func get_assignment_card(assignment_id: StringName) -> DocketCard:
 	var value: Variant = _assignment_cards.get(assignment_id)
-	return value as DocketCard if value is DocketCard else null
+	if value is DocketCard:
+		return value
+	return null
 
 
 func get_challenge_card(challenge_id: String) -> DocketCard:
@@ -290,7 +292,7 @@ func _refresh_assignments() -> void:
 	var institution_def_id: StringName = _institution.id
 	var assignment_ids: Array[StringName] = []
 	for assignment_id: StringName in _catalog.assignments:
-		var definition: AssignmentDef = _catalog.assignments[assignment_id] as AssignmentDef
+		var definition: AssignmentDef = _catalog.assignments[assignment_id]
 		if not definition.era_ids.has(_era.id):
 			continue
 		if not definition.career_ids.is_empty() and not definition.career_ids.has(career_path):
@@ -339,7 +341,7 @@ func _refresh_challenges() -> void:
 			continue
 		var payload: Dictionary = payload_value
 		var definition_id: StringName = StringName(str(payload.get("definition_id", "")))
-		var definition: ChallengeDef = _catalog.challenges.get(definition_id) as ChallengeDef
+		var definition: ChallengeDef = _catalog.challenges.get(definition_id)
 		if definition == null:
 			continue
 		var status: String = str(row.get("status", "open"))
@@ -388,7 +390,7 @@ func _refresh_epics() -> void:
 			continue
 		var state: Dictionary = state_value
 		var definition_id: StringName = StringName(str(state.get("definition_id", "")))
-		var definition: EpicDef = _catalog.epics.get(definition_id) as EpicDef
+		var definition: EpicDef = _catalog.epics.get(definition_id)
 		if definition == null:
 			continue
 		var stage_rows: Array[Dictionary] = _database.query(
@@ -442,21 +444,24 @@ func _refresh_epics() -> void:
 
 
 func _create_card(data: DocketCardData, card_name: String) -> DocketCard:
-	var card: DocketCard = DOCKET_CARD_SCENE.instantiate() as DocketCard
+	var card_node: Node = DOCKET_CARD_SCENE.instantiate()
+	if not card_node is DocketCard:
+		return null
+	var card: DocketCard = card_node
 	card.name = card_name
 	card.card_data = data
 	return card
 
 
 func _on_assignment_card_clicked(card: Card) -> void:
-	var docket_card: DocketCard = card as DocketCard
-	if docket_card == null:
+	if not card is DocketCard:
 		return
+	var docket_card: DocketCard = card
 	if _assignment_slot.get_card() != docket_card:
 		var previous: Card = _assignment_slot.get_card()
 		if previous != null:
 			_move_card(previous, _assignment_hand, 0.0)
-		docket__move_card(card, _assignment_slot, 0.0)
+		_move_card(docket_card, _assignment_slot, 0.0)
 	_stage.focus_assignment()
 
 
@@ -464,19 +469,22 @@ func _on_assignment_slot_card_added(card: Card, _index: int) -> void:
 	var docket_card: DocketCard = card as DocketCard
 	if docket_card == null:
 		return
-	var data: DocketCardData = docket_card.card_data as DocketCardData
-	if data == null:
+	var data_value: Variant = docket_card.card_data
+	if not data_value is DocketCardData:
 		return
+	var data: DocketCardData = data_value
 	_selected_assignment_id = data.definition_id
 	_render_assignment_actions()
 	_stage.focus_assignment()
 
 
 func _on_assignment_slot_card_removed(card: Card, _index: int) -> void:
-	var data: DocketCardData = card.card_data as DocketCardData
-	if data != null and data.definition_id == _selected_assignment_id:
-		_selected_assignment_id = &""
-		_clear_buttons(_action_buttons)
+	var data_value: Variant = card.card_data
+	if data_value is DocketCardData:
+		var data: DocketCardData = data_value
+		if data.definition_id == _selected_assignment_id:
+			_selected_assignment_id = &""
+			_clear_buttons(_action_buttons)
 
 
 func _render_assignment_actions() -> void:
@@ -516,7 +524,7 @@ func _render_assignment_actions() -> void:
 
 
 func _on_assignment_action_pressed(action_id: String) -> void:
-	var assignment: AssignmentDef = _catalog.assignments.get(_selected_assignment_id) as AssignmentDef
+	var assignment: AssignmentDef = _catalog.assignments.get(_selected_assignment_id)
 	if assignment == null:
 		return
 	var command: ActionCommand = ActionCommand.new()
@@ -542,7 +550,7 @@ func _on_assignment_action_pressed(action_id: String) -> void:
 		return
 	var assignment_card: Card = _assignment_slot.get_card()
 	if assignment_card != null:
-		assignment__move_card(card, _assignment_hand, 0.0)
+		_move_card(assignment_card, _assignment_hand, 0.0)
 	_selected_assignment_id = &""
 	_clear_buttons(_action_buttons)
 	_status_label.text = "The record is entered. Any resulting dispute is now on the docket."
@@ -554,8 +562,11 @@ func _on_challenge_card_clicked(card: Card) -> void:
 	var docket_card: DocketCard = card as DocketCard
 	if docket_card == null:
 		return
-	var data: DocketCardData = docket_card.card_data as DocketCardData
-	if data == null or data.record_id.is_empty():
+	var data_value: Variant = docket_card.card_data
+	if not data_value is DocketCardData:
+		return
+	var data: DocketCardData = data_value
+	if data.record_id.is_empty():
 		return
 	if _challenge_slot.get_card() != docket_card:
 		var previous: Card = _challenge_slot.get_card()
@@ -566,19 +577,22 @@ func _on_challenge_card_clicked(card: Card) -> void:
 
 
 func _on_challenge_slot_card_added(card: Card, _index: int) -> void:
-	var data: DocketCardData = card.card_data as DocketCardData
-	if data == null:
+	var data_value: Variant = card.card_data
+	if not data_value is DocketCardData:
 		return
+	var data: DocketCardData = data_value
 	_selected_challenge_id = data.record_id
 	_render_challenge_options()
 	_stage.focus_challenge()
 
 
 func _on_challenge_slot_card_removed(card: Card, _index: int) -> void:
-	var data: DocketCardData = card.card_data as DocketCardData
-	if data != null and data.record_id == _selected_challenge_id:
-		_selected_challenge_id = ""
-		_clear_buttons(_challenge_buttons)
+	var data_value: Variant = card.card_data
+	if data_value is DocketCardData:
+		var data: DocketCardData = data_value
+		if data.record_id == _selected_challenge_id:
+			_selected_challenge_id = ""
+			_clear_buttons(_challenge_buttons)
 
 
 func _render_challenge_options() -> void:
@@ -631,7 +645,7 @@ func _on_challenge_option_pressed(option_id: String) -> void:
 		return
 	var challenge_card: Card = _challenge_slot.get_card()
 	if challenge_card != null:
-		challenge__move_card(card, _challenge_archive, 0.0)
+		_move_card(challenge_card, _challenge_archive, 0.0)
 	_selected_challenge_id = ""
 	_clear_buttons(_challenge_buttons)
 	_status_label.text = "The dispute is resolved. Its longer consequences are now recorded."
