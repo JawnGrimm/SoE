@@ -169,13 +169,15 @@ func _merge_effects(target: Dictionary, value: Variant) -> void:
 		var incoming: Variant = effects[key]
 		var current: Variant = target.get(key, null)
 		if StringName(str(key)) in numeric_delta_keys and incoming is Dictionary:
-			var merged: Dictionary = current.duplicate(true) if current is Dictionary else {}
-			for nested_key: Variant in incoming:
-				var incoming_number: Variant = incoming[nested_key]
+			var incoming_deltas: Dictionary = incoming
+			var current_deltas: Dictionary = current if current is Dictionary else {}
+			var merged: Dictionary = current_deltas.duplicate(true)
+			for nested_key: Variant in incoming_deltas:
+				var incoming_number: Variant = incoming_deltas[nested_key]
 				if incoming_number is int or incoming_number is float:
 					var current_number: Variant = merged.get(nested_key, 0)
 					if current_number is int or current_number is float:
-						merged[nested_key] = float(current_number) + float(incoming_number)
+						merged[nested_key] = float(str(current_number)) + float(str(incoming_number))
 					else:
 						merged[nested_key] = incoming_number
 				else:
@@ -183,35 +185,42 @@ func _merge_effects(target: Dictionary, value: Variant) -> void:
 			target[key] = merged
 		elif key == "obligation_add":
 			if incoming is Array:
+				var incoming_obligations: Array = incoming
 				var merged_obligations: Array = []
 				if current is Dictionary:
-					merged_obligations.append(current.duplicate(true))
+					var current_obligation: Dictionary = current
+					merged_obligations.append(current_obligation.duplicate(true))
 				elif current is Array:
-					merged_obligations.append_array(current)
-				merged_obligations.append_array(incoming)
+					var current_obligations: Array = current
+					merged_obligations.append_array(current_obligations)
+				merged_obligations.append_array(incoming_obligations)
 				target[key] = merged_obligations
 			elif incoming is Dictionary:
+				var incoming_obligation: Dictionary = incoming
 				if current is Array:
-					var merged_obligations: Array = current.duplicate(true)
-					merged_obligations.append(incoming.duplicate(true))
+					var current_obligations: Array = current
+					var merged_obligations: Array = current_obligations.duplicate(true)
+					merged_obligations.append(incoming_obligation.duplicate(true))
 					target[key] = merged_obligations
 				else:
-					var merged_obligation: Dictionary = (
-						current.duplicate(true) if current is Dictionary else {}
-					)
-					for obligation_key: Variant in incoming:
-						merged_obligation[obligation_key] = incoming[obligation_key]
+					var current_obligation: Dictionary = current if current is Dictionary else {}
+					var merged_obligation: Dictionary = current_obligation.duplicate(true)
+					for obligation_key: Variant in incoming_obligation:
+						merged_obligation[obligation_key] = incoming_obligation[obligation_key]
 					target[key] = merged_obligation
 		elif key == "record_tags" and incoming is Array:
-			var merged_tags: Array = current.duplicate(true) if current is Array else []
-			merged_tags.append_array(incoming)
+			var current_tags: Array = current if current is Array else []
+			var incoming_tags: Array = incoming
+			var merged_tags: Array = current_tags.duplicate(true)
+			merged_tags.append_array(incoming_tags)
 			target[key] = merged_tags
 		elif key == "xp_delta":
 			if (
 				(incoming is int or incoming is float)
 				and (current == null or current is int or current is float)
 			):
-				target[key] = int(float(current if current != null else 0) + float(incoming))
+				var current_xp: float = float(str(current)) if current != null else 0.0
+				target[key] = int(current_xp + float(str(incoming)))
 			else:
 				target[key] = incoming
 		elif incoming is Dictionary and current is Dictionary:
