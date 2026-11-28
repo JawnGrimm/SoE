@@ -16,12 +16,12 @@ func _create_catalog_and_database() -> Dictionary:
 func _create_campaign_context(
 	catalog: ContentCatalog, database: CampaignDB, setup: CampaignSetup, career_id: StringName
 ) -> Dictionary:
-	var era: EraDef = catalog.eras[&"uruk"]
-	var career: CareerDef = catalog.careers[career_id]
+	var era: EraDef = catalog.eras[&"uruk"] as EraDef
+	var career: CareerDef = catalog.careers[career_id] as CareerDef
 	var institution_id: StringName = StringName(
 		str(career.metadata.get("starting_institution_id", ""))
 	)
-	var institution: InstitutionDef = catalog.institutions[institution_id]
+	var institution: InstitutionDef = catalog.institutions[institution_id] as InstitutionDef
 	var suffix: String = str(career_id)
 	var rng: SimRng = SimRng.new()
 	var clock: SimClock = SimClock.new()
@@ -62,7 +62,8 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 	var assignment_ids: Array = desk._assignment_cards.keys()
 	assert_int(assignment_ids.size()).is_greater(0)
 	var assignment_id: StringName = StringName(str(assignment_ids[0]))
-	var assignment: AssignmentDef = context["catalog"].assignments[assignment_id]
+	var catalog: ContentCatalog = context["catalog"] as ContentCatalog
+	var assignment: AssignmentDef = catalog.assignments[assignment_id] as AssignmentDef
 	var assignment_card: DocketCard = desk.get_assignment_card(assignment_id)
 	assert_object(assignment_card).is_not_null()
 	assignment_card.card_clicked.emit(assignment_card)
@@ -79,7 +80,7 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 	await get_tree().process_frame
 
 	var campaign_id: String = str(context["campaign_id"])
-	var database: CampaignDB = context["database"]
+	var database: CampaignDB = context["database"] as CampaignDB
 	var open_challenges: Array[Dictionary] = database.query(
 		"SELECT id FROM challenges WHERE campaign_id = ? AND status = 'open';",
 		[campaign_id]
@@ -106,7 +107,9 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 	var epic_id: String = str(epics[0]["id"])
 	var epic_card: DocketCard = desk.get_epic_card(epic_id)
 	assert_object(epic_card).is_not_null()
-	assert_int(epic_card.card_data.progress).is_greater(0)
+	var epic_data: DocketCardData = epic_card.card_data as DocketCardData
+	assert_object(epic_data).is_not_null()
+	assert_int(epic_data.progress).is_greater(0)
 	var advance_button: Button = desk.find_child("AdvancePeriod", true, false) as Button
 	assert_object(advance_button).is_not_null()
 	advance_button.pressed.emit()
@@ -150,6 +153,7 @@ func test_phantom_camera_frames_the_desk_and_switches_to_work_focus() -> void:
 	var overview: PhantomCamera2D = stage.get_node("OverviewCamera") as PhantomCamera2D
 	var assignment: PhantomCamera2D = stage.get_node("AssignmentCamera") as PhantomCamera2D
 	var challenge: PhantomCamera2D = stage.get_node("ChallengeCamera") as PhantomCamera2D
+	assert_bool(Engine.has_singleton("PhantomCameraManager")).is_true()
 	assert_int(overview.priority).is_equal(1)
 	assert_int(assignment.priority).is_equal(0)
 	stage.focus_assignment()
