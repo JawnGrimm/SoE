@@ -437,7 +437,9 @@ func test_skills_panel_instantiates_tree_view_without_orphan_nodes() -> void:
 		)
 	).is_true()
 	await get_tree().process_frame
-	assert_object(panel.get_node_or_null("Margin/Column/TreeHost/TKTreeView")).is_not_null()
+	var tree_host: Control = panel.get_node("Margin/Column/TreeHost")
+	assert_int(tree_host.get_child_count()).is_equal(1)
+	assert_bool(tree_host.get_child(0) is TKTreeView).is_true()
 	panel.queue_free()
 	await get_tree().process_frame
 	assert_int(
