@@ -17,6 +17,11 @@ func _ready() -> void:
 	continue_button.pressed.connect(_on_continue_pressed)
 
 
+func apply_theme(shared_theme: Theme) -> void:
+	var panel: PanelContainer = get_node("Panel") as PanelContainer
+	panel.theme = shared_theme
+
+
 func start(
 	with_dialogue_resource: DialogueResource = null, cue: String = "", extra_game_states: Array = []
 ) -> void:
@@ -41,6 +46,7 @@ func _advance(next_id: String) -> void:
 	dialogue_label.text = line.text
 	_next_id = line.next_id
 	for child: Node in response_list.get_children():
+		response_list.remove_child(child)
 		child.queue_free()
 	continue_button.visible = line.responses.is_empty()
 	for response: DialogueResponse in line.responses:
