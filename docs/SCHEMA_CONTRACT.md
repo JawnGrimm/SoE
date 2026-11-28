@@ -23,8 +23,8 @@ All six definitions are native Godot Resources. Their `id` is a globally unique,
 
 - Career rank records require non-empty `id`, non-empty `display_name`, and integer `min_xp >= 0`.
 - Each AssignmentDef `allowed_actions` entry is a data-driven action key (for example stamps, forgeries, silences, alliances). `action_outcomes` must contain a matching key for every allowed action. Each outcome value is a Dictionary describing official and hidden/forensic consequences; the schema deliberately leaves consequence vocabulary extensible.
-- Challenge resolution records require non-empty `id`, non-empty `label`, `condition_expr`, and `effects` Dictionary. Effects must be able to represent loss, demotion, exile, and succession outcomes; these are authored outcomes, not hard-coded branches in the validator.
-- Epic stage records require non-empty `id`, `advance_expr`, and `effects` Dictionary. Effects may represent institutional and era shifts.
+- Challenge resolution records require non-empty `id`, non-empty `label`, a String `condition_expr`, and an `effects` Dictionary. An empty `condition_expr` means the option is unconditional; non-empty expressions are syntax-checked. Effects must be able to represent loss, demotion, exile, and succession outcomes; these are authored outcomes, not hard-coded branches in the validator.
+- Epic stage records require non-empty `id` and an `effects` Dictionary. Every non-terminal stage requires a non-empty, syntactically valid `advance_expr`; the terminal stage may use an empty String because no further stage transition is required. Effects may represent institutional and era shifts.
 
 ## Validation and references
 
