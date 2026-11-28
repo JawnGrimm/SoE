@@ -108,7 +108,9 @@ func _exit_tree() -> void:
 		_service.state_changed.disconnect(_refresh_active_abilities)
 	for child: Node in _active_abilities.get_children():
 		child.free()
-	_tree_view = null
+	if is_instance_valid(_tree_view):
+		_tree_view.free()
+		_tree_view = null
 	_skills = null
 
 
