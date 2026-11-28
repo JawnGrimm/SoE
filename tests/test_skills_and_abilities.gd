@@ -147,7 +147,7 @@ func test_skill_tree_kit_and_bundled_inventory_addon_load() -> void:
 
 
 func test_learning_obeys_prerequisites_row_gates_and_exclusive_branches() -> void:
-	var tree: TKSkillTree = load("res://content/era_1_uruk/tree_civil.tres")
+	var tree: TKSkillTree = load("res://content/era_1_uruk/tree_civil.tres") as TKSkillTree
 	assert_object(tree).is_not_null()
 	var skills: TKSkills = TKSkills.new()
 	add_child(skills)
@@ -206,10 +206,11 @@ func test_passive_bonuses_and_rank_up_points_enter_action_context() -> void:
 	assert_bool(career_engine.add_xp(campaign_id, career_id, 40)).is_true()
 	skills = service.get_skills(campaign_id, career_id)
 	assert_int(skills.points).is_equal(5)
+	var clock: SimClock = context["clock"]
 	var builder: ActionContextBuilder = ActionContextBuilder.new()
 	assert_bool(
 		builder.configure(
-			database, catalog, career_engine, context["clock"], service
+			database, catalog, career_engine, clock, service
 		)
 	).is_true()
 	var action_context: Dictionary = builder.build_context(
@@ -289,9 +290,9 @@ func test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks() -> void:
 		campaign_id, challenge_id, career_id, actor_id, &"uruk"
 	)
 	var options_value: Variant = preview.get("options", [])
-	assert_bool(options_value is Array).is_true()
+	var options_array: Array = options_value if options_value is Array else []
 	var option_available: bool = false
-	for option: Dictionary in options_value:
+	for option: Dictionary in options_array:
 		if str(option.get("id", "")) == "call_witness":
 			option_available = ActionValue.to_bool(option.get("available", false))
 	assert_bool(option_available).is_true()
