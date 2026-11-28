@@ -27,8 +27,6 @@ for required_file in \
   "${maaack_menus_source}/examples/scenes/windows/pause_menu.tscn" \
   "${maaack_scene_loader_source}/base/nodes/autoloads/scene_loader/scene_loader.tscn" \
   "${province_map_source}/plugin.cfg" \
-  "${addon_root}/skill_tree_kit/plugin.cfg" \
-  "${addon_root}/inventory_kit/plugin.cfg"; do
   if [[ ! -f "${required_file}" ]]; then
     echo "Pinned or tracked addon source missing: ${required_file}" >&2
     echo "Initialize submodules first: git submodule update --init --recursive" >&2
