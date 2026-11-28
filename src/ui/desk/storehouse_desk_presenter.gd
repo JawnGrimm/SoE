@@ -240,6 +240,7 @@ func _on_travel_requested(destination_location_id: String) -> void:
 	_status_label.text = (
 		"Travel completed. Current location: %s." % current_location_id.replace("_", " ")
 	)
+	_check_career_end()
 
 
 func _refresh_all() -> void:
