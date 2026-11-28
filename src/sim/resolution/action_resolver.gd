@@ -95,7 +95,7 @@ func preview_assignment_actions(
 			var outcome: Dictionary = outcome_value
 			var official_value: Variant = outcome.get("official", outcome)
 			var official: Dictionary = official_value if official_value is Dictionary else {}
-			var is_forged: bool = _as_bool(payload.get("is_forged", false))
+			var is_forged: bool = action_type == &"forge"
 			var action_reason: String = unavailable_reason
 			if is_forged and not assignment.forgery_allowed:
 				action_reason = "Forgery is not permitted for this assignment."
@@ -247,7 +247,7 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 	var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
 	var era_id: StringName = StringName(str(payload.get("era_id", "")))
 	var action_type: StringName = StringName(str(payload.get("action_type", "")))
-	var is_forged: bool = action_type == &"forge"
+	var is_forged: bool = _as_bool(payload.get("is_forged", false))
 	var institution_id: String = str(payload.get("institution_id", ""))
 	var record_id: String = _command_record_id(command)
 	var failure_context: Dictionary = {}

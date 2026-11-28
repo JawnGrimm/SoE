@@ -150,6 +150,7 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 	desk.queue_free()
 	await get_tree().process_frame
 
+
 func test_all_four_career_paths_play_assignments_challenges_and_epics() -> void:
 	var setup_data: Dictionary = _create_catalog_and_database()
 	var catalog_value: Variant = setup_data.get("catalog")
@@ -171,6 +172,7 @@ func test_all_four_career_paths_play_assignments_challenges_and_epics() -> void:
 		var context: Dictionary = _create_campaign_context(catalog, database, setup, career_id)
 		await _resolve_campaign_loop(context)
 	database.close_database()
+
 
 func test_phantom_camera_frames_the_desk_and_switches_to_work_focus() -> void:
 	var stage_resource: Resource = load("res://src/ui/desk/desk_stage.tscn")
@@ -212,6 +214,7 @@ func test_phantom_camera_frames_the_desk_and_switches_to_work_focus() -> void:
 	stage.queue_free()
 	await get_tree().process_frame
 
+
 func test_storehouse_stage_is_viewport_isolated_from_control_transform() -> void:
 	var setup_data: Dictionary = _create_catalog_and_database()
 	var catalog: ContentCatalog = setup_data["catalog"]
@@ -224,7 +227,9 @@ func test_storehouse_stage_is_viewport_isolated_from_control_transform() -> void
 	add_child(desk)
 	await get_tree().process_frame
 	assert_bool(desk.configure(context)).is_true()
-	var stage: DeskStageController = desk.find_child("DeskStage", true, false) as DeskStageController
+	var stage: DeskStageController = (
+		desk.find_child("DeskStage", true, false) as DeskStageController
+	)
 	assert_object(stage).is_not_null()
 	if stage == null:
 		return
@@ -241,6 +246,7 @@ func test_storehouse_stage_is_viewport_isolated_from_control_transform() -> void
 	desk.queue_free()
 	database.close_database()
 	await get_tree().process_frame
+
 
 func test_docket_slots_accept_only_their_configured_card_kind() -> void:
 	var assignment_slot: DocketCardSlot = DocketCardSlot.new()
@@ -263,6 +269,7 @@ func test_docket_slots_accept_only_their_configured_card_kind() -> void:
 	challenge_slot.free()
 	assignment_card.free()
 	challenge_card.free()
+
 
 func test_app_root_enters_active_campaign_with_configured_desk_and_no_orphans() -> void:
 	var app_scene: PackedScene = load("res://src/ui/app_root.tscn") as PackedScene
@@ -299,25 +306,35 @@ func test_app_root_enters_active_campaign_with_configured_desk_and_no_orphans() 
 		"rng_seed": 9127,
 		"created_at": "campaign_start",
 	}
-	assert_bool(
-		app_root._campaign_setup.initialize_campaign(app_root._rng, app_root._clock, options)
-	).is_true()
+	(
+		assert_bool(
+			app_root._campaign_setup.initialize_campaign(app_root._rng, app_root._clock, options)
+		)
+		. is_true()
+	)
+	app_root._intro_state.state_entered.disconnect(app_root._show_intro)
 	app_root._state_chart.send_event(&"begin_intro")
 	await get_tree().process_frame
 	app_root._state_chart.send_event(&"intro_complete")
 	await get_tree().process_frame
 	app_root._on_campaign_created(options)
 	await get_tree().process_frame
-	var desk: StorehouseDeskPresenter = app_root.get_node("StorehouseDesk") as StorehouseDeskPresenter
+	var desk: StorehouseDeskPresenter = (
+		app_root.get_node("StorehouseDesk") as StorehouseDeskPresenter
+	)
 	assert_object(desk).is_not_null()
 	if desk != null:
 		assert_bool(desk.visible).is_true()
-		assert_bool(str(desk._context.get("campaign_id", "")) == str(options["campaign_id"])).is_true()
+		(
+			assert_bool(str(desk._context.get("campaign_id", "")) == str(options["campaign_id"]))
+			. is_true()
+		)
 		assert_bool(desk._context.has("database") and desk._context.has("catalog")).is_true()
 	app_root.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
+
 
 func test_assignment_preview_uses_parent_xp_fallback_and_action_forgery_flag() -> void:
 	var setup_data: Dictionary = _create_catalog_and_database()
