@@ -55,4 +55,10 @@ if [[ ! -f "${addon_root}/godot-sqlite/gdsqlite.gdextension" ]]; then
   exit 1
 fi
 
+if [[ -f "${addon_root}/godot-sqlite/plugin.cfg" ]]; then
+  echo "godot-sqlite v4.9 archive contains plugin.cfg; GDExtension remains the project integration."
+else
+  echo "Verified: godot-sqlite v4.9 archive has no plugin.cfg; gdsqlite.gdextension is the auto-loading integration."
+fi
+
 echo "Staged gdUnit4 v6.2.3, Godot Resource Groups v0.4.2, and godot-sqlite ${sqlite_version}."
