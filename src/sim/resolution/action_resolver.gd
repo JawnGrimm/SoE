@@ -107,7 +107,7 @@ func preview_assignment_actions(
 					and not assignment.career_ids.has(career_path)
 				):
 					failure_message = "This assignment is not available to this career."
-				elif not _validate_assignment_institution(campaign_id, assignment, institution_id):
+				elif not _context_builder.validate_assignment_institution(campaign_id, assignment, institution_id):
 					failure_message = "This assignment belongs to another institution."
 	if failure_message.is_empty() and assignment != null:
 		var unavailable_reason: String = ""
@@ -387,7 +387,7 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			failure_code = &"wrong_career"
 			failure_message = "Assignment is unavailable to this career."
 			break
-		if not _validate_assignment_institution(campaign_id, assignment, institution_id):
+		if not _context_builder.validate_assignment_institution(campaign_id, assignment, institution_id):
 			failure_code = &"wrong_institution"
 			failure_message = "Assignment institution is invalid or unavailable."
 			break
@@ -892,32 +892,6 @@ func _set_campaign_era(campaign_id: String, era_id: String) -> bool:
 func _campaign_era_matches(campaign_id: String, command_era_id: StringName) -> bool:
 	var active_era: String = _get_campaign_era(campaign_id)
 	return active_era.is_empty() or active_era == str(command_era_id)
-
-
-func _validate_assignment_institution(
-	campaign_id: String, assignment: AssignmentDef, institution_id: String
-) -> bool:
-	if institution_id.is_empty():
-		return assignment.institution_ids.is_empty()
-	var rows: Array[Dictionary] = (
-		_database
-		. query(
-			"""SELECT institution_payload_json FROM institutions
-		WHERE campaign_id = ? AND id = ?;""",
-			[campaign_id, institution_id]
-		)
-	)
-	if rows.is_empty():
-		return false
-	if assignment.institution_ids.is_empty():
-		return true
-	var parsed: Variant = JSON.parse_string(str(rows[0]["institution_payload_json"]))
-	var institution_payload: Dictionary = parsed if parsed is Dictionary else {}
-	var definition_id: String = str(institution_payload.get("institution_def_id", institution_id))
-	for allowed_id: StringName in assignment.institution_ids:
-		if str(allowed_id) == definition_id:
-			return true
-	return false
 
 
 
