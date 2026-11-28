@@ -49,7 +49,7 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 	var career: Dictionary = {}
 	var era_id: StringName = StringName(str(payload.get("era_id", "")))
 	var action_type: StringName = StringName(str(payload.get("action_type", "")))
-	var is_forged: bool = bool(payload.get("is_forged", false))
+	var is_forged: bool = _as_bool(payload.get("is_forged", false))
 	var institution_id: String = str(payload.get("institution_id", ""))
 	var effects: Dictionary = {}
 	var record_id: String = _command_record_id(command)
@@ -81,13 +81,14 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			failure_code = &"forgery_not_allowed"
 			failure_message = "Forgery is not permitted."
 			break
+		var career_skills: Dictionary = career["skills"]
 		for skill_key: Variant in assignment.required_skills:
 			var required: Variant = assignment.required_skills[skill_key]
 			if not required is int:
 				failure_code = &"invalid_skill_requirement"
 				failure_message = "Skill requirement is invalid."
 				break
-			if int(career["skills"].get(str(skill_key), 0)) < int(required):
+			if _as_int(career_skills.get(str(skill_key), 0)) < _as_int(required):
 				failure_code = &"skill_check_failed"
 				failure_message = "Required skill level not met."
 				break
@@ -96,11 +97,11 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 		context = _build_context(
 			campaign_id, career_id, era_id, command.actor_id, institution_id
 		)
-		context["has_authority"] = bool(payload.get("has_authority", false))
+		context["has_authority"] = _as_bool(payload.get("has_authority", false))
 		var precondition: Dictionary = _evaluator.evaluate_boolean(
 			assignment.precondition_expr, context
 		)
-		if not bool(precondition.get("ok", false)) or not bool(precondition.get("value", false)):
+		if not _as_bool(precondition.get("ok", false)) or not _as_bool(precondition.get("value", false)):
 			failure_code = &"precondition_failed"
 			failure_message = "Assignment precondition failed."
 			break
@@ -111,7 +112,8 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			failure_code = &"invalid_outcome"
 			failure_message = "Assignment outcome is invalid."
 			break
-		effects = _effects_for_action(outcome_value, payload, is_forged)
+		var outcome: Dictionary = outcome_value
+		effects = _effects_for_action(outcome, payload, is_forged)
 		if not _apply_effects(campaign_id, career_id, command.actor_id, institution_id, effects):
 			failure_code = &"effect_failed"
 			failure_message = "Assignment effects could not be applied."
@@ -234,7 +236,7 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 		var condition_expr: String = str(selected_option.get("condition_expr", ""))
 		if not condition_expr.is_empty():
 			var condition: Dictionary = _evaluator.evaluate_boolean(condition_expr, context)
-			if not bool(condition.get("ok", false)) or not bool(condition.get("value", false)):
+			if not _as_bool(condition.get("ok", false)) or not _as_bool(condition.get("value", false)):
 				failure_code = &"option_condition_failed"
 				failure_message = "Resolution option condition failed."
 				break
@@ -243,8 +245,9 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 			failure_code = &"invalid_effects"
 			failure_message = "Challenge effects are invalid."
 			break
+		var challenge_effects: Dictionary = effects_value
 		if not _apply_effects(
-			campaign_id, career_id, command.actor_id, institution_id, effects_value
+			campaign_id, career_id, command.actor_id, institution_id, challenge_effects
 		):
 			failure_code = &"effect_failed"
 			failure_message = "Challenge effects could not be applied."
@@ -294,7 +297,7 @@ func advance_period(command: ActionCommand) -> ResolutionResult:
 	var campaign_id: String = str(command.payload.get("campaign_id", ""))
 	var career_id: String = str(command.payload.get("career_id", ""))
 	var era_id: StringName = StringName(str(command.payload.get("era_id", "")))
-	var amount: int = int(command.payload.get("amount", 1))
+	var amount: int = _as_int(command.payload.get("amount", 1))
 	if amount < 1 or campaign_id.is_empty():
 		return _fail(result, snapshot, &"invalid_period", "Period advance amount is invalid.")
 	_clock.advance(amount)
@@ -335,10 +338,10 @@ func _build_context(
 	}
 	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
 	if not career.is_empty():
-		context["rank_value"] = int(career["rank_value"])
-		context["career_xp"] = int(career["career_xp"])
+		context["rank_value"] = _as_int(career["rank_value"])
+		context["career_xp"] = _as_int(career["career_xp"])
 		for key: Variant in career["skills"]:
-			context["skill_%s" % str(key)] = int(career["skills"][key])
+			context["skill_%s" % str(key)] = _as_int(career["skills"][key])
 	if not institution_id.is_empty():
 		var resource_rows: Array[Dictionary] = _database.query(
 			"""SELECT resource_key, quantity FROM institutional_resources
@@ -346,7 +349,7 @@ func _build_context(
 			[campaign_id, institution_id]
 		)
 		for row: Dictionary in resource_rows:
-			context["res_%s" % str(row["resource_key"])] = float(row["quantity"])
+			context["res_%s" % str(row["resource_key"])] = _as_float(row["quantity"])
 	var actor_rows: Array[Dictionary] = _database.query(
 		"SELECT actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;",
 		[campaign_id, actor_id]
@@ -354,7 +357,8 @@ func _build_context(
 	if not actor_rows.is_empty():
 		var actor_value: Variant = JSON.parse_string(str(actor_rows[0]["actor_payload_json"]))
 		if actor_value is Dictionary:
-			var attributes_value: Variant = actor_value.get("attributes", {})
+			var actor_data: Dictionary = actor_value
+			var attributes_value: Variant = actor_data.get("attributes", {})
 			if attributes_value is Dictionary:
 				for key: Variant in attributes_value:
 					context["attr_%s" % str(key)] = attributes_value[key]
@@ -379,7 +383,7 @@ func _build_context(
 		[campaign_id]
 	)
 	if not last_rows.is_empty():
-		context["last_action_forged"] = int(last_rows[0]["is_forged"]) == 1
+		context["last_action_forged"] = _as_int(last_rows[0]["is_forged"]) == 1
 	return context
 
 
@@ -391,24 +395,34 @@ func _apply_effects(
 	effects: Dictionary
 ) -> bool:
 	var success: bool = true
-	var xp_delta: int = int(effects.get("xp_delta", 0))
+	var xp_delta: int = _as_int(effects.get("xp_delta", 0))
 	if xp_delta < 0:
 		success = false
 	elif xp_delta > 0:
 		success = _career_engine.add_xp(campaign_id, career_id, xp_delta)
 	var skill_deltas: Variant = effects.get("skill_deltas", {})
-	if success and skill_deltas is Dictionary and not skill_deltas.is_empty():
-		success = _career_engine.apply_skill_deltas(campaign_id, career_id, skill_deltas)
-	var resource_deltas: Variant = effects.get("resource_deltas", {})
-	if success and resource_deltas is Dictionary and not resource_deltas.is_empty():
-		success = not institution_id.is_empty()
-		if success:
-			success = _world_engine.apply_resource_deltas(
-				campaign_id, institution_id, resource_deltas
+	if success and skill_deltas is Dictionary:
+		var skill_dictionary: Dictionary = skill_deltas
+		if not skill_dictionary.is_empty():
+			success = _career_engine.apply_skill_deltas(
+				campaign_id, career_id, skill_dictionary
 			)
+	var resource_deltas: Variant = effects.get("resource_deltas", {})
+	if success and resource_deltas is Dictionary:
+		var resource_dictionary: Dictionary = resource_deltas
+		if not resource_dictionary.is_empty():
+			success = not institution_id.is_empty()
+			if success:
+				success = _world_engine.apply_resource_deltas(
+					campaign_id, institution_id, resource_dictionary
+				)
 	var attribute_deltas: Variant = effects.get("actor_attribute_deltas", {})
-	if success and attribute_deltas is Dictionary and not attribute_deltas.is_empty():
-		success = _apply_actor_attributes(campaign_id, actor_id, attribute_deltas)
+	if success and attribute_deltas is Dictionary:
+		var attribute_dictionary: Dictionary = attribute_deltas
+		if not attribute_dictionary.is_empty():
+			success = _apply_actor_attributes(
+				campaign_id, actor_id, attribute_dictionary
+			)
 	if success and effects.has("actor_status"):
 		success = _set_actor_status(campaign_id, actor_id, str(effects["actor_status"]))
 	if success and effects.has("obligation_add"):
@@ -427,7 +441,8 @@ func _apply_effects(
 		var descendant: Variant = effects["spawn_descendant"]
 		success = descendant is Dictionary
 		if success:
-			success = _spawn_descendant(campaign_id, actor_id, descendant)
+			var descendant_spec: Dictionary = descendant
+			success = _spawn_descendant(campaign_id, actor_id, descendant_spec)
 	if success and effects.has("next_era_id"):
 		success = _set_campaign_era(campaign_id, str(effects["next_era_id"]))
 	return success
@@ -452,7 +467,7 @@ func _apply_actor_attributes(
 		var delta: Variant = deltas[key]
 		if not delta is int and not delta is float:
 			return false
-		attributes[str(key)] = float(attributes.get(str(key), 0.0)) + float(delta)
+		attributes[str(key)] = _as_float(attributes.get(str(key), 0.0)) + _as_float(delta)
 	payload["attributes"] = attributes
 	return _database.execute(
 		"UPDATE actors SET actor_payload_json = ? WHERE campaign_id = ? AND id = ?;",
@@ -513,7 +528,10 @@ func _set_campaign_era(campaign_id: String, era_id: String) -> bool:
 
 func _effects_for_action(outcome: Dictionary, payload: Dictionary, is_forged: bool) -> Dictionary:
 	var selected: Variant = outcome.get("official", outcome)
-	var effects: Dictionary = selected.duplicate(true) if selected is Dictionary else {}
+	var effects: Dictionary = {}
+	if selected is Dictionary:
+		var selected_dictionary: Dictionary = selected
+		effects = selected_dictionary.duplicate(true)
 	if is_forged:
 		var hidden: Variant = outcome.get("hidden", {})
 		if hidden is Dictionary:
@@ -529,7 +547,7 @@ func _effects_for_action(outcome: Dictionary, payload: Dictionary, is_forged: bo
 
 func _count(sql: String, bindings: Array) -> int:
 	var rows: Array[Dictionary] = _database.query(sql, bindings)
-	return int(rows[0].get("count", 0)) if not rows.is_empty() else 0
+	return _as_int(rows[0].get("count", 0)) if not rows.is_empty() else 0
 
 
 func _command_record_id(command: ActionCommand) -> String:
@@ -553,8 +571,14 @@ func _snapshot() -> Dictionary:
 
 
 func _restore(snapshot: Dictionary) -> void:
-	_rng.load_state(snapshot["rng"])
-	_clock.load_state(snapshot["clock"])
+	var rng_value: Variant = snapshot.get("rng", {})
+	var clock_value: Variant = snapshot.get("clock", {})
+	if rng_value is Dictionary:
+		var rng_snapshot: Dictionary = rng_value
+		_rng.load_state(rng_snapshot)
+	if clock_value is Dictionary:
+		var clock_snapshot: Dictionary = clock_value
+		_clock.load_state(clock_snapshot)
 
 
 func _fail(
@@ -594,3 +618,16 @@ func _ready() -> bool:
 		and _career_engine != null
 		and _world_engine != null
 	)
+
+
+
+func _as_int(value: Variant) -> int:
+	return int(str(value))
+
+
+func _as_float(value: Variant) -> float:
+	return float(str(value))
+
+
+func _as_bool(value: Variant) -> bool:
+	return str(value).to_lower() == "true"

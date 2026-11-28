@@ -60,7 +60,7 @@ func add_xp(campaign_id: String, career_id: String, amount: int) -> bool:
 	var definition: CareerDef = _catalog.careers.get(StringName(str(state["career_path"])))
 	if definition == null:
 		return false
-	var next_xp: int = int(state["career_xp"]) + amount
+	var next_xp: int = int(str(state["career_xp"])) + amount
 	return _database.execute(
 		"UPDATE careers SET career_xp = ?, rank_value = ? WHERE campaign_id = ? AND id = ?;",
 		[next_xp, _rank_for_xp(definition, next_xp), campaign_id, career_id]
@@ -77,7 +77,7 @@ func apply_skill_deltas(campaign_id: String, career_id: String, deltas: Dictiona
 		if not delta is int:
 			return false
 		var skill_key: String = str(key)
-		skills[skill_key] = maxi(0, int(skills.get(skill_key, 0)) + int(delta))
+		skills[skill_key] = maxi(0, int(str(skills.get(skill_key, 0))) + int(str(delta)))
 	return _database.execute(
 		"UPDATE careers SET skills_json = ? WHERE campaign_id = ? AND id = ?;",
 		[JSON.stringify(skills), campaign_id, career_id]
@@ -102,8 +102,10 @@ func clear_obligation(campaign_id: String, career_id: String, obligation_id: Str
 		return false
 	var remaining: Array = []
 	for obligation: Variant in state["obligations"]:
-		if obligation is Dictionary and str(obligation.get("id", "")) == obligation_id:
-			continue
+		if obligation is Dictionary:
+			var obligation_data: Dictionary = obligation
+			if str(obligation_data.get("id", "")) == obligation_id:
+				continue
 		remaining.append(obligation)
 	return _database.execute(
 		"UPDATE careers SET obligations_json = ? WHERE campaign_id = ? AND id = ?;",
@@ -131,9 +133,9 @@ func append_work_record(record: Dictionary) -> bool:
 	var subject: String = str(record.get("subject", ""))
 	var outcome: String = str(record.get("outcome", "resolved"))
 	var consequence: String = str(record.get("consequence", ""))
-	var created_tick: int = int(record.get("created_tick", -1))
+	var created_tick: int = int(str(record.get("created_tick", -1)))
 	var source_work_record_id: String = str(record.get("source_work_record_id", ""))
-	var is_forged: bool = bool(record.get("is_forged", false))
+	var is_forged: bool = str(record.get("is_forged", false)).to_lower() == "true"
 	var action_type: StringName = StringName(str(record.get("action_type", "")))
 	var payload_value: Variant = record.get("payload", {})
 	var consequences_value: Variant = record.get("consequences", {})
@@ -182,7 +184,7 @@ func _rank_for_xp(definition: CareerDef, career_xp: int) -> int:
 		var minimum_value: Variant = rank.get("min_xp", null)
 		if not minimum_value is int:
 			continue
-		var minimum_xp: int = int(minimum_value)
+		var minimum_xp: int = int(str(minimum_value))
 		if minimum_xp <= career_xp and minimum_xp >= selected_minimum:
 			selected_minimum = minimum_xp
 			selected_rank = rank_index
@@ -197,8 +199,8 @@ func _decode_career(row: Dictionary) -> Dictionary:
 		"id": str(row["id"]),
 		"actor_id": str(row["actor_id"]),
 		"career_path": str(row["career_path"]),
-		"rank_value": int(row["rank_value"]),
-		"career_xp": int(row["career_xp"]),
+		"rank_value": int(str(row["rank_value"])),
+		"career_xp": int(str(row["career_xp"])),
 		"skills": skills_value if skills_value is Dictionary else {},
 		"obligations": obligations_value if obligations_value is Array else [],
 		"career_state": state_value if state_value is Dictionary else {},

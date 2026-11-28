@@ -113,7 +113,7 @@ func create_institution(
 		var quantity: Variant = definition.starting_resources[key]
 		if not quantity is int and not quantity is float:
 			return false
-		if not set_resource(campaign_id, institution_id, resource_key, float(quantity)):
+		if not set_resource(campaign_id, institution_id, resource_key, float(str(quantity))):
 			return false
 	return true
 
@@ -156,7 +156,7 @@ func set_resource(
 	)
 	var resource_state: Dictionary = {}
 	for row: Dictionary in resource_rows:
-		resource_state[str(row["resource_key"])] = float(row["quantity"])
+		resource_state[str(row["resource_key"])] = float(str(row["quantity"]))
 	return _database.execute(
 		"""UPDATE institutions SET resource_state_json = ?
 		WHERE campaign_id = ? AND id = ?;""",
@@ -175,7 +175,7 @@ func apply_resource_deltas(
 		if not delta is int and not delta is float:
 			return false
 		var current: float = get_resource(campaign_id, institution_id, resource_key)
-		if not set_resource(campaign_id, institution_id, resource_key, current + float(delta)):
+		if not set_resource(campaign_id, institution_id, resource_key, current + float(str(delta))):
 			return false
 	return true
 
@@ -188,7 +188,7 @@ func get_resource(campaign_id: String, institution_id: String, resource_key: Str
 		WHERE campaign_id = ? AND institution_id = ? AND resource_key = ?;""",
 		[campaign_id, institution_id, resource_key]
 	)
-	return float(rows[0]["quantity"]) if not rows.is_empty() else 0.0
+	return float(str(rows[0]["quantity"])) if not rows.is_empty() else 0.0
 
 
 func set_ownership(
@@ -242,7 +242,7 @@ func evaluate_challenge_triggers(
 		if not definition.era_ids.has(era_id):
 			continue
 		var result: Dictionary = _evaluator.evaluate_boolean(definition.trigger_expr, context)
-		if not bool(result.get("ok", false)) or not bool(result.get("value", false)):
+		if not str(result.get("ok", false)).to_lower() == "true" or not str(result.get("value", false)).to_lower() == "true":
 			continue
 		var existing: Array[Dictionary] = _database.query(
 			"""SELECT id FROM challenges
@@ -268,7 +268,7 @@ func evaluate_challenge_triggers(
 				challenge_id,
 				campaign_id,
 				actor_id,
-				int(context.get("clock_tick", 0)),
+				int(str(context.get("clock_tick", 0))),
 				institution_id if not institution_id.is_empty() else null,
 				JSON.stringify(payload),
 			]
@@ -370,7 +370,7 @@ func advance_epics(campaign_id: String, context: Dictionary) -> Array[String]:
 		var definition: EpicDef = _catalog.epics.get(definition_id)
 		if definition == null:
 			continue
-		var stage_index: int = int(state.get("stage_index", 0))
+		var stage_index: int = int(str(state.get("stage_index", 0)))
 		if stage_index < 0 or stage_index >= definition.stages.size():
 			continue
 		var stage: Dictionary = definition.stages[stage_index]
