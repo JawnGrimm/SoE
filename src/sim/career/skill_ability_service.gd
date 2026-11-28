@@ -213,11 +213,13 @@ func get_context_modifiers(campaign_id: String, career_id: String) -> Dictionary
 	if extra_bonus is Dictionary:
 		for skill_key: Variant in extra_bonus:
 			active_bonus[str(skill_key)] = (
-				ActionValue.to_float(active_bonus.get(str(skill_key), 0.0)) + ActionValue.to_float(extra_bonus[skill_key])
+				ActionValue.to_float(active_bonus.get(str(skill_key), 0.0))
+				+ ActionValue.to_float(extra_bonus[skill_key])
 			)
 	for skill_key: Variant in active_bonus:
 		passive_skill_bonus[str(skill_key)] = (
-				ActionValue.to_float(passive_skill_bonus.get(str(skill_key), 0.0)) + ActionValue.to_float(active_bonus[skill_key])
+				ActionValue.to_float(passive_skill_bonus.get(str(skill_key), 0.0))
+				+ ActionValue.to_float(active_bonus[skill_key])
 			)
 	result["skill_bonus"] = passive_skill_bonus
 	result["exposure_risk_delta"] = (
@@ -340,7 +342,10 @@ func _pay_resources(institution_id: String, costs: Dictionary) -> bool:
 			WHERE campaign_id = ? AND institution_id = ? AND resource_key = ?;""",
 			[_campaign_id, institution_id, str(key)]
 		)
-		if rows.is_empty() or ActionValue.to_float(rows[0].get("quantity", 0.0)) < ActionValue.to_float(amount):
+		if rows.is_empty() or (
+			ActionValue.to_float(rows[0].get("quantity", 0.0))
+			< ActionValue.to_float(amount)
+		):
 			return false
 	for key: Variant in costs:
 		if not _database.execute(
