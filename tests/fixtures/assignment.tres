@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AssignmentDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://src/data/assignment_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"assignment_fixture"
+display_name = "Fixture Assignment"
+era_ids = Array[StringName]([&"era_fixture"])
+career_ids = Array[StringName]([&"career_fixture"])
+institution_ids = Array[StringName]([&"institution_fixture"])
+required_skills = {"accounting": 1}
+allowed_actions = Array[StringName]([&"stamp"])
+forgery_allowed = false
+base_exposure_risk = 0.1
+precondition_expr = "has_authority"
+action_outcomes = {"stamp": {"official": {"recorded": true}, "hidden": {"trace": false}, "forensic": {"evidence": false}}}
+metadata = {}

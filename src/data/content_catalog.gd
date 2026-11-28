@@ -1,0 +1,85 @@
+class_name ContentCatalog
+extends RefCounted
+
+var eras: Dictionary[StringName, EraDef] = {}
+var careers: Dictionary[StringName, CareerDef] = {}
+var institutions: Dictionary[StringName, InstitutionDef] = {}
+var assignments: Dictionary[StringName, AssignmentDef] = {}
+var challenges: Dictionary[StringName, ChallengeDef] = {}
+var epics: Dictionary[StringName, EpicDef] = {}
+var definitions: Array[Resource] = []
+
+
+func load_from_group(group: ResourceGroup) -> bool:
+	if group == null:
+		return false
+	return load_from_resources(group.load_all())
+
+
+func load_from_group_path(group_path: String) -> bool:
+	var loaded: Resource = load(group_path)
+	if not loaded is ResourceGroup:
+		return false
+	return load_from_group(loaded as ResourceGroup)
+
+
+func load_from_resources(resources: Array[Resource]) -> bool:
+	_clear()
+	for definition: Resource in resources:
+		if definition == null or not _add_definition(definition):
+			_clear()
+			return false
+		definitions.append(definition)
+	return true
+
+
+func get_definition(id: StringName) -> Resource:
+	for index: Dictionary in [eras, careers, institutions, assignments, challenges, epics]:
+		if index.has(id):
+			var candidate: Variant = index[id]
+			if candidate is Resource:
+				return candidate
+	return null
+
+
+func _add_definition(definition: Resource) -> bool:
+	var id: StringName = &""
+	if definition is EraDef:
+		id = (definition as EraDef).id
+	elif definition is CareerDef:
+		id = (definition as CareerDef).id
+	elif definition is InstitutionDef:
+		id = (definition as InstitutionDef).id
+	elif definition is AssignmentDef:
+		id = (definition as AssignmentDef).id
+	elif definition is ChallengeDef:
+		id = (definition as ChallengeDef).id
+	elif definition is EpicDef:
+		id = (definition as EpicDef).id
+	else:
+		return false
+	if id == &"" or get_definition(id) != null:
+		return false
+	if definition is EraDef:
+		eras[id] = definition as EraDef
+	elif definition is CareerDef:
+		careers[id] = definition as CareerDef
+	elif definition is InstitutionDef:
+		institutions[id] = definition as InstitutionDef
+	elif definition is AssignmentDef:
+		assignments[id] = definition as AssignmentDef
+	elif definition is ChallengeDef:
+		challenges[id] = definition as ChallengeDef
+	elif definition is EpicDef:
+		epics[id] = definition as EpicDef
+	return true
+
+
+func _clear() -> void:
+	eras.clear()
+	careers.clear()
+	institutions.clear()
+	assignments.clear()
+	challenges.clear()
+	epics.clear()
+	definitions.clear()

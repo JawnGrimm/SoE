@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EraDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://src/data/era_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"era_fixture"
+display_name = "Fixture Era"
+order_index = 0
+resource_keys = Array[StringName]([&"water"])
+skill_keys = Array[StringName]([&"accounting"])
+document_medium = &"clay"
+transition_expr = "season_complete"
+metadata = {}
