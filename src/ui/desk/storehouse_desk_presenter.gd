@@ -163,7 +163,7 @@ func _build_interface() -> void:
 	stage_container.stretch = true
 	page.add_child(stage_container)
 	var viewport: SubViewport = SubViewport.new()
-	viewport.size = Vector2i(1280, 360)
+	viewport.size = Vector2i(1280, 200)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	stage_container.add_child(viewport)
 	var stage_node: Node = DESK_STAGE_SCENE.instantiate()
@@ -205,13 +205,13 @@ func _build_interface() -> void:
 	_challenge_buttons = VBoxContainer.new()
 	_challenge_buttons.add_theme_constant_override("separation", 4)
 	challenge_column.add_child(_challenge_buttons)
-	_challenge_archive = _make_hand(challenge_column, 100)
+	_challenge_archive = _make_hand(challenge_column, 156)
 	_challenge_archive.cards_focusable = false
 
 	var epic_column: VBoxContainer = _make_column(columns, "EPICS")
 	_active_epic_hand = _make_hand(epic_column, 180)
 	_active_epic_hand.cards_focusable = false
-	_completed_epic_hand = _make_hand(epic_column, 100)
+	_completed_epic_hand = _make_hand(epic_column, 156)
 	_completed_epic_hand.cards_focusable = false
 
 	var status_panel: PanelContainer = PanelContainer.new()
