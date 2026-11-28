@@ -185,17 +185,19 @@ func test_spawn_descendant_disambiguates_reused_authored_ids() -> void:
 	)
 	assert_bool(first_spawn).is_true()
 	assert_bool(second_spawn).is_true()
-	var descendant_rows: Array[Dictionary] = database.query(
-		"""SELECT id FROM actors
+	var descendant_rows: Array[Dictionary] = (
+		database
+		. query(
+			"""SELECT id FROM actors
 		WHERE campaign_id = ? AND id IN (?, ?) ORDER BY id;""",
-		["cascade-campaign", "reused-successor", "reused-successor_2"]
+			["cascade-campaign", "reused-successor", "reused-successor_2"]
+		)
 	)
 	assert_int(descendant_rows.size()).is_equal(2)
 	assert_str(str(descendant_rows[0]["id"])).is_equal("reused-successor")
 	assert_str(str(descendant_rows[1]["id"])).is_equal("reused-successor_2")
 	var actor_count: Array[Dictionary] = database.query(
-		"SELECT COUNT(*) AS count FROM actors WHERE campaign_id = ?;",
-		["cascade-campaign"]
+		"SELECT COUNT(*) AS count FROM actors WHERE campaign_id = ?;", ["cascade-campaign"]
 	)
 	assert_int(int(str(actor_count[0]["count"]))).is_equal(3)
 	assert_bool(database.close_database()).is_true()

@@ -794,8 +794,7 @@ func _spawn_descendant(campaign_id: String, actor_id: String, spec: Dictionary) 
 	while not (
 		_database
 		. query(
-			"SELECT id FROM actors WHERE campaign_id = ? AND id = ?;",
-			[campaign_id, descendant_id]
+			"SELECT id FROM actors WHERE campaign_id = ? AND id = ?;", [campaign_id, descendant_id]
 		)
 		. is_empty()
 	):

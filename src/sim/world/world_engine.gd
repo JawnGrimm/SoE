@@ -331,6 +331,7 @@ func evaluate_challenge_triggers(
 			created.append(challenge_id)
 	return created
 
+
 func evaluate_epic_starts(
 	campaign_id: String, era_id: StringName, context: Dictionary, source_challenge_id: String
 ) -> Array[String]:
