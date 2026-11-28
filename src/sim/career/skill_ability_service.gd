@@ -396,7 +396,8 @@ func _pay_resources(institution_id: String, costs: Dictionary) -> bool:
 
 
 func dispose() -> void:
-	if _skills == null:
+	if not is_instance_valid(_skills):
+		_skills = null
 		return
 	if _skills.changed.is_connected(_on_skills_changed):
 		_skills.changed.disconnect(_on_skills_changed)
