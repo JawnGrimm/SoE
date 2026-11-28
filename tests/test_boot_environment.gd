@@ -18,6 +18,6 @@ func test_runner_is_using_headless_display() -> void:
 func test_temporary_node_is_freed_cleanly() -> void:
 	var temporary_node: Node = Node.new()
 	add_child(temporary_node)
-	assert_that(temporary_node.is_inside_tree()).is_true()
+	assert_bool(temporary_node.is_inside_tree()).is_true()
 	temporary_node.free()
-	assert_that(is_instance_valid(temporary_node)).is_false()
+	assert_bool(is_instance_valid(temporary_node)).is_false()
