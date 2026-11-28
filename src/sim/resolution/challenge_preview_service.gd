@@ -117,12 +117,9 @@ func preview_options(
 	return preview
 
 
-
-
 func _campaign_era_matches(campaign_id: String, era_id: StringName) -> bool:
 	var rows: Array[Dictionary] = _database.query(
-		"SELECT meta_value FROM schema_meta WHERE meta_key = ?;",
-		["campaign_era:%s" % campaign_id]
+		"SELECT meta_value FROM schema_meta WHERE meta_key = ?;", ["campaign_era:%s" % campaign_id]
 	)
 	return rows.is_empty() or str(rows[0].get("meta_value", "")) == str(era_id)
 
