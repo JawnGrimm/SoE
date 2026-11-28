@@ -51,7 +51,7 @@ text = "Begin in Uruk"
 unique_name_in_owner = true
 visible = false
 
-[node name="ActiveCampaign" type="PanelContainer" parent="."]
+[node name="ActiveCampaignScreen" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false
 anchors_preset = 15
@@ -64,11 +64,11 @@ offset_bottom = -60.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="CampaignLayout" type="VBoxContainer" parent="ActiveCampaign"]
+[node name="CampaignLayout" type="VBoxContainer" parent="ActiveCampaignScreen"]
 layout_mode = 2
 alignment = 1
 
-[node name="CampaignStatus" type="Label" parent="ActiveCampaign/CampaignLayout"]
+[node name="CampaignStatus" type="Label" parent="ActiveCampaignScreen/CampaignLayout"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Campaign context ready."
@@ -106,7 +106,7 @@ script = ExtResource("5")
 
 [node name="ToActiveCampaign" type="Node" parent="StateChart/AppFlow/CharacterCreation"]
 script = ExtResource("6")
-to = NodePath("../../ActiveCampaignState")
+to = NodePath("../../ActiveCampaign")
 event = &"campaign_created"
 
 [node name="ToTitle" type="Node" parent="StateChart/AppFlow/CharacterCreation"]
@@ -114,6 +114,6 @@ script = ExtResource("6")
 to = NodePath("../../Title")
 event = &"return_to_title"
 
-[node name="ActiveCampaignState" type="Node" parent="StateChart/AppFlow"]
+[node name="ActiveCampaign" type="Node" parent="StateChart/AppFlow"]
 unique_name_in_owner = true
 script = ExtResource("5")
