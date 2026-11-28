@@ -445,12 +445,8 @@ func evaluate_epic_starts(
 		# One campaign has one Epic instance per authored definition. Use its
 		# deterministic primary key, not serialized JSON or source-challenge text.
 		var epic_id: String = _stable_id("epic", [campaign_id, str(definition.id)])
-		var existing: Array[Dictionary] = (
-			_database
-			. query(
-				"SELECT id FROM epics WHERE campaign_id = ? AND id = ? LIMIT 1;",
-				[campaign_id, epic_id]
-			)
+		var existing: Array[Dictionary] = _database.query(
+			"SELECT id FROM epics WHERE campaign_id = ? AND id = ? LIMIT 1;", [campaign_id, epic_id]
 		)
 		if not existing.is_empty():
 			continue
