@@ -44,13 +44,9 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 		elif resource is CareerDef:
 			var career: CareerDef = resource as CareerDef
 			careers[career.id] = true
-			_nonempty(
-				career.available_era_ids, "Career.available_era_ids", errors
-			)
+			_nonempty(career.available_era_ids, "Career.available_era_ids", errors)
 			_nonempty(career.ranks, "Career.ranks", errors)
-			_nonempty(
-				career.primary_skill_keys, "Career.primary_skill_keys", errors
-			)
+			_nonempty(career.primary_skill_keys, "Career.primary_skill_keys", errors)
 			var rank_ids: Dictionary[StringName, bool] = {}
 			for rank: Dictionary in career.ranks:
 				var rank_id: StringName = StringName(str(rank.get("id", "")))
@@ -93,66 +89,38 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 				)
 			for action: StringName in assignment.allowed_actions:
 				var has_symbol_key: bool = assignment.action_outcomes.has(action)
-				var has_string_key: bool = assignment.action_outcomes.has(
-					str(action)
-				)
+				var has_string_key: bool = assignment.action_outcomes.has(str(action))
 				if not has_symbol_key and not has_string_key:
 					errors.append(
-						"Assignment %s has no action_outcomes for %s."
-						% [assignment.id, action]
+						"Assignment %s has no action_outcomes for %s." % [assignment.id, action]
 					)
 
 		elif resource is ChallengeDef:
 			var challenge: ChallengeDef = resource as ChallengeDef
 			_nonempty(challenge.era_ids, "Challenge.era_ids", errors)
-			_nonempty(
-				challenge.resolution_options,
-				"Challenge.resolution_options",
-				errors
-			)
+			_nonempty(challenge.resolution_options, "Challenge.resolution_options", errors)
 			if challenge.severity < 1 or challenge.severity > 5:
 				errors.append("Challenge.severity must be 1..5.")
 			if challenge.trigger_expr.strip_edges().is_empty():
 				errors.append("Challenge.trigger_expr is required.")
 			else:
-				_expr(
-					challenge.trigger_expr, "Challenge.trigger_expr", errors
-				)
+				_expr(challenge.trigger_expr, "Challenge.trigger_expr", errors)
 			var option_ids: Dictionary[StringName, bool] = {}
 			for option: Dictionary in challenge.resolution_options:
-				var option_id: StringName = StringName(
-					str(option.get("id", ""))
-				)
+				var option_id: StringName = StringName(str(option.get("id", "")))
 				var option_label: String = str(option.get("label", ""))
-				if (
-					option_id == &""
-					or option_label.strip_edges().is_empty()
-				):
-					errors.append(
-						"Challenge resolution option requires id and label."
-					)
+				if option_id == &"" or option_label.strip_edges().is_empty():
+					errors.append("Challenge resolution option requires id and label.")
 				if option_ids.has(option_id):
-					errors.append(
-						"Duplicate resolution option id %s." % option_id
-					)
+					errors.append("Duplicate resolution option id %s." % option_id)
 				option_ids[option_id] = true
 				if not option.get("effects", null) is Dictionary:
-					errors.append(
-						"Challenge option effects must be Dictionary."
-					)
-				var condition: String = str(
-					option.get("condition_expr", "")
-				)
+					errors.append("Challenge option effects must be Dictionary.")
+				var condition: String = str(option.get("condition_expr", ""))
 				if condition.is_empty():
-					errors.append(
-						"Challenge option condition_expr is required."
-					)
+					errors.append("Challenge option condition_expr is required.")
 				else:
-					_expr(
-						condition,
-						"Challenge option condition_expr",
-						errors
-					)
+					_expr(condition, "Challenge option condition_expr", errors)
 
 		elif resource is EpicDef:
 			var epic: EpicDef = resource as EpicDef
@@ -161,16 +129,10 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 			if epic.start_condition_expr.strip_edges().is_empty():
 				errors.append("Epic.start_condition_expr is required.")
 			else:
-				_expr(
-					epic.start_condition_expr,
-					"Epic.start_condition_expr",
-					errors
-				)
+				_expr(epic.start_condition_expr, "Epic.start_condition_expr", errors)
 			var stage_ids: Dictionary[StringName, bool] = {}
 			for stage: Dictionary in epic.stages:
-				var stage_id: StringName = StringName(
-					str(stage.get("id", ""))
-				)
+				var stage_id: StringName = StringName(str(stage.get("id", "")))
 				if stage_id == &"":
 					errors.append("Epic stage id is required.")
 				if stage_ids.has(stage_id):
@@ -185,22 +147,13 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 					errors.append("Epic stage effects must be Dictionary.")
 
 	for career: CareerDef in catalog.careers.values():
-		_refs(
-			career.available_era_ids, eras, "Career.available_era_ids", errors
-		)
+		_refs(career.available_era_ids, eras, "Career.available_era_ids", errors)
 	for institution: InstitutionDef in catalog.institutions.values():
-		_refs(
-			institution.era_ids, eras, "Institution.era_ids", errors
-		)
+		_refs(institution.era_ids, eras, "Institution.era_ids", errors)
 	for assignment: AssignmentDef in catalog.assignments.values():
 		_refs(assignment.era_ids, eras, "Assignment.era_ids", errors)
 		_refs(assignment.career_ids, careers, "Assignment.career_ids", errors)
-		_refs(
-			assignment.institution_ids,
-			institutions,
-			"Assignment.institution_ids",
-			errors
-		)
+		_refs(assignment.institution_ids, institutions, "Assignment.institution_ids", errors)
 	for challenge: ChallengeDef in catalog.challenges.values():
 		_refs(challenge.era_ids, eras, "Challenge.era_ids", errors)
 	for epic: EpicDef in catalog.epics.values():
@@ -255,9 +208,7 @@ func _refs(
 ) -> void:
 	for value: StringName in values:
 		if not known.has(value):
-			errors.append(
-				"%s contains dangling reference %s." % [label, value]
-			)
+			errors.append("%s contains dangling reference %s." % [label, value])
 
 
 func _expr(source: String, label: String, errors: PackedStringArray) -> void:
