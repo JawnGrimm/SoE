@@ -14,6 +14,12 @@ var _institution: InstitutionDef
 var _resolver: ActionResolver
 var _career_engine: CareerEngine
 
+var _assignment_cards: Dictionary = {}
+var _challenge_cards: Dictionary = {}
+var _epic_cards: Dictionary = {}
+var _selected_assignment_id: StringName = &""
+var _selected_challenge_id: String = ""
+
 @onready var _stage: DeskStageController = %DeskStage
 @onready var _assignment_hand: CardHand = %AssignmentHand
 @onready var _assignment_slot: DocketCardSlot = %AssignmentSlot
@@ -31,13 +37,6 @@ var _career_engine: CareerEngine
 @onready var _resource_label: Label = %ResourceLabel
 @onready var _work_log: RichTextLabel = %WorkLog
 @onready var _advance_period_button: Button = %AdvancePeriod
-
-var _assignment_cards: Dictionary = {}
-var _challenge_cards: Dictionary = {}
-var _epic_cards: Dictionary = {}
-var _selected_assignment_id: StringName = &""
-var _selected_challenge_id: String = ""
-
 
 func _ready() -> void:
 	_advance_period_button.pressed.connect(_on_advance_period_pressed)

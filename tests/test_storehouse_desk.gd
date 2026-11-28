@@ -227,13 +227,13 @@ func test_storehouse_stage_is_viewport_isolated_from_control_transform() -> void
 	assert_bool(stage.get_viewport() is SubViewport).is_true()
 	assert_bool(stage.get_parent() is SubViewport).is_true()
 	assert_bool(stage.get_parent().get_parent() is SubViewportContainer).is_true()
-	var control_transform: Transform2D = desk.global_transform
+	var control_transform: Transform2D = desk.get_global_transform()
 	stage.focus_assignment()
 	await get_tree().process_frame
-	assert_bool(desk.global_transform.is_equal_approx(control_transform)).is_true()
+	assert_bool(desk.get_global_transform().is_equal_approx(control_transform)).is_true()
 	stage.focus_challenge()
 	await get_tree().process_frame
-	assert_bool(desk.global_transform.is_equal_approx(control_transform)).is_true()
+	assert_bool(desk.get_global_transform().is_equal_approx(control_transform)).is_true()
 	desk.queue_free()
 	database.close_database()
 	await get_tree().process_frame
@@ -326,7 +326,9 @@ func test_assignment_preview_uses_parent_xp_fallback_and_action_forgery_flag() -
 	var setup: CampaignSetup = setup_data["setup"]
 	var context: Dictionary = _create_campaign_context(catalog, database, setup, &"civil")
 	var resolver: ActionResolver = ActionResolver.new()
-	assert_bool(resolver.configure(database, catalog, context["rng"], context["clock"])).is_true()
+	var rng: SimRng = context["rng"]
+	var clock: SimClock = context["clock"]
+	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
 	var career_def: CareerDef = context["career_def"]
 	var career_path: StringName = career_def.id
 	var assignment: AssignmentDef = null
@@ -344,14 +346,19 @@ func test_assignment_preview_uses_parent_xp_fallback_and_action_forgery_flag() -
 	if assignment == null:
 		return
 	var action_type: StringName = assignment.allowed_actions[0]
-	var original_outcome: Dictionary = assignment.action_outcomes.get(
+	var original_value: Variant = assignment.action_outcomes.get(
 		action_type, assignment.action_outcomes.get(str(action_type), {})
-	).duplicate(true)
+	)
+	assert_bool(original_value is Dictionary).is_true()
+	if not original_value is Dictionary:
+		return
+	var original_outcome: Dictionary = original_value
 	var modified_outcome: Dictionary = original_outcome.duplicate(true)
 	var official_value: Variant = modified_outcome.get("official", modified_outcome)
-	var official: Dictionary = (
-		official_value.duplicate(true) if official_value is Dictionary else {}
-	)
+	var official: Dictionary = {}
+	if official_value is Dictionary:
+		var official_dictionary: Dictionary = official_value
+		official = official_dictionary.duplicate(true)
 	official.erase("xp_delta")
 	modified_outcome["xp_delta"] = 37
 	modified_outcome["official"] = official
@@ -373,7 +380,8 @@ func test_assignment_preview_uses_parent_xp_fallback_and_action_forgery_flag() -
 			continue
 		var action: Dictionary = action_value
 		if str(action.get("id", "")) == str(action_type):
-			assert_int(int(action.get("xp_delta", 0))).is_equal(37)
+			var xp_value: Variant = action.get("xp_delta", 0)
+			assert_int(str(xp_value).to_int()).is_equal(37)
 			selected_action_found = true
 		if str(action.get("id", "")) == "forge":
 			assert_bool(action.get("is_forged", false)).is_true()
