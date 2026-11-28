@@ -79,7 +79,9 @@ func _assignment_command(context: Dictionary, action_id: String = "stamp") -> Ac
 	return command
 
 
-func _challenge_command(context: Dictionary, challenge_id: String, option_id: String) -> ActionCommand:
+func _challenge_command(
+	context: Dictionary, challenge_id: String, option_id: String
+) -> ActionCommand:
 	var options: Dictionary = context["options"]
 	var clock: SimClock = context["clock"]
 	var command: ActionCommand = ActionCommand.new()
@@ -266,9 +268,11 @@ func test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks() -> void:
 	)
 	assert_bool(resolved.accepted).is_true()
 	assert_str(str(service.get_armed_id(campaign_id, career_id))).is_empty()
-	assert_int(int(service.get_cooldowns(campaign_id, career_id).get("ability_civil_witness", 0))).is_equal(1)
+	var cooldowns: Dictionary = service.get_cooldowns(campaign_id, career_id)
+	assert_int(int(cooldowns.get("ability_civil_witness", 0))).is_equal(1)
 	assert_bool(resolver.advance_period(_period_command(context)).accepted).is_true()
-	assert_int(int(service.get_cooldowns(campaign_id, career_id).get("ability_civil_witness", 0))).is_equal(0)
+	cooldowns = service.get_cooldowns(campaign_id, career_id)
+	assert_int(int(cooldowns.get("ability_civil_witness", 0))).is_equal(0)
 	assert_bool(database.close_database()).is_true()
 
 
@@ -297,12 +301,17 @@ func test_invalid_assignment_rolls_back_armed_ability_rng_and_clock() -> void:
 	var result: ResolutionResult = resolver.resolve_assignment(command)
 	assert_bool(result.accepted).is_false()
 	assert_that(result.result_code).is_equal(&"action_not_allowed")
-	assert_int(context["clock"].tick).is_equal(0)
+	var clock: SimClock = context["clock"]
+	assert_int(clock.tick).is_equal(0)
 	assert_that(rng.save_state()).is_equal(before_rng)
-	assert_str(str(resolver.get_skill_ability_service().get_armed_id(campaign_id, career_id))).is_equal(
+	var skill_service: SkillAbilityService = resolver.get_skill_ability_service()
+	assert_str(str(skill_service.get_armed_id(campaign_id, career_id))).is_equal(
 		"ability_civil_witness"
 	)
-	assert_int(database.query("SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ?;", [campaign_id])[0]["count"]).is_equal(0)
+	var record_rows: Array[Dictionary] = database.query(
+		"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ?;", [campaign_id]
+	)
+	assert_int(int(record_rows[0]["count"])).is_equal(0)
 	assert_bool(database.close_database()).is_true()
 
 
@@ -340,8 +349,13 @@ func test_descendant_succession_starts_with_fresh_skill_tree() -> void:
 	var database: CampaignDB = CampaignDB.new()
 	assert_bool(database.open_database(":memory:")).is_true()
 	var context: Dictionary = _create_campaign(database, "skill_succession")
-	assert_bool(context["service"].learn_skill("skill_succession", "skill_succession_career", &"civil_accounting")).is_true()
-	assert_bool(context["service"].learn_skill("skill_succession", "skill_succession_career", &"civil_accounting")).is_true()
+	var service: SkillAbilityService = context["service"]
+	assert_bool(
+		service.learn_skill("skill_succession", "skill_succession_career", &"civil_accounting")
+	).is_true()
+	assert_bool(
+		service.learn_skill("skill_succession", "skill_succession_career", &"civil_accounting")
+	).is_true()
 	var resolver: ActionResolver = context["resolver"]
 	assert_bool(resolver.resolve_assignment(_assignment_command(context)).accepted).is_true()
 	var rows: Array[Dictionary] = database.query(
