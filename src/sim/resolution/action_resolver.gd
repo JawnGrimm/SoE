@@ -15,6 +15,8 @@ var _clock: SimClock
 var _career_engine: CareerEngine
 var _world_engine: WorldEngine
 var _context_builder: ActionContextBuilder
+var _skill_service: SkillAbilityService
+var _challenge_preview: ChallengePreviewService
 var _evaluator: ConditionEvaluator = ConditionEvaluator.new()
 
 
@@ -33,8 +35,41 @@ func configure(database: CampaignDB, catalog: ContentCatalog, rng: SimRng, clock
 		_career_engine.configure(database, catalog) and _world_engine.configure(database, catalog)
 	):
 		return false
+	_skill_service = SkillAbilityService.new()
+	if not _skill_service.configure(database, catalog, _career_engine):
+		return false
 	_context_builder = ActionContextBuilder.new()
-	return _context_builder.configure(database, catalog, _career_engine, clock)
+	if not _context_builder.configure(database, catalog, _career_engine, clock, _skill_service):
+		return false
+	_challenge_preview = ChallengePreviewService.new()
+	return _challenge_preview.configure(database, catalog, _career_engine, _context_builder)
+
+
+func get_skill_ability_service() -> SkillAbilityService:
+	return _skill_service
+
+
+func arm_ability(
+	campaign_id: String, career_id: String, actor_id: String, era_id: StringName,
+	institution_id: String, ability_id: StringName
+) -> bool:
+	if not _ready():
+		return false
+	var ability: AbilityDef = _catalog.abilities.get(ability_id)
+	if ability == null:
+		return false
+	if not ability.precondition_expr.is_empty():
+		var context: Dictionary = _context_builder.build_context(
+			campaign_id, career_id, era_id, actor_id, institution_id
+		)
+		var condition: Dictionary = _evaluator.evaluate_boolean(ability.precondition_expr, context)
+		if not ActionValue.to_bool(condition.get("ok", false)) or not ActionValue.to_bool(condition.get("value", false)):
+			return false
+	return _skill_service.arm_ability(campaign_id, career_id, ability_id, institution_id)
+
+
+func disarm_ability(campaign_id: String, career_id: String) -> bool:
+	return _skill_service.disarm_ability(campaign_id, career_id) if _ready() else false
 
 
 func preview_assignment_actions(
@@ -72,20 +107,19 @@ func preview_assignment_actions(
 					failure_message = "This assignment belongs to another institution."
 	if failure_message.is_empty() and assignment != null:
 		var unavailable_reason: String = ""
-		var skills: Dictionary = ActionValue.to_dictionary(career.get("skills", {}))
+		var context: Dictionary = _context_builder.build_context(
+			campaign_id, career_id, era_id, actor_id, institution_id
+		)
 		for skill_key: Variant in assignment.required_skills:
 			var required: Variant = assignment.required_skills[skill_key]
 			if not required is int:
 				unavailable_reason = "The assignment has an invalid skill requirement."
 				break
-			if ActionValue.to_int(skills.get(str(skill_key), 0)) < int(str(required)):
+			if ActionValue.to_int(context.get("skill_%s" % str(skill_key), 0)) < int(str(required)):
 				unavailable_reason = (
 					"Required skill: %s %s." % [str(skill_key).replace("_", " "), str(required)]
 				)
 				break
-		var context: Dictionary = _context_builder.build_context(
-			campaign_id, career_id, era_id, actor_id, institution_id
-		)
 		if unavailable_reason.is_empty() and not assignment.precondition_expr.is_empty():
 			var precondition: Dictionary = _evaluator.evaluate_boolean(
 				assignment.precondition_expr, context
@@ -127,7 +161,7 @@ func preview_assignment_actions(
 						"xp_delta":
 						ActionValue.to_int(official.get("xp_delta", outcome.get("xp_delta", 0))),
 						"is_forged": is_forged,
-						"exposure_risk": assignment.base_exposure_risk if is_forged else 0.0,
+						"exposure_risk": clampf(assignment.base_exposure_risk + float(context.get("exposure_risk_delta", 0.0)), 0.0, 1.0) if is_forged else 0.0,
 					}
 				)
 			)
