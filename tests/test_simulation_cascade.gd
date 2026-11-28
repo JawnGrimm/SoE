@@ -135,6 +135,74 @@ func test_loss_and_descendant_handoff_come_from_authored_challenge_option() -> v
 	assert_bool(database.close_database()).is_true()
 
 
+func test_completed_non_repeatable_challenge_does_not_retrigger() -> void:
+	var setup: Dictionary = _setup_campaign()
+	var database: CampaignDB = setup["database"]
+	var resolver: ActionResolver = setup["resolver"]
+	var first_assignment: ResolutionResult = resolver.resolve_assignment(_assignment_command())
+	assert_bool(first_assignment.accepted).is_true()
+	var challenge_rows: Array[Dictionary] = database.query(
+		"SELECT id FROM challenges WHERE campaign_id = ?;", ["cascade-campaign"]
+	)
+	assert_int(challenge_rows.size()).is_equal(1)
+	var challenge_id: String = str(challenge_rows[0]["id"])
+	var challenge_result: ResolutionResult = resolver.resolve_challenge(
+		_challenge_command(challenge_id, "settle", 1)
+	)
+	assert_bool(challenge_result.accepted).is_true()
+	var completed_rows: Array[Dictionary] = database.query(
+		"SELECT id FROM challenges WHERE campaign_id = ? AND status = 'completed';",
+		["cascade-campaign"]
+	)
+	assert_int(completed_rows.size()).is_equal(1)
+	var next_assignment: ActionCommand = _assignment_command()
+	next_assignment.command_id = "cascade-work-record-second"
+	next_assignment.issued_tick = 2
+	next_assignment.payload["subject"] = "Second grain tally"
+	var next_result: ResolutionResult = resolver.resolve_assignment(next_assignment)
+	assert_bool(next_result.accepted).is_true()
+	var final_rows: Array[Dictionary] = database.query(
+		"SELECT id, status FROM challenges WHERE campaign_id = ?;", ["cascade-campaign"]
+	)
+	assert_int(final_rows.size()).is_equal(1)
+	assert_str(str(final_rows[0]["status"])).is_equal("completed")
+	assert_bool(database.close_database()).is_true()
+
+
+func test_spawn_descendant_disambiguates_reused_authored_ids() -> void:
+	var setup: Dictionary = _setup_campaign()
+	var database: CampaignDB = setup["database"]
+	var resolver: ActionResolver = setup["resolver"]
+	var first_spawn: bool = resolver._spawn_descendant(
+		"cascade-campaign",
+		"cascade-actor",
+		{"actor_id": "reused-successor", "display_name": "First Successor"}
+	)
+	var second_spawn: bool = resolver._spawn_descendant(
+		"cascade-campaign",
+		"cascade-actor",
+		{"actor_id": "reused-successor", "display_name": "Second Successor"}
+	)
+	assert_bool(first_spawn).is_true()
+	assert_bool(second_spawn).is_true()
+	var descendant_rows: Array[Dictionary] = (
+		database
+		. query(
+			"""SELECT id FROM actors
+		WHERE campaign_id = ? AND id IN (?, ?) ORDER BY id;""",
+			["cascade-campaign", "reused-successor", "reused-successor_2"]
+		)
+	)
+	assert_int(descendant_rows.size()).is_equal(2)
+	assert_str(str(descendant_rows[0]["id"])).is_equal("reused-successor")
+	assert_str(str(descendant_rows[1]["id"])).is_equal("reused-successor_2")
+	var actor_count: Array[Dictionary] = database.query(
+		"SELECT COUNT(*) AS count FROM actors WHERE campaign_id = ?;", ["cascade-campaign"]
+	)
+	assert_int(int(str(actor_count[0]["count"]))).is_equal(3)
+	assert_bool(database.close_database()).is_true()
+
+
 func test_forgery_exposure_is_rolled_and_available_to_authored_conditions() -> void:
 	var setup: Dictionary = _setup_campaign(true)
 	var database: CampaignDB = setup["database"]

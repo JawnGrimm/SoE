@@ -783,10 +783,23 @@ func _spawn_descendant(campaign_id: String, actor_id: String, spec: Dictionary) 
 	if rows.is_empty():
 		return false
 	var lineage_id: String = str(rows[0].get("lineage_id", ""))
-	var descendant_id: String = str(spec.get("actor_id", ""))
+	var descendant_base_id: String = str(spec.get("actor_id", "")).strip_edges()
+	if descendant_base_id.is_empty():
+		descendant_base_id = "%s_descendant" % actor_id
+	var descendant_id: String = descendant_base_id
 	var descendant_name: String = str(spec.get("display_name", ""))
-	if lineage_id.is_empty() or descendant_id.is_empty() or descendant_name.is_empty():
+	if lineage_id.is_empty() or descendant_name.is_empty():
 		return false
+	var generation: int = 2
+	while not (
+		_database
+		. query(
+			"SELECT id FROM actors WHERE campaign_id = ? AND id = ?;", [campaign_id, descendant_id]
+		)
+		. is_empty()
+	):
+		descendant_id = "%s_%d" % [descendant_base_id, generation]
+		generation += 1
 	return _world_engine.create_actor(
 		campaign_id,
 		descendant_id,
