@@ -224,7 +224,12 @@ func advance_cooldowns(campaign_id: String, career_id: String, periods: int) -> 
 	if periods < 1 or not load_career(campaign_id, career_id):
 		return false
 	for ability_id: Variant in _cooldowns.keys():
-		_cooldowns[str(ability_id)] = maxi(0, int(_cooldowns[ability_id]) - periods)
+		var remaining: int = maxi(0, int(_cooldowns[ability_id]) - periods)
+		_cooldowns[str(ability_id)] = remaining
+		if remaining == 0:
+			var ability: AbilityDef = _catalog.abilities.get(StringName(str(ability_id)))
+			if ability != null and ability.max_charges > 0:
+				_charges[str(ability_id)] = ability.max_charges
 	return _save_current()
 
 
