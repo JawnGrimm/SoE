@@ -24,8 +24,8 @@ func test_real_era_1_content_group_loads_and_validates_completely() -> void:
 	var questions_value: Variant = era.metadata["backstory_questions"]
 	assert_bool(origins_value is Array).is_true()
 	assert_bool(questions_value is Array).is_true()
-	var origins: Array = origins_value
-	var questions: Array = questions_value
+	var origins: Array = origins_value if origins_value is Array else []
+	var questions: Array = questions_value if questions_value is Array else []
 	assert_int(origins.size()).is_equal(3)
 	assert_int(questions.size()).is_equal(2)
 
