@@ -27,10 +27,8 @@ func load_career(campaign_id: String, career_id: String) -> bool:
 	if not _ready() or campaign_id.is_empty() or career_id.is_empty():
 		return false
 	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
-	if career.is_empty():
-		return false
 	var definition: CareerDef = _catalog.careers.get(StringName(str(career.get("career_path", ""))))
-	if definition == null:
+	if career.is_empty() or definition == null:
 		return false
 	var trees: Array[TKSkillTree] = _resolve_trees(definition.metadata.get("skill_tree_ids", []))
 	if trees.is_empty():
@@ -59,7 +57,7 @@ func load_career(campaign_id: String, career_id: String) -> bool:
 			"points": initial_points + rank_value * points_per_rank,
 			"ranks": {},
 		}
-		_skill_state_set(skill_state, tree_data)
+		skill_state["tree_data"] = tree_data
 		career_state["skill_ability"] = skill_state
 	_loading = true
 	var loaded: bool = _skills.load_data(tree_data)
@@ -78,10 +76,6 @@ func load_career(campaign_id: String, career_id: String) -> bool:
 	if needs_initialization and not _save_current():
 		return false
 	return true
-
-
-func _skill_state_set(skill_state: Dictionary, tree_data: Dictionary) -> void:
-	skill_state["tree_data"] = tree_data
 
 
 func _resolve_trees(value: Variant) -> Array[TKSkillTree]:
