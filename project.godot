@@ -1,5 +1,10 @@
 ; Engine configuration file.
-; Scribe of Eras — Godot 4.7.2-stable Standard / GDScript.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
 
 config_version=5
 
@@ -17,17 +22,25 @@ PhantomCameraManager="*res://addons/phantom_camera/scripts/managers/phantom_came
 
 [debug]
 
+gdscript/warnings/unused_parameter=2
 gdscript/warnings/untyped_declaration=2
-gdscript/warnings/unsafe_cast=2
-gdscript/warnings/unsafe_method_access=2
 gdscript/warnings/unsafe_property_access=2
+gdscript/warnings/unsafe_method_access=2
+gdscript/warnings/unsafe_cast=2
 gdscript/warnings/unsafe_call_argument=2
 gdscript/warnings/unsafe_method_override=2
-gdscript/warnings/unused_parameter=2
 
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/gdUnit4/plugin.cfg", "res://addons/godot_resource_groups/plugin.cfg", "res://addons/dialogue_manager/plugin.cfg", "res://addons/godot_state_charts/plugin.cfg", "res://addons/simple_cards/plugin.cfg", "res://addons/phantom_camera/plugin.cfg")
+
+[godot_resource_groups]
+
+auto_rebuild=true
+
+[internationalization]
+
+locale/translations_pot_files=PackedStringArray("res://content/era_1_uruk/intro_uruk.dialogue", "res://vendor/godot_dialogue_manager/tests/main.dialogue", "res://vendor/godot_dialogue_manager/tests/snippets.dialogue")
 
 [rendering]
 

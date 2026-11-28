@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://yeq6su85vb3u"
+path="res://.godot/imported/intro_uruk.dialogue-25a7a802bdd42e72008bb26e6588949f.tres"
+
+[deps]
+
+source_file="res://content/era_1_uruk/intro_uruk.dialogue"
+dest_files=["res://.godot/imported/intro_uruk.dialogue-25a7a802bdd42e72008bb26e6588949f.tres"]
+
+[params]
+
+defaults=true

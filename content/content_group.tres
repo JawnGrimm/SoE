@@ -1,26 +1,10 @@
-[gd_resource type="Resource" script_class="ResourceGroup" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="ResourceGroup" format=3 uid="uid://qetcbkilty75"]
 
-[ext_resource type="Script" path="res://addons/godot_resource_groups/resource_group.gd" id="1"]
+[ext_resource type="Script" uid="uid://b045ny7a4bhkc" path="res://addons/godot_resource_groups/resource_group.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 base_folder = "res://content"
 includes = Array[String](["**/*.tres"])
 excludes = Array[String](["content_group.tres"])
-paths = Array[String]([
-	"res://content/era_1_uruk/era_uruk.tres",
-	"res://content/era_1_uruk/career_civil.tres",
-	"res://content/era_1_uruk/career_religious.tres",
-	"res://content/era_1_uruk/career_martial.tres",
-	"res://content/era_1_uruk/career_commercial.tres",
-	"res://content/era_1_uruk/institution_storehouse.tres",
-	"res://content/era_1_uruk/institution_temple.tres",
-	"res://content/era_1_uruk/institution_guard.tres",
-	"res://content/era_1_uruk/institution_trade.tres",
-	"res://content/era_1_uruk/assignment_storehouse.tres",
-	"res://content/era_1_uruk/assignment_temple.tres",
-	"res://content/era_1_uruk/assignment_muster.tres",
-	"res://content/era_1_uruk/assignment_trade.tres",
-	"res://content/era_1_uruk/challenge_storehouse_dispute.tres",
-	"res://content/era_1_uruk/epic_storehouse_reckoning.tres"
-])
+paths = Array[String](["res://content/era_1_uruk/assignment_muster.tres", "res://content/era_1_uruk/assignment_storehouse.tres", "res://content/era_1_uruk/assignment_temple.tres", "res://content/era_1_uruk/assignment_trade.tres", "res://content/era_1_uruk/career_civil.tres", "res://content/era_1_uruk/career_commercial.tres", "res://content/era_1_uruk/career_martial.tres", "res://content/era_1_uruk/career_religious.tres", "res://content/era_1_uruk/challenge_storehouse_dispute.tres", "res://content/era_1_uruk/epic_storehouse_reckoning.tres", "res://content/era_1_uruk/era_uruk.tres", "res://content/era_1_uruk/institution_guard.tres", "res://content/era_1_uruk/institution_storehouse.tres", "res://content/era_1_uruk/institution_temple.tres", "res://content/era_1_uruk/institution_trade.tres"])
