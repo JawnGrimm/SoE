@@ -31,5 +31,5 @@ static func effects_for_action(outcome: Dictionary, is_forged: bool) -> Dictiona
 			var hidden_effects: Dictionary = hidden
 			for key: Variant in hidden_effects:
 				effects[key] = hidden_effects[key]
-			effects["is_forged"] = true
+		effects["is_forged"] = true
 	return effects
