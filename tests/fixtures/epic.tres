@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="EpicDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://src/data/epic_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"epic_fixture"
+display_name = "Fixture Epic"
+era_ids = Array[StringName]([&"era_fixture"])
+start_condition_expr = "challenge_resolved"
+stages = Array[Dictionary]([{"id": "stage_one", "advance_expr": "institution_stable", "effects": {"institution_shift": true}}])
+metadata = {}
