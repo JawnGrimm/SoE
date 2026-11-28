@@ -54,8 +54,16 @@ func _create_campaign_context(
 	return context
 
 
+func _instantiate_desk() -> StorehouseDeskPresenter:
+	var scene_resource: Resource = load("res://src/ui/desk/storehouse_desk.tscn")
+	if not scene_resource is PackedScene:
+		return null
+	var desk_scene: PackedScene = scene_resource
+	return desk_scene.instantiate() as StorehouseDeskPresenter
+
+
 func _resolve_campaign_loop(context: Dictionary) -> void:
-	var desk: StorehouseDeskPresenter = StorehouseDeskPresenter.new()
+	var desk: StorehouseDeskPresenter = _instantiate_desk()
 	add_child(desk)
 	await get_tree().process_frame
 	assert_bool(desk.configure(context)).is_true()
@@ -132,7 +140,7 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 	assert_int(completed_epics.size()).is_equal(1)
 	assert_bool(str(completed_epics[0].get("outcome", "")) != "active").is_true()
 
-	var restored_desk: StorehouseDeskPresenter = StorehouseDeskPresenter.new()
+	var restored_desk: StorehouseDeskPresenter = _instantiate_desk()
 	add_child(restored_desk)
 	await get_tree().process_frame
 	assert_bool(restored_desk.configure(context)).is_true()
