@@ -70,6 +70,46 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 	var skills: Dictionary = skills_value if skills_value is Dictionary else {}
 	assert_int(int(str(skills["accounting"]))).is_equal(2)
 	assert_int(int(str(skills["administration"]))).is_equal(1)
+	var merged_modifiers: Dictionary = setup._resolve_modifiers(
+		catalog.eras[&"uruk"], "city", options["backstory_answers"]
+	)
+	var merged_obligations: Variant = merged_modifiers.get("obligation_add", null)
+	assert_bool(merged_obligations is Array).is_true()
+	var obligation_list: Array = merged_obligations if merged_obligations is Array else []
+	assert_int(obligation_list.size()).is_equal(2)
+	var origin_obligation: Dictionary = obligation_list[0]
+	var backstory_obligation: Dictionary = obligation_list[1]
+	assert_str(str(origin_obligation.get("kind", ""))).is_equal("institutional_service")
+	assert_str(str(origin_obligation.get("description", ""))).is_equal(
+		"Attend the storehouse tally when called."
+	)
+	assert_str(str(origin_obligation.get("beneficiary", ""))).is_equal("storehouse")
+	assert_str(str(backstory_obligation.get("kind", ""))).is_equal("household_obligation")
+	assert_str(str(backstory_obligation.get("description", ""))).is_equal(
+		"Keep the household grain measure in good order."
+	)
+	assert_str(str(backstory_obligation.get("beneficiary", ""))).is_equal("household")
+	var merged_tags: Variant = merged_modifiers.get("record_tags", null)
+	assert_bool(merged_tags is Array).is_true()
+	var tag_list: Array = merged_tags if merged_tags is Array else []
+	assert_int(tag_list.size()).is_equal(2)
+	assert_str(str(tag_list[0])).is_equal("origin:city")
+	assert_str(str(tag_list[1])).is_equal("backstory:grain")
+	var obligation_rows: Array[Dictionary] = database.query(
+		"SELECT obligations_json FROM careers WHERE campaign_id = ?;", ["uruk-content-campaign"]
+	)
+	var persisted_obligations: Variant = JSON.parse_string(
+		str(obligation_rows[0]["obligations_json"])
+	)
+	assert_bool(persisted_obligations is Array).is_true()
+	var persisted_list: Array = persisted_obligations if persisted_obligations is Array else []
+	assert_int(persisted_list.size()).is_equal(2)
+	var persisted_origin: Dictionary = persisted_list[0]
+	var persisted_backstory: Dictionary = persisted_list[1]
+	assert_str(str(persisted_origin.get("description", ""))).is_equal(
+		"Attend the storehouse tally when called."
+	)
+	assert_str(str(persisted_backstory.get("beneficiary", ""))).is_equal("household")
 	var resolver: ActionResolver = ActionResolver.new()
 	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
 	var assignment_command: ActionCommand = ActionCommand.new()
