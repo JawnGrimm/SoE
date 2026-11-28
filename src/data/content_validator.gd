@@ -116,11 +116,13 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 				option_ids[option_id] = true
 				if not option.get("effects", null) is Dictionary:
 					errors.append("Challenge option effects must be Dictionary.")
-				var condition: String = str(option.get("condition_expr", ""))
-				if condition.is_empty():
-					errors.append("Challenge option condition_expr is required.")
+				var condition_value: Variant = option.get("condition_expr", null)
+				if not condition_value is String:
+					errors.append("Challenge option condition_expr must be a String.")
 				else:
-					_expr(condition, "Challenge option condition_expr", errors)
+					var condition: String = condition_value
+					if not condition.is_empty():
+						_expr(condition, "Challenge option condition_expr", errors)
 
 		elif resource is EpicDef:
 			var epic: EpicDef = resource as EpicDef
@@ -131,18 +133,26 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 			else:
 				_expr(epic.start_condition_expr, "Epic.start_condition_expr", errors)
 			var stage_ids: Dictionary[StringName, bool] = {}
-			for stage: Dictionary in epic.stages:
+			for stage_index: int in range(epic.stages.size()):
+				var stage: Dictionary = epic.stages[stage_index]
 				var stage_id: StringName = StringName(str(stage.get("id", "")))
 				if stage_id == &"":
 					errors.append("Epic stage id is required.")
 				if stage_ids.has(stage_id):
 					errors.append("Duplicate epic stage id %s." % stage_id)
 				stage_ids[stage_id] = true
-				var advance: String = str(stage.get("advance_expr", ""))
-				if advance.is_empty():
-					errors.append("Epic stage advance_expr is required.")
+				var advance_value: Variant = stage.get("advance_expr", null)
+				if not advance_value is String:
+					errors.append("Epic stage advance_expr must be a String.")
 				else:
-					_expr(advance, "Epic stage advance_expr", errors)
+					var advance: String = advance_value
+					if advance.is_empty():
+						if stage_index < epic.stages.size() - 1:
+							errors.append(
+								"Non-terminal Epic stage advance_expr must not be empty."
+							)
+					else:
+						_expr(advance, "Epic stage advance_expr", errors)
 				if not stage.get("effects", null) is Dictionary:
 					errors.append("Epic stage effects must be Dictionary.")
 
