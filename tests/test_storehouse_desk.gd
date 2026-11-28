@@ -16,12 +16,12 @@ func _create_catalog_and_database() -> Dictionary:
 func _create_campaign_context(
 	catalog: ContentCatalog, database: CampaignDB, setup: CampaignSetup, career_id: StringName
 ) -> Dictionary:
-	var era: EraDef = catalog.eras[&"uruk"] as EraDef
-	var career: CareerDef = catalog.careers[career_id] as CareerDef
+	var era: EraDef = catalog.eras[&"uruk"]
+	var career: CareerDef = catalog.careers[career_id]
 	var institution_id: StringName = StringName(
 		str(career.metadata.get("starting_institution_id", ""))
 	)
-	var institution: InstitutionDef = catalog.institutions[institution_id] as InstitutionDef
+	var institution: InstitutionDef = catalog.institutions[institution_id]
 	var suffix: String = str(career_id)
 	var rng: SimRng = SimRng.new()
 	var clock: SimClock = SimClock.new()
@@ -62,8 +62,12 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 	var assignment_ids: Array = desk._assignment_cards.keys()
 	assert_int(assignment_ids.size()).is_greater(0)
 	var assignment_id: StringName = StringName(str(assignment_ids[0]))
-	var catalog: ContentCatalog = context["catalog"] as ContentCatalog
-	var assignment: AssignmentDef = catalog.assignments[assignment_id] as AssignmentDef
+	var catalog_value: Variant = context.get("catalog")
+	assert_bool(catalog_value is ContentCatalog).is_true()
+	if not catalog_value is ContentCatalog:
+		return
+	var catalog: ContentCatalog = catalog_value
+	var assignment: AssignmentDef = catalog.assignments[assignment_id]
 	var assignment_card: DocketCard = desk.get_assignment_card(assignment_id)
 	assert_object(assignment_card).is_not_null()
 	assignment_card.card_clicked.emit(assignment_card)
@@ -80,7 +84,11 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 	await get_tree().process_frame
 
 	var campaign_id: String = str(context["campaign_id"])
-	var database: CampaignDB = context["database"] as CampaignDB
+	var database_value: Variant = context.get("database")
+	assert_bool(database_value is CampaignDB).is_true()
+	if not database_value is CampaignDB:
+		return
+	var database: CampaignDB = database_value
 	var open_challenges: Array[Dictionary] = database.query(
 		"SELECT id FROM challenges WHERE campaign_id = ? AND status = 'open';",
 		[campaign_id]
@@ -107,11 +115,17 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 	var epic_id: String = str(epics[0]["id"])
 	var epic_card: DocketCard = desk.get_epic_card(epic_id)
 	assert_object(epic_card).is_not_null()
-	var epic_data: DocketCardData = epic_card.card_data as DocketCardData
-	assert_object(epic_data).is_not_null()
+	var epic_data_value: Variant = epic_card.card_data
+	assert_bool(epic_data_value is DocketCardData).is_true()
+	if not epic_data_value is DocketCardData:
+		return
+	var epic_data: DocketCardData = epic_data_value
 	assert_int(epic_data.progress).is_greater(0)
-	var advance_button: Button = desk.find_child("AdvancePeriod", true, false) as Button
-	assert_object(advance_button).is_not_null()
+	var advance_button_node: Node = desk.find_child("AdvancePeriod", true, false)
+	assert_bool(advance_button_node is Button).is_true()
+	if not advance_button_node is Button:
+		return
+	var advance_button: Button = advance_button_node
 	advance_button.pressed.emit()
 	await get_tree().process_frame
 	var completed_epics: Array[Dictionary] = database.query(
@@ -134,9 +148,21 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 
 func test_all_four_career_paths_play_assignments_challenges_and_epics() -> void:
 	var setup_data: Dictionary = _create_catalog_and_database()
-	var catalog: ContentCatalog = setup_data["catalog"] as ContentCatalog
-	var database: CampaignDB = setup_data["database"] as CampaignDB
-	var setup: CampaignSetup = setup_data["setup"] as CampaignSetup
+	var catalog_value: Variant = setup_data.get("catalog")
+	var database_value: Variant = setup_data.get("database")
+	var setup_value: Variant = setup_data.get("setup")
+	assert_bool(catalog_value is ContentCatalog).is_true()
+	assert_bool(database_value is CampaignDB).is_true()
+	assert_bool(setup_value is CampaignSetup).is_true()
+	if (
+		not catalog_value is ContentCatalog
+		or not database_value is CampaignDB
+		or not setup_value is CampaignSetup
+	):
+		return
+	var catalog: ContentCatalog = catalog_value
+	var database: CampaignDB = database_value
+	var setup: CampaignSetup = setup_value
 	for career_id: StringName in CAREER_IDS:
 		var context: Dictionary = _create_campaign_context(
 			catalog, database, setup, career_id
@@ -146,13 +172,33 @@ func test_all_four_career_paths_play_assignments_challenges_and_epics() -> void:
 
 
 func test_phantom_camera_frames_the_desk_and_switches_to_work_focus() -> void:
-	var stage_scene: PackedScene = load("res://src/ui/desk/desk_stage.tscn") as PackedScene
-	var stage: DeskStageController = stage_scene.instantiate() as DeskStageController
+	var stage_resource: Resource = load("res://src/ui/desk/desk_stage.tscn")
+	assert_bool(stage_resource is PackedScene).is_true()
+	if not stage_resource is PackedScene:
+		return
+	var stage_scene: PackedScene = stage_resource
+	var stage_node: Node = stage_scene.instantiate()
+	assert_bool(stage_node is DeskStageController).is_true()
+	if not stage_node is DeskStageController:
+		return
+	var stage: DeskStageController = stage_node
 	add_child(stage)
 	await get_tree().process_frame
-	var overview: PhantomCamera2D = stage.get_node("OverviewCamera") as PhantomCamera2D
-	var assignment: PhantomCamera2D = stage.get_node("AssignmentCamera") as PhantomCamera2D
-	var challenge: PhantomCamera2D = stage.get_node("ChallengeCamera") as PhantomCamera2D
+	var overview_node: Node = stage.get_node("OverviewCamera")
+	var assignment_node: Node = stage.get_node("AssignmentCamera")
+	var challenge_node: Node = stage.get_node("ChallengeCamera")
+	assert_bool(overview_node is PhantomCamera2D).is_true()
+	assert_bool(assignment_node is PhantomCamera2D).is_true()
+	assert_bool(challenge_node is PhantomCamera2D).is_true()
+	if (
+		not overview_node is PhantomCamera2D
+		or not assignment_node is PhantomCamera2D
+		or not challenge_node is PhantomCamera2D
+	):
+		return
+	var overview: PhantomCamera2D = overview_node
+	var assignment: PhantomCamera2D = assignment_node
+	var challenge: PhantomCamera2D = challenge_node
 	assert_bool(Engine.has_singleton("PhantomCameraManager")).is_true()
 	assert_int(overview.priority).is_equal(1)
 	assert_int(assignment.priority).is_equal(0)
