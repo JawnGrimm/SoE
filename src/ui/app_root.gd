@@ -122,7 +122,7 @@ func _show_intro() -> void:
 
 func _show_character_creation() -> void:
 	_title_screen.hide()
-	_active_campaign_screen.hide()
+	_desk.hide()
 	_char_gen.show()
 
 
