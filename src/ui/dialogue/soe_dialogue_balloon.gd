@@ -3,14 +3,14 @@ extends CanvasLayer
 
 signal finished
 
+var _dialogue_resource: DialogueResource
+var _game_states: Array = []
+var _next_id: String = ""
+
 @onready var speaker_label: Label = %Speaker
 @onready var dialogue_label: RichTextLabel = %Dialogue
 @onready var response_list: VBoxContainer = %Responses
 @onready var continue_button: Button = %Continue
-
-var _dialogue_resource: DialogueResource
-var _game_states: Array = []
-var _next_id: String = ""
 
 
 func _ready() -> void:
