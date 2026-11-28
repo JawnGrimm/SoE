@@ -280,7 +280,6 @@ func _refresh_all() -> void:
 
 
 func _refresh_assignments() -> void:
-	var campaign_id: String = str(_context["campaign_id"])
 	var career_path: StringName = _career.id
 	var institution_def_id: StringName = _institution.id
 	var assignment_ids: Array[StringName] = []
@@ -307,7 +306,7 @@ func _refresh_assignments() -> void:
 		if card == null:
 			card = _create_card(data, "Assignment_%s" % str(assignment_id))
 			card.card_clicked.connect(_on_assignment_card_clicked)
-			card.move_to(_assignment_hand, Card.MoveConfig.new(0.0))
+			_move_card(card, _assignment_hand, 0.0)
 			_assignment_cards[assignment_id] = card
 		else:
 			card.apply_data(data)
@@ -357,11 +356,11 @@ func _refresh_challenges() -> void:
 		if status == "open":
 			card.undraggable = false
 			if card.get_parent() != _challenge_hand and card.get_parent() != _challenge_slot:
-				card.move_to(_challenge_hand, Card.MoveConfig.new(0.0))
+				_move_card(card, _challenge_hand, 0.0)
 		else:
 			card.undraggable = true
 			if card.get_parent() != _challenge_archive:
-				card.move_to(_challenge_archive, Card.MoveConfig.new(0.0))
+				_move_card(card, _challenge_archive, 0.0)
 
 
 func _refresh_epics() -> void:
@@ -428,7 +427,7 @@ func _refresh_epics() -> void:
 			_active_epic_hand if outcome == "active" else _completed_epic_hand
 		)
 		if card.get_parent() != target_hand:
-			card.move_to(target_hand, Card.MoveConfig.new(0.0))
+			_move_card(card, target_hand, 0.0)
 
 
 func _create_card(data: DocketCardData, card_name: String) -> DocketCard:
@@ -446,7 +445,7 @@ func _on_assignment_card_clicked(card: Card) -> void:
 		var previous: Card = _assignment_slot.get_card()
 		if previous != null:
 			previous.move_to(_assignment_hand, Card.MoveConfig.new(0.0))
-		docket_card.move_to(_assignment_slot, Card.MoveConfig.new(0.0))
+		docket__move_card(card, _assignment_slot, 0.0)
 	_stage.focus_assignment()
 
 
@@ -532,7 +531,7 @@ func _on_assignment_action_pressed(action_id: String) -> void:
 		return
 	var assignment_card: Card = _assignment_slot.get_card()
 	if assignment_card != null:
-		assignment_card.move_to(_assignment_hand, Card.MoveConfig.new(0.0))
+		assignment__move_card(card, _assignment_hand, 0.0)
 	_selected_assignment_id = &""
 	_clear_buttons(_action_buttons)
 	_status_label.text = "The record is entered. Any resulting dispute is now on the docket."
@@ -550,8 +549,8 @@ func _on_challenge_card_clicked(card: Card) -> void:
 	if _challenge_slot.get_card() != docket_card:
 		var previous: Card = _challenge_slot.get_card()
 		if previous != null:
-			previous.move_to(_challenge_hand, Card.MoveConfig.new(0.0))
-		docket_card.move_to(_challenge_slot, Card.MoveConfig.new(0.0))
+			_move_card(previous, _challenge_hand, 0.0)
+		_move_card(docket_card, _challenge_slot, 0.0)
 	_stage.focus_challenge()
 
 
@@ -621,7 +620,7 @@ func _on_challenge_option_pressed(option_id: String) -> void:
 		return
 	var challenge_card: Card = _challenge_slot.get_card()
 	if challenge_card != null:
-		challenge_card.move_to(_challenge_archive, Card.MoveConfig.new(0.0))
+		challenge__move_card(card, _challenge_archive, 0.0)
 	_selected_challenge_id = ""
 	_clear_buttons(_challenge_buttons)
 	_status_label.text = "The dispute is resolved. Its longer consequences are now recorded."
@@ -705,6 +704,12 @@ func _refresh_work_log() -> void:
 			]
 		)
 	_work_log.text = "\n\n".join(lines) if not lines.is_empty() else "No work has been entered yet."
+
+
+func _move_card(card: Card, target: CardContainer, duration: float) -> void:
+	var config: Card.MoveConfig = Card.MoveConfig.new()
+	config.duration = duration
+	card.move_to(target, config)
 
 
 func _find_button(container: VBoxContainer, button_name: String) -> Button:
