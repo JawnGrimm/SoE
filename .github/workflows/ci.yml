@@ -21,6 +21,7 @@ jobs:
       - name: Checkout repository and pinned addons
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.head_ref }}
           submodules: recursive
 
       - name: Download licensed Noto Sans Cuneiform font
