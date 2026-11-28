@@ -406,8 +406,12 @@ func dispose() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE:
-		dispose()
+	if what != NOTIFICATION_PREDELETE or not is_instance_valid(_skills):
+		return
+	if _skills.changed.is_connected(_on_skills_changed):
+		_skills.changed.disconnect(_on_skills_changed)
+	_skills.free()
+	_skills = null
 
 
 func _ready() -> bool:
