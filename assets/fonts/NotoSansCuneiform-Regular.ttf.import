@@ -2,12 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-path="res://.godot/imported/NotoSansCuneiform-Regular.ttf.fontdata"
+uid="uid://b0i5ipn75noh6"
+path="res://.godot/imported/NotoSansCuneiform-Regular.ttf-ae8ecc82c3713b21d1ac7a90abf976a8.fontdata"
 
 [deps]
 
 source_file="res://assets/fonts/NotoSansCuneiform-Regular.ttf"
-dest_files=["res://.godot/imported/NotoSansCuneiform-Regular.ttf.fontdata"]
+dest_files=["res://.godot/imported/NotoSansCuneiform-Regular.ttf-ae8ecc82c3713b21d1ac7a90abf976a8.fontdata"]
 
 [params]
 
