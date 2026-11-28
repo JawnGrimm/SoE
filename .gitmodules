@@ -1,0 +1,4 @@
+[submodule "vendor/gdUnit4"]
+	path = vendor/gdUnit4
+	url = https://github.com/godot-gdunit-labs/gdUnit4.git
+	branch = v6.2.3
