@@ -234,11 +234,13 @@ func _format_numeric_dictionary(value: Variant) -> String:
 func _format_obligations(value: Variant) -> PackedStringArray:
 	var entries: PackedStringArray = []
 	if value is Dictionary:
-		entries.append(_format_obligation(value))
+		var obligation_dictionary: Dictionary = value
+		entries.append(_format_obligation(obligation_dictionary))
 	elif value is Array:
 		for obligation: Variant in value:
 			if obligation is Dictionary:
-				entries.append(_format_obligation(obligation))
+				var obligation_dictionary: Dictionary = obligation
+				entries.append(_format_obligation(obligation_dictionary))
 	return entries if not entries.is_empty() else PackedStringArray(["None"])
 
 
