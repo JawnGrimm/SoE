@@ -18,9 +18,7 @@ func _ready() -> void:
 
 
 func start(
-	with_dialogue_resource: DialogueResource = null,
-	cue: String = "",
-	extra_game_states: Array = []
+	with_dialogue_resource: DialogueResource = null, cue: String = "", extra_game_states: Array = []
 ) -> void:
 	if is_instance_valid(with_dialogue_resource):
 		_dialogue_resource = with_dialogue_resource
@@ -33,9 +31,7 @@ func start(
 
 
 func _advance(next_id: String) -> void:
-	var line: DialogueLine = await _dialogue_resource.get_next_dialogue_line(
-		next_id, _game_states
-	)
+	var line: DialogueLine = await _dialogue_resource.get_next_dialogue_line(next_id, _game_states)
 	if line == null:
 		finished.emit()
 		queue_free()
