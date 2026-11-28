@@ -1,26 +1,9 @@
-"[0m
-[36;1mcat src/sim/career/campaign_setup.gd[0m
-shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
-env:
-  pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
-  PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
-  Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
-  Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
-  Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
-  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
-##[endgroup]
-reformatted src/sim/career/campaign_setup.gd
-1 file reformatted, 24 files left unchanged.
-=== CAMPAIGN SETUP FORMAT ===
 class_name CampaignSetup
 extends RefCounted
-
 var _database: CampaignDB
 var _catalog: ContentCatalog
 var _world: WorldEngine
 var _career: CareerEngine
-
-
 func configure(database: CampaignDB, catalog: ContentCatalog) -> bool:
 	if database == null or not database.is_open() or catalog == null:
 		return false
@@ -32,8 +15,6 @@ func configure(database: CampaignDB, catalog: ContentCatalog) -> bool:
 	_world = WorldEngine.new()
 	_career = CareerEngine.new()
 	return _world.configure(database, catalog) and _career.configure(database, catalog)
-
-
 func initialize_campaign(rng: SimRng, clock: SimClock, options: Dictionary) -> bool:
 	if not _ready() or rng == null or clock == null:
 		return false
@@ -123,8 +104,6 @@ func initialize_campaign(rng: SimRng, clock: SimClock, options: Dictionary) -> b
 		rng.load_state(rng_snapshot)
 		clock.load_state(clock_snapshot)
 	return success
-
-
 func _resolve_modifiers(era: EraDef, origin_id: String, answers: Dictionary) -> Dictionary:
 	var origins_value: Variant = era.metadata.get("origins", [])
 	if not origins_value is Array:
@@ -170,8 +149,6 @@ func _resolve_modifiers(era: EraDef, origin_id: String, answers: Dictionary) -> 
 				valid = false
 				break
 	return combined if valid else {}
-
-
 func _merge_effects(target: Dictionary, value: Variant) -> void:
 	if not value is Dictionary:
 		return
@@ -235,8 +212,6 @@ func _merge_effects(target: Dictionary, value: Variant) -> void:
 			target[key] = merged_fields
 		else:
 			target[key] = incoming
-
-
 func _apply_modifiers(
 	campaign_id: String,
 	actor_id: String,
@@ -268,8 +243,6 @@ func _apply_modifiers(
 	if xp_delta > 0 and not _career.add_xp(campaign_id, career_id, xp_delta):
 		return false
 	return true
-
-
 func _apply_obligations(campaign_id: String, career_id: String, value: Variant) -> bool:
 	if value == null:
 		return true
@@ -283,8 +256,6 @@ func _apply_obligations(campaign_id: String, career_id: String, value: Variant) 
 		if not _career.add_obligation(campaign_id, career_id, entry):
 			return false
 	return true
-
-
 func _apply_actor_attributes(campaign_id: String, actor_id: String, deltas: Dictionary) -> bool:
 	var rows: Array[Dictionary] = _database.query(
 		"SELECT actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;",
@@ -306,8 +277,6 @@ func _apply_actor_attributes(campaign_id: String, actor_id: String, deltas: Dict
 		"UPDATE actors SET actor_payload_json = ? WHERE campaign_id = ? AND id = ?;",
 		[JSON.stringify(payload), campaign_id, actor_id]
 	)
-
-
 func _ready() -> bool:
 	return (
 		_database != null
@@ -316,4 +285,3 @@ func _ready() -> bool:
 		and _world != null
 		and _career != null
 	)
-
