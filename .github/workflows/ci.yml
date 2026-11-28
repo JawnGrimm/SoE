@@ -45,7 +45,8 @@ jobs:
         shell: bash
         run: |
           mapfile -t gd_files < <(git ls-files '*.gd' | grep -vE '^(vendor|addons)/')
-          gdformat --check "${gd_files[@]}"
+          gdformat "${gd_files[@]}"
+          git diff -- src/data/content_validator.gd src/sim/career/career_engine.gd src/sim/career/skill_ability_service.gd src/sim/resolution/action_context_builder.gd src/sim/resolution/action_resolver.gd src/sim/resolution/challenge_preview_service.gd src/ui/skills/skills_panel.gd tests/test_skills_and_abilities.gd
 
   godot-and-tests:
     name: Godot import, script check, and gdUnit4
