@@ -35,16 +35,15 @@ func initialize_campaign(rng: SimRng, clock: SimClock, options: Dictionary) -> b
 	var institution_def_id: StringName = StringName(str(options.get("institution_def_id", "")))
 	var origin_id: String = str(options.get("origin_id", ""))
 	var answers_value: Variant = options.get("backstory_answers", {})
-	if campaign_id.is_empty() or actor_id.is_empty() or actor_name.is_empty():
-		return false
-	if lineage_id.is_empty() or career_id.is_empty() or institution_id.is_empty():
-		return false
-	if not answers_value is Dictionary:
-		return false
 	var era: EraDef = _catalog.eras.get(era_id)
 	var career_def: CareerDef = _catalog.careers.get(career_def_id)
 	var institution_def: InstitutionDef = _catalog.institutions.get(institution_def_id)
-	if era == null or career_def == null or institution_def == null:
+	if (
+		campaign_id.is_empty() or actor_id.is_empty() or actor_name.is_empty()
+		or lineage_id.is_empty() or career_id.is_empty() or institution_id.is_empty()
+		or not answers_value is Dictionary or era == null or career_def == null
+		or institution_def == null
+	):
 		return false
 	if not career_def.available_era_ids.has(era_id) or not institution_def.era_ids.has(era_id):
 		return false
@@ -123,29 +122,32 @@ func _resolve_modifiers(era: EraDef, origin_id: String, answers: Dictionary) -> 
 	var combined: Dictionary = {}
 	_merge_effects(combined, selected_origin.get("modifiers", {}))
 	var questions_value: Variant = era.metadata.get("backstory_questions", [])
-	if not questions_value is Array:
-		return {}
-	for question: Variant in questions_value:
-		if not question is Dictionary:
-			return {}
-		var question_data: Dictionary = question
-		var question_id: String = str(question_data.get("id", ""))
-		if not answers.has(question_id):
-			return {}
-		var chosen_id: String = str(answers[question_id])
-		var options_value: Variant = question_data.get("options", [])
-		if not options_value is Array:
-			return {}
-		var found: bool = false
-		for answer_option: Variant in options_value:
-			if answer_option is Dictionary and str(answer_option.get("id", "")) == chosen_id:
-				_merge_effects(combined, answer_option.get("modifiers", {}))
-				found = true
+	var valid: bool = questions_value is Array
+	if valid:
+		for question: Variant in questions_value:
+			if not question is Dictionary:
+				valid = false
 				break
-		if not found:
-			return {}
-	return combined
-
+			var question_data: Dictionary = question
+			var question_id: String = str(question_data.get("id", ""))
+			if not answers.has(question_id):
+				valid = false
+				break
+			var chosen_id: String = str(answers[question_id])
+			var options_value: Variant = question_data.get("options", [])
+			if not options_value is Array:
+				valid = false
+				break
+			var found: bool = false
+			for answer_option: Variant in options_value:
+				if answer_option is Dictionary and str(answer_option.get("id", "")) == chosen_id:
+					_merge_effects(combined, answer_option.get("modifiers", {}))
+					found = true
+					break
+			if not found:
+				valid = false
+				break
+	return combined if valid else {}
 
 func _merge_effects(target: Dictionary, value: Variant) -> void:
 	if not value is Dictionary:
