@@ -300,11 +300,13 @@ func test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks() -> void:
 		_challenge_command(context, challenge_id, "call_witness")
 	)
 	assert_bool(resolved.accepted).is_true()
-	assert_str(str(service.get_armed_id(campaign_id, career_id))).is_empty()
-	var cooldowns: Dictionary = service.get_cooldowns(campaign_id, career_id)
+	var ui_state: Dictionary = service.get_ability_ui_state(campaign_id, career_id)
+	assert_str(str(ui_state.get("armed_ability_id", ""))).is_empty()
+	var cooldowns: Dictionary = ActionValue.to_dictionary(ui_state.get("cooldowns", {}))
 	assert_int(ActionValue.to_int(cooldowns.get("ability_civil_witness", 0))).is_equal(1)
 	assert_bool(resolver.advance_period(_period_command(context)).accepted).is_true()
-	cooldowns = service.get_cooldowns(campaign_id, career_id)
+	ui_state = service.get_ability_ui_state(campaign_id, career_id)
+	cooldowns = ActionValue.to_dictionary(ui_state.get("cooldowns", {}))
 	assert_int(ActionValue.to_int(cooldowns.get("ability_civil_witness", 0))).is_equal(0)
 	assert_bool(database.close_database()).is_true()
 
@@ -338,7 +340,8 @@ func test_invalid_assignment_rolls_back_armed_ability_rng_and_clock() -> void:
 	assert_int(clock.tick).is_equal(0)
 	assert_that(rng.save_state()).is_equal(before_rng)
 	var skill_service: SkillAbilityService = resolver.get_skill_ability_service()
-	assert_str(str(skill_service.get_armed_id(campaign_id, career_id))).is_equal(
+	var ui_state: Dictionary = skill_service.get_ability_ui_state(campaign_id, career_id)
+	assert_str(str(ui_state.get("armed_ability_id", ""))).is_equal(
 		"ability_civil_witness"
 	)
 	var record_rows: Array[Dictionary] = database.query(
