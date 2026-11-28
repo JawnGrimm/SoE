@@ -246,4 +246,3 @@ func _ready() -> bool:
 		and _world != null
 		and _career != null
 	)
-
