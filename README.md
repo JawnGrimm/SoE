@@ -18,7 +18,11 @@ The project has three architectural layers:
 
 Simulation advances through discrete events and scheduled periods. There are no per-frame simulation ticks. Deterministic seeded randomness is required for reproducible simulation and tests.
 
-Static authored definitions (eras, careers, institutions, works/documents, challenges, and historical epics) are native typed Godot Resources tracked in Git. Dynamic campaign state and the multi-era ledger are pure GDScript indexed state, saved through versioned snapshots. No database or GDExtension is part of the bootstrap architecture.
+Static authored definitions (eras, careers, institutions, works/documents, challenges, and historical epics) are native typed Godot Resources tracked in Git and loaded through **Godot Resource Groups**. Dynamic campaign state and the multi-era historical ledger are persisted with **godot-sqlite**; GDScript owns domain rules and indexed in-memory state, while SQLite is the durable storage layer. Persistence must not decide game rules.
+
+## Addon-first architecture
+
+Use established Godot addons and engine features for their intended subsystem. Do not recreate a subsystem already selected for the project. The planned stack, responsibilities, and integration rules are recorded in [docs/STACK.md](docs/STACK.md).
 
 Authored content belongs in `content/`; schemas belong in `src/data/`; simulation rules belong in `src/sim/`; presentation belongs in `src/ui/`. Keep content out of hard-coded gameplay logic. Do not add placeholder scripts, dummy scenes, empty stubs, or invented content.
 
@@ -31,6 +35,7 @@ Authored content belongs in `content/`; schemas belong in `src/data/`; simulatio
 - `src/sim/resolution/` — the single action-resolution boundary.
 - `src/ui/` — presentation that dispatches commands and renders results.
 - `content/` — authored Resource definitions.
+- `docs/STACK.md` — addon-first subsystem choices and integration boundaries.
 - `tests/` — automated tests and invariants.
 
 Git does not track empty directories. Directory contract documents establish the intended boundaries without adding dummy code or placeholder content.
