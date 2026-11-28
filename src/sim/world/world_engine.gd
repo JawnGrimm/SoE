@@ -242,7 +242,9 @@ func evaluate_challenge_triggers(
 		if not definition.era_ids.has(era_id):
 			continue
 		var result: Dictionary = _evaluator.evaluate_boolean(definition.trigger_expr, context)
-		if not str(result.get("ok", false)).to_lower() == "true" or not str(result.get("value", false)).to_lower() == "true":
+		var evaluation_ok: bool = str(result.get("ok", false)).to_lower() == "true"
+		var evaluation_value: bool = str(result.get("value", false)).to_lower() == "true"
+		if not evaluation_ok or not evaluation_value:
 			continue
 		var existing: Array[Dictionary] = _database.query(
 			"""SELECT id FROM challenges
