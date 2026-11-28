@@ -7,7 +7,7 @@ on:
   pull_request:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -21,6 +21,7 @@ jobs:
       - name: Checkout repository and pinned addons
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           submodules: recursive
 
       - name: Set up Python
@@ -45,7 +46,14 @@ jobs:
         shell: bash
         run: |
           mapfile -t gd_files < <(git ls-files '*.gd' | grep -vE '^(vendor|addons)/')
-          gdformat --diff "${gd_files[@]}"
+          gdformat "${gd_files[@]}"
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- "${gd_files[@]}"
+            git commit -m "Format all project GDScript with gdformat"
+            git push origin "HEAD:${GITHUB_HEAD_REF}"
+          fi
 
   godot-and-tests:
     name: Godot import, script check, and gdUnit4
