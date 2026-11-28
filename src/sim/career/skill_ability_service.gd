@@ -395,5 +395,19 @@ func _pay_resources(institution_id: String, costs: Dictionary) -> bool:
 	return true
 
 
+func dispose() -> void:
+	if _skills == null:
+		return
+	if _skills.changed.is_connected(_on_skills_changed):
+		_skills.changed.disconnect(_on_skills_changed)
+	_skills.free()
+	_skills = null
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		dispose()
+
+
 func _ready() -> bool:
 	return _database != null and _database.is_open() and _catalog != null and _career_engine != null
