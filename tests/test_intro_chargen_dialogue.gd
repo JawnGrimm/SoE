@@ -31,9 +31,7 @@ func test_state_chart_moves_through_the_four_application_states() -> void:
 	var creation_state: AtomicState = (
 		app.get_node("StateChart/AppFlow/CharacterCreation") as AtomicState
 	)
-	var active_state: AtomicState = (
-		app.get_node("StateChart/AppFlow/ActiveCampaign") as AtomicState
-	)
+	var active_state: AtomicState = app.get_node("StateChart/AppFlow/ActiveCampaign") as AtomicState
 	assert_bool(title_state.active).is_true()
 	chart.send_event(&"begin_intro")
 	assert_bool(intro_state.active).is_true()
@@ -53,13 +51,9 @@ func test_character_creation_persists_a_campaign_and_keeps_live_context() -> voi
 	chart.send_event(&"begin_intro")
 	app._on_intro_finished()
 	var presenter: CharGenPresenter = app.get_node("CharGenPresenter") as CharGenPresenter
-	var actor_name: LineEdit = (
-		presenter.get_node("Panel/Margin/Layout/ActorName") as LineEdit
-	)
+	var actor_name: LineEdit = presenter.get_node("Panel/Margin/Layout/ActorName") as LineEdit
 	actor_name.text = "Ninsun"
-	var confirm_button: Button = (
-		presenter.get_node("Panel/Margin/Layout/Actions/Confirm") as Button
-	)
+	var confirm_button: Button = presenter.get_node("Panel/Margin/Layout/Actions/Confirm") as Button
 	confirm_button.pressed.emit()
 	var campaign_id: String = str(app.active_campaign_context.get("campaign_id", ""))
 	assert_bool(not campaign_id.is_empty()).is_true()
@@ -84,9 +78,7 @@ func test_character_creation_persists_a_campaign_and_keeps_live_context() -> voi
 	assert_bool(app.active_campaign_context.has("clock")).is_true()
 	assert_bool(app.active_campaign_context.has("catalog")).is_true()
 	assert_bool(app.active_campaign_context.has("campaign_setup")).is_true()
-	var active_state: AtomicState = (
-		app.get_node("StateChart/AppFlow/ActiveCampaign") as AtomicState
-	)
+	var active_state: AtomicState = app.get_node("StateChart/AppFlow/ActiveCampaign") as AtomicState
 	assert_bool(active_state.active).is_true()
 	app.queue_free()
 	await get_tree().process_frame
@@ -101,9 +93,9 @@ func test_body_font_uses_cuneiform_as_its_fallback() -> void:
 	assert_str(body_font.fallbacks[0].resource_path).is_equal(
 		"res://assets/fonts/NotoSansCuneiform-Regular.ttf"
 	)
-	var cuneiform_font: FontFile = load(
-		"res://assets/fonts/NotoSansCuneiform-Regular.ttf"
-	) as FontFile
+	var cuneiform_font: FontFile = (
+		load("res://assets/fonts/NotoSansCuneiform-Regular.ttf") as FontFile
+	)
 	assert_object(cuneiform_font).is_not_null()
 	assert_bool(cuneiform_font.multichannel_signed_distance_field).is_true()
 	app.queue_free()
