@@ -82,6 +82,10 @@ func initialize_campaign(rng: SimRng, clock: SimClock, options: Dictionary) -> b
 			["campaign_era:%s" % campaign_id, str(era_id)]
 		)
 	if success:
+		var starting_location_id: String = str(era.metadata.get("starting_location_id", ""))
+		if not starting_location_id.is_empty():
+			success = _database._set_current_location(campaign_id, actor_id, starting_location_id)
+	if success:
 		success = _world.create_lineage(campaign_id, lineage_id, lineage_name, "household")
 	if success:
 		success = _world.create_actor(campaign_id, actor_id, actor_name, "person", lineage_id)

@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://src/ui/desk/storehouse_desk_presenter.gd" id="1"]
 [ext_resource type="PackedScene" path="res://src/ui/desk/desk_stage.tscn" id="2"]
 [ext_resource type="Script" path="res://src/ui/desk/docket_card_slot.gd" id="3"]
 [ext_resource type="Script" path="res://addons/simple_cards/containers/hand/card_hand.gd" id="4"]
+[ext_resource type="PackedScene" path="res://src/ui/map/travel_map_view.tscn" id="5"]
 
 [node name="StorehouseDesk" type="Control"]
 anchors_preset = 15
@@ -55,6 +56,15 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Close period"
 tooltip_text = "Advance one simulation period and update ongoing epics."
+
+[node name="MapToggle" type="Button" parent="Scroll/Margin/Page/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Map / Travel"
+
+[node name="MapView" parent="Scroll/Margin/Page" instance=ExtResource("5")]
+layout_mode = 2
+visible = false
 
 [node name="StageContainer" type="SubViewportContainer" parent="Scroll/Margin/Page"]
 unique_name_in_owner = true

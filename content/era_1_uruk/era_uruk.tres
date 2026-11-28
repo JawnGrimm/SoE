@@ -10,6 +10,18 @@ skill_keys = Array[StringName]([&"accounting", &"literacy", &"administration", &
 document_medium = &"clay_tablet"
 transition_expr = "era_ready == true"
 metadata = {
+"location_graph_path": "res://content/era_1_uruk/location_graph_uruk.tres",
+"province_map_path": "res://content/era_1_uruk/province_map_uruk.tres",
+"starting_location_id": "storehouse",
+"location_to_province": {
+"storehouse": "storehouse_quarter",
+"temple_granary": "temple_quarter",
+"city_garrison": "garrison_quarter",
+"caravan_wharf": "wharf_quarter",
+"outer_village": "outer_village",
+"marsh_reed_post": "marsh_reed_post"
+},
+"travel_costs": {"default": 1},
 "intro_dialogue_path": "res://content/era_1_uruk/intro_uruk.dialogue",
 "choice_markers": ["𒁹", "𒈫", "𒐈", "𒐉"],
 "origins": [

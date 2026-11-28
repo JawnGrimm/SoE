@@ -364,6 +364,7 @@ func get_save_metadata() -> Dictionary:
 		"status": str(career_state.get("status", "active")),
 		"actor_id": str(row.get("actor_id", "")),
 		"career_id": str(row.get("career_id", "")),
+		"current_location_id": _get_current_location(campaign_id, str(row.get("actor_id", ""))),
 	}
 
 
@@ -414,6 +415,32 @@ func _get_campaign_meta(campaign_id: String, key: String) -> String:
 		["campaign:%s:%s" % [campaign_id, key]]
 	)
 	return str(rows[0].get("meta_value", "")) if not rows.is_empty() else ""
+
+
+func _set_current_location(campaign_id: String, actor_id: String, location_id: String) -> bool:
+	if campaign_id.is_empty() or actor_id.is_empty() or location_id.is_empty():
+		return false
+	return _set_campaign_meta(campaign_id, "current_location:%s" % actor_id, location_id)
+
+
+func _get_current_location(campaign_id: String, actor_id: String) -> String:
+	if campaign_id.is_empty() or actor_id.is_empty():
+		return ""
+	return _get_campaign_meta(campaign_id, "current_location:%s" % actor_id)
+
+
+func _set_route_overrides(campaign_id: String, overrides: Dictionary) -> bool:
+	if campaign_id.is_empty():
+		return false
+	return _set_campaign_meta(campaign_id, "route_overrides", JSON.stringify(overrides))
+
+
+func _get_route_overrides(campaign_id: String) -> Dictionary:
+	var raw: String = _get_campaign_meta(campaign_id, "route_overrides")
+	if raw.is_empty():
+		return {}
+	var parsed: Variant = JSON.parse_string(raw)
+	return parsed if parsed is Dictionary else {}
 
 
 func foreign_keys_enabled() -> bool:
