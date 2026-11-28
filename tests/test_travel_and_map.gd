@@ -284,7 +284,7 @@ func test_location_and_route_overrides_survive_save_manager_reload() -> void:
 
 
 func test_province_map_and_camera_are_isolated_from_control_ui() -> void:
-		var era_resource: Resource = load("res://content/era_1_uruk/era_uruk.tres")
+	var era_resource: Resource = load("res://content/era_1_uruk/era_uruk.tres")
 	assert_object(era_resource).is_not_null()
 	assert_bool(era_resource is EraDef).is_true()
 	if not era_resource is EraDef:
