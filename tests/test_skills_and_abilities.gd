@@ -1,0 +1,395 @@
+extends GdUnitTestSuite
+
+
+func _create_campaign(
+	database: CampaignDB,
+	campaign_id: String,
+	career_def_id: String = "civil",
+	institution_def_id: String = "storehouse"
+) -> Dictionary:
+	var catalog: ContentCatalog = ContentCatalog.new()
+	assert_bool(catalog.load_from_group_path("res://content/content_group.tres")).is_true()
+	var setup: CampaignSetup = CampaignSetup.new()
+	assert_bool(setup.configure(database, catalog)).is_true()
+	var career_def: CareerDef = catalog.careers[StringName(career_def_id)]
+	var institution_def: InstitutionDef = catalog.institutions[StringName(institution_def_id)]
+	var rng: SimRng = SimRng.new()
+	var clock: SimClock = SimClock.new()
+	var options: Dictionary = {
+		"campaign_id": campaign_id,
+		"actor_id": campaign_id + "_actor",
+		"actor_name": "Test Scribe",
+		"lineage_id": campaign_id + "_lineage",
+		"lineage_name": "Test Household",
+		"career_id": campaign_id + "_career",
+		"career_def_id": career_def_id,
+		"institution_id": campaign_id + "_institution",
+		"institution_def_id": institution_def_id,
+		"era_id": "uruk",
+		"origin_id": "city",
+		"backstory_answers": {"household_trade": "grain", "first_lesson": "elder"},
+		"rng_seed": 81273,
+		"created_at": "skills_test",
+	}
+	assert_bool(setup.initialize_campaign(rng, clock, options)).is_true()
+	var resolver: ActionResolver = ActionResolver.new()
+	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
+	var service: SkillAbilityService = resolver.get_skill_ability_service()
+	var skills: TKSkills = service.get_skills(campaign_id, str(options["career_id"]))
+	assert_object(skills).is_not_null()
+	if skills != null and skills.get_parent() == null:
+		add_child(skills)
+	var career_engine: CareerEngine = CareerEngine.new()
+	assert_bool(career_engine.configure(database, catalog)).is_true()
+	return {
+		"catalog": catalog,
+		"setup": setup,
+		"career_def": career_def,
+		"institution_def": institution_def,
+		"rng": rng,
+		"clock": clock,
+		"options": options,
+		"resolver": resolver,
+		"service": service,
+		"skills": skills,
+		"career_engine": career_engine,
+	}
+
+
+func _assignment_command(context: Dictionary, action_id: String = "stamp") -> ActionCommand:
+	var options: Dictionary = context["options"]
+	var clock: SimClock = context["clock"]
+	var command: ActionCommand = ActionCommand.new()
+	command.command_id = str(options["campaign_id"]) + "_assignment_" + str(clock.tick)
+	command.actor_id = str(options["actor_id"])
+	command.action_type = &"resolve_assignment"
+	command.issued_tick = clock.tick
+	command.payload = {
+		"campaign_id": str(options["campaign_id"]),
+		"career_id": str(options["career_id"]),
+		"assignment_id": "grain_reckoning",
+		"era_id": "uruk",
+		"institution_id": str(options["institution_id"]),
+		"action_type": action_id,
+		"is_forged": action_id == "forge",
+		"has_authority": false,
+		"document_type": "ration_ledger",
+		"subject": "Grain Reckoning",
+	}
+	return command
+
+
+func _challenge_command(context: Dictionary, challenge_id: String, option_id: String) -> ActionCommand:
+	var options: Dictionary = context["options"]
+	var clock: SimClock = context["clock"]
+	var command: ActionCommand = ActionCommand.new()
+	command.command_id = str(options["campaign_id"]) + "_challenge_" + option_id
+	command.actor_id = str(options["actor_id"])
+	command.action_type = &"resolve_challenge"
+	command.issued_tick = clock.tick
+	command.payload = {
+		"campaign_id": str(options["campaign_id"]),
+		"career_id": str(options["career_id"]),
+		"challenge_id": challenge_id,
+		"option_id": option_id,
+		"era_id": "uruk",
+	}
+	return command
+
+
+func _period_command(context: Dictionary) -> ActionCommand:
+	var options: Dictionary = context["options"]
+	var clock: SimClock = context["clock"]
+	var command: ActionCommand = ActionCommand.new()
+	command.command_id = str(options["campaign_id"]) + "_period_" + str(clock.tick)
+	command.actor_id = str(options["actor_id"])
+	command.action_type = &"advance_period"
+	command.issued_tick = clock.tick
+	command.payload = {
+		"campaign_id": str(options["campaign_id"]),
+		"career_id": str(options["career_id"]),
+		"era_id": "uruk",
+		"institution_id": str(options["institution_id"]),
+		"amount": 1,
+	}
+	return command
+
+
+func _learn_civil_witness(context: Dictionary) -> bool:
+	var service: SkillAbilityService = context["service"]
+	var options: Dictionary = context["options"]
+	var campaign_id: String = str(options["campaign_id"])
+	var career_id: String = str(options["career_id"])
+	for _rank in 3:
+		if not service.learn_skill(campaign_id, career_id, &"civil_accounting"):
+			return false
+	if not service.learn_skill(campaign_id, career_id, &"civil_administration"):
+		return false
+	return service.learn_skill(campaign_id, career_id, &"civil_discretion")
+
+
+func test_skill_tree_kit_and_bundled_inventory_addon_load() -> void:
+	var skill_plugin: ConfigFile = ConfigFile.new()
+	var inventory_plugin: ConfigFile = ConfigFile.new()
+	assert_int(skill_plugin.load("res://addons/skill_tree_kit/plugin.cfg")).is_equal(OK)
+	assert_int(inventory_plugin.load("res://addons/inventory_kit/plugin.cfg")).is_equal(OK)
+	assert_object(load("res://addons/skill_tree_kit/core/skill.gd")).is_not_null()
+	assert_object(load("res://addons/skill_tree_kit/core/skill_tree.gd")).is_not_null()
+	assert_object(load("res://addons/skill_tree_kit/nodes/skills.gd")).is_not_null()
+	assert_object(load("res://addons/skill_tree_kit/ui/tree_view.gd")).is_not_null()
+	var catalog: ContentCatalog = ContentCatalog.new()
+	assert_bool(catalog.load_from_group_path("res://content/content_group.tres")).is_true()
+	assert_int(ContentValidator.new().validate(catalog).size()).is_equal(0)
+	assert_int(catalog.abilities.size()).is_equal(8)
+	assert_int(catalog.skill_trees.size()).is_equal(4)
+
+
+func test_learning_obeys_prerequisites_row_gates_and_exclusive_branches() -> void:
+	var tree: TKSkillTree = load("res://content/era_1_uruk/tree_civil.tres")
+	assert_object(tree).is_not_null()
+	var skills: TKSkills = TKSkills.new()
+	add_child(skills)
+	skills.trees = [tree]
+	skills.points = 20
+	assert_bool(skills.can_learn(&"civil_administration").ok).is_false()
+	assert_bool(skills.learn(&"civil_accounting").ok).is_true()
+	assert_bool(skills.learn(&"civil_accounting").ok).is_true()
+	assert_bool(skills.can_learn(&"civil_administration").ok).is_true()
+	assert_bool(skills.learn(&"civil_administration").ok).is_true()
+	assert_bool(skills.can_learn(&"civil_precision").ok).is_false()
+	assert_bool(skills.learn(&"civil_accounting").ok).is_true()
+	assert_bool(skills.can_learn(&"civil_precision").ok).is_true()
+	assert_bool(skills.learn(&"civil_precision").ok).is_true()
+	assert_bool(skills.can_learn(&"civil_discretion").ok).is_false()
+	assert_bool(skills.can_unlearn(&"civil_accounting").ok).is_false()
+
+
+func test_passive_bonuses_and_rank_up_points_enter_action_context() -> void:
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database(":memory:")).is_true()
+	var context: Dictionary = _create_campaign(database, "skill_rank_points")
+	var service: SkillAbilityService = context["service"]
+	var options: Dictionary = context["options"]
+	var career_id: String = str(options["career_id"])
+	var campaign_id: String = str(options["campaign_id"])
+	assert_int(context["skills"].points).is_equal(5)
+	assert_bool(service.learn_skill(campaign_id, career_id, &"civil_accounting")).is_true()
+	assert_bool(service.learn_skill(campaign_id, career_id, &"civil_accounting")).is_true()
+	assert_int(service.get_skills(campaign_id, career_id).points).is_equal(3)
+	var career_engine: CareerEngine = context["career_engine"]
+	assert_bool(career_engine.add_xp(campaign_id, career_id, 40)).is_true()
+	var skills: TKSkills = service.get_skills(campaign_id, career_id)
+	assert_int(skills.points).is_equal(5)
+	var builder: ActionContextBuilder = ActionContextBuilder.new()
+	assert_bool(
+		builder.configure(
+			database, context["catalog"], career_engine, context["clock"], service
+		)
+	).is_true()
+	var action_context: Dictionary = builder.build_context(
+		campaign_id,
+		career_id,
+		&"uruk",
+		str(options["actor_id"]),
+		str(options["institution_id"])
+	)
+	assert_int(int(action_context["skill_accounting"])).is_equal(4)
+	assert_bool(database.close_database()).is_true()
+
+
+func test_passive_exposure_reduction_and_active_ability_modifiers() -> void:
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database(":memory:")).is_true()
+	var context: Dictionary = _create_campaign(database, "skill_exposure", "commercial", "trade")
+	var service: SkillAbilityService = context["service"]
+	var options: Dictionary = context["options"]
+	var campaign_id: String = str(options["campaign_id"])
+	var career_id: String = str(options["career_id"])
+	for _rank in 3:
+		assert_bool(service.learn_skill(campaign_id, career_id, &"merchant_accounting")).is_true()
+	assert_bool(service.learn_skill(campaign_id, career_id, &"merchant_negotiation")).is_true()
+	assert_bool(service.learn_skill(campaign_id, career_id, &"merchant_ledger")).is_true()
+	var resolver: ActionResolver = context["resolver"]
+	var actor_id: String = str(options["actor_id"])
+	var institution_id: String = str(options["institution_id"])
+	var base_context: Dictionary = resolver._context_builder.build_context(
+		campaign_id, career_id, &"uruk", actor_id, institution_id
+	)
+	assert_float(float(base_context["exposure_risk_delta"])).is_equal(-0.08)
+	assert_bool(
+		resolver.arm_ability(
+			campaign_id, career_id, actor_id, &"uruk", institution_id, &"ability_merchant_ledger"
+		)
+	).is_true()
+	var active_context: Dictionary = resolver._context_builder.build_context(
+		campaign_id, career_id, &"uruk", actor_id, institution_id
+	)
+	assert_float(float(active_context["exposure_risk_delta"])).is_equal(-0.23)
+	assert_bool(active_context["ability_ability_merchant_ledger_active"]).is_true()
+	assert_bool(database.close_database()).is_true()
+
+
+func test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks() -> void:
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database(":memory:")).is_true()
+	var context: Dictionary = _create_campaign(database, "skill_challenge_ability")
+	assert_bool(_learn_civil_witness(context)).is_true()
+	var resolver: ActionResolver = context["resolver"]
+	var options: Dictionary = context["options"]
+	var campaign_id: String = str(options["campaign_id"])
+	var career_id: String = str(options["career_id"])
+	var actor_id: String = str(options["actor_id"])
+	var institution_id: String = str(options["institution_id"])
+	assert_bool(resolver.resolve_assignment(_assignment_command(context)).accepted).is_true()
+	var rows: Array[Dictionary] = database.query(
+		"SELECT id FROM challenges WHERE campaign_id = ?;", [campaign_id]
+	)
+	assert_int(rows.size()).is_equal(1)
+	var challenge_id: String = str(rows[0]["id"])
+	assert_bool(
+		resolver.arm_ability(
+			campaign_id, career_id, actor_id, &"uruk", institution_id, &"ability_civil_witness"
+		)
+	).is_true()
+	var preview: Dictionary = resolver.preview_challenge_options(
+		campaign_id, challenge_id, career_id, actor_id, &"uruk"
+	)
+	var options_value: Variant = preview.get("options", [])
+	assert_bool(options_value is Array).is_true()
+	var option_available: bool = false
+	for option: Dictionary in options_value:
+		if str(option.get("id", "")) == "call_witness":
+			option_available = bool(option.get("available", false))
+	assert_bool(option_available).is_true()
+	var resolved: ResolutionResult = resolver.resolve_challenge(
+		_challenge_command(context, challenge_id, "call_witness")
+	)
+	assert_bool(resolved.accepted).is_true()
+	assert_str(str(service.get_armed_id(campaign_id, career_id))).is_empty()
+	assert_int(int(service.get_cooldowns(campaign_id, career_id).get("ability_civil_witness", 0))).is_equal(1)
+	assert_bool(resolver.advance_period(_period_command(context)).accepted).is_true()
+	assert_int(int(service.get_cooldowns(campaign_id, career_id).get("ability_civil_witness", 0))).is_equal(0)
+	assert_bool(database.close_database()).is_true()
+
+
+func test_invalid_assignment_rolls_back_armed_ability_rng_and_clock() -> void:
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database(":memory:")).is_true()
+	var context: Dictionary = _create_campaign(database, "skill_rollback")
+	assert_bool(_learn_civil_witness(context)).is_true()
+	var resolver: ActionResolver = context["resolver"]
+	var options: Dictionary = context["options"]
+	var campaign_id: String = str(options["campaign_id"])
+	var career_id: String = str(options["career_id"])
+	assert_bool(
+		resolver.arm_ability(
+			campaign_id,
+			career_id,
+			str(options["actor_id"]),
+			&"uruk",
+			str(options["institution_id"]),
+			&"ability_civil_witness"
+		)
+	).is_true()
+	var rng: SimRng = context["rng"]
+	var before_rng: Dictionary = rng.save_state()
+	var command: ActionCommand = _assignment_command(context, "not_authored")
+	var result: ResolutionResult = resolver.resolve_assignment(command)
+	assert_bool(result.accepted).is_false()
+	assert_that(result.result_code).is_equal(&"action_not_allowed")
+	assert_int(context["clock"].tick).is_equal(0)
+	assert_that(rng.save_state()).is_equal(before_rng)
+	assert_str(str(resolver.get_skill_ability_service().get_armed_id(campaign_id, career_id))).is_equal(
+		"ability_civil_witness"
+	)
+	assert_int(database.query("SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ?;", [campaign_id])[0]["count"]).is_equal(0)
+	assert_bool(database.close_database()).is_true()
+
+
+func test_save_manager_restores_learned_ranks_and_points() -> void:
+	var manager: SaveManager = SaveManager.new()
+	manager.delete_save("skill-tree-persistence")
+	var database: CampaignDB = manager.prepare_new_campaign()
+	assert_object(database).is_not_null()
+	var context: Dictionary = _create_campaign(database, "skill-tree-persistence")
+	var service: SkillAbilityService = context["service"]
+	var options: Dictionary = context["options"]
+	var campaign_id: String = str(options["campaign_id"])
+	var career_id: String = str(options["career_id"])
+	assert_bool(service.learn_skill(campaign_id, career_id, &"civil_accounting")).is_true()
+	assert_bool(service.learn_skill(campaign_id, career_id, &"civil_accounting")).is_true()
+	assert_bool(manager.finalize_new_campaign(campaign_id)).is_true()
+	assert_bool(manager.close_database()).is_true()
+	var loader: SaveManager = SaveManager.new()
+	var loaded_database: CampaignDB = loader.load_campaign(campaign_id)
+	assert_object(loaded_database).is_not_null()
+	var catalog: ContentCatalog = context["catalog"]
+	var career_engine: CareerEngine = CareerEngine.new()
+	assert_bool(career_engine.configure(loaded_database, catalog)).is_true()
+	var loaded_service: SkillAbilityService = SkillAbilityService.new()
+	assert_bool(loaded_service.configure(loaded_database, catalog, career_engine)).is_true()
+	var loaded_skills: TKSkills = loaded_service.get_skills(campaign_id, career_id)
+	add_child(loaded_skills)
+	assert_int(loaded_skills.get_rank(&"civil_accounting")).is_equal(2)
+	assert_int(loaded_skills.points).is_equal(3)
+	assert_bool(loader.close_database()).is_true()
+	assert_bool(loader.delete_save(campaign_id)).is_true()
+
+
+func test_descendant_succession_starts_with_fresh_skill_tree() -> void:
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database(":memory:")).is_true()
+	var context: Dictionary = _create_campaign(database, "skill_succession")
+	assert_bool(context["service"].learn_skill("skill_succession", "skill_succession_career", &"civil_accounting")).is_true()
+	assert_bool(context["service"].learn_skill("skill_succession", "skill_succession_career", &"civil_accounting")).is_true()
+	var resolver: ActionResolver = context["resolver"]
+	assert_bool(resolver.resolve_assignment(_assignment_command(context)).accepted).is_true()
+	var rows: Array[Dictionary] = database.query(
+		"SELECT id FROM challenges WHERE campaign_id = ?;", ["skill_succession"]
+	)
+	var result: ResolutionResult = resolver.resolve_challenge(
+		_challenge_command(context, str(rows[0]["id"]), "succession")
+	)
+	assert_bool(result.accepted).is_true()
+	var descendant_rows: Array[Dictionary] = database.query(
+		"""SELECT c.career_state_json FROM careers c
+		INNER JOIN actors a ON a.id = c.actor_id AND a.campaign_id = c.campaign_id
+		WHERE c.campaign_id = ? AND a.lineage_role = 'descendant';""",
+		["skill_succession"]
+	)
+	assert_int(descendant_rows.size()).is_equal(1)
+	var state_value: Variant = JSON.parse_string(str(descendant_rows[0]["career_state_json"]))
+	assert_bool(state_value is Dictionary).is_true()
+	var career_state: Dictionary = state_value
+	var skill_state: Dictionary = career_state["skill_ability"]
+	var tree_data: Dictionary = skill_state["tree_data"]
+	assert_int(int(tree_data["points"])).is_equal(5)
+	assert_that(tree_data["ranks"]).is_equal({})
+	assert_bool(database.close_database()).is_true()
+
+
+func test_skills_panel_instantiates_tree_view_without_orphan_nodes() -> void:
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database(":memory:")).is_true()
+	var context: Dictionary = _create_campaign(database, "skill_ui")
+	var panel_scene: PackedScene = load("res://src/ui/skills/skills_panel.tscn")
+	var panel: SkillsPanel = panel_scene.instantiate() as SkillsPanel
+	add_child(panel)
+	var options: Dictionary = context["options"]
+	assert_bool(
+		panel.configure(
+			context["service"],
+			context["resolver"],
+			str(options["campaign_id"]),
+			str(options["career_id"]),
+			str(options["actor_id"]),
+			&"uruk",
+			str(options["institution_id"])
+		)
+	).is_true()
+	await get_tree().process_frame
+	assert_object(panel.get_node_or_null("Margin/Column/TreeHost/TKTreeView")).is_not_null()
+	panel.queue_free()
+	await get_tree().process_frame
+	assert_int(Node.get_orphan_node_count()).is_equal(0)
+	assert_bool(database.close_database()).is_true()
