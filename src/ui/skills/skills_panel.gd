@@ -52,8 +52,8 @@ func configure(
 		_tree_view.close_requested.connect(hide)
 		_tree_host.add_child(_tree_view)
 	_tree_view.skills = _skills
-	if not _skills.changed.is_connected(_refresh_active_abilities):
-		_skills.changed.connect(_refresh_active_abilities)
+	if not _service.state_changed.is_connected(_refresh_active_abilities):
+		_service.state_changed.connect(_refresh_active_abilities)
 	_status_label.text = (
 		"Learn skills to unlock active abilities. Arm one for your next Assignment or Challenge."
 	)
@@ -76,9 +76,13 @@ func _refresh_active_abilities() -> void:
 		child.queue_free()
 	if _skills == null or _service == null:
 		return
-	var armed_id: StringName = _service.get_armed_id(_campaign_id, _career_id)
-	var cooldowns: Dictionary = _service.get_cooldowns(_campaign_id, _career_id)
-	for ability_id: StringName in _skills.get_abilities():
+	var ui_state: Dictionary = _service.get_ability_ui_state(_campaign_id, _career_id)
+	var armed_id: StringName = StringName(str(ui_state.get("armed_ability_id", "")))
+	var cooldowns: Dictionary = ActionValue.to_dictionary(ui_state.get("cooldowns", {}))
+	var abilities_value: Variant = ui_state.get("unlocked_abilities", [])
+	var abilities: Array = abilities_value if abilities_value is Array else []
+	for ability_id_value: Variant in abilities:
+		var ability_id: StringName = StringName(str(ability_id_value))
 		var ability: AbilityDef = _service.get_ability_definition(ability_id)
 		if ability == null:
 			continue
