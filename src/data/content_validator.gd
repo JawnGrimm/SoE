@@ -72,21 +72,10 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 		elif resource is AssignmentDef:
 			var assignment: AssignmentDef = resource as AssignmentDef
 			_nonempty(assignment.era_ids, "Assignment.era_ids", errors)
-			_nonempty(
-				assignment.allowed_actions, "Assignment.allowed_actions", errors
-			)
-			_expr(
-				assignment.precondition_expr,
-				"Assignment.precondition_expr",
-				errors
-			)
-			if (
-				assignment.base_exposure_risk < 0.0
-				or assignment.base_exposure_risk > 1.0
-			):
-				errors.append(
-					"Assignment.base_exposure_risk must be in [0, 1]."
-				)
+			_nonempty(assignment.allowed_actions, "Assignment.allowed_actions", errors)
+			_expr(assignment.precondition_expr, "Assignment.precondition_expr", errors)
+			if assignment.base_exposure_risk < 0.0 or assignment.base_exposure_risk > 1.0:
+				errors.append("Assignment.base_exposure_risk must be in [0, 1].")
 			for action: StringName in assignment.allowed_actions:
 				var has_symbol_key: bool = assignment.action_outcomes.has(action)
 				var has_string_key: bool = assignment.action_outcomes.has(str(action))
@@ -148,9 +137,7 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 					var advance: String = advance_value
 					if advance.is_empty():
 						if stage_index < epic.stages.size() - 1:
-							errors.append(
-								"Non-terminal Epic stage advance_expr must not be empty."
-							)
+							errors.append("Non-terminal Epic stage advance_expr must not be empty.")
 					else:
 						_expr(advance, "Epic stage advance_expr", errors)
 				if not stage.get("effects", null) is Dictionary:
