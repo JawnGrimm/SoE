@@ -34,69 +34,95 @@ func preview_assignment_actions(
 	institution_id: String,
 	assignment_id: StringName
 ) -> Dictionary:
+	var preview: Dictionary = {"ok": false, "message": "", "actions": []}
+	var failure_message: String = ""
+	var assignment: AssignmentDef = null
+	var career: Dictionary = {}
 	if not _ready():
-		return {"ok": false, "message": "The action resolver is not configured.", "actions": []}
-	var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
-	if assignment == null or not assignment.era_ids.has(era_id):
-		return {"ok": false, "message": "This assignment is unavailable in the current era.", "actions": []}
-	if not _campaign_era_matches(campaign_id, era_id):
-		return {"ok": false, "message": "The campaign era does not match this assignment.", "actions": []}
-	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
-	if career.is_empty() or str(career.get("actor_id", "")) != actor_id:
-		return {"ok": false, "message": "The selected career does not belong to this actor.", "actions": []}
-	var career_path: StringName = StringName(str(career.get("career_path", "")))
-	if not assignment.career_ids.is_empty() and not assignment.career_ids.has(career_path):
-		return {"ok": false, "message": "This assignment is not available to this career.", "actions": []}
-	if not _validate_assignment_institution(campaign_id, assignment, institution_id):
-		return {"ok": false, "message": "This assignment belongs to another institution.", "actions": []}
-	var unavailable_reason: String = ""
-	var skills_value: Variant = career.get("skills", {})
-	var skills: Dictionary = skills_value if skills_value is Dictionary else {}
-	for skill_key: Variant in assignment.required_skills:
-		var required: Variant = assignment.required_skills[skill_key]
-		if not required is int:
-			unavailable_reason = "The assignment has an invalid skill requirement."
-			break
-		if _as_int(skills.get(str(skill_key), 0)) < int(required):
-			unavailable_reason = "Required skill: %s %s." % [str(skill_key).replace("_", " "), str(required)]
-			break
-	var context: Dictionary = _build_context(
-		campaign_id, career_id, era_id, actor_id, institution_id
-	)
-	if unavailable_reason.is_empty() and not assignment.precondition_expr.is_empty():
-		var precondition: Dictionary = _evaluator.evaluate_boolean(
-			assignment.precondition_expr, context
+		failure_message = "The action resolver is not configured."
+	elif not _campaign_era_matches(campaign_id, era_id):
+		failure_message = "The campaign era does not match this assignment."
+	else:
+		assignment = _catalog.assignments.get(assignment_id)
+		if assignment == null or not assignment.era_ids.has(era_id):
+			failure_message = "This assignment is unavailable in the current era."
+		else:
+			career = _career_engine.get_career(campaign_id, career_id)
+			if career.is_empty() or str(career.get("actor_id", "")) != actor_id:
+				failure_message = "The selected career does not belong to this actor."
+			else:
+				var career_path: StringName = StringName(
+					str(career.get("career_path", ""))
+				)
+				if (
+					not assignment.career_ids.is_empty()
+					and not assignment.career_ids.has(career_path)
+				):
+					failure_message = "This assignment is not available to this career."
+				elif not _validate_assignment_institution(
+					campaign_id, assignment, institution_id
+				):
+					failure_message = "This assignment belongs to another institution."
+	if failure_message.is_empty() and assignment != null:
+		var unavailable_reason: String = ""
+		var skills_value: Variant = career.get("skills", {})
+		var skills: Dictionary = skills_value if skills_value is Dictionary else {}
+		for skill_key: Variant in assignment.required_skills:
+			var required: Variant = assignment.required_skills[skill_key]
+			if not required is int:
+				unavailable_reason = "The assignment has an invalid skill requirement."
+				break
+			if _as_int(skills.get(str(skill_key), 0)) < int(required):
+				unavailable_reason = (
+					"Required skill: %s %s."
+					% [str(skill_key).replace("_", " "), str(required)]
+				)
+				break
+		var context: Dictionary = _build_context(
+			campaign_id, career_id, era_id, actor_id, institution_id
 		)
-		if not _as_bool(precondition.get("ok", false)) or not _as_bool(precondition.get("value", false)):
-			unavailable_reason = "The institution lacks the resources required for this work."
-	var actions: Array[Dictionary] = []
-	for action_type: StringName in assignment.allowed_actions:
-		var outcome_value: Variant = assignment.action_outcomes.get(
-			action_type, assignment.action_outcomes.get(str(action_type), {})
-		)
-		if not outcome_value is Dictionary:
-			continue
-		var outcome: Dictionary = outcome_value
-		var official_value: Variant = outcome.get("official", outcome)
-		var official: Dictionary = official_value if official_value is Dictionary else {}
-		var is_forged: bool = action_type == &"forge"
-		var action_reason: String = unavailable_reason
-		if is_forged and not assignment.forgery_allowed:
-			action_reason = "Forgery is not permitted for this assignment."
-		actions.append(
-			{
-				"id": str(action_type),
-				"label": _action_label(action_type),
-				"available": action_reason.is_empty(),
-				"reason": action_reason,
-				"outcome": str(official.get("outcome", "resolved")),
-				"consequence": str(official.get("consequence", "")),
-				"xp_delta": _as_int(official.get("xp_delta", 0)),
-				"is_forged": is_forged,
-				"exposure_risk": assignment.base_exposure_risk if is_forged else 0.0,
-			}
-		)
-	return {"ok": not actions.is_empty(), "message": "", "actions": actions}
+		if unavailable_reason.is_empty() and not assignment.precondition_expr.is_empty():
+			var precondition: Dictionary = _evaluator.evaluate_boolean(
+				assignment.precondition_expr, context
+			)
+			if (
+				not _as_bool(precondition.get("ok", false))
+				or not _as_bool(precondition.get("value", false))
+			):
+				unavailable_reason = "The institution lacks the resources required for this work."
+		var actions: Array[Dictionary] = []
+		for action_type: StringName in assignment.allowed_actions:
+			var outcome_value: Variant = assignment.action_outcomes.get(
+				action_type, assignment.action_outcomes.get(str(action_type), {})
+			)
+			if not outcome_value is Dictionary:
+				continue
+			var outcome: Dictionary = outcome_value
+			var official_value: Variant = outcome.get("official", outcome)
+			var official: Dictionary = official_value if official_value is Dictionary else {}
+			var is_forged: bool = action_type == &"forge"
+			var action_reason: String = unavailable_reason
+			if is_forged and not assignment.forgery_allowed:
+				action_reason = "Forgery is not permitted for this assignment."
+			actions.append(
+				{
+					"id": str(action_type),
+					"label": _action_label(action_type),
+					"available": action_reason.is_empty(),
+					"reason": action_reason,
+					"outcome": str(official.get("outcome", "resolved")),
+					"consequence": str(official.get("consequence", "")),
+					"xp_delta": _as_int(official.get("xp_delta", 0)),
+					"is_forged": is_forged,
+					"exposure_risk": assignment.base_exposure_risk if is_forged else 0.0,
+				}
+			)
+		preview["actions"] = actions
+		preview["ok"] = not actions.is_empty()
+		if actions.is_empty():
+			failure_message = "No valid actions are authored for this assignment."
+	preview["message"] = failure_message
+	return preview
 
 
 func preview_challenge_options(
@@ -106,61 +132,93 @@ func preview_challenge_options(
 	actor_id: String,
 	era_id: StringName
 ) -> Dictionary:
-	if not _ready():
-		return {"ok": false, "message": "The action resolver is not configured.", "options": []}
-	if not _campaign_era_matches(campaign_id, era_id):
-		return {"ok": false, "message": "The campaign era does not match this challenge.", "options": []}
-	var challenge_rows: Array[Dictionary] = _database.query(
-		"""SELECT actor_id, status, payload_json, institution_id
-		FROM challenges WHERE campaign_id = ? AND id = ?;""",
-		[campaign_id, challenge_id]
-	)
-	if challenge_rows.is_empty() or str(challenge_rows[0].get("actor_id", "")) != actor_id:
-		return {"ok": false, "message": "This challenge does not belong to the current actor.", "options": []}
-	var challenge_row: Dictionary = challenge_rows[0]
-	if str(challenge_row.get("status", "")) != "open":
-		return {"ok": false, "message": "This challenge has already been resolved.", "options": []}
-	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
-	if career.is_empty() or str(career.get("actor_id", "")) != actor_id:
-		return {"ok": false, "message": "The selected career does not belong to this actor.", "options": []}
-	var payload_value: Variant = JSON.parse_string(str(challenge_row.get("payload_json", "{}")))
-	if not payload_value is Dictionary:
-		return {"ok": false, "message": "The challenge record is malformed.", "options": []}
-	var challenge_payload: Dictionary = payload_value
-	var definition_id: StringName = StringName(str(challenge_payload.get("definition_id", "")))
-	var definition: ChallengeDef = _catalog.challenges.get(definition_id)
-	if definition == null or not definition.era_ids.has(era_id):
-		return {"ok": false, "message": "The challenge definition is unavailable.", "options": []}
-	var institution_id: String = str(challenge_row.get("institution_id", ""))
-	var context: Dictionary = _build_context(
-		campaign_id, career_id, era_id, actor_id, institution_id
-	)
+	var preview: Dictionary = {"ok": false, "message": "", "options": []}
+	var failure_message: String = ""
 	var options: Array[Dictionary] = []
-	for option: Dictionary in definition.resolution_options:
-		var condition_expr: String = str(option.get("condition_expr", ""))
-		var available: bool = true
-		var reason: String = ""
-		if not condition_expr.is_empty():
-			var condition: Dictionary = _evaluator.evaluate_boolean(condition_expr, context)
-			available = (
-				_as_bool(condition.get("ok", false))
-				and _as_bool(condition.get("value", false))
-			)
-			if not available:
-				reason = "The conditions for this resolution are not met."
-		var effects_value: Variant = option.get("effects", {})
-		var effects: Dictionary = effects_value if effects_value is Dictionary else {}
-		options.append(
-			{
-				"id": str(option.get("id", "")),
-				"label": str(option.get("label", option.get("id", "Resolve"))),
-				"available": available,
-				"reason": reason,
-				"outcome": str(effects.get("outcome", "resolved")),
-				"consequence": str(effects.get("consequence", "")),
-			}
+	if not _ready():
+		failure_message = "The action resolver is not configured."
+	elif not _campaign_era_matches(campaign_id, era_id):
+		failure_message = "The campaign era does not match this challenge."
+	else:
+		var challenge_rows: Array[Dictionary] = _database.query(
+			"""SELECT actor_id, status, payload_json, institution_id
+			FROM challenges WHERE campaign_id = ? AND id = ?;""",
+			[campaign_id, challenge_id]
 		)
-	return {"ok": not options.is_empty(), "message": "", "options": options}
+		if (
+			challenge_rows.is_empty()
+			or str(challenge_rows[0].get("actor_id", "")) != actor_id
+		):
+			failure_message = "This challenge does not belong to the current actor."
+		else:
+			var challenge_row: Dictionary = challenge_rows[0]
+			if str(challenge_row.get("status", "")) != "open":
+				failure_message = "This challenge has already been resolved."
+			else:
+				var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
+				if career.is_empty() or str(career.get("actor_id", "")) != actor_id:
+					failure_message = "The selected career does not belong to this actor."
+				else:
+					var payload_value: Variant = JSON.parse_string(
+						str(challenge_row.get("payload_json", "{}"))
+					)
+					if not payload_value is Dictionary:
+						failure_message = "The challenge record is malformed."
+					else:
+						var challenge_payload: Dictionary = payload_value
+						var definition_id: StringName = StringName(
+							str(challenge_payload.get("definition_id", ""))
+						)
+						var definition: ChallengeDef = _catalog.challenges.get(definition_id)
+						if definition == null or not definition.era_ids.has(era_id):
+							failure_message = "The challenge definition is unavailable."
+						else:
+							var institution_id: String = str(
+								challenge_row.get("institution_id", "")
+							)
+							var context: Dictionary = _build_context(
+								campaign_id, career_id, era_id, actor_id, institution_id
+							)
+							for option: Dictionary in definition.resolution_options:
+								var condition_expr: String = str(
+									option.get("condition_expr", "")
+								)
+								var available: bool = true
+								var reason: String = ""
+								if not condition_expr.is_empty():
+									var condition: Dictionary = _evaluator.evaluate_boolean(
+										condition_expr, context
+									)
+									available = (
+										_as_bool(condition.get("ok", false))
+										and _as_bool(condition.get("value", false))
+									)
+									if not available:
+										reason = (
+											"The conditions for this resolution are not met."
+										)
+								var effects_value: Variant = option.get("effects", {})
+								var effects: Dictionary = (
+									effects_value if effects_value is Dictionary else {}
+								)
+								options.append(
+									{
+										"id": str(option.get("id", "")),
+										"label": str(
+											option.get("label", option.get("id", "Resolve"))
+										),
+										"available": available,
+										"reason": reason,
+										"outcome": str(effects.get("outcome", "resolved")),
+										"consequence": str(effects.get("consequence", "")),
+									}
+								)
+	preview["options"] = options
+	preview["ok"] = not options.is_empty()
+	if options.is_empty() and failure_message.is_empty():
+		failure_message = "No resolution options are authored for this challenge."
+	preview["message"] = failure_message
+	return preview
 
 
 func _action_label(action_type: StringName) -> String:
