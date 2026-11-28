@@ -9,7 +9,7 @@ extends Resource
 @export var required_skills: Dictionary = {}
 @export var allowed_actions: Array[StringName] = []
 @export var forgery_allowed: bool = false
-@export_range(0.0, 1.0) var base_exposure_risk: float = 0.0
+@export var base_exposure_risk: float = 0.0
 @export_multiline var precondition_expr: String = ""
 @export var action_outcomes: Dictionary = {}
 @export var metadata: Dictionary = {}
