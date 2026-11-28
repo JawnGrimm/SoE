@@ -117,6 +117,7 @@ func _show_intro() -> void:
 		push_error("Dialogue Manager did not create the custom SoE balloon.")
 		return
 	var balloon: SoeDialogueBalloon = balloon_node
+	balloon.apply_theme(theme)
 	balloon.finished.connect(_on_intro_finished)
 
 
