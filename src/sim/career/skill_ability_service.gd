@@ -67,6 +67,10 @@ func load_career(campaign_id: String, career_id: String) -> bool:
 	return true
 
 
+func reload_current() -> bool:
+	return load_career(_campaign_id, _career_id) if not _campaign_id.is_empty() and not _career_id.is_empty() else true
+
+
 func get_skills(campaign_id: String, career_id: String) -> TKSkills:
 	return _skills if load_career(campaign_id, career_id) else null
 
