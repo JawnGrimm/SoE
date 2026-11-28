@@ -32,11 +32,7 @@ func _ready() -> void:
 
 
 func configure(
-	catalog: ContentCatalog,
-	era_id: StringName,
-	setup: CampaignSetup,
-	rng: SimRng,
-	clock: SimClock
+	catalog: ContentCatalog, era_id: StringName, setup: CampaignSetup, rng: SimRng, clock: SimClock
 ) -> bool:
 	if catalog == null or setup == null or rng == null or clock == null:
 		return false
@@ -97,14 +93,12 @@ func _populate_choices() -> bool:
 				continue
 			var answer: Dictionary = answer_value
 			option_select.add_item(
-				"%s %s" % [
-					_choice_marker(option_index),
-					str(answer.get("label", answer.get("id", "")))
-				]
+				(
+					"%s %s"
+					% [_choice_marker(option_index), str(answer.get("label", answer.get("id", "")))]
+				)
 			)
-			option_select.set_item_metadata(
-				option_select.item_count - 1, str(answer.get("id", ""))
-			)
+			option_select.set_item_metadata(option_select.item_count - 1, str(answer.get("id", "")))
 		if option_select.item_count == 0:
 			return false
 		option_select.select(0)
@@ -121,9 +115,7 @@ func _populate_choices() -> bool:
 	career_ids.sort()
 	for index: int in range(career_ids.size()):
 		var career: CareerDef = _catalog.careers[career_ids[index]]
-		career_option.add_item(
-			"%s %s" % [_choice_marker(index), career.display_name]
-		)
+		career_option.add_item("%s %s" % [_choice_marker(index), career.display_name])
 		career_option.set_item_metadata(career_option.item_count - 1, str(career.id))
 	if career_option.item_count == 0:
 		return false
@@ -152,13 +144,12 @@ func _selected_origin() -> Dictionary:
 			return origin
 	return {}
 
+
 func _selected_career() -> CareerDef:
 	var selected_index: int = career_option.get_selected()
 	if selected_index < 0:
 		return null
-	var career_id: StringName = StringName(
-		str(career_option.get_item_metadata(selected_index))
-	)
+	var career_id: StringName = StringName(str(career_option.get_item_metadata(selected_index)))
 	return _catalog.careers.get(career_id)
 
 
@@ -171,9 +162,7 @@ func _selected_answers() -> Dictionary:
 		var option_select: OptionButton = select_value
 		var selected_index: int = option_select.get_selected()
 		if selected_index >= 0:
-			answers[str(question_id)] = str(
-				option_select.get_item_metadata(selected_index)
-			)
+			answers[str(question_id)] = str(option_select.get_item_metadata(selected_index))
 	return answers
 
 
@@ -198,7 +187,9 @@ func _update_preview() -> void:
 	lines.append("")
 	lines.append("CAREER")
 	lines.append(career.display_name)
-	lines.append("Focus skills (career skill values begin at zero): %s" % _format_skill_keys(career))
+	lines.append(
+		"Focus skills (career skill values begin at zero): %s" % _format_skill_keys(career)
+	)
 	if institution != null:
 		lines.append("Starting institution: %s" % institution.display_name)
 	lines.append("")
@@ -209,9 +200,7 @@ func _update_preview() -> void:
 		modifiers.get("actor_attribute_deltas", {})
 	)
 	lines.append("Attribute changes: %s" % attribute_changes)
-	var resource_changes: String = _format_numeric_dictionary(
-		modifiers.get("resource_deltas", {})
-	)
+	var resource_changes: String = _format_numeric_dictionary(modifiers.get("resource_deltas", {}))
 	lines.append("Institution resource changes: %s" % resource_changes)
 	lines.append("Obligations:")
 	lines.append_array(_format_obligations(modifiers.get("obligation_add", null)))
@@ -252,7 +241,9 @@ func _format_obligations(value: Variant) -> PackedStringArray:
 
 
 func _format_obligation(obligation: Dictionary) -> String:
-	var description: String = str(obligation.get("description", obligation.get("kind", "Obligation")))
+	var description: String = str(
+		obligation.get("description", obligation.get("kind", "Obligation"))
+	)
 	var beneficiary: String = str(obligation.get("beneficiary", ""))
 	if beneficiary.is_empty():
 		return "- %s" % description
