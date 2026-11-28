@@ -103,7 +103,8 @@ func _refresh_active_abilities() -> void:
 
 
 func _on_ability_pressed(ability_id: StringName) -> void:
-	var armed_id: StringName = _service.get_armed_id(_campaign_id, _career_id)
+	var ui_state: Dictionary = _service.get_ability_ui_state(_campaign_id, _career_id)
+	var armed_id: StringName = StringName(str(ui_state.get("armed_ability_id", "")))
 	var succeeded: bool = (
 		_resolver.disarm_ability(_campaign_id, _career_id)
 		if armed_id == ability_id
