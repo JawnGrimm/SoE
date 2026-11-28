@@ -72,7 +72,7 @@ func preview_assignment_actions(
 			if not required is int:
 				unavailable_reason = "The assignment has an invalid skill requirement."
 				break
-			if _as_int(skills.get(str(skill_key), 0)) < int(required):
+			if _as_int(skills.get(str(skill_key), 0)) < int(str(required)):
 				unavailable_reason = (
 					"Required skill: %s %s."
 					% [str(skill_key).replace("_", " "), str(required)]
@@ -169,7 +169,7 @@ func preview_challenge_options(
 						var definition_id: StringName = StringName(
 							str(challenge_payload.get("definition_id", ""))
 						)
-						var definition: ChallengeDef = _catalog.challenges.get(definition_id) as ChallengeDef
+						var definition: ChallengeDef = _catalog.challenges.get(definition_id)
 						if definition == null or not definition.era_ids.has(era_id):
 							failure_message = "The challenge definition is unavailable."
 						else:
@@ -248,7 +248,7 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 	var campaign_id: String = str(payload.get("campaign_id", ""))
 	var career_id: String = str(payload.get("career_id", ""))
 	var assignment_id: StringName = StringName(str(payload.get("assignment_id", "")))
-	var assignment: AssignmentDef = _catalog.assignments.get(assignment_id) as AssignmentDef
+	var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
 	var era_id: StringName = StringName(str(payload.get("era_id", "")))
 	var action_type: StringName = StringName(str(payload.get("action_type", "")))
 	var is_forged: bool = _as_bool(payload.get("is_forged", false))
