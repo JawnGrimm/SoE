@@ -788,24 +788,16 @@ func _format_quantity(quantity: float) -> String:
 
 
 func _as_int(value: Variant, default_value: int = 0) -> int:
-	if value is int:
-		return value
-	if value is float:
-		return roundi(value)
-	if value is bool:
-		return 1 if value else 0
+	if value is int or value is float or value is bool:
+		return str(value).to_int()
 	if value is String or value is StringName:
 		return str(value).to_int()
 	return default_value
 
 
 func _as_float(value: Variant, default_value: float = 0.0) -> float:
-	if value is float:
-		return value
-	if value is int:
-		return float(value)
-	if value is bool:
-		return 1.0 if value else 0.0
+	if value is float or value is int or value is bool:
+		return str(value).to_float()
 	if value is String or value is StringName:
 		return str(value).to_float()
 	return default_value
