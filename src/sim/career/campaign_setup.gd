@@ -1,3 +1,17 @@
+"[0m
+[36;1mcat src/sim/career/campaign_setup.gd[0m
+shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+env:
+  pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+  PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+  Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+##[endgroup]
+reformatted src/sim/career/campaign_setup.gd
+1 file reformatted, 24 files left unchanged.
+=== CAMPAIGN SETUP FORMAT ===
 class_name CampaignSetup
 extends RefCounted
 
@@ -207,8 +221,9 @@ func _merge_effects(target: Dictionary, value: Variant) -> void:
 			merged_tags.append_array(incoming)
 			target[key] = merged_tags
 		elif key == "xp_delta":
-			if (incoming is int or incoming is float) and (
-				current == null or current is int or current is float
+			if (
+				(incoming is int or incoming is float)
+				and (current == null or current is int or current is float)
 			):
 				target[key] = int(float(current if current != null else 0) + float(incoming))
 			else:
@@ -220,6 +235,7 @@ func _merge_effects(target: Dictionary, value: Variant) -> void:
 			target[key] = merged_fields
 		else:
 			target[key] = incoming
+
 
 func _apply_modifiers(
 	campaign_id: String,
@@ -300,3 +316,4 @@ func _ready() -> bool:
 		and _world != null
 		and _career != null
 	)
+
