@@ -54,7 +54,8 @@ func configure(
 	_tree_view.skills = _skills
 	if not _service.state_changed.is_connected(_refresh_active_abilities):
 		_service.state_changed.connect(_refresh_active_abilities)
-	_status_label.text = ("Learn skills to unlock active abilities. Arm one for your next Assignment or Challenge.")
+	_status_label.text = "Learn skills to unlock active abilities."
+	_status_label.text += " Arm one for your next Assignment or Challenge."
 	_refresh_active_abilities()
 	return true
 
