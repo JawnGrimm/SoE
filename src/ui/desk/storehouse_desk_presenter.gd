@@ -290,7 +290,7 @@ func _refresh_assignments() -> void:
 	var institution_def_id: StringName = _institution.id
 	var assignment_ids: Array[StringName] = []
 	for assignment_id: StringName in _catalog.assignments:
-		var definition: AssignmentDef = _catalog.assignments[assignment_id]
+		var definition: AssignmentDef = _catalog.assignments[assignment_id] as AssignmentDef
 		if not definition.era_ids.has(_era.id):
 			continue
 		if not definition.career_ids.is_empty() and not definition.career_ids.has(career_path):
@@ -339,7 +339,7 @@ func _refresh_challenges() -> void:
 			continue
 		var payload: Dictionary = payload_value
 		var definition_id: StringName = StringName(str(payload.get("definition_id", "")))
-		var definition: ChallengeDef = _catalog.challenges.get(definition_id)
+		var definition: ChallengeDef = _catalog.challenges.get(definition_id) as ChallengeDef
 		if definition == null:
 			continue
 		var status: String = str(row.get("status", "open"))
@@ -388,7 +388,7 @@ func _refresh_epics() -> void:
 			continue
 		var state: Dictionary = state_value
 		var definition_id: StringName = StringName(str(state.get("definition_id", "")))
-		var definition: EpicDef = _catalog.epics.get(definition_id)
+		var definition: EpicDef = _catalog.epics.get(definition_id) as EpicDef
 		if definition == null:
 			continue
 		var stage_rows: Array[Dictionary] = _database.query(
@@ -516,7 +516,7 @@ func _render_assignment_actions() -> void:
 
 
 func _on_assignment_action_pressed(action_id: String) -> void:
-	var assignment: AssignmentDef = _catalog.assignments.get(_selected_assignment_id)
+	var assignment: AssignmentDef = _catalog.assignments.get(_selected_assignment_id) as AssignmentDef
 	if assignment == null:
 		return
 	var command: ActionCommand = ActionCommand.new()
