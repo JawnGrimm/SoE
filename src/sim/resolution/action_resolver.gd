@@ -40,20 +40,25 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 	var career_id: String = str(payload.get("career_id", ""))
 	var assignment_id: StringName = StringName(str(payload.get("assignment_id", "")))
 	var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
-	var career: Dictionary = {}
 	var era_id: StringName = StringName(str(payload.get("era_id", "")))
 	var action_type: StringName = StringName(str(payload.get("action_type", "")))
 	var is_forged: bool = _as_bool(payload.get("is_forged", false))
 	var institution_id: String = str(payload.get("institution_id", ""))
-	var effects: Dictionary = {}
 	var record_id: String = _command_record_id(command)
-	var context: Dictionary = {}
+	var failure_context: Dictionary = {}
+	var challenges: Array[String] = []
+	var epics: Array[String] = []
+	var advanced: Array[Dictionary] = []
 	while true:
 		if assignment == null or campaign_id.is_empty() or career_id.is_empty():
 			failure_code = &"invalid_assignment"
 			failure_message = "Assignment definition or career missing."
 			break
-		career = _career_engine.get_career(campaign_id, career_id)
+		if not _campaign_era_matches(campaign_id, era_id):
+			failure_code = &"wrong_campaign_era"
+			failure_message = "Command era does not match the active campaign era."
+			break
+		var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
 		if career.is_empty() or str(career["actor_id"]) != command.actor_id:
 			failure_code = &"career_missing"
 			failure_message = "Career does not belong to actor."
@@ -66,6 +71,10 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 		if not assignment.career_ids.is_empty() and not assignment.career_ids.has(career_path):
 			failure_code = &"wrong_career"
 			failure_message = "Assignment is unavailable to this career."
+			break
+		if not _validate_assignment_institution(campaign_id, assignment, institution_id):
+			failure_code = &"wrong_institution"
+			failure_message = "Assignment institution is invalid or unavailable."
 			break
 		if not assignment.allowed_actions.has(action_type):
 			failure_code = &"action_not_allowed"
@@ -88,18 +97,21 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 				break
 		if not failure_code.is_empty():
 			break
-		context = _build_context(campaign_id, career_id, era_id, command.actor_id, institution_id)
-		context["has_authority"] = _as_bool(payload.get("has_authority", false))
-		var precondition: Dictionary = _evaluator.evaluate_boolean(
-			assignment.precondition_expr, context
+		failure_context = _build_context(
+			campaign_id, career_id, era_id, command.actor_id, institution_id
 		)
-		if (
-			not _as_bool(precondition.get("ok", false))
-			or not _as_bool(precondition.get("value", false))
-		):
-			failure_code = &"precondition_failed"
-			failure_message = "Assignment precondition failed."
-			break
+		failure_context["has_authority"] = _as_bool(payload.get("has_authority", false))
+		if not assignment.precondition_expr.is_empty():
+			var precondition: Dictionary = _evaluator.evaluate_boolean(
+				assignment.precondition_expr, failure_context
+			)
+			if (
+				not _as_bool(precondition.get("ok", false))
+				or not _as_bool(precondition.get("value", false))
+			):
+				failure_code = &"precondition_failed"
+				failure_message = "Assignment precondition failed."
+				break
 		var outcome_value: Variant = assignment.action_outcomes.get(
 			action_type, assignment.action_outcomes.get(str(action_type), {})
 		)
@@ -108,11 +120,16 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			failure_message = "Assignment outcome is invalid."
 			break
 		var outcome: Dictionary = outcome_value
-		effects = _effects_for_action(outcome, payload, is_forged)
+		var effects: Dictionary = _effects_for_action(outcome, is_forged)
 		if not _apply_effects(campaign_id, career_id, command.actor_id, institution_id, effects):
 			failure_code = &"effect_failed"
 			failure_message = "Assignment effects could not be applied."
 			break
+		var exposed: bool = false
+		if is_forged:
+			exposed = _rng.randf() < assignment.base_exposure_risk
+		var record_payload: Dictionary = payload.duplicate(true)
+		record_payload["exposed"] = exposed
 		var record: Dictionary = {
 			"campaign_id": campaign_id,
 			"actor_id": command.actor_id,
@@ -125,7 +142,7 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			"source_work_record_id": str(payload.get("source_work_record_id", "")),
 			"is_forged": is_forged,
 			"action_type": str(action_type),
-			"payload": payload,
+			"payload": record_payload,
 			"consequences": effects,
 			"record_id": record_id,
 			"era_id": str(era_id),
@@ -135,32 +152,36 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			failure_message = "Could not append work record."
 			break
 		_clock.advance()
-		if not _database.save_simulation_state(campaign_id, _rng, _clock):
-			failure_code = &"state_save_failed"
-			failure_message = "Could not save simulation state."
-			break
-		context = _build_context(campaign_id, career_id, era_id, command.actor_id, institution_id)
-		var challenges: Array[String] = _world_engine.evaluate_challenge_triggers(
-			campaign_id, era_id, context
+		var context: Dictionary = _build_context(
+			campaign_id, career_id, era_id, command.actor_id, institution_id
 		)
-		for challenge_id: String in challenges:
-			result.affected_record_ids.append(challenge_id)
-		var epics: Array[String] = _world_engine.evaluate_epic_starts(
+		context["source_work_record_id"] = record_id
+		challenges = _world_engine.evaluate_challenge_triggers(campaign_id, era_id, context)
+		epics = _world_engine.evaluate_epic_starts(
 			campaign_id, era_id, context, challenges[0] if not challenges.is_empty() else ""
 		)
-		for epic_id: String in epics:
-			result.affected_record_ids.append(epic_id)
+		context = _build_context(campaign_id, career_id, era_id, command.actor_id, institution_id)
+		advanced = _world_engine.advance_epics(campaign_id, context)
+		if not _apply_epic_advances(campaign_id, career_id, institution_id, advanced):
+			failure_code = &"epic_effect_failed"
+			failure_message = "Epic stage effects could not be applied."
+			break
 		break
 	if not failure_code.is_empty():
 		return _fail(result, snapshot, failure_code, failure_message)
+	if not _database.save_simulation_state(campaign_id, _rng, _clock):
+		return _fail(result, snapshot, &"state_save_failed", "Could not save simulation state.")
 	if not _database.commit_transaction():
 		return _fail(result, snapshot, &"commit_failed", "Could not commit assignment.")
 	result.accepted = true
 	result.result_code = &"assignment_resolved"
 	result.resolved_tick = _clock.tick
+	result.affected_record_ids.append_array(challenges)
+	result.affected_record_ids.append_array(epics)
+	for advanced_epic: Dictionary in advanced:
+		result.affected_record_ids.append(str(advanced_epic.get("epic_id", "")))
 	result.affected_record_ids.append(record_id)
 	return result
-
 
 func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 	var result: ResolutionResult = _new_result()
@@ -169,36 +190,47 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 	var snapshot: Dictionary = _snapshot()
 	if not _database.begin_transaction():
 		return _reject(result, &"transaction_failed", "Could not begin transaction.")
-	var failure_code: StringName = &""
-	var failure_message: String = ""
 	var payload: Dictionary = command.payload
 	var campaign_id: String = str(payload.get("campaign_id", ""))
 	var challenge_id: String = str(payload.get("challenge_id", ""))
 	var option_id: String = str(payload.get("option_id", ""))
 	var career_id: String = str(payload.get("career_id", ""))
 	var era_id: StringName = StringName(str(payload.get("era_id", "")))
-	var institution_id: String = str(payload.get("institution_id", ""))
-	var context: Dictionary = {}
+	var failure_code: StringName = &""
+	var failure_message: String = ""
 	var epics: Array[String] = []
-	var advanced: Array[String] = []
+	var advanced: Array[Dictionary] = []
+	var institution_id: String = ""
 	while true:
-		var challenge_rows: Array[Dictionary] = (
-			_database
-			. query(
-				"""SELECT actor_id, status, payload_json FROM challenges
-			WHERE campaign_id = ? AND id = ?;""",
-				[campaign_id, challenge_id]
-			)
+		if campaign_id.is_empty() or challenge_id.is_empty() or career_id.is_empty():
+			failure_code = &"invalid_challenge"
+			failure_message = "Challenge command is missing required identifiers."
+			break
+		if not _campaign_era_matches(campaign_id, era_id):
+			failure_code = &"wrong_campaign_era"
+			failure_message = "Command era does not match the active campaign era."
+			break
+		var challenge_rows: Array[Dictionary] = _database.query(
+			"""SELECT actor_id, status, payload_json, institution_id
+			FROM challenges WHERE campaign_id = ? AND id = ?;""",
+			[campaign_id, challenge_id]
 		)
 		if challenge_rows.is_empty() or str(challenge_rows[0]["actor_id"]) != command.actor_id:
 			failure_code = &"challenge_missing"
 			failure_message = "Challenge does not exist for actor."
 			break
-		if str(challenge_rows[0]["status"]) != "open":
+		var challenge_row: Dictionary = challenge_rows[0]
+		if str(challenge_row["status"]) != "open":
 			failure_code = &"challenge_closed"
 			failure_message = "Challenge is not open."
 			break
-		var challenge_value: Variant = JSON.parse_string(str(challenge_rows[0]["payload_json"]))
+		institution_id = str(challenge_row.get("institution_id", ""))
+		var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
+		if career.is_empty() or str(career["actor_id"]) != command.actor_id:
+			failure_code = &"career_missing"
+			failure_message = "Career does not belong to actor."
+			break
+		var challenge_value: Variant = JSON.parse_string(str(challenge_row["payload_json"]))
 		if not challenge_value is Dictionary:
 			failure_code = &"challenge_invalid"
 			failure_message = "Challenge payload is invalid."
@@ -206,9 +238,9 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 		var challenge_payload: Dictionary = challenge_value
 		var definition_id: StringName = StringName(str(challenge_payload.get("definition_id", "")))
 		var definition: ChallengeDef = _catalog.challenges.get(definition_id)
-		if definition == null:
+		if definition == null or not definition.era_ids.has(era_id):
 			failure_code = &"challenge_definition_missing"
-			failure_message = "Challenge definition missing."
+			failure_message = "Challenge definition is missing or unavailable in this era."
 			break
 		var selected_option: Dictionary = {}
 		for option: Dictionary in definition.resolution_options:
@@ -219,9 +251,9 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 			failure_code = &"option_missing"
 			failure_message = "Resolution option is not defined."
 			break
-		context = _build_context(campaign_id, career_id, era_id, command.actor_id, institution_id)
-		for key: Variant in payload:
-			context[str(key)] = payload[key]
+		var context: Dictionary = _build_context(
+			campaign_id, career_id, era_id, command.actor_id, institution_id
+		)
 		var condition_expr: String = str(selected_option.get("condition_expr", ""))
 		if not condition_expr.is_empty():
 			var condition: Dictionary = _evaluator.evaluate_boolean(condition_expr, context)
@@ -245,25 +277,25 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 			failure_message = "Challenge effects could not be applied."
 			break
 		if not _database.execute(
-			"UPDATE challenges SET status = 'completed', resolution = ? WHERE id = ?;",
-			[option_id, challenge_id]
+			"UPDATE challenges SET status = 'completed', resolution = ? WHERE campaign_id = ? AND id = ?;",
+			[option_id, campaign_id, challenge_id]
 		):
 			failure_code = &"challenge_update_failed"
 			failure_message = "Challenge could not be completed."
 			break
 		_clock.advance()
 		context = _build_context(campaign_id, career_id, era_id, command.actor_id, institution_id)
-		for key: Variant in payload:
-			context[str(key)] = payload[key]
-		context["challenge_resolved"] = true
 		epics = _world_engine.evaluate_epic_starts(campaign_id, era_id, context, challenge_id)
 		advanced = _world_engine.advance_epics(campaign_id, context)
-		if not _database.save_simulation_state(campaign_id, _rng, _clock):
-			failure_code = &"state_save_failed"
-			failure_message = "Could not save simulation state."
+		if not _apply_epic_advances(campaign_id, career_id, institution_id, advanced):
+			failure_code = &"epic_effect_failed"
+			failure_message = "Epic stage effects could not be applied."
+			break
 		break
 	if not failure_code.is_empty():
 		return _fail(result, snapshot, failure_code, failure_message)
+	if not _database.save_simulation_state(campaign_id, _rng, _clock):
+		return _fail(result, snapshot, &"state_save_failed", "Could not save simulation state.")
 	if not _database.commit_transaction():
 		return _fail(result, snapshot, &"commit_failed", "Could not commit challenge.")
 	result.accepted = true
@@ -271,9 +303,9 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 	result.resolved_tick = _clock.tick
 	result.affected_record_ids.append(challenge_id)
 	result.affected_record_ids.append_array(epics)
-	result.affected_record_ids.append_array(advanced)
+	for advanced_epic: Dictionary in advanced:
+		result.affected_record_ids.append(str(advanced_epic.get("epic_id", "")))
 	return result
-
 
 func advance_period(command: ActionCommand) -> ResolutionResult:
 	var result: ResolutionResult = _new_result()
@@ -285,12 +317,24 @@ func advance_period(command: ActionCommand) -> ResolutionResult:
 	var campaign_id: String = str(command.payload.get("campaign_id", ""))
 	var career_id: String = str(command.payload.get("career_id", ""))
 	var era_id: StringName = StringName(str(command.payload.get("era_id", "")))
+	var institution_id: String = str(command.payload.get("institution_id", ""))
 	var amount: int = _as_int(command.payload.get("amount", 1))
 	if amount < 1 or campaign_id.is_empty():
 		return _fail(result, snapshot, &"invalid_period", "Period advance amount is invalid.")
+	if not _campaign_era_matches(campaign_id, era_id):
+		return _fail(
+			result, snapshot, &"wrong_campaign_era",
+			"Command era does not match the active campaign era."
+		)
 	_clock.advance(amount)
-	var context: Dictionary = _build_context(campaign_id, career_id, era_id, command.actor_id, "")
-	var advanced: Array[String] = _world_engine.advance_epics(campaign_id, context)
+	var context: Dictionary = _build_context(
+		campaign_id, career_id, era_id, command.actor_id, institution_id
+	)
+	var advanced: Array[Dictionary] = _world_engine.advance_epics(campaign_id, context)
+	if not _apply_epic_advances(campaign_id, career_id, institution_id, advanced):
+		return _fail(
+			result, snapshot, &"epic_effect_failed", "Epic stage effects could not be applied."
+		)
 	if not _database.save_simulation_state(campaign_id, _rng, _clock):
 		return _fail(result, snapshot, &"state_save_failed", "Could not save simulation state.")
 	if not _database.commit_transaction():
@@ -298,9 +342,9 @@ func advance_period(command: ActionCommand) -> ResolutionResult:
 	result.accepted = true
 	result.result_code = &"period_advanced"
 	result.resolved_tick = _clock.tick
-	result.affected_record_ids.append_array(advanced)
+	for advanced_epic: Dictionary in advanced:
+		result.affected_record_ids.append(str(advanced_epic.get("epic_id", "")))
 	return result
-
 
 func _build_context(
 	campaign_id: String,
@@ -320,7 +364,10 @@ func _build_context(
 		"open_challenge_count": 0,
 		"active_epic_count": 0,
 		"last_action_forged": false,
+		"last_forgery_exposed": false,
+		"challenge_resolved": false,
 		"actor_id": actor_id,
+		"institution_id": institution_id,
 	}
 	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
 	if not career.is_empty():
@@ -329,16 +376,18 @@ func _build_context(
 		for key: Variant in career["skills"]:
 			context["skill_%s" % str(key)] = _as_int(career["skills"][key])
 	if not institution_id.is_empty():
-		var resource_rows: Array[Dictionary] = (
-			_database
-			. query(
+		var institution_rows: Array[Dictionary] = _database.query(
+			"SELECT id FROM institutions WHERE campaign_id = ? AND id = ?;",
+			[campaign_id, institution_id]
+		)
+		if not institution_rows.is_empty():
+			var resource_rows: Array[Dictionary] = _database.query(
 				"""SELECT resource_key, quantity FROM institutional_resources
-			WHERE campaign_id = ? AND institution_id = ?;""",
+				WHERE campaign_id = ? AND institution_id = ?;""",
 				[campaign_id, institution_id]
 			)
-		)
-		for row: Dictionary in resource_rows:
-			context["res_%s" % str(row["resource_key"])] = _as_float(row["quantity"])
+			for row: Dictionary in resource_rows:
+				context["res_%s" % str(row["resource_key"])] = _as_float(row["quantity"])
 	var actor_rows: Array[Dictionary] = _database.query(
 		"SELECT actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;",
 		[campaign_id, actor_id]
@@ -349,8 +398,9 @@ func _build_context(
 			var actor_data: Dictionary = actor_value
 			var attributes_value: Variant = actor_data.get("attributes", {})
 			if attributes_value is Dictionary:
-				for key: Variant in attributes_value:
-					context["attr_%s" % str(key)] = attributes_value[key]
+				var attributes: Dictionary = attributes_value
+				for key: Variant in attributes:
+					context["attr_%s" % str(key)] = attributes[key]
 	context["forged_count"] = _count(
 		"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ? AND is_forged = 1;",
 		[campaign_id]
@@ -362,22 +412,37 @@ func _build_context(
 		"SELECT COUNT(*) AS count FROM challenges WHERE campaign_id = ? AND status = 'open';",
 		[campaign_id]
 	)
+	context["challenge_resolved"] = _count(
+		"SELECT COUNT(*) AS count FROM challenges WHERE campaign_id = ? AND status = 'completed';",
+		[campaign_id]
+	) > 0
 	context["active_epic_count"] = _count(
 		"SELECT COUNT(*) AS count FROM epics WHERE campaign_id = ? AND outcome = 'active';",
 		[campaign_id]
 	)
-	var last_rows: Array[Dictionary] = (
-		_database
-		. query(
-			"""SELECT is_forged FROM work_records
+	var last_rows: Array[Dictionary] = _database.query(
+		"""SELECT is_forged FROM work_records
 		WHERE campaign_id = ? ORDER BY created_tick DESC, id DESC LIMIT 1;""",
-			[campaign_id]
-		)
+		[campaign_id]
 	)
 	if not last_rows.is_empty():
 		context["last_action_forged"] = _as_int(last_rows[0]["is_forged"]) == 1
+	var forgery_rows: Array[Dictionary] = _database.query(
+		"""SELECT forgery_payload_json FROM work_records
+		WHERE campaign_id = ? AND is_forged = 1
+		ORDER BY created_tick DESC, id DESC LIMIT 1;""",
+		[campaign_id]
+	)
+	if not forgery_rows.is_empty():
+		var forgery_value: Variant = JSON.parse_string(
+			str(forgery_rows[0].get("forgery_payload_json", "{}"))
+		)
+		if forgery_value is Dictionary:
+			var forgery_payload: Dictionary = forgery_value
+			context["last_forgery_exposed"] = _as_bool(
+				forgery_payload.get("exposed", false)
+			)
 	return context
-
 
 func _apply_effects(
 	campaign_id: String,
@@ -497,6 +562,14 @@ func _spawn_descendant(campaign_id: String, actor_id: String, spec: Dictionary) 
 	)
 
 
+func _get_campaign_era(campaign_id: String) -> String:
+	var key: String = "campaign_era:%s" % campaign_id
+	var rows: Array[Dictionary] = _database.query(
+		"SELECT meta_value FROM schema_meta WHERE meta_key = ?;", [key]
+	)
+	return str(rows[0]["meta_value"]) if not rows.is_empty() else ""
+
+
 func _set_campaign_era(campaign_id: String, era_id: String) -> bool:
 	if _catalog.eras.get(StringName(era_id)) == null:
 		return false
@@ -513,7 +586,36 @@ func _set_campaign_era(campaign_id: String, era_id: String) -> bool:
 	)
 
 
-func _effects_for_action(outcome: Dictionary, payload: Dictionary, is_forged: bool) -> Dictionary:
+func _campaign_era_matches(campaign_id: String, command_era_id: StringName) -> bool:
+	var active_era: String = _get_campaign_era(campaign_id)
+	return active_era.is_empty() or active_era == str(command_era_id)
+
+
+func _validate_assignment_institution(
+	campaign_id: String, assignment: AssignmentDef, institution_id: String
+) -> bool:
+	if institution_id.is_empty():
+		return assignment.institution_ids.is_empty()
+	var rows: Array[Dictionary] = _database.query(
+		"""SELECT institution_payload_json FROM institutions
+		WHERE campaign_id = ? AND id = ?;""",
+		[campaign_id, institution_id]
+	)
+	if rows.is_empty():
+		return false
+	if assignment.institution_ids.is_empty():
+		return true
+	var parsed: Variant = JSON.parse_string(str(rows[0]["institution_payload_json"]))
+	var institution_payload: Dictionary = parsed if parsed is Dictionary else {}
+	var definition_id: String = str(
+		institution_payload.get("institution_def_id", institution_id)
+	)
+	for allowed_id: StringName in assignment.institution_ids:
+		if str(allowed_id) == definition_id:
+			return true
+	return false
+
+func _effects_for_action(outcome: Dictionary, is_forged: bool) -> Dictionary:
 	var selected: Variant = outcome.get("official", outcome)
 	var effects: Dictionary = {}
 	if selected is Dictionary:
@@ -522,14 +624,27 @@ func _effects_for_action(outcome: Dictionary, payload: Dictionary, is_forged: bo
 	if is_forged:
 		var hidden: Variant = outcome.get("hidden", {})
 		if hidden is Dictionary:
-			for key: Variant in hidden:
-				effects[key] = hidden[key]
+			var hidden_effects: Dictionary = hidden
+			for key: Variant in hidden_effects:
+				effects[key] = hidden_effects[key]
 		effects["is_forged"] = true
-	var overrides: Variant = payload.get("effects", {})
-	if overrides is Dictionary:
-		for key: Variant in overrides:
-			effects[key] = overrides[key]
 	return effects
+
+func _apply_epic_advances(
+	campaign_id: String,
+	career_id: String,
+	institution_id: String,
+	advances: Array[Dictionary]
+) -> bool:
+	for advance: Dictionary in advances:
+		var actor_id: String = str(advance.get("actor_id", ""))
+		var effects_value: Variant = advance.get("effects", {})
+		if actor_id.is_empty() or not effects_value is Dictionary:
+			return false
+		var effects: Dictionary = effects_value
+		if not _apply_effects(campaign_id, career_id, actor_id, institution_id, effects):
+			return false
+	return true
 
 
 func _count(sql: String, bindings: Array) -> int:
@@ -609,4 +724,5 @@ func _as_float(value: Variant) -> float:
 
 
 func _as_bool(value: Variant) -> bool:
-	return str(value).to_lower() == "true"
+	var normalized: String = str(value).to_lower()
+	return normalized == "true" or normalized == "1"

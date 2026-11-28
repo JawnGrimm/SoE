@@ -89,27 +89,31 @@ func create_lineage(
 	)
 
 
-func create_institution(campaign_id: String, institution_id: String, era_id: StringName) -> bool:
-	if not _ready():
+func create_institution(
+	campaign_id: String,
+	institution_id: String,
+	institution_def_id: StringName,
+	era_id: StringName
+) -> bool:
+	if not _ready() or campaign_id.is_empty() or institution_id.is_empty():
 		return false
-	var definition: InstitutionDef = _catalog.institutions.get(StringName(institution_id))
+	var definition: InstitutionDef = _catalog.institutions.get(institution_def_id)
 	if definition == null or not definition.era_ids.has(era_id):
 		return false
-	if not (
-		_database
-		. execute(
-			"""INSERT INTO institutions(
+	var institution_payload: Dictionary = {"institution_def_id": str(institution_def_id)}
+	if not _database.execute(
+		"""INSERT INTO institutions(
 			id, campaign_id, name, institution_type, ownership_state_json,
 			resource_state_json, institution_payload_json
-		) VALUES (?, ?, ?, ?, '{}', ?, '{}');""",
-			[
-				institution_id,
-				campaign_id,
-				definition.display_name,
-				"institution",
-				JSON.stringify(definition.starting_resources),
-			]
-		)
+		) VALUES (?, ?, ?, ?, '{}', ?, ?);""",
+		[
+			institution_id,
+			campaign_id,
+			definition.display_name,
+			"institution",
+			JSON.stringify(definition.starting_resources),
+			JSON.stringify(institution_payload),
+		]
 	):
 		return false
 	for key: Variant in definition.starting_resources:
@@ -120,7 +124,6 @@ func create_institution(campaign_id: String, institution_id: String, era_id: Str
 		if not set_resource(campaign_id, institution_id, resource_key, float(str(quantity))):
 			return false
 	return true
-
 
 func set_resource(
 	campaign_id: String, institution_id: String, resource_key: String, quantity: float
@@ -266,17 +269,12 @@ func evaluate_challenge_triggers(
 		if not definition.era_ids.has(era_id):
 			continue
 		var result: Dictionary = _evaluator.evaluate_boolean(definition.trigger_expr, context)
-		var evaluation_ok: bool = str(result.get("ok", false)).to_lower() == "true"
-		var evaluation_value: bool = str(result.get("value", false)).to_lower() == "true"
-		if not evaluation_ok or not evaluation_value:
+		if not _as_bool(result.get("ok", false)) or not _as_bool(result.get("value", false)):
 			continue
-		var existing: Array[Dictionary] = (
-			_database
-			. query(
-				"""SELECT id FROM challenges
+		var existing: Array[Dictionary] = _database.query(
+			"""SELECT id FROM challenges
 			WHERE campaign_id = ? AND status = 'open' AND payload_json LIKE ?;""",
-				[campaign_id, '%"definition_id":"%s"%' % str(definition.id)]
-			)
+			[campaign_id, '%"definition_id":"%s"%' % str(definition.id)]
 		)
 		if not existing.is_empty():
 			continue
@@ -285,30 +283,32 @@ func evaluate_challenge_triggers(
 		)
 		var actor_id: String = str(context.get("actor_id", ""))
 		var institution_id: String = str(context.get("institution_id", ""))
-		if actor_id.is_empty():
+		var source_work_record_id: String = str(context.get("source_work_record_id", ""))
+		if actor_id.is_empty() or source_work_record_id.is_empty():
 			continue
-		var payload: Dictionary = {"definition_id": str(definition.id)}
-		var inserted: bool = (
-			_database
-			. execute(
-				"""INSERT INTO challenges(
-				id, campaign_id, actor_id, status, created_tick, institution_id,
-				conditions_json, payload_json
-			) VALUES (?, ?, ?, 'open', ?, ?, '[]', ?);""",
-				[
-					challenge_id,
-					campaign_id,
-					actor_id,
-					int(str(context.get("clock_tick", 0))),
-					institution_id if not institution_id.is_empty() else null,
-					JSON.stringify(payload),
-				]
-			)
+		var payload: Dictionary = {
+			"definition_id": str(definition.id),
+			"era_id": str(era_id),
+			"source_work_record_id": source_work_record_id,
+		}
+		var inserted: bool = _database.execute(
+			"""INSERT INTO challenges(
+				id, campaign_id, actor_id, source_work_record_id, status, created_tick,
+				institution_id, conditions_json, payload_json
+			) VALUES (?, ?, ?, ?, 'open', ?, ?, '[]', ?);""",
+			[
+				challenge_id,
+				campaign_id,
+				actor_id,
+				source_work_record_id,
+				_as_int(context.get("clock_tick", 0)),
+				institution_id if not institution_id.is_empty() else null,
+				JSON.stringify(payload),
+			]
 		)
 		if inserted:
 			created.append(challenge_id)
 	return created
-
 
 func evaluate_epic_starts(
 	campaign_id: String, era_id: StringName, context: Dictionary, source_challenge_id: String
@@ -388,17 +388,14 @@ func evaluate_epic_starts(
 	return created
 
 
-func advance_epics(campaign_id: String, context: Dictionary) -> Array[String]:
-	var advanced: Array[String] = []
+func advance_epics(campaign_id: String, context: Dictionary) -> Array[Dictionary]:
+	var advanced: Array[Dictionary] = []
 	if not _ready():
 		return advanced
-	var rows: Array[Dictionary] = (
-		_database
-		. query(
-			"""SELECT id, state_json FROM epics
+	var rows: Array[Dictionary] = _database.query(
+		"""SELECT id, actor_id, state_json FROM epics
 		WHERE campaign_id = ? AND outcome = 'active' ORDER BY created_tick, id;""",
-			[campaign_id]
-		)
+		[campaign_id]
 	)
 	for row: Dictionary in rows:
 		var state_value: Variant = JSON.parse_string(str(row["state_json"]))
@@ -409,7 +406,7 @@ func advance_epics(campaign_id: String, context: Dictionary) -> Array[String]:
 		var definition: EpicDef = _catalog.epics.get(definition_id)
 		if definition == null:
 			continue
-		var stage_index: int = int(str(state.get("stage_index", 0)))
+		var stage_index: int = _as_int(state.get("stage_index", 0))
 		if stage_index < 0 or stage_index >= definition.stages.size():
 			continue
 		var stage: Dictionary = definition.stages[stage_index]
@@ -419,13 +416,10 @@ func advance_epics(campaign_id: String, context: Dictionary) -> Array[String]:
 		var result: Dictionary = _evaluator.evaluate_boolean(expression, context)
 		if not _as_bool(result.get("ok", false)) or not _as_bool(result.get("value", false)):
 			continue
-		var stage_rows: Array[Dictionary] = (
-			_database
-			. query(
-				"""SELECT id FROM epic_stages
+		var stage_rows: Array[Dictionary] = _database.query(
+			"""SELECT id FROM epic_stages
 			WHERE campaign_id = ? AND epic_id = ? AND stage_order = ?;""",
-				[campaign_id, str(row["id"]), stage_index]
-			)
+			[campaign_id, str(row["id"]), stage_index]
 		)
 		if stage_rows.is_empty():
 			continue
@@ -436,20 +430,17 @@ func advance_epics(campaign_id: String, context: Dictionary) -> Array[String]:
 			continue
 		stage_index += 1
 		state["stage_index"] = stage_index
+		var updated: bool = false
 		if stage_index >= definition.stages.size():
-			if not _database.execute(
+			updated = _database.execute(
 				"UPDATE epics SET outcome = 'completed', state_json = ? WHERE id = ?;",
 				[JSON.stringify(state), str(row["id"])]
-			):
-				continue
+			)
 		else:
-			var next_stage_rows: Array[Dictionary] = (
-				_database
-				. query(
-					"""SELECT id FROM epic_stages
+			var next_stage_rows: Array[Dictionary] = _database.query(
+				"""SELECT id FROM epic_stages
 				WHERE campaign_id = ? AND epic_id = ? AND stage_order = ?;""",
-					[campaign_id, str(row["id"]), stage_index]
-				)
+				[campaign_id, str(row["id"]), stage_index]
 			)
 			if next_stage_rows.is_empty():
 				continue
@@ -458,14 +449,23 @@ func advance_epics(campaign_id: String, context: Dictionary) -> Array[String]:
 				[str(next_stage_rows[0]["id"])]
 			):
 				continue
-			if not _database.execute(
+			updated = _database.execute(
 				"UPDATE epics SET state_json = ? WHERE id = ?;",
 				[JSON.stringify(state), str(row["id"])]
-			):
-				continue
-		advanced.append(str(row["id"]))
+			)
+		if updated:
+			var stage_effects_value: Variant = stage.get("effects", {})
+			var stage_effects: Dictionary = (
+				stage_effects_value if stage_effects_value is Dictionary else {}
+			)
+			advanced.append(
+				{
+					"epic_id": str(row["id"]),
+					"actor_id": str(row["actor_id"]),
+					"effects": stage_effects.duplicate(true),
+				}
+			)
 	return advanced
-
 
 func _stable_id(prefix: String, parts: Array) -> String:
 	var source: String = prefix + "|" + "|".join(PackedStringArray(parts))

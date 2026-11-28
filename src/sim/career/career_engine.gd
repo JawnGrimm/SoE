@@ -168,6 +168,7 @@ func append_work_record(record: Dictionary) -> bool:
 		forgery_payload = {
 			"action_type": str(action_type),
 			"details": payload.get("forgery", {}),
+			"exposed": str(payload.get("exposed", false)).to_lower() == "true",
 		}
 	return (
 		_database
