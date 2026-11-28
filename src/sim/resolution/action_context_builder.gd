@@ -56,7 +56,9 @@ func build_context(
 		var bonus_value: Variant = ability_context.get("skill_bonus", {})
 		var skill_bonus: Dictionary = bonus_value if bonus_value is Dictionary else {}
 		for key: Variant in career["skills"]:
-			context["skill_%s" % str(key)] = _as_int(career["skills"][key]) + int(skill_bonus.get(str(key), 0.0))
+			context["skill_%s" % str(key)] = (
+				_as_int(career["skills"][key]) + int(skill_bonus.get(str(key), 0.0))
+			)
 		for key: Variant in skill_bonus:
 			var context_key: String = "skill_%s" % str(key)
 			if not context.has(context_key):
