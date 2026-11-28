@@ -373,17 +373,20 @@ func _setup_campaign(use_forgery_condition: bool = false) -> Dictionary:
 			"effects": {"actor_attribute_deltas": {"assignment_epic": 1}},
 		},
 	]
-	catalog.load_from_resources(
-		[
-			era,
-			next_era,
-			career_def,
-			institution_def,
-			assignment,
-			challenge,
-			epic,
-			assignment_epic,
-		]
+	(
+		catalog
+		. load_from_resources(
+			[
+				era,
+				next_era,
+				career_def,
+				institution_def,
+				assignment,
+				challenge,
+				epic,
+				assignment_epic,
+			]
+		)
 	)
 	var career_engine: CareerEngine = CareerEngine.new()
 	assert_bool(career_engine.configure(database, catalog)).is_true()
