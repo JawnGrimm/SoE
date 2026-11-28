@@ -1,6 +1,16 @@
 class_name SoeAppRoot
 extends Control
 
+@export var campaign_database_path: String = "user://scribe_of_eras.sqlite"
+
+var active_campaign_context: Dictionary = {}
+var _catalog: ContentCatalog
+var _database: CampaignDB
+var _campaign_setup: CampaignSetup
+var _rng: SimRng
+var _clock: SimClock
+var _era: EraDef
+
 @onready var _state_chart: StateChart = %StateChart
 @onready var _title_screen: Control = %TitleScreen
 @onready var _begin_button: Button = %BeginButton
@@ -11,17 +21,6 @@ extends Control
 @onready var _intro_state: AtomicState = %IntroState
 @onready var _character_creation_state: AtomicState = %CharacterCreationState
 @onready var _active_campaign_state: AtomicState = %ActiveCampaign
-
-@export var campaign_database_path: String = "user://scribe_of_eras.sqlite"
-
-var active_campaign_context: Dictionary = {}
-
-var _catalog: ContentCatalog
-var _database: CampaignDB
-var _campaign_setup: CampaignSetup
-var _rng: SimRng
-var _clock: SimClock
-var _era: EraDef
 
 
 func _ready() -> void:
