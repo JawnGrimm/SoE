@@ -21,12 +21,19 @@ func evaluate_boolean(source: String, context: Dictionary) -> Dictionary:
 	if source.strip_edges().is_empty():
 		return _failure("Expression must not be empty.")
 	var input_names: Array[String] = []
+	var original_keys: Dictionary[String, Variant] = {}
 	for key: Variant in context.keys():
-		input_names.append(str(key))
+		var input_name: String = str(key)
+		if original_keys.has(input_name):
+			return _failure(
+				"Context contains duplicate keys after string conversion: %s" % input_name
+			)
+		input_names.append(input_name)
+		original_keys[input_name] = key
 	input_names.sort()
 	var arguments: Array = []
 	for input_name: String in input_names:
-		arguments.append(context[input_name])
+		arguments.append(context[original_keys[input_name]])
 	var expression: Expression = Expression.new()
 	var parse_error: Error = expression.parse(source, PackedStringArray(input_names))
 	if parse_error != OK:
