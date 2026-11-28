@@ -79,7 +79,6 @@ func test_invalid_expression_fails_validation() -> void:
 	assert_bool(ContentValidator.new().validate(catalog).is_empty()).is_false()
 
 
-
 func test_empty_challenge_option_condition_is_unconditional() -> void:
 	var resources: Array[Resource] = _fixture_resources()
 	var challenge: ChallengeDef = null
