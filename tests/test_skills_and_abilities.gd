@@ -377,6 +377,7 @@ func test_save_manager_restores_learned_ranks_and_points() -> void:
 	add_child(loaded_skills)
 	assert_int(loaded_skills.get_rank(&"civil_accounting")).is_equal(2)
 	assert_int(loaded_skills.points).is_equal(3)
+	loaded_service.dispose()
 	assert_bool(loader.close_database()).is_true()
 	assert_bool(loader.delete_save(campaign_id)).is_true()
 
