@@ -14,7 +14,7 @@ func test_expression_evaluates_boolean_with_named_context() -> void:
 func test_expression_returns_valid_false_result() -> void:
 	var evaluator: ConditionEvaluator = ConditionEvaluator.new()
 	var result: Dictionary = evaluator.evaluate_boolean("resource_amount > 10", {"resource_amount": 3})
-	assert_bool(bool(result["ok"])).is_true()
+	assert_that(result["ok"]).is_equal(true)
 	assert_that(result["value"]).is_equal(false)
 
 
@@ -40,4 +40,4 @@ func test_expression_rejects_invalid_syntax_and_non_boolean_result() -> void:
 func test_expression_rejects_missing_inputs() -> void:
 	var evaluator: ConditionEvaluator = ConditionEvaluator.new()
 	var result: Dictionary = evaluator.evaluate_boolean("has_authority", {})
-	assert_bool(bool(result["ok"])).is_false()
+	assert_that(result["ok"]).is_equal(false)
