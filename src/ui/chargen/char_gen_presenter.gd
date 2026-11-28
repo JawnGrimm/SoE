@@ -4,15 +4,6 @@ extends Control
 signal campaign_created(options: Dictionary)
 signal cancel_requested
 
-@onready var actor_name_input: LineEdit = %ActorName
-@onready var origin_option: OptionButton = %OriginOption
-@onready var backstory_questions: VBoxContainer = %BackstoryQuestions
-@onready var career_option: OptionButton = %CareerOption
-@onready var preview_label: RichTextLabel = %Preview
-@onready var status_label: Label = %Status
-@onready var confirm_button: Button = %Confirm
-@onready var cancel_button: Button = %Cancel
-
 var _catalog: ContentCatalog
 var _era_id: StringName
 var _setup: CampaignSetup
@@ -22,6 +13,15 @@ var _origins: Array[Dictionary] = []
 var _questions: Array[Dictionary] = []
 var _choice_markers: Array = []
 var _answer_selects: Dictionary = {}
+
+@onready var actor_name_input: LineEdit = %ActorName
+@onready var origin_option: OptionButton = %OriginOption
+@onready var backstory_questions: VBoxContainer = %BackstoryQuestions
+@onready var career_option: OptionButton = %CareerOption
+@onready var preview_label: RichTextLabel = %Preview
+@onready var status_label: Label = %Status
+@onready var confirm_button: Button = %Confirm
+@onready var cancel_button: Button = %Cancel
 
 
 func _ready() -> void:
@@ -208,8 +208,7 @@ func _update_preview() -> void:
 	lines.append("Institution resource changes: %s" % _format_numeric_dictionary(modifiers.get("resource_deltas", {})))
 	lines.append("Obligations:")
 	lines.append_array(_format_obligations(modifiers.get("obligation_add", null)))
-	preview_label.text = "
-".join(lines)
+	preview_label.text = "\n".join(lines)
 
 
 func _format_skill_keys(career: CareerDef) -> String:
