@@ -315,7 +315,7 @@ func test_app_root_enters_active_campaign_with_configured_desk_and_no_orphans() 
 	app_root.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	assert_int(Engine.get_orphan_node_id_count()).is_equal(0)
+	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
 
 
 
@@ -327,7 +327,8 @@ func test_assignment_preview_uses_parent_xp_fallback_and_action_forgery_flag() -
 	var context: Dictionary = _create_campaign_context(catalog, database, setup, &"civil")
 	var resolver: ActionResolver = ActionResolver.new()
 	assert_bool(resolver.configure(database, catalog, context["rng"], context["clock"])).is_true()
-	var career_path: StringName = context["career_def"].id
+	var career_def: CareerDef = context["career_def"]
+	var career_path: StringName = career_def.id
 	var assignment: AssignmentDef = null
 	for candidate_id: StringName in catalog.assignments:
 		var candidate: AssignmentDef = catalog.assignments[candidate_id]
