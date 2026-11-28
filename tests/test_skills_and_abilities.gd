@@ -174,10 +174,33 @@ func test_passive_bonuses_and_rank_up_points_enter_action_context() -> void:
 	var options: Dictionary = context["options"]
 	var career_id: String = str(options["career_id"])
 	var campaign_id: String = str(options["campaign_id"])
-	assert_int(context["skills"].points).is_equal(5)
+	var resolver: ActionResolver = context["resolver"]
+	var skills: TKSkills = context["skills"]
+	assert_int(skills.points).is_equal(5)
+	var assignment: AssignmentDef = context["catalog"].assignments[&"grain_reckoning"]
+	assignment.required_skills = {"accounting": 4}
+	var before_preview: Dictionary = resolver.preview_assignment_actions(
+		campaign_id,
+		career_id,
+		str(options["actor_id"]),
+		&"uruk",
+		str(options["institution_id"]),
+		&"grain_reckoning"
+	)
+	assert_bool(before_preview["actions"][0]["available"]).is_false()
 	assert_bool(service.learn_skill(campaign_id, career_id, &"civil_accounting")).is_true()
 	assert_bool(service.learn_skill(campaign_id, career_id, &"civil_accounting")).is_true()
-	assert_int(service.get_skills(campaign_id, career_id).points).is_equal(3)
+	skills = service.get_skills(campaign_id, career_id)
+	assert_int(skills.points).is_equal(3)
+	var after_preview: Dictionary = resolver.preview_assignment_actions(
+		campaign_id,
+		career_id,
+		str(options["actor_id"]),
+		&"uruk",
+		str(options["institution_id"]),
+		&"grain_reckoning"
+	)
+	assert_bool(after_preview["actions"][0]["available"]).is_true()
 	var career_engine: CareerEngine = context["career_engine"]
 	assert_bool(career_engine.add_xp(campaign_id, career_id, 40)).is_true()
 	var skills: TKSkills = service.get_skills(campaign_id, career_id)
@@ -202,34 +225,41 @@ func test_passive_bonuses_and_rank_up_points_enter_action_context() -> void:
 func test_passive_exposure_reduction_and_active_ability_modifiers() -> void:
 	var database: CampaignDB = CampaignDB.new()
 	assert_bool(database.open_database(":memory:")).is_true()
-	var context: Dictionary = _create_campaign(database, "skill_exposure", "commercial", "trade")
+	var context: Dictionary = _create_campaign(database, "skill_exposure")
 	var service: SkillAbilityService = context["service"]
 	var options: Dictionary = context["options"]
 	var campaign_id: String = str(options["campaign_id"])
 	var career_id: String = str(options["career_id"])
 	for _rank in 3:
-		assert_bool(service.learn_skill(campaign_id, career_id, &"merchant_accounting")).is_true()
-	assert_bool(service.learn_skill(campaign_id, career_id, &"merchant_negotiation")).is_true()
-	assert_bool(service.learn_skill(campaign_id, career_id, &"merchant_ledger")).is_true()
+		assert_bool(service.learn_skill(campaign_id, career_id, &"civil_accounting")).is_true()
+	assert_bool(service.learn_skill(campaign_id, career_id, &"civil_administration")).is_true()
+	assert_bool(service.learn_skill(campaign_id, career_id, &"civil_precision")).is_true()
 	var resolver: ActionResolver = context["resolver"]
 	var actor_id: String = str(options["actor_id"])
 	var institution_id: String = str(options["institution_id"])
 	var base_context: Dictionary = resolver._context_builder.build_context(
 		campaign_id, career_id, &"uruk", actor_id, institution_id
 	)
-	assert_float(float(base_context["exposure_risk_delta"])).is_equal(-0.08)
+	assert_float(float(base_context["exposure_risk_delta"])).is_equal(-0.1)
+	var before_preview: Dictionary = resolver.preview_assignment_actions(
+		campaign_id, career_id, actor_id, &"uruk", institution_id, &"grain_reckoning"
+	)
+	assert_float(float(before_preview["actions"][1]["exposure_risk"])).is_equal(0.25)
 	assert_bool(
 		resolver.arm_ability(
-			campaign_id, career_id, actor_id, &"uruk", institution_id, &"ability_merchant_ledger"
+			campaign_id, career_id, actor_id, &"uruk", institution_id, &"ability_civil_audit"
 		)
 	).is_true()
 	var active_context: Dictionary = resolver._context_builder.build_context(
 		campaign_id, career_id, &"uruk", actor_id, institution_id
 	)
-	assert_float(float(active_context["exposure_risk_delta"])).is_equal(-0.23)
-	assert_bool(active_context["ability_ability_merchant_ledger_active"]).is_true()
+	assert_float(float(active_context["exposure_risk_delta"])).is_equal(-0.35)
+	assert_bool(active_context["ability_ability_civil_audit_active"]).is_true()
+	var active_preview: Dictionary = resolver.preview_assignment_actions(
+		campaign_id, career_id, actor_id, &"uruk", institution_id, &"grain_reckoning"
+	)
+	assert_float(float(active_preview["actions"][1]["exposure_risk"])).is_equal(0.0)
 	assert_bool(database.close_database()).is_true()
-
 
 func test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks() -> void:
 	var database: CampaignDB = CampaignDB.new()
@@ -386,14 +416,16 @@ func test_skills_panel_instantiates_tree_view_without_orphan_nodes() -> void:
 	var database: CampaignDB = CampaignDB.new()
 	assert_bool(database.open_database(":memory:")).is_true()
 	var context: Dictionary = _create_campaign(database, "skill_ui")
-	var panel_scene: PackedScene = load("res://src/ui/skills/skills_panel.tscn")
+	var panel_scene: PackedScene = load("res://src/ui/skills/skills_panel.tscn") as PackedScene
 	var panel: SkillsPanel = panel_scene.instantiate() as SkillsPanel
 	add_child(panel)
 	var options: Dictionary = context["options"]
+	var service: SkillAbilityService = context["service"]
+	var resolver: ActionResolver = context["resolver"]
 	assert_bool(
 		panel.configure(
-			context["service"],
-			context["resolver"],
+			service,
+			resolver,
 			str(options["campaign_id"]),
 			str(options["career_id"]),
 			str(options["actor_id"]),
