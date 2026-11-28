@@ -7,6 +7,8 @@
 /addons/gdUnit4/
 /addons/godot_resource_groups/
 /addons/godot-sqlite/
+/addons/simple_cards/
+/addons/phantom_camera/
 
 # Exported builds and generated packages
 /export/
