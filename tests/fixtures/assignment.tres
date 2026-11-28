@@ -12,5 +12,5 @@ allowed_actions = Array[StringName]([&"stamp"])
 forgery_allowed = false
 base_exposure_risk = 0.1
 precondition_expr = "has_authority"
-action_outcomes = {"stamp": {"official": {"recorded": true}, "hidden": {"trace": false}}}
+action_outcomes = {"stamp": {"official": {"recorded": true}, "hidden": {"trace": false}, "forensic": {"evidence": false}}}
 metadata = {}
