@@ -172,6 +172,9 @@ func configure(context: Dictionary) -> bool:
 		str(_context["institution_id"])
 	):
 		return false
+	var skill_service: SkillAbilityService = _resolver.get_skill_ability_service()
+	if not skill_service.state_changed.is_connected(_refresh_all):
+		skill_service.state_changed.connect(_refresh_all)
 	var campaign_id: String = str(_context["campaign_id"])
 	var actor_id: String = str(_context["actor_id"])
 	var current_location_id: String = _database._get_current_location(campaign_id, actor_id)
