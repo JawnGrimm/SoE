@@ -72,7 +72,7 @@ func refresh_state() -> void:
 func _refresh_active_abilities() -> void:
 	for child: Node in _active_abilities.get_children():
 		_active_abilities.remove_child(child)
-		child.queue_free()
+		child.free()
 	if _skills == null or _service == null:
 		return
 	var ui_state: Dictionary = _service.get_ability_ui_state(_campaign_id, _career_id)
@@ -101,6 +101,15 @@ func _refresh_active_abilities() -> void:
 		button.tooltip_text = ability.display_name
 		button.pressed.connect(_on_ability_pressed.bind(ability_id))
 		_active_abilities.add_child(button)
+
+
+func _exit_tree() -> void:
+	if _service != null and _service.state_changed.is_connected(_refresh_active_abilities):
+		_service.state_changed.disconnect(_refresh_active_abilities)
+	for child: Node in _active_abilities.get_children():
+		child.free()
+	_tree_view = null
+	_skills = null
 
 
 func _on_ability_pressed(ability_id: StringName) -> void:
