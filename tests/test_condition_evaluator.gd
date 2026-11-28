@@ -42,3 +42,21 @@ func test_expression_rejects_missing_inputs() -> void:
 	var evaluator: ConditionEvaluator = ConditionEvaluator.new()
 	var result: Dictionary = evaluator.evaluate_boolean("has_authority", {})
 	assert_that(result["ok"]).is_equal(false)
+
+
+
+func test_expression_resolves_stringname_context_keys() -> void:
+	var evaluator: ConditionEvaluator = ConditionEvaluator.new()
+	var result: Dictionary = evaluator.evaluate_boolean(
+		"has_authority", {&"has_authority": true}
+	)
+	assert_that(result["ok"]).is_equal(true)
+	assert_that(result["value"]).is_equal(true)
+
+
+func test_expression_rejects_context_keys_with_duplicate_string_forms() -> void:
+	var evaluator: ConditionEvaluator = ConditionEvaluator.new()
+	var context: Dictionary = {1: true, &"1": false}
+	var result: Dictionary = evaluator.evaluate_boolean("true", context)
+	assert_that(result["ok"]).is_equal(false)
+	assert_bool(str(result["error"]).contains("duplicate keys")).is_true()
