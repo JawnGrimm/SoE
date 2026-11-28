@@ -72,8 +72,7 @@ func _get_first_era() -> EraDef:
 	for era_id: StringName in _catalog.eras:
 		eras.append(_catalog.eras[era_id])
 	eras.sort_custom(
-		func(left: EraDef, right: EraDef) -> bool:
-			return left.order_index < right.order_index
+		func(left: EraDef, right: EraDef) -> bool: return left.order_index < right.order_index
 	)
 	return eras[0] if not eras.is_empty() else null
 
@@ -112,10 +111,7 @@ func _show_intro() -> void:
 		push_error("The EraDef intro dialogue could not be loaded: %s" % dialogue_path)
 		return
 	var balloon_node: Node = DialogueManager.show_dialogue_balloon_scene(
-		"res://src/ui/dialogue/soe_dialogue_balloon.tscn",
-		dialogue_resource,
-		"start",
-		[self]
+		"res://src/ui/dialogue/soe_dialogue_balloon.tscn", dialogue_resource, "start", [self]
 	)
 	if not balloon_node is SoeDialogueBalloon:
 		push_error("Dialogue Manager did not create the custom SoE balloon.")
@@ -136,10 +132,9 @@ func _show_active_campaign() -> void:
 	_active_campaign_screen.show()
 	var actor_name: String = str(active_campaign_context.get("actor_name", ""))
 	var career_name: String = str(active_campaign_context.get("career_name", ""))
-	_campaign_status.text = "%s — %s. The campaign context is ready for the desk." % [
-		actor_name,
-		career_name
-	]
+	_campaign_status.text = (
+		"%s — %s. The campaign context is ready for the desk." % [actor_name, career_name]
+	)
 
 
 func _on_begin_pressed() -> void:
