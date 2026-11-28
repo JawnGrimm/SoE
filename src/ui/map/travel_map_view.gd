@@ -52,13 +52,13 @@ func set_current_location(location_id: String, route_overrides: Dictionary) -> v
 	_current_location_id = location_id
 	_camera_target.position = _overlay.location_position(location_id)
 	_overlay.set_current_location(location_id)
-	if not _selected_location_id.is_empty():
-		_on_location_selected(_selected_location_id)
 	if _era != null:
 		var graph_path: String = str(_era.metadata.get("location_graph_path", ""))
 		var mapping_value: Variant = _era.metadata.get("location_to_province", {})
 		var mapping: Dictionary = mapping_value if mapping_value is Dictionary else {}
 		_overlay.configure(graph_path, _province_map, mapping, route_overrides, location_id)
+	if not _selected_location_id.is_empty():
+		_on_location_selected(_selected_location_id)
 
 
 func _on_location_selected(location_id: String) -> void:
