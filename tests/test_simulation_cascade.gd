@@ -197,7 +197,7 @@ func test_spawn_descendant_disambiguates_reused_authored_ids() -> void:
 		"SELECT COUNT(*) AS count FROM actors WHERE campaign_id = ?;",
 		["cascade-campaign"]
 	)
-	assert_int(int(actor_count[0]["count"])).is_equal(3)
+	assert_int(int(str(actor_count[0]["count"]))).is_equal(3)
 	assert_bool(database.close_database()).is_true()
 
 
