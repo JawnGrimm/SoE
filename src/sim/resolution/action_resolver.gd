@@ -601,6 +601,13 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 			failure_code = &"effect_failed"
 			failure_message = "Challenge effects could not be applied."
 			break
+		var ability_effects: Dictionary = _skill_service.get_armed_effects(campaign_id, career_id)
+		if not ability_effects.is_empty() and not _apply_effects(
+			campaign_id, career_id, command.actor_id, institution_id, ability_effects
+		):
+			failure_code = &"ability_effect_failed"
+			failure_message = "Armed ability effects could not be applied."
+			break
 		if not (
 			_database
 			. execute(
@@ -620,6 +627,10 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 		if not _apply_epic_advances(campaign_id, career_id, institution_id, advanced):
 			failure_code = &"epic_effect_failed"
 			failure_message = "Epic stage effects could not be applied."
+			break
+		if not _skill_service.consume_armed_ability(campaign_id, career_id):
+			failure_code = &"ability_consume_failed"
+			failure_message = "Armed ability could not be consumed."
 			break
 		break
 	if not failure_code.is_empty():
@@ -663,6 +674,12 @@ func advance_period(command: ActionCommand) -> ResolutionResult:
 			failure_message = "Command era does not match the active campaign era."
 			break
 		_clock.advance(amount)
+		if not career_id.is_empty() and not _skill_service.advance_cooldowns(
+			campaign_id, career_id, amount
+		):
+			failure_code = &"cooldown_tick_failed"
+			failure_message = "Ability cooldowns could not be advanced."
+			break
 		var context: Dictionary = _context_builder.build_context(
 			campaign_id, career_id, era_id, command.actor_id, institution_id
 		)
