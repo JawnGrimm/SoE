@@ -67,6 +67,10 @@ func build_context(
 			ability_context.get("exposure_risk_delta", 0.0)
 		)
 		context["armed_ability_id"] = str(ability_context.get("armed_ability_id", ""))
+		context["active_ability_effect_kind"] = str(ability_context.get("effect_kind", ""))
+		context["active_ability_modifiers"] = ActionValue.to_dictionary(
+			ability_context.get("modifiers", {})
+		)
 		var tags_value: Variant = ability_context.get("tags", [])
 		if tags_value is Array:
 			for tag_value: Variant in tags_value:
