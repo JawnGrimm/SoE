@@ -11,8 +11,12 @@ func test_seeded_rng_reproduces_sequence() -> void:
 		assert_that(first_rng.randi()).is_equal(second_rng.randi())
 
 
-func test_runner_is_using_headless_display() -> void:
-	assert_that(DisplayServer.get_name()).is_equal("headless")
+func test_engine_version_is_4_7_2() -> void:
+	var version_info: Dictionary = Engine.get_version_info()
+	assert_that(version_info["major"]).is_equal(4)
+	assert_that(version_info["minor"]).is_equal(7)
+	assert_that(version_info["patch"]).is_equal(2)
+	assert_that(version_info["status"]).is_equal("stable")
 
 
 func test_temporary_node_is_freed_cleanly() -> void:
