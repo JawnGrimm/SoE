@@ -67,7 +67,7 @@ jobs:
         shell: bash
         run: |
           godot --version
-          godot --version | grep -E '^4\\.7\\.2\\.stable'
+          godot --version | grep -F '4.7.2.stable.official'
 
       - name: Stage pinned gdUnit4 addon
         run: bash scripts/setup_addons.sh
