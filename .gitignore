@@ -2,9 +2,11 @@
 .godot/
 .import/
 
-# gdUnit4 is staged from its pinned source submodule by the setup script.
-# The generated addon copy is local; the source pin lives under vendor/gdUnit4.
+# Addons staged from pinned dependencies by scripts/setup_addons.sh.
+# Source pins live under vendor/; these extracted copies are local and ignored.
 /addons/gdUnit4/
+/addons/godot_resource_groups/
+/addons/godot-sqlite/
 
 # Exported builds and generated packages
 /export/

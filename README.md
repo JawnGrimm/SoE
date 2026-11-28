@@ -28,8 +28,8 @@ Authored content belongs in `content/`; schemas belong in `src/data/`; simulatio
 
 ## Repository layout
 
-- `src/core/` — deterministic primitives, IDs, discrete clock, and command/result contracts.
-- `src/data/` — typed Resource schemas and validation.
+- `src/core/` — deterministic simulation primitives, command/result contracts, and the CampaignDB persistence boundary.
+- `src/data/` — typed Resource schemas and validation (authored schemas are a later step).
 - `src/sim/career/` — career state and career rules.
 - `src/sim/world/` — historical actors, institutions, resource flows, challenges, and epics.
 - `src/sim/resolution/` — the single action-resolution boundary.
@@ -40,20 +40,26 @@ Authored content belongs in `content/`; schemas belong in `src/data/`; simulatio
 
 Git does not track empty directories. Directory contract documents establish the intended boundaries without adding dummy code or placeholder content.
 
-## gdUnit4 dependency
+## Pinned addons
 
-gdUnit4 v6.2.3 is pinned to its exact upstream release commit as a Git submodule at `vendor/gdUnit4`. The upstream checkout is a standalone Godot project, so Godot ignores it when nested directly in `addons/`. The setup script stages only the official addon directory into the ignored local path `addons/gdUnit4/`.
+- **gdUnit4 v6.2.3** — exact upstream commit pinned as a submodule at `vendor/gdUnit4`; only its official addon directory is staged.
+- **Godot Resource Groups v0.4.2** — exact upstream commit pinned as a submodule at `vendor/godot-resource-groups`; only `addons/godot_resource_groups` is staged.
+- **godot-sqlite v4.9** — official upstream `addons.zip` release archive, downloaded by the setup script and SHA-256 verified before extraction. Release asset digest: `95e91b72fe32984a84edaf6357a78753661f37a170cb362f5b948e0ede7c2cb0`. This release targets Godot 4.7.1 and is compatible with the locked 4.7.2 project.
+
+Generated addon copies under `addons/` are ignored and recreated by `scripts/setup_addons.sh`. Source pins and dependency integrity data remain tracked.
 
 ## Local development
 
 Use Godot 4.7.2-stable Standard and Python 3.10+.
 
-Initialize the pinned gdUnit4 source and stage its addon:
+Initialize the pinned submodules and stage all approved addons:
 
 ```sh
 git submodule update --init --recursive
 bash scripts/setup_addons.sh
 ```
+
+The setup script downloads godot-sqlite v4.9, verifies the exact release SHA-256, and refuses to extract an archive that fails verification. Requires `curl`, `unzip`, and `sha256sum`.
 
 Install the pinned lint/format tool:
 
@@ -61,11 +67,11 @@ Install the pinned lint/format tool:
 python -m pip install -r requirements-dev.txt
 ```
 
-Lint and format-check tracked project GDScript (excluding the vendored test framework):
+Lint and format-check tracked project GDScript (excluding all vendored source):
 
 ```sh
-gdlint $(git ls-files '*.gd' | grep -v '^vendor/gdUnit4/')
-gdformat --check $(git ls-files '*.gd' | grep -v '^vendor/gdUnit4/')
+gdlint $(git ls-files '*.gd' | grep -v '^vendor/')
+gdformat --check $(git ls-files '*.gd' | grep -v '^vendor/')
 ```
 
 Import and parse the project:

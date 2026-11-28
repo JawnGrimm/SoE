@@ -17,21 +17,22 @@ Addon-first does not mean that addons own game rules. Project domain logic remai
 
 | Subsystem | Selected technology | Responsibility |
 |---|---|---|
-| Campaign and historical-ledger persistence | **godot-sqlite** | SQLite-backed durable campaign state, history, and ledger records. |
-| Authored content loading | **Godot Resource Groups** | Discover and load authored native Godot Resource definitions by group/category. |
+| Campaign and historical-ledger persistence | **godot-sqlite v4.9** | SQLite-backed durable campaign state, history, and ledger records. |
+| Authored content loading | **Godot Resource Groups v0.4.2** | Discover and load authored native Godot Resource definitions by group/category. |
 | State transitions | **Godot State Charts** | Explicit state-machine behavior for systems that need state charts; do not create a competing hand-rolled chart framework. |
 | Dialogue | **Dialogue Manager** | Dialogue authoring, sequencing, and runtime; connect dialogue outcomes to typed game commands. |
 | Card UI | **SimpleCards** | Card-oriented UI presentation and interaction. |
 | Camera | **Phantom Camera** | Camera behavior and camera tooling for supported scenes. |
 
-These are selected architectural dependencies. Integrate each as the relevant layer is implemented; this foundation PR does not add gameplay integrations or pretend that the addons are already configured.
+Resource Groups v0.4.2 is pinned as a submodule at `vendor/godot-resource-groups` and staged from its `addons/godot_resource_groups` folder. godot-sqlite v4.9 is the upstream release built against Godot 4.7.1; its official `addons.zip` release asset is downloaded with a fixed version and SHA-256 digest before extraction. Both are staged locally under ignored `addons/` paths.
 
 ## Persistence boundary
 
 - godot-sqlite is the durable storage subsystem for campaign state and the multi-era historical ledger.
+- `src/core/campaign_db.gd` is the thin SQLite boundary: it opens memory/file databases, enables foreign keys, initializes versioned normalized tables, and exposes parameterized execute/query access.
 - GDScript domain models and simulation rules define meaning, validation, consequences, and state transitions.
 - Database access belongs behind a persistence boundary; UI and content Resources must not issue ad hoc SQL.
-- Use schema/version migrations and explicit transaction boundaries when implementing persistence.
+- Use schema/version migrations and explicit transaction boundaries when implementing later persistence workflows.
 - Do not introduce a second persistence technology for the same campaign/ledger data without a reviewed decision.
 
 ## Content boundary
@@ -49,6 +50,6 @@ These are selected architectural dependencies. Integrate each as the relevant la
 - Record the exact source, version/commit, license, setup steps, and CI validation for each dependency when it is added.
 - Do not add placeholder integration scripts, dummy scenes, empty stubs, or TODO-only scaffolding. A subsystem enters the repository when its intended contract and behavior can be implemented and tested.
 
-## Scope of this document
+## Scope
 
-This stack is locked at the architecture level. Actual addon installation, compatibility verification, SQLite schema, typed Resource blueprints, migrations, and subsystem integration are implementation work for subsequent reviewed PRs. No gameplay behavior is introduced by this document.
+The first persistence layer uses normalized relational tables for campaigns, actors, institutions, careers, work records, challenges, and epics. These are dynamic campaign records, not authored era/resource definitions. Typed `.tres` content schemas (EraDef, CareerDef, etc.) are out of scope until PR #3.
