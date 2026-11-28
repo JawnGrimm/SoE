@@ -45,11 +45,6 @@ func configure(database: CampaignDB, catalog: ContentCatalog, rng: SimRng, clock
 	return _challenge_preview.configure(database, catalog, _career_engine, _context_builder)
 
 
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and _skill_service != null:
-		_skill_service.dispose()
-
-
 func get_skill_ability_service() -> SkillAbilityService:
 	return _skill_service
 
