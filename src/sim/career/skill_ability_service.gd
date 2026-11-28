@@ -45,6 +45,22 @@ func load_career(campaign_id: String, career_id: String) -> bool:
 	var skill_state: Dictionary = skill_state_value if skill_state_value is Dictionary else {}
 	var tree_data_value: Variant = skill_state.get("tree_data", {})
 	var tree_data: Dictionary = tree_data_value if tree_data_value is Dictionary else {}
+	var needs_initialization: bool = not tree_data.has("ranks")
+	if needs_initialization:
+		var rank_value: int = ActionValue.to_int(career.get("rank_value", 0))
+		var initial_points: int = ActionValue.to_int(
+			definition.metadata.get("starting_skill_points", 0)
+		)
+		var points_per_rank: int = ActionValue.to_int(
+			definition.metadata.get("skill_points_per_rank", 0)
+		)
+		tree_data = {
+			"version": 1,
+			"points": initial_points + rank_value * points_per_rank,
+			"ranks": {},
+		}
+		_skill_state_set(skill_state, tree_data)
+		career_state["skill_ability"] = skill_state
 	_loading = true
 	var loaded: bool = _skills.load_data(tree_data)
 	_loading = false
@@ -59,7 +75,13 @@ func load_career(campaign_id: String, career_id: String) -> bool:
 	_armed_ability_id = StringName(str(skill_state.get("armed_ability", "")))
 	if not _armed_ability_id.is_empty() and not _skills.has_ability(_armed_ability_id):
 		_armed_ability_id = &""
+	if needs_initialization and not _save_current():
+		return false
 	return true
+
+
+func _skill_state_set(skill_state: Dictionary, tree_data: Dictionary) -> void:
+	skill_state["tree_data"] = tree_data
 
 
 func _resolve_trees(value: Variant) -> Array[TKSkillTree]:
