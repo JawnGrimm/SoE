@@ -179,7 +179,7 @@ func test_passive_bonuses_and_rank_up_points_enter_action_context() -> void:
 	assert_int(skills.points).is_equal(5)
 	var catalog: ContentCatalog = context["catalog"]
 	var assignment: AssignmentDef = catalog.assignments[&"grain_reckoning"]
-	assignment.required_skills = {"accounting": 4}
+	assignment.required_skills = {&"accounting": 4}
 	var before_preview: Dictionary = resolver.preview_assignment_actions(
 		campaign_id,
 		career_id,
@@ -188,7 +188,7 @@ func test_passive_bonuses_and_rank_up_points_enter_action_context() -> void:
 		str(options["institution_id"]),
 		&"grain_reckoning"
 	)
-	assert_bool(before_preview["actions"][0]["available"]).is_false()
+	assert_bool(ActionValue.to_bool(before_preview["actions"][0]["available"])).is_false()
 	assert_bool(service.learn_skill(campaign_id, career_id, &"civil_accounting")).is_true()
 	assert_bool(service.learn_skill(campaign_id, career_id, &"civil_accounting")).is_true()
 	skills = service.get_skills(campaign_id, career_id)
@@ -201,7 +201,7 @@ func test_passive_bonuses_and_rank_up_points_enter_action_context() -> void:
 		str(options["institution_id"]),
 		&"grain_reckoning"
 	)
-	assert_bool(after_preview["actions"][0]["available"]).is_true()
+	assert_bool(ActionValue.to_bool(after_preview["actions"][0]["available"])).is_true()
 	var career_engine: CareerEngine = context["career_engine"]
 	assert_bool(career_engine.add_xp(campaign_id, career_id, 40)).is_true()
 	skills = service.get_skills(campaign_id, career_id)
@@ -256,7 +256,7 @@ func test_passive_exposure_reduction_and_active_ability_modifiers() -> void:
 		campaign_id, career_id, &"uruk", actor_id, institution_id
 	)
 	assert_float(ActionValue.to_float(active_context["exposure_risk_delta"])).is_equal(-0.35)
-	assert_bool(active_context["ability_ability_civil_audit_active"]).is_true()
+	assert_bool(ActionValue.to_bool(active_context["ability_ability_civil_audit_active"])).is_true()
 	var active_preview: Dictionary = resolver.preview_assignment_actions(
 		campaign_id, career_id, actor_id, &"uruk", institution_id, &"grain_reckoning"
 	)
