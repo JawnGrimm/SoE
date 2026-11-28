@@ -9,22 +9,30 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 	if catalog == null:
 		errors.append("Catalog is null.")
 		return errors
+
 	var ids: Dictionary[StringName, bool] = {}
 	var eras: Dictionary[StringName, bool] = {}
 	var careers: Dictionary[StringName, bool] = {}
 	var institutions: Dictionary[StringName, bool] = {}
 	var orders: Dictionary[int, bool] = {}
+
 	for resource: Resource in catalog.definitions:
 		var id: StringName = _id(resource)
-		if id == &"": errors.append("Definition id is empty.")
-		elif ids.has(id): errors.append("Duplicate global id: %s" % id)
-		else: ids[id] = true
+		if id == &"":
+			errors.append("Definition id is empty.")
+		elif ids.has(id):
+			errors.append("Duplicate global id: %s" % id)
+		else:
+			ids[id] = true
+
 		if _display_name(resource).strip_edges().is_empty():
 			errors.append("Definition %s display_name is empty." % id)
+
 		if resource is EraDef:
-			var era := resource as EraDef
+			var era: EraDef = resource as EraDef
 			eras[era.id] = true
-			if era.order_index < 0: errors.append("Era %s order_index must be >= 0." % era.id)
+			if era.order_index < 0:
+				errors.append("Era %s order_index must be >= 0." % era.id)
 			elif orders.has(era.order_index):
 				errors.append("Duplicate era order_index %d." % era.order_index)
 			else:
@@ -32,90 +40,167 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 			_nonempty(era.resource_keys, "Era.resource_keys", errors)
 			_nonempty(era.skill_keys, "Era.skill_keys", errors)
 			_expr(era.transition_expr, "Era.transition_expr", errors)
+
 		elif resource is CareerDef:
-			var career := resource as CareerDef
+			var career: CareerDef = resource as CareerDef
 			careers[career.id] = true
-			_nonempty(career.available_era_ids, "Career.available_era_ids", errors)
+			_nonempty(
+				career.available_era_ids, "Career.available_era_ids", errors
+			)
 			_nonempty(career.ranks, "Career.ranks", errors)
-			_nonempty(career.primary_skill_keys, "Career.primary_skill_keys", errors)
+			_nonempty(
+				career.primary_skill_keys, "Career.primary_skill_keys", errors
+			)
 			var rank_ids: Dictionary[StringName, bool] = {}
 			for rank: Dictionary in career.ranks:
-				var rank_id := StringName(str(rank.get("id", "")))
-				if rank_id == &"" or str(rank.get("display_name", "")).strip_edges().is_empty():
+				var rank_id: StringName = StringName(str(rank.get("id", "")))
+				var rank_name: String = str(rank.get("display_name", ""))
+				if rank_id == &"" or rank_name.strip_edges().is_empty():
 					errors.append("Career rank requires id and display_name.")
 				var minimum_xp: Variant = rank.get("min_xp", null)
 				if not minimum_xp is int:
 					errors.append("Career rank min_xp must be an integer.")
-				elif minimum_xp < 0:
-					errors.append("Career rank min_xp must be non-negative.")
-				if rank_ids.has(rank_id): errors.append("Duplicate career rank id %s." % rank_id)
+				else:
+					var minimum_xp_value: int = minimum_xp
+					if minimum_xp_value < 0:
+						errors.append("Career rank min_xp must be non-negative.")
+				if rank_ids.has(rank_id):
+					errors.append("Duplicate career rank id %s." % rank_id)
 				rank_ids[rank_id] = true
+
 		elif resource is InstitutionDef:
-			var institution := resource as InstitutionDef
+			var institution: InstitutionDef = resource as InstitutionDef
 			institutions[institution.id] = true
 			_nonempty(institution.era_ids, "Institution.era_ids", errors)
+
 		elif resource is AssignmentDef:
-			var assignment := resource as AssignmentDef
+			var assignment: AssignmentDef = resource as AssignmentDef
 			_nonempty(assignment.era_ids, "Assignment.era_ids", errors)
-			_nonempty(assignment.allowed_actions, "Assignment.allowed_actions", errors)
-			_expr(assignment.precondition_expr, "Assignment.precondition_expr", errors)
-			if assignment.base_exposure_risk < 0.0 or assignment.base_exposure_risk > 1.0:
-				errors.append("Assignment.base_exposure_risk must be in [0, 1].")
+			_nonempty(
+				assignment.allowed_actions, "Assignment.allowed_actions", errors
+			)
+			_expr(
+				assignment.precondition_expr,
+				"Assignment.precondition_expr",
+				errors
+			)
+			if (
+				assignment.base_exposure_risk < 0.0
+				or assignment.base_exposure_risk > 1.0
+			):
+				errors.append(
+					"Assignment.base_exposure_risk must be in [0, 1]."
+				)
 			for action: StringName in assignment.allowed_actions:
 				var has_symbol_key: bool = assignment.action_outcomes.has(action)
-				var has_string_key: bool = assignment.action_outcomes.has(str(action))
+				var has_string_key: bool = assignment.action_outcomes.has(
+					str(action)
+				)
 				if not has_symbol_key and not has_string_key:
 					errors.append(
 						"Assignment %s has no action_outcomes for %s."
 						% [assignment.id, action]
 					)
+
 		elif resource is ChallengeDef:
-			var challenge := resource as ChallengeDef
+			var challenge: ChallengeDef = resource as ChallengeDef
 			_nonempty(challenge.era_ids, "Challenge.era_ids", errors)
-			_nonempty(challenge.resolution_options, "Challenge.resolution_options", errors)
+			_nonempty(
+				challenge.resolution_options,
+				"Challenge.resolution_options",
+				errors
+			)
 			if challenge.severity < 1 or challenge.severity > 5:
 				errors.append("Challenge.severity must be 1..5.")
 			if challenge.trigger_expr.strip_edges().is_empty():
 				errors.append("Challenge.trigger_expr is required.")
-			else: _expr(challenge.trigger_expr, "Challenge.trigger_expr", errors)
+			else:
+				_expr(
+					challenge.trigger_expr, "Challenge.trigger_expr", errors
+				)
 			var option_ids: Dictionary[StringName, bool] = {}
 			for option: Dictionary in challenge.resolution_options:
-				var option_id := StringName(str(option.get("id", "")))
-				if option_id == &"" or str(option.get("label", "")).strip_edges().is_empty():
-					errors.append("Challenge resolution option requires id and label.")
-				if option_ids.has(option_id): errors.append("Duplicate resolution option id %s." % option_id)
+				var option_id: StringName = StringName(
+					str(option.get("id", ""))
+				)
+				var option_label: String = str(option.get("label", ""))
+				if (
+					option_id == &""
+					or option_label.strip_edges().is_empty()
+				):
+					errors.append(
+						"Challenge resolution option requires id and label."
+					)
+				if option_ids.has(option_id):
+					errors.append(
+						"Duplicate resolution option id %s." % option_id
+					)
 				option_ids[option_id] = true
 				if not option.get("effects", null) is Dictionary:
-					errors.append("Challenge option effects must be Dictionary.")
-				var condition := str(option.get("condition_expr", ""))
-				if condition.is_empty(): errors.append("Challenge option condition_expr is required.")
-				else: _expr(condition, "Challenge option condition_expr", errors)
+					errors.append(
+						"Challenge option effects must be Dictionary."
+					)
+				var condition: String = str(
+					option.get("condition_expr", "")
+				)
+				if condition.is_empty():
+					errors.append(
+						"Challenge option condition_expr is required."
+					)
+				else:
+					_expr(
+						condition,
+						"Challenge option condition_expr",
+						errors
+					)
+
 		elif resource is EpicDef:
-			var epic := resource as EpicDef
+			var epic: EpicDef = resource as EpicDef
 			_nonempty(epic.era_ids, "Epic.era_ids", errors)
 			_nonempty(epic.stages, "Epic.stages", errors)
 			if epic.start_condition_expr.strip_edges().is_empty():
 				errors.append("Epic.start_condition_expr is required.")
-			else: _expr(epic.start_condition_expr, "Epic.start_condition_expr", errors)
+			else:
+				_expr(
+					epic.start_condition_expr,
+					"Epic.start_condition_expr",
+					errors
+				)
 			var stage_ids: Dictionary[StringName, bool] = {}
 			for stage: Dictionary in epic.stages:
-				var stage_id := StringName(str(stage.get("id", "")))
-				if stage_id == &"": errors.append("Epic stage id is required.")
-				if stage_ids.has(stage_id): errors.append("Duplicate epic stage id %s." % stage_id)
+				var stage_id: StringName = StringName(
+					str(stage.get("id", ""))
+				)
+				if stage_id == &"":
+					errors.append("Epic stage id is required.")
+				if stage_ids.has(stage_id):
+					errors.append("Duplicate epic stage id %s." % stage_id)
 				stage_ids[stage_id] = true
-				var advance := str(stage.get("advance_expr", ""))
-				if advance.is_empty(): errors.append("Epic stage advance_expr is required.")
-				else: _expr(advance, "Epic stage advance_expr", errors)
+				var advance: String = str(stage.get("advance_expr", ""))
+				if advance.is_empty():
+					errors.append("Epic stage advance_expr is required.")
+				else:
+					_expr(advance, "Epic stage advance_expr", errors)
 				if not stage.get("effects", null) is Dictionary:
 					errors.append("Epic stage effects must be Dictionary.")
+
 	for career: CareerDef in catalog.careers.values():
-		_refs(career.available_era_ids, eras, "Career.available_era_ids", errors)
+		_refs(
+			career.available_era_ids, eras, "Career.available_era_ids", errors
+		)
 	for institution: InstitutionDef in catalog.institutions.values():
-		_refs(institution.era_ids, eras, "Institution.era_ids", errors)
+		_refs(
+			institution.era_ids, eras, "Institution.era_ids", errors
+		)
 	for assignment: AssignmentDef in catalog.assignments.values():
 		_refs(assignment.era_ids, eras, "Assignment.era_ids", errors)
 		_refs(assignment.career_ids, careers, "Assignment.career_ids", errors)
-		_refs(assignment.institution_ids, institutions, "Assignment.institution_ids", errors)
+		_refs(
+			assignment.institution_ids,
+			institutions,
+			"Assignment.institution_ids",
+			errors
+		)
 	for challenge: ChallengeDef in catalog.challenges.values():
 		_refs(challenge.era_ids, eras, "Challenge.era_ids", errors)
 	for epic: EpicDef in catalog.epics.values():
@@ -158,7 +243,8 @@ func _display_name(resource: Resource) -> String:
 
 
 func _nonempty(values: Array, label: String, errors: PackedStringArray) -> void:
-	if values.is_empty(): errors.append("%s must not be empty." % label)
+	if values.is_empty():
+		errors.append("%s must not be empty." % label)
 
 
 func _refs(
@@ -169,10 +255,14 @@ func _refs(
 ) -> void:
 	for value: StringName in values:
 		if not known.has(value):
-			errors.append("%s contains dangling reference %s." % [label, value])
+			errors.append(
+				"%s contains dangling reference %s." % [label, value]
+			)
 
 
 func _expr(source: String, label: String, errors: PackedStringArray) -> void:
-	if source.is_empty(): return
-	var detail := _evaluator.validate_expression_detailed(source)
-	if not detail.is_empty(): errors.append("%s invalid: %s" % [label, detail])
+	if source.is_empty():
+		return
+	var detail: String = _evaluator.validate_expression_detailed(source)
+	if not detail.is_empty():
+		errors.append("%s invalid: %s" % [label, detail])
