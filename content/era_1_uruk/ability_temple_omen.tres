@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AbilityDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/ability_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ability_temple_omen"
+display_name = "Read the Signs"
+cooldown_periods = 2
+resource_cost = {}
+charge_cost = 0
+max_charges = 0
+effect_kind = &"literacy"
+modifiers = {}
+exposure_risk_delta = -0.15
+skill_bonus = {&"literacy":2}
+unlocks_action_tag = &""
+precondition_expr = ""
+effects = {}

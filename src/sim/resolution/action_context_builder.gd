@@ -5,10 +5,15 @@ var _database: CampaignDB
 var _catalog: ContentCatalog
 var _career_engine: CareerEngine
 var _clock: SimClock
+var _skill_service: SkillAbilityService
 
 
 func configure(
-	database: CampaignDB, catalog: ContentCatalog, career_engine: CareerEngine, clock: SimClock
+	database: CampaignDB,
+	catalog: ContentCatalog,
+	career_engine: CareerEngine,
+	clock: SimClock,
+	skill_service: SkillAbilityService = null
 ) -> bool:
 	if database == null or catalog == null or career_engine == null or clock == null:
 		return false
@@ -16,6 +21,7 @@ func configure(
 	_catalog = catalog
 	_career_engine = career_engine
 	_clock = clock
+	_skill_service = skill_service
 	return true
 
 
@@ -46,8 +52,34 @@ func build_context(
 	if not career.is_empty():
 		context["rank_value"] = _as_int(career["rank_value"])
 		context["career_xp"] = _as_int(career["career_xp"])
+		var ability_context: Dictionary = {}
+		if _skill_service != null:
+			ability_context = _skill_service.get_context_modifiers(campaign_id, career_id)
+		var bonus_value: Variant = ability_context.get("skill_bonus", {})
+		var skill_bonus: Dictionary = bonus_value if bonus_value is Dictionary else {}
 		for key: Variant in career["skills"]:
-			context["skill_%s" % str(key)] = _as_int(career["skills"][key])
+			context["skill_%s" % str(key)] = (
+				_as_int(career["skills"][key]) + ActionValue.to_int(skill_bonus.get(str(key), 0.0))
+			)
+		for key: Variant in skill_bonus:
+			var context_key: String = "skill_%s" % str(key)
+			if not context.has(context_key):
+				context[context_key] = ActionValue.to_int(skill_bonus[key])
+		context["exposure_risk_delta"] = ActionValue.to_float(
+			ability_context.get("exposure_risk_delta", 0.0)
+		)
+		context["armed_ability_id"] = str(ability_context.get("armed_ability_id", ""))
+		context["active_ability_effect_kind"] = str(ability_context.get("effect_kind", ""))
+		context["active_ability_modifiers"] = ActionValue.to_dictionary(
+			ability_context.get("modifiers", {})
+		)
+		var tags_value: Variant = ability_context.get("tags", [])
+		if tags_value is Array:
+			for tag_value: Variant in tags_value:
+				context["action_tag_%s" % str(tag_value)] = true
+		var armed_id: String = str(ability_context.get("armed_ability_id", ""))
+		if not armed_id.is_empty():
+			context["ability_%s_active" % armed_id] = true
 	if not institution_id.is_empty():
 		var institution_rows: Array[Dictionary] = _database.query(
 			"SELECT id FROM institutions WHERE campaign_id = ? AND id = ?;",
@@ -154,3 +186,29 @@ func _as_float(value: Variant) -> float:
 func _as_bool(value: Variant) -> bool:
 	var normalized: String = str(value).to_lower()
 	return normalized == "true" or normalized == "1"
+
+
+func validate_assignment_institution(
+	campaign_id: String, assignment: AssignmentDef, institution_id: String
+) -> bool:
+	if institution_id.is_empty():
+		return assignment.institution_ids.is_empty()
+	var rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT institution_payload_json FROM institutions
+		WHERE campaign_id = ? AND id = ?;""",
+			[campaign_id, institution_id]
+		)
+	)
+	if rows.is_empty():
+		return false
+	if assignment.institution_ids.is_empty():
+		return true
+	var parsed: Variant = JSON.parse_string(str(rows[0]["institution_payload_json"]))
+	var institution_payload: Dictionary = parsed if parsed is Dictionary else {}
+	var definition_id: String = str(institution_payload.get("institution_def_id", institution_id))
+	for allowed_id: StringName in assignment.institution_ids:
+		if str(allowed_id) == definition_id:
+			return true
+	return false

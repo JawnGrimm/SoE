@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AbilityDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/ability_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ability_civil_witness"
+display_name = "Call a Witness"
+cooldown_periods = 1
+resource_cost = {}
+charge_cost = 0
+max_charges = 0
+effect_kind = &"witness"
+modifiers = {}
+exposure_risk_delta = 0
+skill_bonus = {&"administration":1}
+unlocks_action_tag = &"ally"
+precondition_expr = ""
+effects = {}

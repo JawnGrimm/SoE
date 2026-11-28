@@ -15,6 +15,8 @@ var _clock: SimClock
 var _career_engine: CareerEngine
 var _world_engine: WorldEngine
 var _context_builder: ActionContextBuilder
+var _skill_service: SkillAbilityService
+var _challenge_preview: ChallengePreviewService
 var _evaluator: ConditionEvaluator = ConditionEvaluator.new()
 
 
@@ -33,8 +35,55 @@ func configure(database: CampaignDB, catalog: ContentCatalog, rng: SimRng, clock
 		_career_engine.configure(database, catalog) and _world_engine.configure(database, catalog)
 	):
 		return false
+	_skill_service = SkillAbilityService.new()
+	if not _skill_service.configure(database, catalog, _career_engine):
+		return false
 	_context_builder = ActionContextBuilder.new()
-	return _context_builder.configure(database, catalog, _career_engine, clock)
+	if not _context_builder.configure(database, catalog, _career_engine, clock, _skill_service):
+		return false
+	_challenge_preview = ChallengePreviewService.new()
+	return _challenge_preview.configure(database, catalog, _career_engine, _context_builder)
+
+
+func get_skill_ability_service() -> SkillAbilityService:
+	return _skill_service
+
+
+func dispose() -> void:
+	if _skill_service != null:
+		_skill_service.dispose()
+		_skill_service = null
+
+
+func arm_ability(
+	campaign_id: String,
+	career_id: String,
+	actor_id: String,
+	era_id: StringName,
+	institution_id: String,
+	ability_id: StringName
+) -> bool:
+	if not _ready():
+		return false
+	var ability: AbilityDef = _catalog.abilities.get(ability_id)
+	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
+	if ability == null or career.is_empty() or str(career.get("actor_id", "")) != actor_id:
+		return false
+	if not ability.precondition_expr.is_empty():
+		var context: Dictionary = _context_builder.build_context(
+			campaign_id, career_id, era_id, actor_id, institution_id
+		)
+		var condition: Dictionary = _evaluator.evaluate_boolean(ability.precondition_expr, context)
+		if (
+			not ActionValue.to_bool(condition.get("ok", false))
+			or not ActionValue.to_bool(condition.get("value", false))
+		):
+			return false
+	return _skill_service.arm_ability(campaign_id, career_id, ability_id, institution_id)
+
+
+func disarm_ability(campaign_id: String, career_id: String) -> bool:
+	return _skill_service.disarm_ability(campaign_id, career_id) if _ready() else false
 
 
 func preview_assignment_actions(
@@ -68,24 +117,31 @@ func preview_assignment_actions(
 					and not assignment.career_ids.has(career_path)
 				):
 					failure_message = "This assignment is not available to this career."
-				elif not _validate_assignment_institution(campaign_id, assignment, institution_id):
+				elif not _context_builder.validate_assignment_institution(
+					campaign_id, assignment, institution_id
+				):
 					failure_message = "This assignment belongs to another institution."
 	if failure_message.is_empty() and assignment != null:
 		var unavailable_reason: String = ""
-		var skills: Dictionary = ActionValue.to_dictionary(career.get("skills", {}))
+		var context: Dictionary = _context_builder.build_context(
+			campaign_id, career_id, era_id, actor_id, institution_id
+		)
+		var required_tag: String = str(assignment.metadata.get("required_action_tag", ""))
+		if (
+			not required_tag.is_empty()
+			and not ActionValue.to_bool(context.get("action_tag_%s" % required_tag, false))
+		):
+			unavailable_reason = "Requires action tag: %s." % required_tag.replace("_", " ")
 		for skill_key: Variant in assignment.required_skills:
 			var required: Variant = assignment.required_skills[skill_key]
 			if not required is int:
 				unavailable_reason = "The assignment has an invalid skill requirement."
 				break
-			if ActionValue.to_int(skills.get(str(skill_key), 0)) < int(str(required)):
+			if ActionValue.to_int(context.get("skill_%s" % str(skill_key), 0)) < int(str(required)):
 				unavailable_reason = (
 					"Required skill: %s %s." % [str(skill_key).replace("_", " "), str(required)]
 				)
 				break
-		var context: Dictionary = _context_builder.build_context(
-			campaign_id, career_id, era_id, actor_id, institution_id
-		)
 		if unavailable_reason.is_empty() and not assignment.precondition_expr.is_empty():
 			var precondition: Dictionary = _evaluator.evaluate_boolean(
 				assignment.precondition_expr, context
@@ -127,7 +183,19 @@ func preview_assignment_actions(
 						"xp_delta":
 						ActionValue.to_int(official.get("xp_delta", outcome.get("xp_delta", 0))),
 						"is_forged": is_forged,
-						"exposure_risk": assignment.base_exposure_risk if is_forged else 0.0,
+						"exposure_risk":
+						(
+							clampf(
+								(
+									assignment.base_exposure_risk
+									+ ActionValue.to_float(context.get("exposure_risk_delta", 0.0))
+								),
+								0.0,
+								1.0
+							)
+							if is_forged
+							else 0.0
+						),
 					}
 				)
 			)
@@ -146,91 +214,9 @@ func preview_challenge_options(
 	actor_id: String,
 	era_id: StringName
 ) -> Dictionary:
-	var preview: Dictionary = {"ok": false, "message": "", "options": []}
-	var failure_message: String = ""
-	var options: Array[Dictionary] = []
-	if not _ready():
-		failure_message = "The action resolver is not configured."
-	elif not _campaign_era_matches(campaign_id, era_id):
-		failure_message = "The campaign era does not match this challenge."
-	else:
-		var challenge_rows: Array[Dictionary] = (
-			_database
-			. query(
-				"""SELECT actor_id, status, payload_json, institution_id
-			FROM challenges WHERE campaign_id = ? AND id = ?;""",
-				[campaign_id, challenge_id]
-			)
-		)
-		if challenge_rows.is_empty() or str(challenge_rows[0].get("actor_id", "")) != actor_id:
-			failure_message = "This challenge does not belong to the current actor."
-		else:
-			var challenge_row: Dictionary = challenge_rows[0]
-			if str(challenge_row.get("status", "")) != "open":
-				failure_message = "This challenge has already been resolved."
-			else:
-				var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
-				if career.is_empty() or str(career.get("actor_id", "")) != actor_id:
-					failure_message = "The selected career does not belong to this actor."
-				else:
-					var payload_value: Variant = JSON.parse_string(
-						str(challenge_row.get("payload_json", "{}"))
-					)
-					if not payload_value is Dictionary:
-						failure_message = "The challenge record is malformed."
-					else:
-						var challenge_payload: Dictionary = payload_value
-						var definition_id: StringName = StringName(
-							str(challenge_payload.get("definition_id", ""))
-						)
-						var definition: ChallengeDef = _catalog.challenges.get(definition_id)
-						if definition == null or not definition.era_ids.has(era_id):
-							failure_message = "The challenge definition is unavailable."
-						else:
-							var institution_id: String = str(
-								challenge_row.get("institution_id", "")
-							)
-							var context: Dictionary = _context_builder.build_context(
-								campaign_id, career_id, era_id, actor_id, institution_id
-							)
-							for option: Dictionary in definition.resolution_options:
-								var condition_expr: String = str(option.get("condition_expr", ""))
-								var available: bool = true
-								var reason: String = ""
-								if not condition_expr.is_empty():
-									var condition: Dictionary = _evaluator.evaluate_boolean(
-										condition_expr, context
-									)
-									available = (
-										ActionValue.to_bool(condition.get("ok", false))
-										and ActionValue.to_bool(condition.get("value", false))
-									)
-									if not available:
-										reason = ("The conditions for this resolution are not met.")
-								var effects_value: Variant = option.get("effects", {})
-								var effects: Dictionary = (
-									effects_value if effects_value is Dictionary else {}
-								)
-								(
-									options
-									. append(
-										{
-											"id": str(option.get("id", "")),
-											"label":
-											str(option.get("label", option.get("id", "Resolve"))),
-											"available": available,
-											"reason": reason,
-											"outcome": str(effects.get("outcome", "resolved")),
-											"consequence": str(effects.get("consequence", "")),
-										}
-									)
-								)
-	preview["options"] = options
-	preview["ok"] = not options.is_empty()
-	if options.is_empty() and failure_message.is_empty():
-		failure_message = "No resolution options are authored for this challenge."
-	preview["message"] = failure_message
-	return preview
+	return _challenge_preview.preview_options(
+		campaign_id, challenge_id, career_id, actor_id, era_id
+	)
 
 
 func resolve_travel(command: ActionCommand) -> ResolutionResult:
@@ -419,7 +405,9 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			failure_code = &"wrong_career"
 			failure_message = "Assignment is unavailable to this career."
 			break
-		if not _validate_assignment_institution(campaign_id, assignment, institution_id):
+		if not _context_builder.validate_assignment_institution(
+			campaign_id, assignment, institution_id
+		):
 			failure_code = &"wrong_institution"
 			failure_message = "Assignment institution is invalid or unavailable."
 			break
@@ -431,6 +419,9 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			failure_code = &"forgery_not_allowed"
 			failure_message = "Forgery is not permitted."
 			break
+		failure_context = _context_builder.build_context(
+			campaign_id, career_id, era_id, command.actor_id, institution_id
+		)
 		var career_skills: Dictionary = career["skills"]
 		for skill_key: Variant in assignment.required_skills:
 			var required: Variant = assignment.required_skills[skill_key]
@@ -439,7 +430,11 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 				failure_message = "Skill requirement is invalid."
 				break
 			if (
-				ActionValue.to_int(career_skills.get(str(skill_key), 0))
+				ActionValue.to_int(
+					failure_context.get(
+						"skill_%s" % str(skill_key), career_skills.get(str(skill_key), 0)
+					)
+				)
 				< ActionValue.to_int(required)
 			):
 				failure_code = &"skill_check_failed"
@@ -447,10 +442,15 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 				break
 		if not failure_code.is_empty():
 			break
-		failure_context = _context_builder.build_context(
-			campaign_id, career_id, era_id, command.actor_id, institution_id
-		)
 		failure_context["has_authority"] = ActionValue.to_bool(payload.get("has_authority", false))
+		var required_tag: String = str(assignment.metadata.get("required_action_tag", ""))
+		if (
+			not required_tag.is_empty()
+			and not ActionValue.to_bool(failure_context.get("action_tag_%s" % required_tag, false))
+		):
+			failure_code = &"action_tag_locked"
+			failure_message = "Required action tag is not active."
+			break
 		if not assignment.precondition_expr.is_empty():
 			var precondition: Dictionary = _evaluator.evaluate_boolean(
 				assignment.precondition_expr, failure_context
@@ -470,14 +470,32 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			failure_message = "Assignment outcome is invalid."
 			break
 		var outcome: Dictionary = outcome_value
-		var effects: Dictionary = _effects_for_action(outcome, is_forged)
+		var effects: Dictionary = ActionValue.effects_for_action(outcome, is_forged)
 		if not _apply_effects(campaign_id, career_id, command.actor_id, institution_id, effects):
 			failure_code = &"effect_failed"
 			failure_message = "Assignment effects could not be applied."
 			break
+		var ability_effects: Dictionary = _skill_service.get_armed_effects(campaign_id, career_id)
+		if (
+			not ability_effects.is_empty()
+			and not _apply_effects(
+				campaign_id, career_id, command.actor_id, institution_id, ability_effects
+			)
+		):
+			failure_code = &"ability_effect_failed"
+			failure_message = "Armed ability effects could not be applied."
+			break
 		var exposed: bool = false
+		var exposure_risk: float = clampf(
+			(
+				assignment.base_exposure_risk
+				+ ActionValue.to_float(failure_context.get("exposure_risk_delta", 0.0))
+			),
+			0.0,
+			1.0
+		)
 		if is_forged:
-			exposed = _rng.randf() < assignment.base_exposure_risk
+			exposed = _rng.randf() < exposure_risk
 		var record_payload: Dictionary = payload.duplicate(true)
 		record_payload["exposed"] = exposed
 		var record: Dictionary = {
@@ -517,6 +535,10 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 		if not _apply_epic_advances(campaign_id, career_id, institution_id, advanced):
 			failure_code = &"epic_effect_failed"
 			failure_message = "Epic stage effects could not be applied."
+			break
+		if not _skill_service.consume_armed_ability(campaign_id, career_id):
+			failure_code = &"ability_consume_failed"
+			failure_message = "Armed ability could not be consumed."
 			break
 		break
 	if not failure_code.is_empty():
@@ -632,6 +654,16 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 			failure_code = &"effect_failed"
 			failure_message = "Challenge effects could not be applied."
 			break
+		var ability_effects: Dictionary = _skill_service.get_armed_effects(campaign_id, career_id)
+		if (
+			not ability_effects.is_empty()
+			and not _apply_effects(
+				campaign_id, career_id, command.actor_id, institution_id, ability_effects
+			)
+		):
+			failure_code = &"ability_effect_failed"
+			failure_message = "Armed ability effects could not be applied."
+			break
 		if not (
 			_database
 			. execute(
@@ -651,6 +683,10 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 		if not _apply_epic_advances(campaign_id, career_id, institution_id, advanced):
 			failure_code = &"epic_effect_failed"
 			failure_message = "Epic stage effects could not be applied."
+			break
+		if not _skill_service.consume_armed_ability(campaign_id, career_id):
+			failure_code = &"ability_consume_failed"
+			failure_message = "Armed ability could not be consumed."
 			break
 		break
 	if not failure_code.is_empty():
@@ -694,6 +730,13 @@ func advance_period(command: ActionCommand) -> ResolutionResult:
 			failure_message = "Command era does not match the active campaign era."
 			break
 		_clock.advance(amount)
+		if (
+			not career_id.is_empty()
+			and not _skill_service.advance_cooldowns(campaign_id, career_id, amount)
+		):
+			failure_code = &"cooldown_tick_failed"
+			failure_message = "Ability cooldowns could not be advanced."
+			break
 		var context: Dictionary = _context_builder.build_context(
 			campaign_id, career_id, era_id, command.actor_id, institution_id
 		)
@@ -885,48 +928,6 @@ func _campaign_era_matches(campaign_id: String, command_era_id: StringName) -> b
 	return active_era.is_empty() or active_era == str(command_era_id)
 
 
-func _validate_assignment_institution(
-	campaign_id: String, assignment: AssignmentDef, institution_id: String
-) -> bool:
-	if institution_id.is_empty():
-		return assignment.institution_ids.is_empty()
-	var rows: Array[Dictionary] = (
-		_database
-		. query(
-			"""SELECT institution_payload_json FROM institutions
-		WHERE campaign_id = ? AND id = ?;""",
-			[campaign_id, institution_id]
-		)
-	)
-	if rows.is_empty():
-		return false
-	if assignment.institution_ids.is_empty():
-		return true
-	var parsed: Variant = JSON.parse_string(str(rows[0]["institution_payload_json"]))
-	var institution_payload: Dictionary = parsed if parsed is Dictionary else {}
-	var definition_id: String = str(institution_payload.get("institution_def_id", institution_id))
-	for allowed_id: StringName in assignment.institution_ids:
-		if str(allowed_id) == definition_id:
-			return true
-	return false
-
-
-func _effects_for_action(outcome: Dictionary, is_forged: bool) -> Dictionary:
-	var selected: Variant = outcome.get("official", outcome)
-	var effects: Dictionary = {}
-	if selected is Dictionary:
-		var selected_dictionary: Dictionary = selected
-		effects = selected_dictionary.duplicate(true)
-	if is_forged:
-		var hidden: Variant = outcome.get("hidden", {})
-		if hidden is Dictionary:
-			var hidden_effects: Dictionary = hidden
-			for key: Variant in hidden_effects:
-				effects[key] = hidden_effects[key]
-		effects["is_forged"] = true
-	return effects
-
-
 func _apply_epic_advances(
 	campaign_id: String, career_id: String, institution_id: String, advances: Array[Dictionary]
 ) -> bool:
@@ -965,6 +966,9 @@ func _restore(snapshot: Dictionary) -> void:
 	if clock_value is Dictionary:
 		var clock_snapshot: Dictionary = clock_value
 		_clock.load_state(clock_snapshot)
+	if _skill_service != null:
+		_skill_service._reload_current()
+		_skill_service._notify_state_changed()
 
 
 func _fail(
@@ -996,4 +1000,6 @@ func _ready() -> bool:
 		and _clock != null
 		and _career_engine != null
 		and _world_engine != null
+		and _skill_service != null
+		and _challenge_preview != null
 	)

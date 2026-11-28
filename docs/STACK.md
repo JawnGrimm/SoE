@@ -22,9 +22,12 @@ Addon-first does not mean that addons own game rules. Project domain logic remai
 | State transitions | **Godot State Charts** | Explicit state-machine behavior for systems that need state charts; do not create a competing hand-rolled chart framework. |
 | Dialogue | **Dialogue Manager** | Dialogue authoring, sequencing, and runtime; connect dialogue outcomes to typed game commands. |
 | Card UI | **SimpleCards** | Card-oriented UI presentation and interaction. |
+| Skills and talent trees | **Skill Tree Kit v1.1.0** | Authored rank trees, prerequisites, row gates, exclusive branches, passive bonuses, ability unlocks, respec, and tree UI. |
 | Camera | **Phantom Camera** | Camera behavior and camera tooling for supported scenes. |
 
 Resource Groups v0.4.2 is pinned as a submodule at `vendor/godot-resource-groups` and staged from its `addons/godot_resource_groups` folder. godot-sqlite v4.9 is the upstream release built against Godot 4.7.1; its official `addons.zip` release asset is downloaded with a fixed version and SHA-256 digest before extraction. Both are staged locally under ignored `addons/` paths.
+
+Skill Tree Kit v1.1.0 is pinned to `BennyTheHeal/godot-skill-tree-kit` commit `ad47763d73f6c4f0e71caa2c6bd40c5e33a8c3a2` (MIT) and stages `addons/skill_tree_kit/` plus its bundled Inventory Kit v1.2.0 (`addons/inventory_kit/`) from the same immutable archive via `scripts/setup_addons.sh`. Inventory Kit is a required dependency of this pinned Skill Tree Kit version; PR #10 uses it only as the kit dependency and does not implement inventory gameplay. Both staged addon directories are ignored local copies. The addon source was inspected directly before integration; `TKSkill`, `TKSkillTree`, `TKSkills`, and `TKTreeView` are the supported authored/runtime APIs.
 
 ## Persistence boundary
 

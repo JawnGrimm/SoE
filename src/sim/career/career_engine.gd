@@ -22,6 +22,18 @@ func create_career(
 	var initial_skills: Dictionary = {}
 	for skill_key: StringName in career.primary_skill_keys:
 		initial_skills[str(skill_key)] = 0
+	var starting_points: int = maxi(
+		0, ActionValue.to_int(career.metadata.get("starting_skill_points", 0))
+	)
+	var initial_career_state: Dictionary = {
+		"skill_ability":
+		{
+			"tree_data": {"version": 1, "points": starting_points, "ranks": {}},
+			"armed_ability": "",
+			"cooldowns": {},
+			"charges": {},
+		},
+	}
 	return (
 		_database
 		. execute(
@@ -38,7 +50,7 @@ func create_career(
 				0,
 				JSON.stringify(initial_skills),
 				"[]",
-				"{}",
+				JSON.stringify(initial_career_state),
 			]
 		)
 	)
@@ -71,9 +83,44 @@ func add_xp(campaign_id: String, career_id: String, amount: int) -> bool:
 	if definition == null:
 		return false
 	var next_xp: int = int(str(state["career_xp"])) + amount
+	var old_rank: int = int(str(state["rank_value"]))
+	var next_rank: int = _rank_for_xp(definition, next_xp)
+	var career_state: Dictionary = state["career_state"]
+	var skill_state_value: Variant = career_state.get("skill_ability", {})
+	var skill_state: Dictionary = skill_state_value if skill_state_value is Dictionary else {}
+	var tree_data_value: Variant = skill_state.get("tree_data", {})
+	var tree_data: Dictionary = tree_data_value if tree_data_value is Dictionary else {}
+	var point_award: int = maxi(
+		0, ActionValue.to_int(definition.metadata.get("skill_points_per_rank", 0))
+	)
+	if next_rank > old_rank and point_award > 0:
+		tree_data["points"] = (
+			maxi(0, ActionValue.to_int(tree_data.get("points", 0)))
+			+ (next_rank - old_rank) * point_award
+		)
+		skill_state["tree_data"] = tree_data
+		career_state["skill_ability"] = skill_state
+	return (
+		_database
+		. execute(
+			"""UPDATE careers SET career_xp = ?, rank_value = ?, career_state_json = ?
+		WHERE campaign_id = ? AND id = ?;""",
+			[next_xp, next_rank, JSON.stringify(career_state), campaign_id, career_id]
+		)
+	)
+
+
+func set_career_state_value(
+	campaign_id: String, career_id: String, key: String, value: Variant
+) -> bool:
+	var state: Dictionary = get_career(campaign_id, career_id)
+	if state.is_empty() or key.is_empty():
+		return false
+	var career_state: Dictionary = state["career_state"]
+	career_state[key] = value
 	return _database.execute(
-		"UPDATE careers SET career_xp = ?, rank_value = ? WHERE campaign_id = ? AND id = ?;",
-		[next_xp, _rank_for_xp(definition, next_xp), campaign_id, career_id]
+		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+		[JSON.stringify(career_state), campaign_id, career_id]
 	)
 
 

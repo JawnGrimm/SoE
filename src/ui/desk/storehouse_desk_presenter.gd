@@ -20,6 +20,7 @@ const ASSIGNMENT_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/Assignment
 const CHALLENGE_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn"
 const EPIC_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/EpicColumn"
 const MAP_VIEW_PATH: NodePath = ^"Scroll/Margin/Page/MapView"
+const SKILLS_PANEL_PATH: NodePath = ^"Scroll/Margin/Page/SkillsPanel"
 
 var _context: Dictionary = {}
 var _known_descendant_actor_ids: Dictionary = {}
@@ -71,12 +72,15 @@ var _selected_challenge_id: String = ""
 @onready var _pause_button: Button = %PauseButton
 @onready var _map_toggle_button: Button = %MapToggle
 @onready var _map_view: TravelMapView = get_node(MAP_VIEW_PATH) as TravelMapView
+@onready var _skills_panel: SkillsPanel = get_node(SKILLS_PANEL_PATH) as SkillsPanel
+@onready var _skills_toggle_button: Button = %SkillsButton
 
 
 func _ready() -> void:
 	_advance_period_button.pressed.connect(_on_advance_period_pressed)
 	_pause_button.pressed.connect(func() -> void: pause_requested.emit())
 	_map_toggle_button.pressed.connect(_on_map_toggle_pressed)
+	_skills_toggle_button.pressed.connect(_on_skills_toggle_pressed)
 	_map_view.travel_requested.connect(_on_travel_requested)
 	_assignment_slot.card_added.connect(_on_assignment_slot_card_added)
 	_assignment_slot.card_removed.connect(_on_assignment_slot_card_removed)
@@ -158,6 +162,19 @@ func configure(context: Dictionary) -> bool:
 		or not _career_engine.configure(_database, _catalog)
 	):
 		return false
+	if not _skills_panel.configure(
+		_resolver.get_skill_ability_service(),
+		_resolver,
+		str(_context["campaign_id"]),
+		str(_context["career_id"]),
+		str(_context["actor_id"]),
+		StringName(str(_era.id)),
+		str(_context["institution_id"])
+	):
+		return false
+	var skill_service: SkillAbilityService = _resolver.get_skill_ability_service()
+	if not skill_service.state_changed.is_connected(_refresh_all):
+		skill_service.state_changed.connect(_refresh_all)
 	var campaign_id: String = str(_context["campaign_id"])
 	var actor_id: String = str(_context["actor_id"])
 	var current_location_id: String = _database._get_current_location(campaign_id, actor_id)
@@ -208,6 +225,11 @@ func get_challenge_option_button(option_id: String) -> Button:
 func _on_map_toggle_pressed() -> void:
 	_map_view.visible = not _map_view.visible
 	_map_toggle_button.text = "Hide Map" if _map_view.visible else "Map / Travel"
+
+
+func _on_skills_toggle_pressed() -> void:
+	_skills_panel.visible = not _skills_panel.visible
+	_skills_toggle_button.text = "Hide Skills" if _skills_panel.visible else "Skills & Abilities"
 	if _map_view.visible:
 		var campaign_id: String = str(_context["campaign_id"])
 		var actor_id: String = str(_context["actor_id"])
@@ -249,6 +271,8 @@ func _refresh_all() -> void:
 	_refresh_epics()
 	_refresh_hud()
 	_refresh_work_log()
+	if _skills_panel != null:
+		_skills_panel.refresh_state()
 
 
 func _refresh_assignments() -> void:

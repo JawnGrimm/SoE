@@ -7,4 +7,4 @@ display_name = "Martial Scribe"
 available_era_ids = Array[StringName]([&"uruk"])
 ranks = Array[Dictionary]([{"id":"runner","display_name":"Record Runner","min_xp":0},{"id":"muster_clerk","display_name":"Muster Clerk","min_xp":40},{"id":"captain_scribe","display_name":"Captain's Scribe","min_xp":120}])
 primary_skill_keys = Array[StringName]([&"logistics", &"administration"])
-metadata = {"profession":"guard and levy records", "starting_institution_id":"guard_house"}
+metadata = {"profession":"guard and levy records", "starting_institution_id":"guard_house", "skill_tree_ids": ["tree_martial"], "starting_skill_points": 5, "skill_points_per_rank": 2}

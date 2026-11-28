@@ -575,3 +575,32 @@ func _challenge_command(challenge_id: String, option_id: String, issued_tick: in
 		"era_id": "cascade-era",
 	}
 	return command
+
+
+func test_epic_start_evaluation_is_idempotent_for_campaign_and_definition() -> void:
+	var setup: Dictionary = _setup_campaign()
+	var database: CampaignDB = setup["database"]
+	var world_engine: WorldEngine = setup["world_engine"]
+	var context: Dictionary = {
+		"record_count": 0,
+		"actor_id": "cascade-actor",
+		"clock_tick": 0,
+	}
+	var first: Array[String] = world_engine.evaluate_epic_starts(
+		"cascade-campaign", &"cascade-era", context, ""
+	)
+	var repeated_same_source: Array[String] = world_engine.evaluate_epic_starts(
+		"cascade-campaign", &"cascade-era", context, "source-challenge-one"
+	)
+	var repeated_new_source: Array[String] = world_engine.evaluate_epic_starts(
+		"cascade-campaign", &"cascade-era", context, ""
+	)
+	assert_int(first.size()).is_equal(1)
+	assert_int(repeated_same_source.size()).is_equal(0)
+	assert_int(repeated_new_source.size()).is_equal(0)
+	var epic_rows: Array[Dictionary] = database.query(
+		"SELECT id FROM epics WHERE campaign_id = ? AND title = ?;",
+		["cascade-campaign", "Assignment Follow-through"]
+	)
+	assert_int(epic_rows.size()).is_equal(1)
+	assert_bool(database.close_database()).is_true()

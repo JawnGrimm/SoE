@@ -7,4 +7,4 @@ display_name = "Religious Scribe"
 available_era_ids = Array[StringName]([&"uruk"])
 ranks = Array[Dictionary]([{"id":"novice_attendant","display_name":"Temple Attendant","min_xp":0},{"id":"tablet_keeper","display_name":"Tablet Keeper","min_xp":40},{"id":"chief_literatus","display_name":"Chief Temple Scribe","min_xp":120}])
 primary_skill_keys = Array[StringName]([&"literacy", &"ritual_knowledge"])
-metadata = {"profession":"temple administration", "starting_institution_id":"temple"}
+metadata = {"profession":"temple administration", "starting_institution_id":"temple", "skill_tree_ids": ["tree_religious"], "starting_skill_points": 5, "skill_points_per_rank": 2}

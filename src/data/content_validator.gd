@@ -113,6 +113,36 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 					if not condition.is_empty():
 						_expr(condition, "Challenge option condition_expr", errors)
 
+		elif resource is AbilityDef:
+			var ability: AbilityDef = resource as AbilityDef
+			if ability.cooldown_periods < 0 or ability.charge_cost < 0 or ability.max_charges < 0:
+				errors.append("Ability cooldown and charge values must be non-negative.")
+			if ability.effect_kind.is_empty():
+				errors.append("Ability %s effect_kind is required." % ability.id)
+			if ability.charge_cost > 0 and ability.max_charges < ability.charge_cost:
+				errors.append("Ability %s charge_cost exceeds max_charges." % ability.id)
+			_expr(ability.precondition_expr, "Ability.precondition_expr", errors)
+			for cost: Variant in ability.resource_cost.values():
+				if not (cost is int or cost is float) or ActionValue.to_float(cost) < 0.0:
+					errors.append("Ability resource costs must be non-negative numbers.")
+			for bonus: Variant in ability.skill_bonus.values():
+				if not (bonus is int or bonus is float):
+					errors.append("Ability skill_bonus values must be numeric.")
+
+		elif resource is TKSkillTree:
+			var tree: TKSkillTree = resource as TKSkillTree
+			for problem: String in tree.validate():
+				errors.append("Skill tree %s: %s" % [tree.id, problem])
+			for skill: TKSkill in tree.skills:
+				if (
+					skill != null
+					and not skill.ability.is_empty()
+					and not catalog.abilities.has(skill.ability)
+				):
+					errors.append(
+						"Skill %s unlocks unknown ability %s." % [skill.id, skill.ability]
+					)
+
 		elif resource is EpicDef:
 			var epic: EpicDef = resource as EpicDef
 			_nonempty(epic.era_ids, "Epic.era_ids", errors)
@@ -145,6 +175,15 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 
 	for career: CareerDef in catalog.careers.values():
 		_refs(career.available_era_ids, eras, "Career.available_era_ids", errors)
+		var tree_ids_value: Variant = career.metadata.get("skill_tree_ids", [])
+		if not tree_ids_value is Array:
+			errors.append("Career %s skill_tree_ids must be an Array." % career.id)
+		else:
+			for tree_id_value: Variant in tree_ids_value:
+				if not catalog.skill_trees.has(StringName(str(tree_id_value))):
+					errors.append(
+						"Career %s references unknown skill tree %s." % [career.id, tree_id_value]
+					)
 	for institution: InstitutionDef in catalog.institutions.values():
 		_refs(institution.era_ids, eras, "Institution.era_ids", errors)
 	for assignment: AssignmentDef in catalog.assignments.values():
@@ -172,6 +211,10 @@ func _id(resource: Resource) -> StringName:
 		result = (resource as ChallengeDef).id
 	elif resource is EpicDef:
 		result = (resource as EpicDef).id
+	elif resource is AbilityDef:
+		result = (resource as AbilityDef).id
+	elif resource is TKSkillTree:
+		result = (resource as TKSkillTree).id
 	return result
 
 
@@ -189,6 +232,10 @@ func _display_name(resource: Resource) -> String:
 		result = (resource as ChallengeDef).display_name
 	elif resource is EpicDef:
 		result = (resource as EpicDef).display_name
+	elif resource is AbilityDef:
+		result = (resource as AbilityDef).display_name
+	elif resource is TKSkillTree:
+		result = (resource as TKSkillTree).get_title()
 	return result
 
 

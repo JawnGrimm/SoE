@@ -7,4 +7,4 @@ display_name = "Civil Scribe"
 available_era_ids = Array[StringName]([&"uruk"])
 ranks = Array[Dictionary]([{"id":"apprentice","display_name":"Apprentice","min_xp":0},{"id":"trusted","display_name":"Trusted Scribe","min_xp":40},{"id":"chief","display_name":"Chief Scribe","min_xp":120}])
 primary_skill_keys = Array[StringName]([&"accounting", &"administration"])
-metadata = {"profession":"civic administration", "starting_institution_id":"storehouse"}
+metadata = {"profession":"civic administration", "starting_institution_id":"storehouse", "skill_tree_ids": ["tree_civil"], "starting_skill_points": 5, "skill_points_per_rank": 2}

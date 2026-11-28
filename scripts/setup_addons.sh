@@ -10,6 +10,7 @@ statecharts_source="${repository_root}/vendor/godot-statecharts/addons/godot_sta
 simple_cards_commit="6e27f19ca64ccf2c908f45ef2bd61eba7f2895a9"
 phantom_camera_commit="cb6e0966ac305202c47f1d1a81c105966e29da96"
 location_graph_commit="70285fa1133cdd88a36fd6896893faf29eccf23d"
+skill_tree_kit_commit="ad47763d73f6c4f0e71caa2c6bd40c5e33a8c3a2"
 province_map_source="${addon_root}/province_map_builder"
 maaack_menus_source="${repository_root}/vendor/maaack-menus-template/addons/maaacks_menus_template"
 maaack_scene_loader_source="${repository_root}/vendor/maaack-scene-loader/addons/maaacks_scene_loader"
@@ -37,6 +38,7 @@ mkdir -p "${addon_root}"
 rm -rf "${addon_root}/gdUnit4" "${addon_root}/godot_resource_groups" "${addon_root}/godot-sqlite"
 rm -rf "${addon_root}/dialogue_manager" "${addon_root}/godot_state_charts"
 rm -rf "${addon_root}/simple_cards" "${addon_root}/phantom_camera" "${addon_root}/location_graph_editor"
+rm -rf "${addon_root}/skill_tree_kit" "${addon_root}/inventory_kit"
 rm -rf "${addon_root}/maaacks_menus_template" "${addon_root}/maaacks_scene_loader"
 cp -a "${gdunit_source}" "${addon_root}/gdUnit4"
 cp -a "${resource_groups_source}" "${addon_root}/godot_resource_groups"
@@ -64,6 +66,7 @@ archive_path="${temp_dir}/godot-sqlite-${sqlite_version}-addons.zip"
 simple_cards_archive="${temp_dir}/simple-cards-${simple_cards_commit}.zip"
 phantom_camera_archive="${temp_dir}/phantom-camera-${phantom_camera_commit}.zip"
 location_graph_archive="${temp_dir}/location-graph-${location_graph_commit}.zip"
+skill_tree_kit_archive="${temp_dir}/skill-tree-kit-${skill_tree_kit_commit}.zip"
 
 echo "Downloading SimpleCards v2.14 at ${simple_cards_commit}..."
 curl --fail --location --retry 3 --output "${simple_cards_archive}" \
@@ -80,6 +83,29 @@ grep -q 'version="2.14"' "${simple_cards_source}/plugin.cfg" || {
   exit 1
 }
 cp -a "${simple_cards_source}" "${addon_root}/simple_cards"
+
+echo "Downloading Skill Tree Kit + bundled Inventory Kit at ${skill_tree_kit_commit}..."
+curl --fail --location --retry 3 --output "${skill_tree_kit_archive}" \
+  "https://github.com/BennyTheHeal/godot-skill-tree-kit/archive/${skill_tree_kit_commit}.zip"
+unzip -q "${skill_tree_kit_archive}" -d "${temp_dir}/skill-tree-kit"
+skill_tree_source="$(find "${temp_dir}/skill-tree-kit" -type f -path '*/addons/skill_tree_kit/plugin.cfg' -print -quit)"
+inventory_kit_source="$(find "${temp_dir}/skill-tree-kit" -type f -path '*/addons/inventory_kit/plugin.cfg' -print -quit)"
+if [[ -z "${skill_tree_source}" || -z "${inventory_kit_source}" ]]; then
+  echo "Pinned Skill Tree Kit archive must contain both addon plugin.cfg files." >&2
+  exit 1
+fi
+skill_tree_source="$(dirname "${skill_tree_source}")"
+inventory_kit_source="$(dirname "${inventory_kit_source}")"
+grep -q 'version="1.1.0"' "${skill_tree_source}/plugin.cfg" || {
+  echo "Skill Tree Kit archive version does not match v1.1.0." >&2
+  exit 1
+}
+grep -q 'version="1.2.0"' "${inventory_kit_source}/plugin.cfg" || {
+  echo "Bundled Inventory Kit archive version does not match v1.2.0." >&2
+  exit 1
+}
+cp -a "${skill_tree_source}" "${addon_root}/skill_tree_kit"
+cp -a "${inventory_kit_source}" "${addon_root}/inventory_kit"
 
 echo "Downloading Location Graph Editor v1.0.3 at ${location_graph_commit}..."
 curl --fail --location --retry 3 --output "${location_graph_archive}" \
@@ -161,6 +187,14 @@ if [[ ! -f "${addon_root}/location_graph_editor/plugin.cfg" ]]; then
   echo "Location Graph Editor staging failed: plugin.cfg is missing." >&2
   exit 1
 fi
+if [[ ! -f "${addon_root}/skill_tree_kit/plugin.cfg" ]]; then
+  echo "Skill Tree Kit staging failed: plugin.cfg is missing." >&2
+  exit 1
+fi
+if [[ ! -f "${addon_root}/inventory_kit/plugin.cfg" ]]; then
+  echo "Inventory Kit staging failed: plugin.cfg is missing." >&2
+  exit 1
+fi
 if [[ ! -f "${province_map_source}/plugin.cfg" ]]; then
   echo "Tracked Province Map Builder v0.3.1 is missing; refusing to continue." >&2
   exit 1
@@ -180,4 +214,4 @@ else
   echo "Verified: godot-sqlite v4.9 archive has no plugin.cfg; gdsqlite.gdextension is the auto-loading integration."
 fi
 
-echo "Staged gdUnit4 v6.2.3, Godot Resource Groups v0.4.2, Dialogue Manager v4.2.0, State Charts v0.22.5, SimpleCards v2.14, Phantom Camera v0.11.0.3, Maaack Menus Template v1.8.0, Maaack Scene Loader v1.8.0, and godot-sqlite ${sqlite_version}; Location Graph Editor v1.0.3 at ${location_graph_commit}; tracked Province Map Builder v0.3.1."
+echo "Staged Skill Tree Kit v1.1.0 and bundled Inventory Kit v1.2.0 at ${skill_tree_kit_commit}; gdUnit4 v6.2.3, Godot Resource Groups v0.4.2, Dialogue Manager v4.2.0, State Charts v0.22.5, SimpleCards v2.14, Phantom Camera v0.11.0.3, Maaack Menus Template v1.8.0, Maaack Scene Loader v1.8.0, and godot-sqlite ${sqlite_version}; Location Graph Editor v1.0.3 at ${location_graph_commit}; tracked Province Map Builder v0.3.1."
