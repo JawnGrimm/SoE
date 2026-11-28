@@ -27,13 +27,14 @@ func apply_data(data: DocketCardData) -> void:
 func _refresh_face() -> void:
 	if not is_node_ready():
 		return
-	var data: DocketCardData = card_data as DocketCardData
-	if data == null:
+	var data_value: Variant = card_data
+	if not data_value is DocketCardData:
 		_title_label.text = "Unfiled record"
 		_subtitle_label.text = ""
 		_body_label.text = ""
 		_footer_label.text = ""
 		return
+	var data: DocketCardData = data_value
 	_title_label.text = data.title
 	_subtitle_label.text = data.subtitle
 	_body_label.text = data.body
