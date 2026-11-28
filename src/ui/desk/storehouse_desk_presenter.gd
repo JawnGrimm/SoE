@@ -108,12 +108,16 @@ func get_assignment_card(assignment_id: StringName) -> DocketCard:
 
 func get_challenge_card(challenge_id: String) -> DocketCard:
 	var value: Variant = _challenge_cards.get(challenge_id)
-	return value as DocketCard if value is DocketCard else null
+	if value is DocketCard:
+		return value
+	return null
 
 
 func get_epic_card(epic_id: String) -> DocketCard:
 	var value: Variant = _epic_cards.get(epic_id)
-	return value as DocketCard if value is DocketCard else null
+	if value is DocketCard:
+		return value
+	return null
 
 
 func get_assignment_action_button(action_id: String) -> Button:
@@ -466,9 +470,9 @@ func _on_assignment_card_clicked(card: Card) -> void:
 
 
 func _on_assignment_slot_card_added(card: Card, _index: int) -> void:
-	var docket_card: DocketCard = card as DocketCard
-	if docket_card == null:
+	if not card is DocketCard:
 		return
+	var docket_card: DocketCard = card
 	var data_value: Variant = docket_card.card_data
 	if not data_value is DocketCardData:
 		return
@@ -559,9 +563,9 @@ func _on_assignment_action_pressed(action_id: String) -> void:
 
 
 func _on_challenge_card_clicked(card: Card) -> void:
-	var docket_card: DocketCard = card as DocketCard
-	if docket_card == null:
+	if not card is DocketCard:
 		return
+	var docket_card: DocketCard = card
 	var data_value: Variant = docket_card.card_data
 	if not data_value is DocketCardData:
 		return
