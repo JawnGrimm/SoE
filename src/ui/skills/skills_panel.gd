@@ -1,11 +1,6 @@
 class_name SkillsPanel
 extends PanelContainer
 
-@onready var _close_button: Button = %CloseSkills
-@onready var _tree_host: Control = %TreeHost
-@onready var _active_abilities: HBoxContainer = %ActiveAbilities
-@onready var _status_label: Label = %SkillStatus
-
 var _service: SkillAbilityService
 var _resolver: ActionResolver
 var _campaign_id: String = ""
@@ -15,6 +10,11 @@ var _era_id: StringName = &""
 var _institution_id: String = ""
 var _skills: TKSkills
 var _tree_view: TKTreeView
+
+@onready var _close_button: Button = %CloseSkills
+@onready var _tree_host: Control = %TreeHost
+@onready var _active_abilities: HBoxContainer = %ActiveAbilities
+@onready var _status_label: Label = %SkillStatus
 
 
 func _ready() -> void:
@@ -54,7 +54,9 @@ func configure(
 	_tree_view.skills = _skills
 	if not _skills.changed.is_connected(_refresh_active_abilities):
 		_skills.changed.connect(_refresh_active_abilities)
-	_status_label.text = "Learn skills to unlock active abilities. Arm one to use it on your next Assignment or Challenge."
+	_status_label.text = (
+		"Learn skills to unlock active abilities. Arm one for your next Assignment or Challenge."
+	)
 	_refresh_active_abilities()
 	return true
 
