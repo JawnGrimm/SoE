@@ -326,6 +326,96 @@ func query(sql: String, bindings: Array = []) -> Array[Dictionary]:
 	return rows
 
 
+func get_save_metadata() -> Dictionary:
+	if not _is_open:
+		return {}
+	var campaign_rows: Array[Dictionary] = query(
+		"SELECT id, created_at, clock_tick FROM campaigns ORDER BY rowid DESC LIMIT 1;"
+	)
+	if campaign_rows.is_empty():
+		return {}
+	var campaign: Dictionary = campaign_rows[0]
+	var campaign_id: String = str(campaign.get("id", ""))
+	var active: Dictionary = get_active_career(campaign_id)
+	var rows: Array[Dictionary] = query(
+		"""SELECT a.display_name AS scribe_name, ca.career_path, ca.rank_value,
+			ca.career_state_json, ca.actor_id, ca.id AS career_id
+		FROM careers ca JOIN actors a
+		ON a.campaign_id = ca.campaign_id AND a.id = ca.actor_id
+		WHERE ca.campaign_id = ? AND ca.actor_id = ? AND ca.id = ?;""",
+		[campaign_id, str(active.get("actor_id", "")), str(active.get("career_id", ""))]
+	)
+	if rows.is_empty():
+		return {}
+	var row: Dictionary = rows[0]
+	var era_rows: Array[Dictionary] = query(
+		"SELECT meta_value FROM schema_meta WHERE meta_key = ?;", ["campaign_era:%s" % campaign_id]
+	)
+	var state_value: Variant = JSON.parse_string(str(row.get("career_state_json", "{}")))
+	var career_state: Dictionary = state_value if state_value is Dictionary else {}
+	return {
+		"campaign_id": campaign_id,
+		"created_at": str(campaign.get("created_at", "")),
+		"scribe_name": str(row.get("scribe_name", "")),
+		"era_id": str(era_rows[0].get("meta_value", "")) if not era_rows.is_empty() else "",
+		"career_path": str(row.get("career_path", "")),
+		"rank_value": int(str(row.get("rank_value", 0))),
+		"period_tick": int(str(campaign.get("clock_tick", 0))),
+		"status": str(career_state.get("status", "active")),
+		"actor_id": str(row.get("actor_id", "")),
+		"career_id": str(row.get("career_id", "")),
+	}
+
+
+func set_active_career(campaign_id: String, actor_id: String, career_id: String) -> bool:
+	if campaign_id.is_empty() or actor_id.is_empty() or career_id.is_empty():
+		return false
+	var valid_rows: Array[Dictionary] = query(
+		"""SELECT ca.id FROM careers ca
+		WHERE ca.campaign_id = ? AND ca.actor_id = ? AND ca.id = ?;""",
+		[campaign_id, actor_id, career_id]
+	)
+	if valid_rows.is_empty():
+		return false
+	return (
+		_set_campaign_meta(campaign_id, "active_actor_id", actor_id)
+		and _set_campaign_meta(campaign_id, "active_career_id", career_id)
+	)
+
+
+func get_active_career(campaign_id: String) -> Dictionary:
+	var actor_id: String = _get_campaign_meta(campaign_id, "active_actor_id")
+	var career_id: String = _get_campaign_meta(campaign_id, "active_career_id")
+	if actor_id.is_empty() or career_id.is_empty():
+		var rows: Array[Dictionary] = query(
+			"""SELECT actor_id, id FROM careers
+			WHERE campaign_id = ? ORDER BY rowid ASC LIMIT 1;""",
+			[campaign_id]
+		)
+		if rows.is_empty():
+			return {}
+		actor_id = str(rows[0].get("actor_id", ""))
+		career_id = str(rows[0].get("id", ""))
+	return {"actor_id": actor_id, "career_id": career_id}
+
+
+func _set_campaign_meta(campaign_id: String, key: String, value: String) -> bool:
+	var meta_key: String = "campaign:%s:%s" % [campaign_id, key]
+	return execute(
+		"""INSERT INTO schema_meta(meta_key, meta_value) VALUES (?, ?)
+		ON CONFLICT(meta_key) DO UPDATE SET meta_value = excluded.meta_value;""",
+		[meta_key, value]
+	)
+
+
+func _get_campaign_meta(campaign_id: String, key: String) -> String:
+	var rows: Array[Dictionary] = query(
+		"SELECT meta_value FROM schema_meta WHERE meta_key = ?;",
+		["campaign:%s:%s" % [campaign_id, key]]
+	)
+	return str(rows[0].get("meta_value", "")) if not rows.is_empty() else ""
+
+
 func foreign_keys_enabled() -> bool:
 	var rows: Array[Dictionary] = query("PRAGMA foreign_keys;")
 	return not rows.is_empty() and int(str(rows[0].get("foreign_keys", 0))) == 1

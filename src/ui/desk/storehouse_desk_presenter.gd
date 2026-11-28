@@ -1,6 +1,9 @@
 class_name StorehouseDeskPresenter
 extends Control
 
+signal pause_requested
+signal career_end_requested(dossier: Dictionary)
+
 const DOCKET_CARD_SCENE: PackedScene = preload("res://src/ui/desk/docket_card.tscn")
 const DESK_STAGE_PATH: NodePath = ^"Scroll/Margin/Page/StageContainer/SubViewport/DeskStage"
 const ASSIGNMENT_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/AssignmentColumn/AssignmentHand"
@@ -18,6 +21,7 @@ const CHALLENGE_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeCo
 const EPIC_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/EpicColumn"
 
 var _context: Dictionary = {}
+var _known_descendant_actor_ids: Dictionary = {}
 var _database: CampaignDB
 var _catalog: ContentCatalog
 var _rng: SimRng
@@ -63,10 +67,12 @@ var _selected_challenge_id: String = ""
 @onready var _resource_label: Label = get_node(RESOURCE_LABEL_PATH) as Label
 @onready var _work_log: RichTextLabel = get_node(WORK_LOG_PATH) as RichTextLabel
 @onready var _advance_period_button: Button = get_node(ADVANCE_PERIOD_PATH) as Button
+@onready var _pause_button: Button = %PauseButton
 
 
 func _ready() -> void:
 	_advance_period_button.pressed.connect(_on_advance_period_pressed)
+	_pause_button.pressed.connect(func() -> void: pause_requested.emit())
 	_assignment_slot.card_added.connect(_on_assignment_slot_card_added)
 	_assignment_slot.card_removed.connect(_on_assignment_slot_card_removed)
 	_assignment_slot.card_added.connect(
@@ -139,6 +145,7 @@ func configure(context: Dictionary) -> bool:
 	_career = career_value
 	_institution = institution_value
 	_context = context.duplicate(false)
+	_prime_descendant_actor_ids()
 	_resolver = ActionResolver.new()
 	_career_engine = CareerEngine.new()
 	if (
@@ -471,6 +478,7 @@ func _on_assignment_action_pressed(action_id: String) -> void:
 	_status_label.text = "The record is entered. Any resulting dispute is now on the docket."
 	_refresh_all()
 	_stage.focus_challenge()
+	_check_career_end()
 
 
 func _on_challenge_card_clicked(card: Card) -> void:
@@ -564,6 +572,7 @@ func _on_challenge_option_pressed(option_id: String) -> void:
 	_status_label.text = "The dispute is resolved. Its longer consequences are now recorded."
 	_refresh_all()
 	_stage.focus_epic()
+	_check_career_end()
 
 
 func _on_epic_card_clicked(_card: Card) -> void:
@@ -590,6 +599,111 @@ func _on_advance_period_pressed() -> void:
 	_status_label.text = "The period closes. Ongoing epic stages have been checked."
 	_refresh_all()
 	_stage.focus_epic()
+	_check_career_end()
+
+
+func _check_career_end() -> void:
+	var campaign_id: String = str(_context.get("campaign_id", ""))
+	var actor_id: String = str(_context.get("actor_id", ""))
+	var career_id: String = str(_context.get("career_id", ""))
+	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
+	if career.is_empty():
+		return
+	var state_value: Variant = career.get("career_state", {})
+	var career_state: Dictionary = state_value if state_value is Dictionary else {}
+	var status: String = str(career_state.get("status", "active")).to_lower()
+	var terminal: bool = status in ["ended", "exiled", "executed", "retired"]
+	var successor_actor_id: String = ""
+	var successor_career_id: String = ""
+	var descendant_spawned_this_action: bool = false
+	var actor_rows: Array[Dictionary] = _database.query(
+		"SELECT id, actor_payload_json FROM actors WHERE campaign_id = ?;", [campaign_id]
+	)
+	for actor_row: Dictionary in actor_rows:
+		var payload_value: Variant = JSON.parse_string(
+			str(actor_row.get("actor_payload_json", "{}"))
+		)
+		if not payload_value is Dictionary:
+			continue
+		var payload: Dictionary = payload_value
+		if str(payload.get("parent_actor_id", "")) != actor_id:
+			continue
+		var successor_id: String = str(actor_row.get("id", ""))
+		if not _known_descendant_actor_ids.has(successor_id):
+			descendant_spawned_this_action = true
+		_known_descendant_actor_ids[successor_id] = true
+		var career_rows: Array[Dictionary] = (
+			_database
+			. query(
+				"SELECT id FROM careers WHERE campaign_id = ? AND actor_id = ? ORDER BY rowid DESC LIMIT 1;",
+				[campaign_id, successor_id]
+			)
+		)
+		if not career_rows.is_empty():
+			successor_actor_id = successor_id
+			successor_career_id = str(career_rows[0].get("id", ""))
+			break
+	if status == "demoted":
+		return
+	if not terminal and not descendant_spawned_this_action:
+		return
+	var record_rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT document_type, subject, outcome, consequence, created_tick
+			FROM work_records WHERE campaign_id = ? AND actor_id = ?
+			ORDER BY created_tick DESC, id DESC LIMIT 12;""",
+			[campaign_id, actor_id]
+		)
+	)
+	var legacy_lines: PackedStringArray = ["Work Record legacy", ""]
+	for record: Dictionary in record_rows:
+		(
+			legacy_lines
+			. append(
+				(
+					"Period %s · %s: %s — %s. %s"
+					% [
+						str(record.get("created_tick", 0)),
+						str(record.get("document_type", "record")),
+						str(record.get("subject", "")),
+						str(record.get("outcome", "")),
+						str(record.get("consequence", "")),
+					]
+				)
+			)
+		)
+	if record_rows.is_empty():
+		legacy_lines.append("No work records were preserved.")
+	(
+		career_end_requested
+		. emit(
+			{
+				"status": status,
+				"legacy": "\n".join(legacy_lines),
+				"successor_actor_id": successor_actor_id,
+				"successor_career_id": successor_career_id,
+			}
+		)
+	)
+
+
+func _prime_descendant_actor_ids() -> void:
+	_known_descendant_actor_ids.clear()
+	var campaign_id: String = str(_context.get("campaign_id", ""))
+	var actor_id: String = str(_context.get("actor_id", ""))
+	var actor_rows: Array[Dictionary] = _database.query(
+		"SELECT id, actor_payload_json FROM actors WHERE campaign_id = ?;", [campaign_id]
+	)
+	for actor_row: Dictionary in actor_rows:
+		var payload_value: Variant = JSON.parse_string(
+			str(actor_row.get("actor_payload_json", "{}"))
+		)
+		if not payload_value is Dictionary:
+			continue
+		var payload: Dictionary = payload_value
+		if str(payload.get("parent_actor_id", "")) == actor_id:
+			_known_descendant_actor_ids[str(actor_row.get("id", ""))] = true
 
 
 func _refresh_hud() -> void:

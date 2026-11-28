@@ -17,3 +17,13 @@
 	path = vendor/godot-statecharts
 	url = https://github.com/derkork/godot-statecharts.git
 	branch = v0.22.5
+
+[submodule "vendor/maaack-menus-template"]
+	path = vendor/maaack-menus-template
+	url = https://github.com/Maaack/Godot-Menus-Template.git
+	branch = v1.8.0
+
+[submodule "vendor/maaack-scene-loader"]
+	path = vendor/maaack-scene-loader
+	url = https://github.com/Maaack/Godot-Scene-Loader.git
+	branch = v1.8.0

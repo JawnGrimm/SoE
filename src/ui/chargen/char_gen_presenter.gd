@@ -288,7 +288,7 @@ func _on_confirm_pressed() -> void:
 		"origin_id": _selected_origin_id(),
 		"backstory_answers": _selected_answers(),
 		"rng_seed": seed,
-		"created_at": "campaign_start"
+		"created_at": str(Time.get_unix_time_from_system())
 	}
 	if not _setup.initialize_campaign(_rng, _clock, options):
 		status_label.text = "Campaign setup failed. Check the selected answers and try again."

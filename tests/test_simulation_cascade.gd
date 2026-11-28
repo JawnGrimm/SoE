@@ -173,6 +173,12 @@ func test_spawn_descendant_disambiguates_reused_authored_ids() -> void:
 	var setup: Dictionary = _setup_campaign()
 	var database: CampaignDB = setup["database"]
 	var resolver: ActionResolver = setup["resolver"]
+	(
+		assert_bool(
+			database.set_active_career("cascade-campaign", "cascade-actor", "cascade-career")
+		)
+		. is_true()
+	)
 	var first_spawn: bool = resolver._spawn_descendant(
 		"cascade-campaign",
 		"cascade-actor",
@@ -200,6 +206,36 @@ func test_spawn_descendant_disambiguates_reused_authored_ids() -> void:
 		"SELECT COUNT(*) AS count FROM actors WHERE campaign_id = ?;", ["cascade-campaign"]
 	)
 	assert_int(int(str(actor_count[0]["count"]))).is_equal(3)
+	var descendant_careers: Array[Dictionary] = (
+		database
+		. query(
+			"""SELECT actor_id, career_path, career_xp, skills_json FROM careers
+			WHERE campaign_id = ? AND actor_id IN (?, ?) ORDER BY actor_id;""",
+			["cascade-campaign", "reused-successor", "reused-successor_2"]
+		)
+	)
+	assert_int(descendant_careers.size()).is_equal(2)
+	for descendant_career: Dictionary in descendant_careers:
+		assert_str(str(descendant_career.get("career_path", ""))).is_equal("cascade-path")
+		assert_int(int(str(descendant_career.get("career_xp", -1)))).is_equal(0)
+		var skills_value: Variant = JSON.parse_string(
+			str(descendant_career.get("skills_json", "{}"))
+		)
+		assert_bool(skills_value is Dictionary).is_true()
+		if skills_value is Dictionary:
+			var skills: Dictionary = skills_value
+			assert_int(str(skills.get("accounting", -1)).to_int()).is_equal(0)
+	(
+		assert_bool(
+			database.set_active_career(
+				"cascade-campaign", "reused-successor", "reused-successor_career"
+			)
+		)
+		. is_true()
+	)
+	var active_career: Dictionary = database.get_active_career("cascade-campaign")
+	assert_str(str(active_career.get("actor_id", ""))).is_equal("reused-successor")
+	assert_str(str(active_career.get("career_id", ""))).is_equal("reused-successor_career")
 	assert_bool(database.close_database()).is_true()
 
 

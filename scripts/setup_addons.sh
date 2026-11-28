@@ -9,6 +9,8 @@ dialogue_source="${repository_root}/vendor/godot_dialogue_manager/addons/dialogu
 statecharts_source="${repository_root}/vendor/godot-statecharts/addons/godot_state_charts"
 simple_cards_commit="6e27f19ca64ccf2c908f45ef2bd61eba7f2895a9"
 phantom_camera_commit="cb6e0966ac305202c47f1d1a81c105966e29da96"
+maaack_menus_source="${repository_root}/vendor/maaack-menus-template/addons/maaacks_menus_template"
+maaack_scene_loader_source="${repository_root}/vendor/maaack-scene-loader/addons/maaacks_scene_loader"
 sqlite_version="v4.9"
 sqlite_archive_url="https://github.com/2shady4u/godot-sqlite/releases/download/${sqlite_version}/addons.zip"
 sqlite_archive_sha256="95e91b72fe32984a84edaf6357a78753661f37a170cb362f5b948e0ede7c2cb0"
@@ -17,7 +19,10 @@ for required_file in \
   "${gdunit_source}/plugin.cfg" \
   "${resource_groups_source}/plugin.cfg" \
   "${dialogue_source}/plugin.cfg" \
-  "${statecharts_source}/plugin.cfg"; do
+  "${statecharts_source}/plugin.cfg" \
+  "${maaack_menus_source}/base/nodes/windows/popup_window_panel.tscn" \
+  "${maaack_menus_source}/examples/scenes/windows/pause_menu.tscn" \
+  "${maaack_scene_loader_source}/base/nodes/autoloads/scene_loader/scene_loader.tscn"; do
   if [[ ! -f "${required_file}" ]]; then
     echo "Pinned addon source missing: ${required_file}" >&2
     echo "Initialize submodules first: git submodule update --init --recursive" >&2
@@ -29,10 +34,26 @@ mkdir -p "${addon_root}"
 rm -rf "${addon_root}/gdUnit4" "${addon_root}/godot_resource_groups" "${addon_root}/godot-sqlite"
 rm -rf "${addon_root}/dialogue_manager" "${addon_root}/godot_state_charts"
 rm -rf "${addon_root}/simple_cards" "${addon_root}/phantom_camera"
+rm -rf "${addon_root}/maaacks_menus_template" "${addon_root}/maaacks_scene_loader"
 cp -a "${gdunit_source}" "${addon_root}/gdUnit4"
 cp -a "${resource_groups_source}" "${addon_root}/godot_resource_groups"
 cp -a "${dialogue_source}" "${addon_root}/dialogue_manager"
 cp -a "${statecharts_source}" "${addon_root}/godot_state_charts"
+# Maaack runtime scenes/scripts are consumed directly. Remove the editor plugin and installer,
+# whose _enter_tree() setup wizard is interactive and not headless-safe.
+cp -a "${maaack_menus_source}" "${addon_root}/maaacks_menus_template"
+rm -rf "${addon_root}/maaacks_menus_template/installer"
+rm -f "${addon_root}/maaacks_menus_template/plugin.gd" \
+  "${addon_root}/maaacks_menus_template/plugin.gd.uid" \
+  "${addon_root}/maaacks_menus_template/plugin.cfg"
+# Keep the Controls tab visible even before SoE adds custom InputMap actions.
+master_options_scene="${addon_root}/maaacks_menus_template/examples/scenes/menus/options_menu/master_options_menu_with_tabs.tscn"
+sed -i '/script = ExtResource("1_n7gec")/a force_show_controls = true' "${master_options_scene}"
+# Scene Loader runtime is used as an autoload; its editor plugin is not needed.
+cp -a "${maaack_scene_loader_source}" "${addon_root}/maaacks_scene_loader"
+rm -f "${addon_root}/maaacks_scene_loader/plugin.gd" \
+  "${addon_root}/maaacks_scene_loader/plugin.gd.uid" \
+  "${addon_root}/maaacks_scene_loader/plugin.cfg"
 
 temp_dir="$(mktemp -d)"
 trap 'rm -rf "${temp_dir}"' EXIT
@@ -108,6 +129,14 @@ if [[ ! -f "${addon_root}/simple_cards/plugin.cfg" ]]; then
   echo "SimpleCards staging failed: plugin.cfg is missing." >&2
   exit 1
 fi
+if [[ ! -f "${addon_root}/maaacks_scene_loader/base/nodes/autoloads/scene_loader/scene_loader.tscn" ]]; then
+  echo "Maaack Scene Loader runtime staging failed." >&2
+  exit 1
+fi
+if [[ ! -f "${addon_root}/maaacks_menus_template/examples/scenes/windows/pause_menu.tscn" ]]; then
+  echo "Maaack Menus Template runtime staging failed." >&2
+  exit 1
+fi
 if [[ ! -f "${addon_root}/phantom_camera/plugin.cfg" ]]; then
   echo "Phantom Camera staging failed: plugin.cfg is missing." >&2
   exit 1
@@ -123,4 +152,4 @@ else
   echo "Verified: godot-sqlite v4.9 archive has no plugin.cfg; gdsqlite.gdextension is the auto-loading integration."
 fi
 
-echo "Staged gdUnit4 v6.2.3, Godot Resource Groups v0.4.2, Dialogue Manager v4.2.0, State Charts v0.22.5, SimpleCards v2.14, Phantom Camera v0.11.0.3, and godot-sqlite ${sqlite_version}."
+echo "Staged gdUnit4 v6.2.3, Godot Resource Groups v0.4.2, Dialogue Manager v4.2.0, State Charts v0.22.5, SimpleCards v2.14, Phantom Camera v0.11.0.3, Maaack Menus Template v1.8.0, Maaack Scene Loader v1.8.0, and godot-sqlite ${sqlite_version}."

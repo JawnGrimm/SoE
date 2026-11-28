@@ -34,7 +34,7 @@ jobs:
       - name: Lint tracked project scripts
         shell: bash
         run: |
-          mapfile -t gd_files < <(git ls-files '*.gd' | grep -v '^vendor/')
+          mapfile -t gd_files < <(git ls-files '*.gd' | grep -vE '^(vendor|addons)/')
           if (("${#gd_files[@]}" == 0)); then
             echo "No project GDScript files found."
             exit 1
@@ -44,7 +44,7 @@ jobs:
       - name: Check GDScript formatting
         shell: bash
         run: |
-          mapfile -t gd_files < <(git ls-files '*.gd' | grep -v '^vendor/')
+          mapfile -t gd_files < <(git ls-files '*.gd' | grep -vE '^(vendor|addons)/')
           gdformat --check "${gd_files[@]}"
 
   godot-and-tests:
