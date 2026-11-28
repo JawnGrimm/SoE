@@ -226,9 +226,11 @@ func _merge_effects(target: Dictionary, value: Variant) -> void:
 			else:
 				target[key] = incoming
 		elif incoming is Dictionary and current is Dictionary:
-			var merged_fields: Dictionary = current.duplicate(true)
-			for nested_key: Variant in incoming:
-				merged_fields[nested_key] = incoming[nested_key]
+			var incoming_fields: Dictionary = incoming
+			var current_fields: Dictionary = current
+			var merged_fields: Dictionary = current_fields.duplicate(true)
+			for nested_key: Variant in incoming_fields:
+				merged_fields[nested_key] = incoming_fields[nested_key]
 			target[key] = merged_fields
 		else:
 			target[key] = incoming
