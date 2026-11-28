@@ -17,9 +17,9 @@ var _era: EraDef
 @onready var _char_gen: CharGenPresenter = %CharGenPresenter
 @onready var _active_campaign_screen: Control = %ActiveCampaignScreen
 @onready var _campaign_status: Label = %CampaignStatus
-@onready var _title_state: AtomicState = %TitleState
-@onready var _intro_state: AtomicState = %IntroState
-@onready var _character_creation_state: AtomicState = %CharacterCreationState
+@onready var _title_state: AtomicState = %Title
+@onready var _intro_state: AtomicState = %Intro
+@onready var _character_creation_state: AtomicState = %CharacterCreation
 @onready var _active_campaign_state: AtomicState = %ActiveCampaign
 
 
