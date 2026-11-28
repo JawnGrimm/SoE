@@ -45,7 +45,9 @@ func test_uruk_intro_dialogue_compiles_and_contains_the_opening_beats() -> void:
 	var first_line: DialogueLine = await dialogue.get_next_dialogue_line("start")
 	assert_object(first_line).is_not_null()
 	assert_bool(first_line.text.contains("Before writing became memory")).is_true()
-	assert_bool(first_line.text.contains("𒁾")).is_true()
+	var cuneiform_line: DialogueLine = await dialogue.get_next_dialogue_line(first_line.next_id)
+	assert_object(cuneiform_line).is_not_null()
+	assert_bool(cuneiform_line.text.contains("𒁾")).is_true()
 
 
 func test_begin_button_runs_intro_balloon_and_enters_character_creation_automatically() -> void:
