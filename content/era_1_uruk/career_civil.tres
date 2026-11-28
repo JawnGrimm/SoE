@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CareerDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://src/data/career_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"civil"
+display_name = "Civil Scribe"
+available_era_ids = Array[StringName]([&"uruk"])
+ranks = Array[Dictionary]([{"id":"apprentice","display_name":"Apprentice","min_xp":0},{"id":"trusted","display_name":"Trusted Scribe","min_xp":40},{"id":"chief","display_name":"Chief Scribe","min_xp":120}])
+primary_skill_keys = Array[StringName]([&"accounting", &"administration"])
+metadata = {"profession":"civic administration"}

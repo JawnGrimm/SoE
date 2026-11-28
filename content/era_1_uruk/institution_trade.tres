@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="InstitutionDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://src/data/institution_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"trade_house"
+display_name = "River Trade House"
+era_ids = Array[StringName]([&"uruk"])
+starting_resources = {"clay": 5.0, "grain": 10.0, "beer": 4.0, "reed": 8.0, "silver": 12.0}
+authority_tags = Array[StringName]([&"trade", &"exchange"])
+metadata = {"location":"river landing"}

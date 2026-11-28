@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CareerDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://src/data/career_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"martial"
+display_name = "Martial Scribe"
+available_era_ids = Array[StringName]([&"uruk"])
+ranks = Array[Dictionary]([{"id":"runner","display_name":"Record Runner","min_xp":0},{"id":"muster_clerk","display_name":"Muster Clerk","min_xp":40},{"id":"captain_scribe","display_name":"Captain's Scribe","min_xp":120}])
+primary_skill_keys = Array[StringName]([&"logistics", &"administration"])
+metadata = {"profession":"guard and levy records"}
