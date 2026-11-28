@@ -67,9 +67,9 @@ func test_begin_button_runs_intro_balloon_and_enters_character_creation_automati
 	assert_object(balloon).is_not_null()
 	var panel: PanelContainer = balloon.get_node("Panel") as PanelContainer
 	assert_bool(panel.theme == app.theme).is_true()
-	var dialogue_label: RichTextLabel = balloon.get_node(
-		"Panel/Margin/Content/Dialogue"
-	) as RichTextLabel
+	var dialogue_label: RichTextLabel = (
+		balloon.get_node("Panel/Margin/Content/Dialogue") as RichTextLabel
+	)
 	var balloon_font: FontFile = panel.theme.default_font as FontFile
 	assert_object(balloon_font).is_not_null()
 	assert_int(balloon_font.fallbacks.size()).is_equal(1)
@@ -89,7 +89,7 @@ func test_begin_button_runs_intro_balloon_and_enters_character_creation_automati
 	assert_bool(_find_dialogue_balloon() == null).is_true()
 	app.queue_free()
 	await get_tree().process_frame
-	assert_int(get_tree().get_orphan_node_ids().size()).is_equal(0)
+	assert_int(int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))).is_equal(0)
 
 
 func test_character_creation_persists_a_campaign_and_keeps_live_context() -> void:
