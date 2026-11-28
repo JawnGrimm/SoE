@@ -25,7 +25,7 @@ func configure(database: CampaignDB, catalog: ContentCatalog, career_engine: Car
 	return true
 
 
-func load_career(campaign_id: String, career_id: String) -> bool:
+func _load_career(campaign_id: String, career_id: String) -> bool:
 	if not _ready() or campaign_id.is_empty() or career_id.is_empty():
 		return false
 	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
@@ -92,14 +92,14 @@ func _resolve_trees(value: Variant) -> Array[TKSkillTree]:
 	return trees
 
 
-func reload_current() -> bool:
+func _reload_current() -> bool:
 	if _campaign_id.is_empty() or _career_id.is_empty():
 		return true
-	return load_career(_campaign_id, _career_id)
+	return _load_career(_campaign_id, _career_id)
 
 
 func get_ability_ui_state(campaign_id: String, career_id: String) -> Dictionary:
-	if not load_career(campaign_id, career_id):
+	if not _load_career(campaign_id, career_id):
 		return {}
 	return {
 		"armed_ability_id": str(_armed_ability_id),
@@ -108,7 +108,7 @@ func get_ability_ui_state(campaign_id: String, career_id: String) -> Dictionary:
 	}
 
 
-func notify_state_changed() -> void:
+func _notify_state_changed() -> void:
 	state_changed.emit()
 
 
@@ -117,7 +117,7 @@ func get_ability_definition(ability_id: StringName) -> AbilityDef:
 
 
 func get_skills(campaign_id: String, career_id: String) -> TKSkills:
-	return _skills if load_career(campaign_id, career_id) else null
+	return _skills if _load_career(campaign_id, career_id) else null
 
 
 func learn_skill(campaign_id: String, career_id: String, skill_id: StringName) -> bool:
@@ -155,7 +155,7 @@ func arm_ability(
 		return false
 	var success: bool = false
 	while true:
-		if not load_career(campaign_id, career_id):
+		if not _load_career(campaign_id, career_id):
 			break
 		var ability: AbilityDef = _catalog.abilities.get(ability_id)
 		if ability == null or not _skills.has_ability(ability_id):
@@ -179,7 +179,7 @@ func arm_ability(
 		break
 	if not success:
 		_database.rollback_transaction()
-		load_career(campaign_id, career_id)
+		_load_career(campaign_id, career_id)
 	else:
 		state_changed.emit()
 	return success
@@ -188,33 +188,29 @@ func arm_ability(
 func disarm_ability(campaign_id: String, career_id: String) -> bool:
 	if not _database.begin_transaction():
 		return false
-	if not load_career(campaign_id, career_id):
+	if not _load_career(campaign_id, career_id):
 		_database.rollback_transaction()
 		return false
 	_armed_ability_id = &""
 	if not _save_current() or not _database.commit_transaction():
 		_database.rollback_transaction()
-		load_career(campaign_id, career_id)
+		_load_career(campaign_id, career_id)
 		return false
 	state_changed.emit()
 	return true
 
 
-func get_passive_bonuses(campaign_id: String, career_id: String) -> Dictionary:
-	if not load_career(campaign_id, career_id):
-		return {}
-	return _skills.get_bonuses()
 
 
-func get_armed_ability(campaign_id: String, career_id: String) -> AbilityDef:
-	if not load_career(campaign_id, career_id) or _armed_ability_id.is_empty():
+func _get_armed_ability(campaign_id: String, career_id: String) -> AbilityDef:
+	if not _load_career(campaign_id, career_id) or _armed_ability_id.is_empty():
 		return null
 	return _catalog.abilities.get(_armed_ability_id)
 
 
 func get_context_modifiers(campaign_id: String, career_id: String) -> Dictionary:
 	var result: Dictionary = {"skill_bonus": {}, "exposure_risk_delta": 0.0, "tags": []}
-	if not load_career(campaign_id, career_id):
+	if not _load_career(campaign_id, career_id):
 		return result
 	var bonuses: Dictionary = _skills.get_bonuses()
 	var passive_skill_bonus: Dictionary = {}
@@ -259,12 +255,12 @@ func get_context_modifiers(campaign_id: String, career_id: String) -> Dictionary
 
 
 func get_armed_effects(campaign_id: String, career_id: String) -> Dictionary:
-	var ability: AbilityDef = get_armed_ability(campaign_id, career_id)
+	var ability: AbilityDef = _get_armed_ability(campaign_id, career_id)
 	return ability.effects.duplicate(true) if ability != null else {}
 
 
 func consume_armed_ability(campaign_id: String, career_id: String) -> bool:
-	if not load_career(campaign_id, career_id):
+	if not _load_career(campaign_id, career_id):
 		return false
 	if _armed_ability_id.is_empty():
 		return true
@@ -280,7 +276,7 @@ func consume_armed_ability(campaign_id: String, career_id: String) -> bool:
 
 
 func advance_cooldowns(campaign_id: String, career_id: String, periods: int) -> bool:
-	if periods < 1 or not load_career(campaign_id, career_id):
+	if periods < 1 or not _load_career(campaign_id, career_id):
 		return false
 	for ability_id: Variant in _cooldowns.keys():
 		var remaining: int = maxi(0, ActionValue.to_int(_cooldowns[ability_id]) - periods)
@@ -295,14 +291,14 @@ func advance_cooldowns(campaign_id: String, career_id: String, periods: int) -> 
 	return true
 
 
-func get_cooldowns(campaign_id: String, career_id: String) -> Dictionary:
-	if not load_career(campaign_id, career_id):
+func _get_cooldowns(campaign_id: String, career_id: String) -> Dictionary:
+	if not _load_career(campaign_id, career_id):
 		return {}
 	return _cooldowns.duplicate(true)
 
 
-func get_armed_id(campaign_id: String, career_id: String) -> StringName:
-	if not load_career(campaign_id, career_id):
+func _get_armed_id(campaign_id: String, career_id: String) -> StringName:
+	if not _load_career(campaign_id, career_id):
 		return &""
 	return _armed_ability_id
 
@@ -310,7 +306,7 @@ func get_armed_id(campaign_id: String, career_id: String) -> StringName:
 func _begin_mutation(campaign_id: String, career_id: String) -> bool:
 	if not _database.begin_transaction():
 		return false
-	if not load_career(campaign_id, career_id):
+	if not _load_career(campaign_id, career_id):
 		_database.rollback_transaction()
 		return false
 	_saving_transaction = true
@@ -325,7 +321,7 @@ func _finish_mutation(success: bool) -> bool:
 	if not success:
 		_database.rollback_transaction()
 		_saving_transaction = false
-		load_career(_campaign_id, _career_id)
+		_load_career(_campaign_id, _career_id)
 		return false
 	_saving_transaction = false
 	state_changed.emit()
@@ -342,7 +338,7 @@ func _on_skills_changed() -> void:
 		state_changed.emit()
 		return
 	_database.rollback_transaction()
-	load_career(_campaign_id, _career_id)
+	_load_career(_campaign_id, _career_id)
 
 
 func _save_current() -> bool:
