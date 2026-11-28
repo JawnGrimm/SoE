@@ -311,9 +311,7 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 			failure_message = "No unlocked route reaches the selected destination."
 			break
 		var travel_costs_value: Variant = era.metadata.get("travel_costs", {})
-		var travel_costs: Dictionary = (
-			travel_costs_value if travel_costs_value is Dictionary else {}
-		)
+		var travel_costs: Dictionary = travel_costs_value if travel_costs_value is Dictionary else {}
 		var default_cost: int = maxi(1, ActionValue.to_int(travel_costs.get("default", 1)))
 		for hop_index: int in range(1, path.size()):
 			var route_key: String = path[hop_index - 1] + "|" + path[hop_index]
