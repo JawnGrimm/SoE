@@ -4,7 +4,7 @@ This document is the authoritative content-schema contract for Scribe of Eras. I
 
 ## Gameplay progression
 
-The authored gameplay loop is **Assignments → Challenges → Epics**. There is no WorkDef, work_kind, mandatory_work, or parallel mandatory-work content category. Assignments are the repeatable professional activity; completed activity records may participate in Challenge conditions. Challenges may initiate or advance longer Epics. These Resources define authored possibilities, not live campaign state.
+The authored gameplay loop is **Assignments → Challenges → Epics**. Assignments are the repeatable professional activity; completed activity records may participate in Challenge conditions. Challenges may initiate or advance longer Epics. These Resources define authored possibilities, not live campaign state.
 
 All six definitions are native Godot Resources. Their `id` is a globally unique, non-empty `StringName`; `display_name` is a non-empty human-readable `String`. Arrays and dictionaries are authored data, not hard-coded era/resource registries. Metadata is an extensibility dictionary and is not a substitute for required typed fields.
 
