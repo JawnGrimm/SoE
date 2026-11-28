@@ -134,9 +134,9 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 
 func test_all_four_career_paths_play_assignments_challenges_and_epics() -> void:
 	var setup_data: Dictionary = _create_catalog_and_database()
-	var catalog: ContentCatalog = setup_data["catalog"]
-	var database: CampaignDB = setup_data["database"]
-	var setup: CampaignSetup = setup_data["setup"]
+	var catalog: ContentCatalog = setup_data["catalog"] as ContentCatalog
+	var database: CampaignDB = setup_data["database"] as CampaignDB
+	var setup: CampaignSetup = setup_data["setup"] as CampaignSetup
 	for career_id: StringName in CAREER_IDS:
 		var context: Dictionary = _create_campaign_context(
 			catalog, database, setup, career_id
@@ -146,7 +146,7 @@ func test_all_four_career_paths_play_assignments_challenges_and_epics() -> void:
 
 
 func test_phantom_camera_frames_the_desk_and_switches_to_work_focus() -> void:
-	var stage_scene: PackedScene = load("res://src/ui/desk/desk_stage.tscn")
+	var stage_scene: PackedScene = load("res://src/ui/desk/desk_stage.tscn") as PackedScene
 	var stage: DeskStageController = stage_scene.instantiate() as DeskStageController
 	add_child(stage)
 	await get_tree().process_frame
