@@ -7,7 +7,7 @@ on:
   pull_request:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -21,6 +21,7 @@ jobs:
       - name: Checkout repository and pinned addons
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.head_ref }}
           submodules: recursive
 
       - name: Set up Python
@@ -41,15 +42,20 @@ jobs:
           fi
           gdlint "${gd_files[@]}"
 
-      - name: Format GDScript and print the resulting patch (temporary)
+      - name: Format and commit tracked GDScript (temporary)
         shell: bash
         run: |
           mapfile -t gd_files < <(git ls-files '*.gd' | grep -v '^vendor/')
           gdformat "${gd_files[@]}"
-          git --no-pager diff --no-ext-diff --unified=3 -- \
-            src/sim/resolution/action_resolver.gd \
-            src/ui/desk/storehouse_desk_presenter.gd \
-            tests/test_storehouse_desk.gd
+          git add src/sim/resolution/action_resolver.gd
+          git add src/ui/desk/storehouse_desk_presenter.gd
+          git add tests/test_storehouse_desk.gd
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Apply gdformat to storehouse desk scripts"
+            git push origin "HEAD:${GITHUB_HEAD_REF}"
+          fi
 
   godot-and-tests:
     name: Godot import, script check, and gdUnit4
