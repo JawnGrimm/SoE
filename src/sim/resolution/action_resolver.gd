@@ -50,8 +50,12 @@ func get_skill_ability_service() -> SkillAbilityService:
 
 
 func arm_ability(
-	campaign_id: String, career_id: String, actor_id: String, era_id: StringName,
-	institution_id: String, ability_id: StringName
+	campaign_id: String,
+	career_id: String,
+	actor_id: String,
+	era_id: StringName,
+	institution_id: String,
+	ability_id: StringName
 ) -> bool:
 	if not _ready():
 		return false
@@ -108,8 +112,8 @@ func preview_assignment_actions(
 				):
 					failure_message = "This assignment is not available to this career."
 				elif not _context_builder.validate_assignment_institution(
-			campaign_id, assignment, institution_id
-		):
+					campaign_id, assignment, institution_id
+				):
 					failure_message = "This assignment belongs to another institution."
 	if failure_message.is_empty() and assignment != null:
 		var unavailable_reason: String = ""
@@ -117,8 +121,9 @@ func preview_assignment_actions(
 			campaign_id, career_id, era_id, actor_id, institution_id
 		)
 		var required_tag: String = str(assignment.metadata.get("required_action_tag", ""))
-		if not required_tag.is_empty() and not ActionValue.to_bool(
-			context.get("action_tag_%s" % required_tag, false)
+		if (
+			not required_tag.is_empty()
+			and not ActionValue.to_bool(context.get("action_tag_%s" % required_tag, false))
 		):
 			unavailable_reason = "Requires action tag: %s." % required_tag.replace("_", " ")
 		for skill_key: Variant in assignment.required_skills:
@@ -173,13 +178,18 @@ func preview_assignment_actions(
 						ActionValue.to_int(official.get("xp_delta", outcome.get("xp_delta", 0))),
 						"is_forged": is_forged,
 						"exposure_risk":
-		clampf(
-			assignment.base_exposure_risk + ActionValue.to_float(context.get("exposure_risk_delta", 0.0)),
-			0.0,
-			1.0
-		)
-		if is_forged
-		else 0.0,
+						(
+							clampf(
+								(
+									assignment.base_exposure_risk
+									+ ActionValue.to_float(context.get("exposure_risk_delta", 0.0))
+								),
+								0.0,
+								1.0
+							)
+							if is_forged
+							else 0.0
+						),
 					}
 				)
 			)
@@ -389,7 +399,9 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			failure_code = &"wrong_career"
 			failure_message = "Assignment is unavailable to this career."
 			break
-		if not _context_builder.validate_assignment_institution(campaign_id, assignment, institution_id):
+		if not _context_builder.validate_assignment_institution(
+			campaign_id, assignment, institution_id
+		):
 			failure_code = &"wrong_institution"
 			failure_message = "Assignment institution is invalid or unavailable."
 			break
@@ -413,7 +425,9 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 				break
 			if (
 				ActionValue.to_int(
-					failure_context.get("skill_%s" % str(skill_key), career_skills.get(str(skill_key), 0))
+					failure_context.get(
+						"skill_%s" % str(skill_key), career_skills.get(str(skill_key), 0)
+					)
 				)
 				< ActionValue.to_int(required)
 			):
@@ -424,8 +438,9 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			break
 		failure_context["has_authority"] = ActionValue.to_bool(payload.get("has_authority", false))
 		var required_tag: String = str(assignment.metadata.get("required_action_tag", ""))
-		if not required_tag.is_empty() and not ActionValue.to_bool(
-			failure_context.get("action_tag_%s" % required_tag, false)
+		if (
+			not required_tag.is_empty()
+			and not ActionValue.to_bool(failure_context.get("action_tag_%s" % required_tag, false))
 		):
 			failure_code = &"action_tag_locked"
 			failure_message = "Required action tag is not active."
@@ -455,17 +470,23 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			failure_message = "Assignment effects could not be applied."
 			break
 		var ability_effects: Dictionary = _skill_service.get_armed_effects(campaign_id, career_id)
-		if not ability_effects.is_empty() and not _apply_effects(
-			campaign_id, career_id, command.actor_id, institution_id, ability_effects
+		if (
+			not ability_effects.is_empty()
+			and not _apply_effects(
+				campaign_id, career_id, command.actor_id, institution_id, ability_effects
+			)
 		):
 			failure_code = &"ability_effect_failed"
 			failure_message = "Armed ability effects could not be applied."
 			break
 		var exposed: bool = false
 		var exposure_risk: float = clampf(
-			assignment.base_exposure_risk
-			+ ActionValue.to_float(failure_context.get("exposure_risk_delta", 0.0)),
-			0.0, 1.0
+			(
+				assignment.base_exposure_risk
+				+ ActionValue.to_float(failure_context.get("exposure_risk_delta", 0.0))
+			),
+			0.0,
+			1.0
 		)
 		if is_forged:
 			exposed = _rng.randf() < exposure_risk
@@ -628,8 +649,11 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 			failure_message = "Challenge effects could not be applied."
 			break
 		var ability_effects: Dictionary = _skill_service.get_armed_effects(campaign_id, career_id)
-		if not ability_effects.is_empty() and not _apply_effects(
-			campaign_id, career_id, command.actor_id, institution_id, ability_effects
+		if (
+			not ability_effects.is_empty()
+			and not _apply_effects(
+				campaign_id, career_id, command.actor_id, institution_id, ability_effects
+			)
 		):
 			failure_code = &"ability_effect_failed"
 			failure_message = "Armed ability effects could not be applied."
@@ -700,8 +724,9 @@ func advance_period(command: ActionCommand) -> ResolutionResult:
 			failure_message = "Command era does not match the active campaign era."
 			break
 		_clock.advance(amount)
-		if not career_id.is_empty() and not _skill_service.advance_cooldowns(
-			campaign_id, career_id, amount
+		if (
+			not career_id.is_empty()
+			and not _skill_service.advance_cooldowns(campaign_id, career_id, amount)
 		):
 			failure_code = &"cooldown_tick_failed"
 			failure_message = "Ability cooldowns could not be advanced."
@@ -895,8 +920,6 @@ func _set_campaign_era(campaign_id: String, era_id: String) -> bool:
 func _campaign_era_matches(campaign_id: String, command_era_id: StringName) -> bool:
 	var active_era: String = _get_campaign_era(campaign_id)
 	return active_era.is_empty() or active_era == str(command_era_id)
-
-
 
 
 func _apply_epic_advances(
