@@ -33,7 +33,7 @@ gdscript/warnings/unsafe_method_override=2
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/dialogue_manager/plugin.cfg", "res://addons/gdUnit4/plugin.cfg", "res://addons/godot-sqlite/plugin.cfg", "res://addons/godot_resource_groups/plugin.cfg", "res://addons/godot_state_charts/plugin.cfg", "res://addons/phantom_camera/plugin.cfg", "res://addons/province_map_builder/plugin.cfg", "res://addons/simple_cards/plugin.cfg")
+enabled=PackedStringArray("res://addons/dialogue_manager/plugin.cfg", "res://addons/gdUnit4/plugin.cfg", "res://addons/godot-sqlite/plugin.cfg", "res://addons/godot_resource_groups/plugin.cfg", "res://addons/godot_state_charts/plugin.cfg", "res://addons/phantom_camera/plugin.cfg", "res://addons/province_map_builder/plugin.cfg", "res://addons/simple_cards/plugin.cfg", "res://addons/location_graph_editor/plugin.cfg")
 
 [godot_resource_groups]
 

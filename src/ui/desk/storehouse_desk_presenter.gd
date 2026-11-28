@@ -19,6 +19,7 @@ const ADVANCE_PERIOD_PATH: NodePath = ^"Scroll/Margin/Page/Header/AdvancePeriod"
 const ASSIGNMENT_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/AssignmentColumn"
 const CHALLENGE_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn"
 const EPIC_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/EpicColumn"
+const MAP_VIEW_PATH: NodePath = ^"Scroll/Margin/Page/MapView"
 
 var _context: Dictionary = {}
 var _known_descendant_actor_ids: Dictionary = {}
@@ -68,11 +69,15 @@ var _selected_challenge_id: String = ""
 @onready var _work_log: RichTextLabel = get_node(WORK_LOG_PATH) as RichTextLabel
 @onready var _advance_period_button: Button = get_node(ADVANCE_PERIOD_PATH) as Button
 @onready var _pause_button: Button = %PauseButton
+@onready var _map_toggle_button: Button = %MapToggle
+@onready var _map_view: TravelMapView = get_node(MAP_VIEW_PATH) as TravelMapView
 
 
 func _ready() -> void:
 	_advance_period_button.pressed.connect(_on_advance_period_pressed)
 	_pause_button.pressed.connect(func() -> void: pause_requested.emit())
+	_map_toggle_button.pressed.connect(_on_map_toggle_pressed)
+	_map_view.travel_requested.connect(_on_travel_requested)
 	_assignment_slot.card_added.connect(_on_assignment_slot_card_added)
 	_assignment_slot.card_removed.connect(_on_assignment_slot_card_removed)
 	_assignment_slot.card_added.connect(
@@ -153,6 +158,13 @@ func configure(context: Dictionary) -> bool:
 		or not _career_engine.configure(_database, _catalog)
 	):
 		return false
+	var campaign_id: String = str(_context["campaign_id"])
+	var actor_id: String = str(_context["actor_id"])
+	var current_location_id: String = _database._get_current_location(campaign_id, actor_id)
+	if not _map_view.configure(
+		_era, current_location_id, _database._get_route_overrides(campaign_id)
+	):
+		return false
 	_assignment_cards.clear()
 	_challenge_cards.clear()
 	_epic_cards.clear()
@@ -191,6 +203,43 @@ func get_assignment_action_button(action_id: String) -> Button:
 
 func get_challenge_option_button(option_id: String) -> Button:
 	return _find_button(_challenge_buttons, "ChallengeOption_%s" % option_id)
+
+
+func _on_map_toggle_pressed() -> void:
+	_map_view.visible = not _map_view.visible
+	_map_toggle_button.text = "Hide Map" if _map_view.visible else "Map / Travel"
+	if _map_view.visible:
+		var campaign_id: String = str(_context["campaign_id"])
+		var actor_id: String = str(_context["actor_id"])
+		var current_location_id: String = _database._get_current_location(campaign_id, actor_id)
+		_map_view.configure(_era, current_location_id, _database._get_route_overrides(campaign_id))
+
+
+func _on_travel_requested(destination_location_id: String) -> void:
+	var campaign_id: String = str(_context["campaign_id"])
+	var actor_id: String = str(_context["actor_id"])
+	var command: ActionCommand = ActionCommand.new()
+	command.command_id = "desk-travel-%s-%d" % [campaign_id, _clock.tick]
+	command.actor_id = actor_id
+	command.action_type = &"travel"
+	command.issued_tick = _clock.tick
+	command.payload = {
+		"campaign_id": campaign_id,
+		"career_id": str(_context["career_id"]),
+		"era_id": str(_era.id),
+		"institution_id": str(_context["institution_id"]),
+		"destination_location_id": destination_location_id,
+	}
+	var result: ResolutionResult = _resolver.resolve_travel(command)
+	if not result.accepted:
+		_status_label.text = result.message
+		return
+	var current_location_id: String = _database._get_current_location(campaign_id, actor_id)
+	_map_view.set_current_location(current_location_id, _database._get_route_overrides(campaign_id))
+	_refresh_all()
+	_status_label.text = (
+		"Travel completed. Current location: %s." % current_location_id.replace("_", " ")
+	)
 
 
 func _refresh_all() -> void:

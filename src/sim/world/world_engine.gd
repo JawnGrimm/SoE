@@ -99,6 +99,11 @@ func spawn_descendant_career(
 		parent_actor_id
 	):
 		return false
+	var inherited_location: String = _database._get_current_location(campaign_id, parent_actor_id)
+	var location_inherited: bool = (
+		inherited_location.is_empty()
+		or _database._set_current_location(campaign_id, descendant_id, inherited_location)
+	)
 	var parent_career_rows: Array[Dictionary] = (
 		_database
 		. query(
@@ -132,7 +137,8 @@ func spawn_descendant_career(
 		career_suffix += 1
 	var career_engine: CareerEngine = CareerEngine.new()
 	return (
-		career_engine.configure(_database, _catalog)
+		location_inherited
+		and career_engine.configure(_database, _catalog)
 		and career_engine.create_career(campaign_id, career_id, descendant_id, career_path)
 	)
 
@@ -198,6 +204,22 @@ func create_institution(
 		if not set_resource(campaign_id, institution_id, resource_key, float(str(quantity))):
 			return false
 	return true
+
+
+func set_actor_status(campaign_id: String, actor_id: String, status: String) -> bool:
+	var rows: Array[Dictionary] = _database.query(
+		"SELECT actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;",
+		[campaign_id, actor_id]
+	)
+	if rows.is_empty():
+		return false
+	var parsed: Variant = JSON.parse_string(str(rows[0]["actor_payload_json"]))
+	var payload: Dictionary = parsed if parsed is Dictionary else {}
+	payload["status"] = status
+	return _database.execute(
+		"UPDATE actors SET actor_payload_json = ? WHERE campaign_id = ? AND id = ?;",
+		[JSON.stringify(payload), campaign_id, actor_id]
+	)
 
 
 func set_resource(

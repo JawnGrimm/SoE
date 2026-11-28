@@ -1,0 +1,76 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/ui/map/travel_map_view.gd" id="1_view"]
+[ext_resource type="Script" path="res://src/ui/map/location_graph_map_overlay.gd" id="2_overlay"]
+[ext_resource type="Script" path="res://addons/phantom_camera/scripts/phantom_camera_host/phantom_camera_host.gd" id="3_host"]
+[ext_resource type="Script" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd" id="4_pcam"]
+[ext_resource type="Script" path="res://addons/province_map_builder/province_map_2d.gd" id="5_map"]
+
+[node name="TravelMapView" type="Control"]
+custom_minimum_size = Vector2(0, 420)
+layout_mode = 2
+script = ExtResource("1_view")
+
+[node name="MapViewportContainer" type="SubViewportContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -54.0
+grow_horizontal = 2
+grow_vertical = 2
+stretch = true
+
+[node name="MapViewport" type="SubViewport" parent="MapViewportContainer"]
+size = Vector2i(900, 500)
+render_target_update_mode = 4
+
+[node name="MapCamera" type="Camera2D" parent="MapViewportContainer/MapViewport"]
+position = Vector2(150, 100)
+zoom = Vector2(1.4, 1.4)
+enabled = true
+
+[node name="PhantomCameraHost" type="Node" parent="MapViewportContainer/MapViewport/MapCamera"]
+script = ExtResource("3_host")
+
+[node name="PhantomCamera2D" type="Node2D" parent="MapViewportContainer/MapViewport"]
+position = Vector2(150, 100)
+script = ExtResource("4_pcam")
+priority = 10
+follow_mode = 2
+follow_target = NodePath("../MapWorld/CameraTarget")
+
+[node name="MapWorld" type="Node2D" parent="MapViewportContainer/MapViewport"]
+
+[node name="ProvinceMap2D" type="Node2D" parent="MapViewportContainer/MapViewport/MapWorld"]
+script = ExtResource("5_map")
+render_source = "Locations"
+show_borders = true
+show_outer_border = true
+
+[node name="LocationOverlay" type="Node2D" parent="MapViewportContainer/MapViewport/MapWorld"]
+z_index = 2
+script = ExtResource("2_overlay")
+
+[node name="CameraTarget" type="Marker2D" parent="MapViewportContainer/MapViewport/MapWorld"]
+position = Vector2(150, 100)
+
+[node name="Footer" type="HBoxContainer" parent="."]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -48.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="SelectedLocation" type="Label" parent="Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Select a province or location post."
+
+[node name="TravelButton" type="Button" parent="Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Travel"
+disabled = true

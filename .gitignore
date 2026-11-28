@@ -9,6 +9,7 @@
 /addons/godot-sqlite/
 /addons/simple_cards/
 /addons/phantom_camera/
+/addons/location_graph_editor/
 
 # Exported builds and generated packages
 /export/
