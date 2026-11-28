@@ -165,9 +165,7 @@ func test_origin_and_backstory_modifiers_are_data_driven_and_transactional() -> 
 		"SELECT actor_payload_json FROM actors WHERE campaign_id = ?;", ["uruk-marsh-campaign"]
 	)
 	var actor_payload_value: Variant = JSON.parse_string(str(actor_rows[0]["actor_payload_json"]))
-	var actor_payload: Dictionary = (
-		actor_payload_value if actor_payload_value is Dictionary else {}
-	)
+	var actor_payload: Dictionary = actor_payload_value if actor_payload_value is Dictionary else {}
 	var attributes_value: Variant = actor_payload.get("attributes", {})
 	var attributes: Dictionary = attributes_value if attributes_value is Dictionary else {}
 	assert_float(float(str(attributes["rivercraft"]))).is_equal(3.0)
