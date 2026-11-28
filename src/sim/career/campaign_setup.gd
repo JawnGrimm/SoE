@@ -161,25 +161,63 @@ func _resolve_modifiers(era: EraDef, origin_id: String, answers: Dictionary) -> 
 func _merge_effects(target: Dictionary, value: Variant) -> void:
 	if not value is Dictionary:
 		return
-	var effects: Dictionary = value if value is Dictionary else {}
+	var effects: Dictionary = value
+	var numeric_delta_keys: Array[StringName] = [
+		&"skill_deltas", &"resource_deltas", &"actor_attribute_deltas"
+	]
 	for key: Variant in effects:
 		var incoming: Variant = effects[key]
-		if incoming is Dictionary:
-			var current: Variant = target.get(key, {})
-			var merged: Dictionary = {}
-			if current is Dictionary:
-				for current_key: Variant in current:
-					merged[current_key] = current[current_key]
+		var current: Variant = target.get(key, null)
+		if StringName(str(key)) in numeric_delta_keys and incoming is Dictionary:
+			var merged: Dictionary = current.duplicate(true) if current is Dictionary else {}
 			for nested_key: Variant in incoming:
-				merged[nested_key] = (
-					float(str(merged.get(nested_key, 0))) + float(str(incoming[nested_key]))
-				)
+				var incoming_number: Variant = incoming[nested_key]
+				if incoming_number is int or incoming_number is float:
+					var current_number: Variant = merged.get(nested_key, 0)
+					if current_number is int or current_number is float:
+						merged[nested_key] = float(current_number) + float(incoming_number)
+					else:
+						merged[nested_key] = incoming_number
+				else:
+					merged[nested_key] = incoming_number
 			target[key] = merged
+		elif key == "obligation_add":
+			if incoming is Array:
+				var merged_obligations: Array = []
+				if current is Dictionary:
+					merged_obligations.append(current.duplicate(true))
+				elif current is Array:
+					merged_obligations.append_array(current)
+				merged_obligations.append_array(incoming)
+				target[key] = merged_obligations
+			elif incoming is Dictionary:
+				if current is Array:
+					var merged_obligations: Array = current.duplicate(true)
+					merged_obligations.append(incoming.duplicate(true))
+					target[key] = merged_obligations
+				else:
+					var merged_obligation: Dictionary = (
+						current.duplicate(true) if current is Dictionary else {}
+					)
+					for obligation_key: Variant in incoming:
+						merged_obligation[obligation_key] = incoming[obligation_key]
+					target[key] = merged_obligation
+		elif key == "record_tags" and incoming is Array:
+			var merged_tags: Array = current.duplicate(true) if current is Array else []
+			merged_tags.append_array(incoming)
+			target[key] = merged_tags
 		elif key == "xp_delta":
-			target[key] = int(float(str(target.get(key, 0)))) + int(float(str(incoming)))
+			if (incoming is int or incoming is float) and (current == null or current is int or current is float):
+				target[key] = int(float(current if current != null else 0) + float(incoming))
+			else:
+				target[key] = incoming
+		elif incoming is Dictionary and current is Dictionary:
+			var merged_fields: Dictionary = current.duplicate(true)
+			for nested_key: Variant in incoming:
+				merged_fields[nested_key] = incoming[nested_key]
+			target[key] = merged_fields
 		else:
 			target[key] = incoming
-
 
 func _apply_modifiers(
 	campaign_id: String,
@@ -207,7 +245,16 @@ func _apply_modifiers(
 		if not _world.apply_resource_deltas(campaign_id, institution_id, resource_deltas):
 			return false
 	var obligation: Variant = modifiers.get("obligation_add", null)
-	if obligation != null and not _career.add_obligation(campaign_id, career_id, obligation):
+	if obligation is Dictionary:
+		if not _career.add_obligation(campaign_id, career_id, obligation):
+			return false
+	elif obligation is Array:
+		for obligation_entry: Variant in obligation:
+			if not obligation_entry is Dictionary:
+				return false
+			if not _career.add_obligation(campaign_id, career_id, obligation_entry):
+				return false
+	elif obligation != null:
 		return false
 	var xp_delta: int = int(float(str(modifiers.get("xp_delta", 0))))
 	if xp_delta > 0 and not _career.add_xp(campaign_id, career_id, xp_delta):
