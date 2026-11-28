@@ -272,12 +272,13 @@ func evaluate_challenge_triggers(
 		var result: Dictionary = _evaluator.evaluate_boolean(definition.trigger_expr, context)
 		if not _as_bool(result.get("ok", false)) or not _as_bool(result.get("value", false)):
 			continue
+		var definition_pattern: String = "%" + '"definition_id":"' + str(definition.id) + '"%'
 		var existing: Array[Dictionary] = (
 			_database
 			. query(
 				"""SELECT id FROM challenges
 			WHERE campaign_id = ? AND status = 'open' AND payload_json LIKE ?;""",
-				[campaign_id, '%"definition_id":"%s"%' % str(definition.id)]
+				[campaign_id, definition_pattern]
 			)
 		)
 		if not existing.is_empty():
@@ -332,12 +333,13 @@ func evaluate_epic_starts(
 		)
 		if not _as_bool(result.get("ok", false)) or not _as_bool(result.get("value", false)):
 			continue
+		var definition_pattern: String = "%" + '"definition_id":"' + str(definition.id) + '"%'
 		var existing: Array[Dictionary] = (
 			_database
 			. query(
 				"""SELECT id FROM epics WHERE campaign_id = ? AND outcome = 'active'
 			AND state_json LIKE ?;""",
-				[campaign_id, '%"definition_id":"%s"%' % str(definition.id)]
+				[campaign_id, definition_pattern]
 			)
 		)
 		if not existing.is_empty():

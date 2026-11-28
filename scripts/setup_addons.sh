@@ -7,6 +7,8 @@ resource_groups_source="${repository_root}/vendor/godot-resource-groups/addons/g
 gdunit_source="${repository_root}/vendor/gdUnit4/addons/gdUnit4"
 dialogue_source="${repository_root}/vendor/godot_dialogue_manager/addons/dialogue_manager"
 statecharts_source="${repository_root}/vendor/godot-statecharts/addons/godot_state_charts"
+simple_cards_commit="6e27f19ca64ccf2c908f45ef2bd61eba7f2895a9"
+phantom_camera_commit="cb6e0966ac305202c47f1d1a81c105966e29da96"
 sqlite_version="v4.9"
 sqlite_archive_url="https://github.com/2shady4u/godot-sqlite/releases/download/${sqlite_version}/addons.zip"
 sqlite_archive_sha256="95e91b72fe32984a84edaf6357a78753661f37a170cb362f5b948e0ede7c2cb0"
@@ -26,6 +28,7 @@ done
 mkdir -p "${addon_root}"
 rm -rf "${addon_root}/gdUnit4" "${addon_root}/godot_resource_groups" "${addon_root}/godot-sqlite"
 rm -rf "${addon_root}/dialogue_manager" "${addon_root}/godot_state_charts"
+rm -rf "${addon_root}/simple_cards" "${addon_root}/phantom_camera"
 cp -a "${gdunit_source}" "${addon_root}/gdUnit4"
 cp -a "${resource_groups_source}" "${addon_root}/godot_resource_groups"
 cp -a "${dialogue_source}" "${addon_root}/dialogue_manager"
@@ -34,6 +37,40 @@ cp -a "${statecharts_source}" "${addon_root}/godot_state_charts"
 temp_dir="$(mktemp -d)"
 trap 'rm -rf "${temp_dir}"' EXIT
 archive_path="${temp_dir}/godot-sqlite-${sqlite_version}-addons.zip"
+simple_cards_archive="${temp_dir}/simple-cards-${simple_cards_commit}.zip"
+phantom_camera_archive="${temp_dir}/phantom-camera-${phantom_camera_commit}.zip"
+
+echo "Downloading SimpleCards v2.14 at ${simple_cards_commit}..."
+curl --fail --location --retry 3 --output "${simple_cards_archive}" \
+  "https://github.com/twdoor/simple-cards-v-2/archive/${simple_cards_commit}.zip"
+unzip -q "${simple_cards_archive}" -d "${temp_dir}/simple-cards"
+simple_cards_source="$(find "${temp_dir}/simple-cards" -type f -path '*/addons/simple_cards/plugin.cfg' -print -quit)"
+if [[ -z "${simple_cards_source}" ]]; then
+  echo "Pinned SimpleCards archive did not contain addons/simple_cards/plugin.cfg." >&2
+  exit 1
+fi
+simple_cards_source="$(dirname "${simple_cards_source}")"
+grep -q 'version="2.14"' "${simple_cards_source}/plugin.cfg" || {
+  echo "SimpleCards archive version does not match the v2.14 pin." >&2
+  exit 1
+}
+cp -a "${simple_cards_source}" "${addon_root}/simple_cards"
+
+echo "Downloading Phantom Camera v0.11.0.3 at ${phantom_camera_commit}..."
+curl --fail --location --retry 3 --output "${phantom_camera_archive}" \
+  "https://github.com/ramokz/phantom-camera/archive/${phantom_camera_commit}.zip"
+unzip -q "${phantom_camera_archive}" -d "${temp_dir}/phantom-camera"
+phantom_camera_source="$(find "${temp_dir}/phantom-camera" -type f -path '*/addons/phantom_camera/plugin.cfg' -print -quit)"
+if [[ -z "${phantom_camera_source}" ]]; then
+  echo "Pinned Phantom Camera archive did not contain addons/phantom_camera/plugin.cfg." >&2
+  exit 1
+fi
+phantom_camera_source="$(dirname "${phantom_camera_source}")"
+grep -q 'version="0.11.0.3"' "${phantom_camera_source}/plugin.cfg" || {
+  echo "Phantom Camera archive version does not match the v0.11.0.3 pin." >&2
+  exit 1
+}
+cp -a "${phantom_camera_source}" "${addon_root}/phantom_camera"
 
 echo "Downloading godot-sqlite ${sqlite_version} official release archive..."
 curl --fail --location --retry 3 --output "${archive_path}" "${sqlite_archive_url}"
@@ -67,6 +104,14 @@ if [[ ! -f "${addon_root}/godot_state_charts/plugin.cfg" ]]; then
   echo "State Charts staging failed: plugin.cfg is missing." >&2
   exit 1
 fi
+if [[ ! -f "${addon_root}/simple_cards/plugin.cfg" ]]; then
+  echo "SimpleCards staging failed: plugin.cfg is missing." >&2
+  exit 1
+fi
+if [[ ! -f "${addon_root}/phantom_camera/plugin.cfg" ]]; then
+  echo "Phantom Camera staging failed: plugin.cfg is missing." >&2
+  exit 1
+fi
 if [[ ! -f "${addon_root}/godot-sqlite/gdsqlite.gdextension" ]]; then
   echo "godot-sqlite staging failed: extension descriptor is missing." >&2
   exit 1
@@ -78,4 +123,4 @@ else
   echo "Verified: godot-sqlite v4.9 archive has no plugin.cfg; gdsqlite.gdextension is the auto-loading integration."
 fi
 
-echo "Staged gdUnit4 v6.2.3, Godot Resource Groups v0.4.2, Dialogue Manager v4.2.0, State Charts v0.22.5, and godot-sqlite ${sqlite_version}."
+echo "Staged gdUnit4 v6.2.3, Godot Resource Groups v0.4.2, Dialogue Manager v4.2.0, State Charts v0.22.5, SimpleCards v2.14, Phantom Camera v0.11.0.3, and godot-sqlite ${sqlite_version}."

@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://src/ui/app_root.gd" id="1"]
 [ext_resource type="PackedScene" path="res://src/ui/chargen/char_gen_presenter.tscn" id="2"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://addons/godot_state_charts/compound_state.gd" id="4"]
 [ext_resource type="Script" path="res://addons/godot_state_charts/atomic_state.gd" id="5"]
 [ext_resource type="Script" path="res://addons/godot_state_charts/transition.gd" id="6"]
+[ext_resource type="PackedScene" path="res://src/ui/desk/storehouse_desk.tscn" id="7"]
 
 [node name="AppRoot" type="Control"]
 anchors_preset = 15
@@ -51,28 +52,9 @@ text = "Begin"
 unique_name_in_owner = true
 visible = false
 
-[node name="ActiveCampaignScreen" type="PanelContainer" parent="."]
+[node name="StorehouseDesk" parent="." instance=ExtResource("7")]
 unique_name_in_owner = true
 visible = false
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 80.0
-offset_top = 60.0
-offset_right = -80.0
-offset_bottom = -60.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="CampaignLayout" type="VBoxContainer" parent="ActiveCampaignScreen"]
-layout_mode = 2
-alignment = 1
-
-[node name="CampaignStatus" type="Label" parent="ActiveCampaignScreen/CampaignLayout"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Campaign context ready."
-horizontal_alignment = 1
 
 [node name="StateChart" type="Node" parent="."]
 unique_name_in_owner = true

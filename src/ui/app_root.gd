@@ -15,8 +15,7 @@ var _era: EraDef
 @onready var _title_screen: Control = %TitleScreen
 @onready var _begin_button: Button = %BeginButton
 @onready var _char_gen: CharGenPresenter = %CharGenPresenter
-@onready var _active_campaign_screen: Control = %ActiveCampaignScreen
-@onready var _campaign_status: Label = %CampaignStatus
+@onready var _desk: StorehouseDeskPresenter = %StorehouseDesk
 @onready var _title_state: AtomicState = %Title
 @onready var _intro_state: AtomicState = %Intro
 @onready var _character_creation_state: AtomicState = %CharacterCreation
@@ -34,7 +33,7 @@ func _ready() -> void:
 	_char_gen.cancel_requested.connect(_on_cancel_character_creation)
 	if not _initialize_services():
 		_begin_button.disabled = true
-		_campaign_status.text = "The campaign services could not be initialized."
+		push_error("The campaign services could not be initialized.")
 
 
 func _exit_tree() -> void:
@@ -95,13 +94,13 @@ func _apply_font_fallbacks() -> void:
 func _show_title() -> void:
 	_title_screen.show()
 	_char_gen.hide()
-	_active_campaign_screen.hide()
+	_desk.hide()
 
 
 func _show_intro() -> void:
 	_title_screen.hide()
 	_char_gen.hide()
-	_active_campaign_screen.hide()
+	_desk.hide()
 	var dialogue_path: String = str(_era.metadata.get("intro_dialogue_path", ""))
 	if dialogue_path.is_empty():
 		push_error("The selected EraDef does not declare an intro dialogue path.")
@@ -123,19 +122,16 @@ func _show_intro() -> void:
 
 func _show_character_creation() -> void:
 	_title_screen.hide()
-	_active_campaign_screen.hide()
+	_desk.hide()
 	_char_gen.show()
 
 
 func _show_active_campaign() -> void:
 	_title_screen.hide()
 	_char_gen.hide()
-	_active_campaign_screen.show()
-	var actor_name: String = str(active_campaign_context.get("actor_name", ""))
-	var career_name: String = str(active_campaign_context.get("career_name", ""))
-	_campaign_status.text = (
-		"%s — %s. The campaign context is ready for the desk." % [actor_name, career_name]
-	)
+	_desk.show()
+	if not _desk.configure(active_campaign_context):
+		push_error("The active campaign could not be loaded into the storehouse desk.")
 
 
 func _on_begin_pressed() -> void:
