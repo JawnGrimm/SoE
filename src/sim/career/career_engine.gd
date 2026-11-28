@@ -23,7 +23,6 @@ func create_career(
 	for skill_key: StringName in career.primary_skill_keys:
 		initial_skills[str(skill_key)] = 0
 	var starting_points: int = maxi(0, int(career.metadata.get("starting_skill_points", 0)))
-	var points_per_rank: int = maxi(0, int(career.metadata.get("skill_points_per_rank", 0)))
 	var initial_career_state: Dictionary = {
 		"skill_ability": {
 			"tree_data": {"version": 1, "points": starting_points, "ranks": {}},
