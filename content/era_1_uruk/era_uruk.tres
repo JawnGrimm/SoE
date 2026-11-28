@@ -10,6 +10,7 @@ skill_keys = Array[StringName]([&"accounting", &"literacy", &"administration", &
 document_medium = &"clay_tablet"
 transition_expr = "era_ready == true"
 metadata = {
+"intro_dialogue_path": "res://content/era_1_uruk/intro_uruk.dialogue",
 "choice_markers": ["𒁹", "𒈫", "𒐈", "𒐉"],
 "origins": [
 {"id": "city", "display_name": "City", "description": "Raised among the crowded lanes, workshops, and storehouses of Uruk.", "modifiers": {"actor_attribute_deltas": {"urban_connections": 2, "rivercraft": 0}, "skill_deltas": {"administration": 1}, "resource_deltas": {"clay": 2}, "obligation_add": {"id": "city_storehouse_due", "kind": "institutional_service", "description": "Attend the storehouse tally when called.", "beneficiary": "storehouse"}, "record_tags": ["origin:city"]}},
