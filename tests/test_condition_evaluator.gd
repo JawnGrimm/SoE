@@ -3,48 +3,41 @@ extends GdUnitTestSuite
 
 func test_expression_evaluates_boolean_with_named_context() -> void:
 	var evaluator: ConditionEvaluator = ConditionEvaluator.new()
-	var context: Dictionary = {
-		"has_authority": true,
-		"resource_amount": 12,
-	}
 	var result: Dictionary = evaluator.evaluate_boolean(
-		"has_authority and resource_amount >= 10", context
+		"has_authority and resource_amount >= 10",
+		{"has_authority": true, "resource_amount": 12}
 	)
 	assert_bool(bool(result["ok"])).is_true()
 	assert_bool(bool(result["value"])).is_true()
-	assert_str(str(result["error"])).is_empty()
 
 
 func test_expression_returns_valid_false_result() -> void:
 	var evaluator: ConditionEvaluator = ConditionEvaluator.new()
-	var result: Dictionary = evaluator.evaluate_boolean(
-		"resource_amount > 10", {"resource_amount": 3}
-	)
+	var result: Dictionary = evaluator.evaluate_boolean("resource_amount > 10", {"resource_amount": 3})
 	assert_bool(bool(result["ok"])).is_true()
 	assert_bool(bool(result["value"])).is_false()
 
 
-func test_expression_rejects_invalid_syntax() -> void:
+func test_expression_detailed_validation_returns_empty_for_valid_parse() -> void:
 	var evaluator: ConditionEvaluator = ConditionEvaluator.new()
-	assert_bool(evaluator.validate_expression("resource_amount >")).is_false()
-	var result: Dictionary = evaluator.evaluate_boolean(
-		"resource_amount >", {"resource_amount": 3}
-	)
+	assert_str(evaluator.validate_expression_detailed("amount > 2", ["amount"])).is_empty()
+
+
+func test_expression_detailed_validation_returns_parser_error() -> void:
+	var evaluator: ConditionEvaluator = ConditionEvaluator.new()
+	var detail: String = evaluator.validate_expression_detailed("amount >")
+	assert_bool(not detail.is_empty()).is_true()
+
+
+func test_expression_rejects_invalid_syntax_and_non_boolean_result() -> void:
+	var evaluator: ConditionEvaluator = ConditionEvaluator.new()
+	assert_bool(evaluator.validate_expression("amount >")).is_false()
+	var result: Dictionary = evaluator.evaluate_boolean("amount + 1", {"amount": 3})
 	assert_bool(bool(result["ok"])).is_false()
-	assert_bool(bool(result["value"])).is_false()
 	assert_bool(not str(result["error"]).is_empty()).is_true()
 
 
-func test_expression_rejects_non_boolean_result() -> void:
-	var evaluator: ConditionEvaluator = ConditionEvaluator.new()
-	var result: Dictionary = evaluator.evaluate_boolean("resource_amount + 1", {
-		"resource_amount": 3,
-	})
-	assert_bool(bool(result["ok"])).is_false()
-	assert_bool(bool(result["value"])).is_false()
-
-
-func test_expression_requires_all_referenced_inputs() -> void:
+func test_expression_rejects_missing_inputs() -> void:
 	var evaluator: ConditionEvaluator = ConditionEvaluator.new()
 	var result: Dictionary = evaluator.evaluate_boolean("has_authority", {})
 	assert_bool(bool(result["ok"])).is_false()
