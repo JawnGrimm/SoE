@@ -63,6 +63,80 @@ func create_actor(
 	)
 
 
+func spawn_descendant_career(
+	campaign_id: String, parent_actor_id: String, spec: Dictionary
+) -> bool:
+	var parent_rows: Array[Dictionary] = _database.query(
+		"SELECT actor_kind, lineage_id FROM actors WHERE campaign_id = ? AND id = ?;",
+		[campaign_id, parent_actor_id]
+	)
+	if parent_rows.is_empty():
+		return false
+	var lineage_id: String = str(parent_rows[0].get("lineage_id", ""))
+	var base_actor_id: String = str(spec.get("actor_id", "")).strip_edges()
+	if base_actor_id.is_empty():
+		base_actor_id = "%s_descendant" % parent_actor_id
+	var descendant_id: String = base_actor_id
+	var descendant_name: String = str(spec.get("display_name", ""))
+	if lineage_id.is_empty() or descendant_name.is_empty():
+		return false
+	var suffix: int = 2
+	while not (
+		_database
+		. query(
+			"SELECT id FROM actors WHERE campaign_id = ? AND id = ?;", [campaign_id, descendant_id]
+		)
+		. is_empty()
+	):
+		descendant_id = "%s_%d" % [base_actor_id, suffix]
+		suffix += 1
+	if not create_actor(
+		campaign_id,
+		descendant_id,
+		descendant_name,
+		str(spec.get("actor_kind", str(parent_rows[0].get("actor_kind", "person")))),
+		lineage_id,
+		parent_actor_id
+	):
+		return false
+	var parent_career_rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT career_path FROM careers
+			WHERE campaign_id = ? AND actor_id = ? ORDER BY rowid DESC LIMIT 1;""",
+			[campaign_id, parent_actor_id]
+		)
+	)
+	if parent_career_rows.is_empty():
+		return false
+	var requested_career_path: String = str(spec.get("career_path", "")).strip_edges()
+	var career_path: StringName = StringName(
+		(
+			requested_career_path
+			if not requested_career_path.is_empty()
+			else str(parent_career_rows[0].get("career_path", ""))
+		)
+	)
+	if _catalog.careers.get(career_path) == null:
+		return false
+	var career_id: String = "%s_career" % descendant_id
+	var career_suffix: int = 2
+	while not (
+		_database
+		. query(
+			"SELECT id FROM careers WHERE campaign_id = ? AND id = ?;", [campaign_id, career_id]
+		)
+		. is_empty()
+	):
+		career_id = "%s_career_%d" % [descendant_id, career_suffix]
+		career_suffix += 1
+	var career_engine: CareerEngine = CareerEngine.new()
+	return (
+		career_engine.configure(_database, _catalog)
+		and career_engine.create_career(campaign_id, career_id, descendant_id, career_path)
+	)
+
+
 func create_lineage(
 	campaign_id: String,
 	lineage_id: String,

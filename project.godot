@@ -19,6 +19,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 DialogueManager="*res://addons/dialogue_manager/dialogue_manager.gd"
 CardGlobal="*res://addons/simple_cards/card_global.gd"
 PhantomCameraManager="*res://addons/phantom_camera/scripts/managers/phantom_camera_manager.gd"
+SceneLoader="*res://addons/maaacks_scene_loader/base/nodes/autoloads/scene_loader/scene_loader.tscn"
 
 [debug]
 

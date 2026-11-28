@@ -29,6 +29,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="TitleLayout" type="VBoxContainer" parent="TitleScreen"]
+unique_name_in_owner = true
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 24
@@ -73,6 +74,11 @@ script = ExtResource("6")
 to = NodePath("../../Intro")
 event = &"begin_intro"
 
+[node name="ToLoadedCampaign" type="Node" parent="StateChart/AppFlow/Title"]
+script = ExtResource("6")
+to = NodePath("../../ActiveCampaign")
+event = &"load_campaign"
+
 [node name="Intro" type="Node" parent="StateChart/AppFlow"]
 unique_name_in_owner = true
 script = ExtResource("5")
@@ -99,3 +105,8 @@ event = &"return_to_title"
 [node name="ActiveCampaign" type="Node" parent="StateChart/AppFlow"]
 unique_name_in_owner = true
 script = ExtResource("5")
+
+[node name="ToTitle" type="Node" parent="StateChart/AppFlow/ActiveCampaign"]
+script = ExtResource("6")
+to = NodePath("../../Title")
+event = &"return_to_title"

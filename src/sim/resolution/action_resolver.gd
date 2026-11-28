@@ -772,42 +772,7 @@ func _set_actor_status(campaign_id: String, actor_id: String, status: String) ->
 
 
 func _spawn_descendant(campaign_id: String, actor_id: String, spec: Dictionary) -> bool:
-	var rows: Array[Dictionary] = (
-		_database
-		. query(
-			"""SELECT actor_kind, lineage_id FROM actors
-		WHERE campaign_id = ? AND id = ?;""",
-			[campaign_id, actor_id]
-		)
-	)
-	if rows.is_empty():
-		return false
-	var lineage_id: String = str(rows[0].get("lineage_id", ""))
-	var descendant_base_id: String = str(spec.get("actor_id", "")).strip_edges()
-	if descendant_base_id.is_empty():
-		descendant_base_id = "%s_descendant" % actor_id
-	var descendant_id: String = descendant_base_id
-	var descendant_name: String = str(spec.get("display_name", ""))
-	if lineage_id.is_empty() or descendant_name.is_empty():
-		return false
-	var generation: int = 2
-	while not (
-		_database
-		. query(
-			"SELECT id FROM actors WHERE campaign_id = ? AND id = ?;", [campaign_id, descendant_id]
-		)
-		. is_empty()
-	):
-		descendant_id = "%s_%d" % [descendant_base_id, generation]
-		generation += 1
-	return _world_engine.create_actor(
-		campaign_id,
-		descendant_id,
-		descendant_name,
-		str(spec.get("actor_kind", str(rows[0]["actor_kind"]))),
-		lineage_id,
-		actor_id
-	)
+	return _world_engine.spawn_descendant_career(campaign_id, actor_id, spec)
 
 
 func _get_campaign_era(campaign_id: String) -> String:

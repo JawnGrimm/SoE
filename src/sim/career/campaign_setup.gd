@@ -88,6 +88,8 @@ func initialize_campaign(rng: SimRng, clock: SimClock, options: Dictionary) -> b
 	if success:
 		success = _career.create_career(campaign_id, career_id, actor_id, career_def_id)
 	if success:
+		success = _database.set_active_career(campaign_id, actor_id, career_id)
+	if success:
 		success = _world.create_institution(campaign_id, institution_id, institution_def_id, era_id)
 	if success:
 		success = _apply_modifiers(campaign_id, actor_id, career_id, institution_id, modifiers)
