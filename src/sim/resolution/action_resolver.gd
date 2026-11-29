@@ -808,7 +808,10 @@ func _preview_travel_route(
 					needs_bribe_selection = true
 				else:
 					failure_code = &"gate_curfew_active"
-					failure_message = ("Nabu's curfew is still in force. The city gate watch will not let you pass.")
+					failure_message = (
+						"Nabu's curfew is still in force. "
+						+ "The city gate watch will not let you pass."
+					)
 			if failure_code.is_empty() and not bypass_method.is_empty():
 				_unlock_gate_route(runtime, route_overrides, destination_id)
 			elif failure_code.is_empty() and needs_bribe_selection:
@@ -1154,7 +1157,10 @@ func resolve_marshland_encounter(
 		transaction_started = true
 		var outcome: String = "held the crossing by authority"
 		var action_type: String = "authority"
-		var consequence: String = "Iddin-Sin and his brothers accepted the scribe's standing and cleared the crossing."
+		var consequence: String = (
+			"Iddin-Sin and his brothers accepted the scribe's standing "
+			+ "and cleared the crossing."
+		)
 		var record_tags: Array[String] = ["marshland_authority_shown"]
 		var beneficiary_id: String = ""
 		var victim_id: String = ""

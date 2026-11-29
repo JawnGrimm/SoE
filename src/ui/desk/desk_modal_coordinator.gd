@@ -217,7 +217,7 @@ func _on_challenge_slot_card_removed(card: Card, _index: int) -> void:
 	var data_value: Variant = card.card_data
 	if data_value is DocketCardData:
 		var data: DocketCardData = data_value
-		if data.record_id == str(str(_desk.get("_selected_challenge_id"))):
+		if data.record_id == str(_desk.get("_selected_challenge_id")):
 			_desk.set("_selected_challenge_id", "")
 			_challenge_slot.hide()
 			_desk.call(
@@ -305,7 +305,8 @@ func _close_challenge_dialogue() -> void:
 
 func _on_challenge_option_pressed(option_id: String) -> void:
 	var command: ActionCommand = ActionCommand.new()
-	command.command_id = "desk-challenge-%s-%d" % [str(_desk.get("_selected_challenge_id")), _clock.tick]
+	var selected_challenge_id: String = str(_desk.get("_selected_challenge_id"))
+	command.command_id = "desk-challenge-%s-%d" % [selected_challenge_id, _clock.tick]
 	command.actor_id = str(_context["actor_id"])
 	command.action_type = &"resolve_challenge"
 	command.issued_tick = _clock.tick
