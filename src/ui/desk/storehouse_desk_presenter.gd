@@ -456,12 +456,16 @@ func get_assignment_action_button(action_id: String) -> Button:
 
 func get_open_file_beat_button(file_id: String, beat_id: String) -> Button:
 	var value: Variant = _open_file_beat_buttons.get("%s::%s" % [file_id, beat_id])
-	return value as Button if value is Button else null
+	if value is Button:
+		return value
+	return null
 
 
 func get_open_file_final_ruling_button(file_id: String) -> Button:
 	var value: Variant = _open_file_final_buttons.get(file_id)
-	return value as Button if value is Button else null
+	if value is Button:
+		return value
+	return null
 
 
 func get_bazaar_purchase_button(item_id: StringName) -> Button:
@@ -1795,8 +1799,11 @@ func _on_open_file_work_beat_pressed(
 		return
 	var beat: Dictionary = {}
 	for beat_value: Variant in assignment.beats:
-		if beat_value is Dictionary and str(beat_value.get("id", "")) == beat_id:
-			beat = beat_value
+		if not beat_value is Dictionary:
+			continue
+		var beat_data: Dictionary = beat_value
+		if str(beat_data.get("id", "")) == beat_id:
+			beat = beat_data
 			break
 	if beat.is_empty():
 		return

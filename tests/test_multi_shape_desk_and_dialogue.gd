@@ -226,7 +226,11 @@ func test_dialogue_beats_gate_by_place_collect_evidence_and_resolve_with_margin(
 	await get_tree().process_frame
 	await _finish_dialogue(desk)
 	open_file = service.get_open_file(campaign_id, career_id, &"boundary_stone", file_id)
-	assert_bool(open_file.get("collected_pieces", []).has("petition_copy")).is_true()
+	var collected_pieces_value: Variant = open_file.get("collected_pieces", [])
+	var collected_pieces: Array = (
+		collected_pieces_value if collected_pieces_value is Array else []
+	)
+	assert_bool(collected_pieces.has("petition_copy")).is_true()
 	var file_flags: Dictionary = ActionValue.to_dictionary(open_file.get("file_flags", {}))
 	assert_bool(ActionValue.to_bool(file_flags.get("claimants_heard", false))).is_true()
 	var inspect_context: OpenFileDialogueState = OpenFileDialogueState.new()
@@ -291,8 +295,12 @@ func test_dialogue_beats_gate_by_place_collect_evidence_and_resolve_with_margin(
 		if payload_value is Dictionary:
 			var payload: Dictionary = payload_value
 			assert_str(str(payload.get("margin_id", ""))).is_equal("concordance_margin")
-			assert_bool(payload.get("collected_pieces", []).has("petition_copy")).is_true()
-			assert_bool(payload.get("collected_pieces", []).has("register_copy")).is_true()
+			var payload_pieces_value: Variant = payload.get("collected_pieces", [])
+			var payload_pieces: Array = (
+				payload_pieces_value if payload_pieces_value is Array else []
+			)
+			assert_bool(payload_pieces.has("petition_copy")).is_true()
+			assert_bool(payload_pieces.has("register_copy")).is_true()
 	assert_bool(
 		service.get_open_file(campaign_id, career_id, &"boundary_stone").is_empty()
 	).is_true()
