@@ -555,6 +555,7 @@ func _generation_roman(generation: int) -> String:
 	return str(generation)
 
 
+# gdlint: disable=max-returns
 func _continue_as_descendant(
 	actor_id: String, career_id: String, parent_actor_id: String
 ) -> void:
@@ -610,6 +611,7 @@ func _continue_as_descendant(
 		return
 
 
+# gdlint: enable=max-returns
 func _refresh_title_save_controls() -> void:
 	var continue_button: Button = null
 	for child: Node in _title_layout.get_children():
