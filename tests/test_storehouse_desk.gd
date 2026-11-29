@@ -509,7 +509,10 @@ func test_skills_toggle_label_matches_panel_visibility_and_desk_teardown_has_no_
 	assert_str(desk._map_toggle_button.text).is_equal("Show Map")
 	assert_str(desk._inventory_toggle_button.text).is_equal("Show Satchel")
 	assert_str(desk._bazaar_toggle_button.text).is_equal("Show Bazaar")
-	assert_str((desk.get_node("Scroll/Margin/Page/Header/DrawerGroup/DynastyLedgerButton") as Button).text).is_equal("Dynasty Ledger")
+	var dynasty_button: Button = desk.get_node(
+		"Scroll/Margin/Page/Header/DrawerGroup/DynastyLedgerButton"
+	) as Button
+	assert_str(dynasty_button.text).is_equal("Dynasty Ledger")
 	desk._map_toggle_button.pressed.emit()
 	assert_bool(desk._map_view.visible).is_true()
 	assert_str(desk._map_toggle_button.text).is_equal("Hide Map")
