@@ -733,7 +733,10 @@ func _refresh_epics() -> void:
 		data.progress = completed_stage_count
 		data.progress_total = stage_rows.size()
 		data.footer = (
-			"Stage %d of %d" % [mini(completed_stage_count + 1, stage_rows.size()), stage_rows.size()]
+			(
+				"Stage %d of %d"
+				% [mini(completed_stage_count + 1, stage_rows.size()), stage_rows.size()]
+			)
 			if outcome == "active"
 			else "All stages completed"
 		)
