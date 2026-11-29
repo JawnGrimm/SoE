@@ -39,6 +39,7 @@ theme_override_constants/separation = 10
 
 [node name="Header" type="HBoxContainer" parent="Scroll/Margin/Page"]
 layout_mode = 2
+theme_override_constants/separation = 12
 
 [node name="Heading" type="Label" parent="Scroll/Margin/Page/Header"]
 layout_mode = 2
@@ -49,36 +50,53 @@ text = "THE STOREHOUSE DESK"
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="PauseButton" type="Button" parent="Scroll/Margin/Page/Header"]
-unique_name_in_owner = true
+[node name="TurnGroup" type="HBoxContainer" parent="Scroll/Margin/Page/Header"]
 layout_mode = 2
-text = "Pause"
+theme_override_constants/separation = 4
 
-[node name="AdvancePeriod" type="Button" parent="Scroll/Margin/Page/Header"]
+[node name="AdvancePeriod" type="Button" parent="Scroll/Margin/Page/Header/TurnGroup"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Close period"
 tooltip_text = "Advance one simulation period and update ongoing epics."
 
-[node name="MapToggle" type="Button" parent="Scroll/Margin/Page/Header"]
-unique_name_in_owner = true
+[node name="TurnDivider" type="VSeparator" parent="Scroll/Margin/Page/Header"]
 layout_mode = 2
-text = "Map / Travel"
 
-[node name="SkillsButton" type="Button" parent="Scroll/Margin/Page/Header"]
-unique_name_in_owner = true
+[node name="DrawerGroup" type="HBoxContainer" parent="Scroll/Margin/Page/Header"]
 layout_mode = 2
-text = "Skills & Abilities"
+theme_override_constants/separation = 4
 
-[node name="InventoryToggle" type="Button" parent="Scroll/Margin/Page/Header"]
+[node name="MapToggle" type="Button" parent="Scroll/Margin/Page/Header/DrawerGroup"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Satchel / Tool Drawer"
+text = "Show Map"
 
-[node name="BazaarToggle" type="Button" parent="Scroll/Margin/Page/Header"]
+[node name="SkillsButton" type="Button" parent="Scroll/Margin/Page/Header/DrawerGroup"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Quartermaster / Bazaar"
+text = "Show Skills"
+
+[node name="InventoryToggle" type="Button" parent="Scroll/Margin/Page/Header/DrawerGroup"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Show Satchel"
+
+[node name="BazaarToggle" type="Button" parent="Scroll/Margin/Page/Header/DrawerGroup"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Show Bazaar"
+
+[node name="DrawerDivider" type="VSeparator" parent="Scroll/Margin/Page/Header"]
+layout_mode = 2
+
+[node name="SystemGroup" type="HBoxContainer" parent="Scroll/Margin/Page/Header"]
+layout_mode = 2
+
+[node name="PauseButton" type="Button" parent="Scroll/Margin/Page/Header/SystemGroup"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Pause"
 
 [node name="MapView" parent="Scroll/Margin/Page" instance=ExtResource("5")]
 layout_mode = 2
@@ -101,12 +119,12 @@ visible = false
 [node name="StageContainer" type="SubViewportContainer" parent="Scroll/Margin/Page"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 176)
+custom_minimum_size = Vector2(0, 340)
 size_flags_horizontal = 3
 stretch = true
 
 [node name="SubViewport" type="SubViewport" parent="Scroll/Margin/Page/StageContainer"]
-size = Vector2i(1280, 200)
+size = Vector2i(1280, 360)
 render_target_update_mode = 4
 
 [node name="DeskStage" parent="Scroll/Margin/Page/StageContainer/SubViewport" instance=ExtResource("2")]
@@ -145,7 +163,7 @@ text = "ASSIGNMENTS"
 script = ExtResource("4")
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 230)
+custom_minimum_size = Vector2(0, 440)
 size_flags_horizontal = 3
 card_move_duration = 0.18
 
@@ -163,7 +181,7 @@ text = "CHALLENGES"
 script = ExtResource("4")
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 180)
+custom_minimum_size = Vector2(0, 290)
 size_flags_horizontal = 3
 card_move_duration = 0.18
 
@@ -198,11 +216,15 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 4
 
+[node name="ChallengeArchiveHeading" type="Label" parent="Scroll/Margin/Page/Columns/ChallengeColumn"]
+layout_mode = 2
+text = "RESOLVED CHALLENGES"
+
 [node name="ChallengeArchive" type="Panel" parent="Scroll/Margin/Page/Columns/ChallengeColumn"]
 script = ExtResource("4")
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 156)
+custom_minimum_size = Vector2(0, 440)
 size_flags_horizontal = 3
 
 [node name="EpicColumn" type="VBoxContainer" parent="Scroll/Margin/Page/Columns"]
@@ -215,18 +237,26 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "EPICS"
 
+[node name="ActiveEpicHeading" type="Label" parent="Scroll/Margin/Page/Columns/EpicColumn"]
+layout_mode = 2
+text = "ACTIVE EPIC"
+
 [node name="ActiveEpicHand" type="Panel" parent="Scroll/Margin/Page/Columns/EpicColumn"]
 script = ExtResource("4")
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 180)
+custom_minimum_size = Vector2(0, 290)
 size_flags_horizontal = 3
+
+[node name="CompletedEpicHeading" type="Label" parent="Scroll/Margin/Page/Columns/EpicColumn"]
+layout_mode = 2
+text = "COMPLETED EPICS"
 
 [node name="CompletedEpicHand" type="Panel" parent="Scroll/Margin/Page/Columns/EpicColumn"]
 script = ExtResource("4")
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 156)
+custom_minimum_size = Vector2(0, 440)
 size_flags_horizontal = 3
 
 [node name="StatusPanel" type="PanelContainer" parent="Scroll/Margin/Page"]
