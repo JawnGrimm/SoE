@@ -115,12 +115,23 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 
 		elif resource is ItemDef:
 			var item: ItemDef = resource as ItemDef
-			if item.item_kind not in [&"seal", &"stylus", &"currency", &"writ", &"contraband"]:
+			if item.item_kind not in [
+				&"seal", &"stylus", &"clothing", &"footwear", &"currency", &"writ", &"contraband", &"supply"
+			]:
 				errors.append("Item %s has an unsupported item_kind." % item.id)
 			if item.max_stack < 1:
 				errors.append("Item %s max_stack must be >= 1." % item.id)
-			if not item.equip_slot.is_empty() and item.item_kind not in [&"seal", &"stylus"]:
-				errors.append("Only seal and stylus items may be equipped.")
+			if not item.equip_slot.is_empty():
+				if item.item_kind != item.equip_slot or item.equip_slot not in [
+					&"seal", &"stylus", &"clothing", &"footwear"
+				]:
+					errors.append("Item %s equip_slot must match a supported equipment kind." % item.id)
+			elif item.item_kind in [&"clothing", &"footwear"]:
+				errors.append("Item %s requires an equipment slot." % item.id)
+			if item.metadata.has("bazaar_price"):
+				var bazaar_price: Variant = item.metadata["bazaar_price"]
+				if not bazaar_price is int or bazaar_price < 1:
+					errors.append("Item %s bazaar_price must be a positive integer." % item.id)
 			for modifier: Variant in item.passive_modifiers.values():
 				if not (modifier is int or modifier is float):
 					errors.append("Item %s passive modifiers must be numeric." % item.id)

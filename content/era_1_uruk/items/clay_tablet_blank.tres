@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"clay_tablet_blank"
+display_name = "Fresh Clay Tablets"
+description = "A bundle of fresh, prepared clay tablets ready for notes, drafts, and official records."
+item_kind = &"supply"
+max_stack = 20
+equip_slot = &""
+metadata = {"bazaar_price":1,"supply_type":"clay"}
+passive_modifiers = {}

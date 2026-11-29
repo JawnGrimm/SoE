@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://src/ui/desk/storehouse_desk_presenter.gd" id="1"]
 [ext_resource type="PackedScene" path="res://src/ui/desk/desk_stage.tscn" id="2"]
@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://src/ui/map/travel_map_view.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://src/ui/skills/skills_panel.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://src/ui/inventory/inventory_panel.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://src/ui/desk/bazaar_panel.tscn" id="8"]
 
 [node name="StorehouseDesk" type="Control"]
 anchors_preset = 15
@@ -74,6 +75,11 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Satchel / Tool Drawer"
 
+[node name="BazaarToggle" type="Button" parent="Scroll/Margin/Page/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Quartermaster / Bazaar"
+
 [node name="MapView" parent="Scroll/Margin/Page" instance=ExtResource("5")]
 layout_mode = 2
 visible = false
@@ -83,6 +89,11 @@ layout_mode = 2
 visible = false
 
 [node name="InventoryPanel" parent="Scroll/Margin/Page" instance=ExtResource("7")]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+
+[node name="BazaarPanel" parent="Scroll/Margin/Page" instance=ExtResource("8")]
 unique_name_in_owner = true
 layout_mode = 2
 visible = false
