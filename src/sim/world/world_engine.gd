@@ -4,6 +4,7 @@ extends RefCounted
 var _database: CampaignDB
 var _catalog: ContentCatalog
 var _grudge_engine: GrudgeEngine
+var _grudge_ledger: GrudgeLedgerRepository
 var _evaluator: ConditionEvaluator = ConditionEvaluator.new()
 
 
@@ -12,6 +13,9 @@ func configure(database: CampaignDB, catalog: ContentCatalog) -> bool:
 		return false
 	_database = database
 	_catalog = catalog
+	_grudge_ledger = database.get_grudge_ledger_repository() as GrudgeLedgerRepository
+	if _grudge_ledger == null:
+		return false
 	_grudge_engine = GrudgeEngine.new()
 	return _grudge_engine.configure(database, catalog)
 
@@ -486,7 +490,7 @@ func evaluate_challenge_triggers(
 		if inserted:
 			if not encounter.is_empty():
 				var grudge_id: String = str(encounter.get("grudge_id", ""))
-				if not _database.link_grudge_to_challenge(campaign_id, grudge_id, challenge_id):
+				if not _grudge_ledger.link_grudge_to_challenge(campaign_id, grudge_id, challenge_id):
 					_database.execute(
 						"DELETE FROM challenges WHERE campaign_id = ? AND id = ?;",
 						[campaign_id, challenge_id]
