@@ -386,7 +386,8 @@ func _create_fixture(created_period: int, authored_kinship: bool) -> Dictionary:
 	challenge.era_ids = [&"uruk"]
 	challenge.dynamic_narrative_template = (
 		"I am {auditor_name}, {relationship} {petitioner_name}. "
-		"The record for {assignment_name}, entered {periods_ago} periods ago, documents {event_kind}."
+		+ "The record for {assignment_name}, entered {periods_ago} periods ago, "
+		+ "documents {event_kind}."
 	)
 	challenge.metadata = {
 		"grudge_ledger": {
