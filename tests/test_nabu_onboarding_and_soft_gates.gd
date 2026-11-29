@@ -398,7 +398,8 @@ func test_marshland_dialogue_ui_dispatches_to_resolver_command() -> void:
 	var career_id: String = str(context["career_id"])
 	var actor_id: String = str(context["actor_id"])
 	var career_engine := CareerEngine.new()
-	var content_catalog: ContentCatalog = context["catalog"] as ContentCatalog
+	var content_catalog: ContentCatalog = _get_content_catalog(context.get("catalog"))
+	assert_object(content_catalog).is_not_null()
 	assert_bool(career_engine.configure(database, content_catalog)).is_true()
 	assert_bool(
 		career_engine.set_career_state_value(
