@@ -164,6 +164,125 @@ func inherit_clean_starter(
 	)
 
 
+
+func transfer_heirlooms(
+	campaign_id: String,
+	predecessor_career_id: String,
+	descendant_career_id: String,
+	in_transaction: bool = false
+) -> bool:
+	if (
+		campaign_id.is_empty()
+		or predecessor_career_id.is_empty()
+		or descendant_career_id.is_empty()
+		or predecessor_career_id == descendant_career_id
+	):
+		return false
+	var owns_transaction: bool = not in_transaction
+	if owns_transaction and not _database.begin_transaction():
+		return false
+	var source: Dictionary = get_inventory(campaign_id, predecessor_career_id)
+	var destination: Dictionary = get_inventory(campaign_id, descendant_career_id)
+	if source.is_empty() or destination.is_empty():
+		if owns_transaction:
+			_database.rollback_transaction()
+		return false
+	var source_bag: Array = source.get("bag", []) if source.get("bag", []) is Array else []
+	var source_equipped: Array = (
+		source.get("equipped", []) if source.get("equipped", []) is Array else []
+	)
+	var destination_bag: Array = (
+		destination.get("bag", []) if destination.get("bag", []) is Array else []
+	)
+	var destination_equipped: Array = (
+		destination.get("equipped", []) if destination.get("equipped", []) is Array else []
+	)
+	var moved_any: bool = false
+	for source_slot: int in source_bag.size():
+		var stack_value: Variant = source_bag[source_slot]
+		if not stack_value is Dictionary:
+			continue
+		var stack: Dictionary = stack_value
+		var item_id: StringName = StringName(str(stack.get("id", "")))
+		if not _item_is_heirloom(item_id):
+			continue
+		_remove_serialized_item(destination_bag, destination_equipped, item_id)
+		var target_slot: int = _find_empty_serialized_slot(destination_bag)
+		if target_slot < 0:
+			if owns_transaction:
+				_database.rollback_transaction()
+			return false
+		destination_bag[target_slot] = stack.duplicate(true)
+		source_bag[source_slot] = {}
+		moved_any = true
+	for source_slot: int in source_equipped.size():
+		var stack_value: Variant = source_equipped[source_slot]
+		if not stack_value is Dictionary:
+			continue
+		var stack: Dictionary = stack_value
+		var item_id: StringName = StringName(str(stack.get("id", "")))
+		if not _item_is_heirloom(item_id):
+			continue
+		_remove_serialized_item(destination_bag, destination_equipped, item_id)
+		var definition: ItemDef = get_item_definition(item_id)
+		var equip_slot: int = (
+			EQUIPMENT_SLOTS.find(definition.equip_slot) if definition != null else -1
+		)
+		if (
+			equip_slot >= 0
+			and equip_slot < destination_equipped.size()
+			and destination_equipped[equip_slot] is Dictionary
+			and (destination_equipped[equip_slot] as Dictionary).is_empty()
+		):
+			destination_equipped[equip_slot] = stack.duplicate(true)
+		else:
+			var target_slot: int = _find_empty_serialized_slot(destination_bag)
+			if target_slot < 0:
+				if owns_transaction:
+					_database.rollback_transaction()
+				return false
+			destination_bag[target_slot] = stack.duplicate(true)
+		source_equipped[source_slot] = {}
+		moved_any = true
+	if moved_any:
+		source["bag"] = source_bag
+		source["equipped"] = source_equipped
+		destination["bag"] = destination_bag
+		destination["equipped"] = destination_equipped
+		if not (
+			_save_inventory(campaign_id, predecessor_career_id, source, true)
+			and _save_inventory(campaign_id, descendant_career_id, destination, true)
+		):
+			if owns_transaction:
+				_database.rollback_transaction()
+			return false
+	if owns_transaction and not _database.commit_transaction():
+		_database.rollback_transaction()
+		return false
+	return true
+
+
+func _item_is_heirloom(item_id: StringName) -> bool:
+	var definition: ItemDef = get_item_definition(item_id)
+	return definition != null and ActionValue.to_bool(definition.metadata.get("heirloom", false))
+
+
+func _remove_serialized_item(bag: Array, equipped: Array, item_id: StringName) -> void:
+	for container: Array in [bag, equipped]:
+		for slot: int in container.size():
+			var stack_value: Variant = container[slot]
+			if stack_value is Dictionary and str(stack_value.get("id", "")) == str(item_id):
+				container[slot] = {}
+
+
+func _find_empty_serialized_slot(container: Array) -> int:
+	for slot: int in container.size():
+		var value: Variant = container[slot]
+		if value is Dictionary and (value as Dictionary).is_empty():
+			return slot
+	return -1
+
+
 func add_item(
 	campaign_id: String,
 	career_id: String,
