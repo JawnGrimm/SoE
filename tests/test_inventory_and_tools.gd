@@ -12,44 +12,34 @@ func _create_inventory_campaign(
 	database: CampaignDB, catalog: ContentCatalog, campaign_id: String
 ) -> InventoryService:
 	assert_bool(database.create_campaign(campaign_id, "inventory-test", 73)).is_true()
-	assert_bool(
-		database.execute(
-			"INSERT INTO actors(id, campaign_id, display_name, actor_kind) VALUES (?, ?, ?, ?);",
-			["actor-" + campaign_id, campaign_id, "Test Scribe", "person"]
-		)
-	).is_true()
+	var actor_inserted: bool = database.execute(
+		"INSERT INTO actors(id, campaign_id, display_name, actor_kind) VALUES (?, ?, ?, ?);",
+		["actor-" + campaign_id, campaign_id, "Test Scribe", "person"]
+	)
+	assert_bool(actor_inserted).is_true()
 	var career_engine: CareerEngine = CareerEngine.new()
 	assert_bool(career_engine.configure(database, catalog)).is_true()
-	assert_bool(
-		career_engine.create_career(
-		campaign_id,
-		"career-" + campaign_id,
-		"actor-" + campaign_id,
-		&"civil"
+	var career_created: bool = career_engine.create_career(
+		campaign_id, "career-" + campaign_id, "actor-" + campaign_id, &"civil"
 	)
-	).is_true()
-	assert_bool(
-		database.set_active_career(campaign_id, "actor-" + campaign_id, "career-" + campaign_id)
-	).is_true()
-	assert_bool(
-		database.execute(
-			"INSERT INTO schema_meta(meta_key, meta_value) VALUES (?, ?);",
-			["campaign_era:" + campaign_id, "uruk"]
-		)
-	).is_true()
+	assert_bool(career_created).is_true()
+	var career_activated: bool = database.set_active_career(
+		campaign_id, "actor-" + campaign_id, "career-" + campaign_id
+	)
+	assert_bool(career_activated).is_true()
+	var era_saved: bool = database.execute(
+		"INSERT INTO schema_meta(meta_key, meta_value) VALUES (?, ?);",
+		["campaign_era:" + campaign_id, "uruk"]
+	)
+	assert_bool(era_saved).is_true()
 	var service: InventoryService = InventoryService.new()
 	assert_bool(service.configure(database, catalog)).is_true()
-	assert_bool(
-		service.initialize_starter(
-			campaign_id,
-			"career-" + campaign_id,
-			catalog.careers[&"civil"],
-			false,
-			catalog.eras[&"uruk"].metadata.get("starting_items", [])
-		)
-	).is_true()
+	var starter_items: Variant = catalog.eras[&"uruk"].metadata.get("starting_items", [])
+	var starter_initialized: bool = service.initialize_starter(
+		campaign_id, "career-" + campaign_id, catalog.careers[&"civil"], false, starter_items
+	)
+	assert_bool(starter_initialized).is_true()
 	return service
-
 
 func test_inventory_kit_classes_and_starter_tools_work_headlessly() -> void:
 	assert_bool(ClassDB.class_exists("IKInventory")).is_true()
@@ -91,11 +81,15 @@ func test_inventory_stacks_equips_context_and_invalid_consume_are_atomic() -> vo
 	assert_bool(invalid_consume).is_false()
 	assert_bool(database.rollback_transaction()).is_true()
 	assert_int(service.item_count("inventory-ops-test", career_id, &"silver_shekel")).is_equal(5)
-	assert_bool(service.consume_item("inventory-ops-test", career_id, &"silver_shekel", 1)).is_true()
+	var silver_consumed: bool = service.consume_item(
+		"inventory-ops-test", career_id, &"silver_shekel", 1
+	)
+	assert_bool(silver_consumed).is_true()
 	assert_int(service.item_count("inventory-ops-test", career_id, &"silver_shekel")).is_equal(4)
-	assert_bool(
-		service.add_item("inventory-ops-test", career_id, &"buried_discrepancy_tablet", 1)
-	).is_true()
+	var tablet_added: bool = service.add_item(
+		"inventory-ops-test", career_id, &"buried_discrepancy_tablet", 1
+	)
+	assert_bool(tablet_added).is_true()
 	var contraband_flags: Dictionary = service.get_context_flags("inventory-ops-test", career_id)
 	assert_int(ActionValue.to_int(contraband_flags.get("contraband_heat", 0))).is_equal(4)
 	var carried_modifiers: Dictionary = service.get_passive_modifiers(
@@ -123,7 +117,10 @@ func test_inventory_state_survives_save_manager_close_and_reload() -> void:
 	var service: InventoryService = _create_inventory_campaign(
 		database, catalog, campaign_id
 	)
-	assert_bool(service.add_item(campaign_id, "career-" + campaign_id, &"silver_shekel", 7)).is_true()
+	var silver_granted: bool = service.add_item(
+		campaign_id, "career-" + campaign_id, &"silver_shekel", 7
+	)
+	assert_bool(silver_granted).is_true()
 	var rng: SimRng = SimRng.new()
 	rng.seed_rng(73)
 	var clock: SimClock = SimClock.new()
@@ -134,9 +131,10 @@ func test_inventory_state_survives_save_manager_close_and_reload() -> void:
 	assert_object(loaded).is_not_null()
 	var loaded_service: InventoryService = InventoryService.new()
 	assert_bool(loaded_service.configure(loaded, catalog)).is_true()
-	assert_int(
-		loaded_service.item_count(campaign_id, "career-" + campaign_id, &"silver_shekel")
-	).is_equal(10)
+	var saved_silver_count: int = loaded_service.item_count(
+		campaign_id, "career-" + campaign_id, &"silver_shekel"
+	)
+	assert_int(saved_silver_count).is_equal(10)
 	assert_bool(manager.close_database()).is_true()
 	assert_bool(manager.delete_save(campaign_id)).is_true()
 
@@ -218,7 +216,9 @@ func test_inventory_panel_teardown_leaves_no_orphan_nodes() -> void:
 	var service: InventoryService = _create_inventory_campaign(
 		database, catalog, "inventory-ui-test"
 	)
-	var panel_scene: PackedScene = load("res://src/ui/inventory/inventory_panel.tscn") as PackedScene
+	var panel_scene: PackedScene = (
+		load("res://src/ui/inventory/inventory_panel.tscn") as PackedScene
+	)
 	assert_object(panel_scene).is_not_null()
 	var panel: InventoryPanel = panel_scene.instantiate() as InventoryPanel
 	add_child(panel)
