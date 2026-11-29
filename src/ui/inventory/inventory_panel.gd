@@ -36,7 +36,9 @@ func refresh() -> void:
 	for slot_index: int in InventoryService.EQUIPMENT_SLOTS.size():
 		var slot_name: StringName = InventoryService.EQUIPMENT_SLOTS[slot_index]
 		var stack_data: Dictionary = (
-			equipped[slot_index] if slot_index < equipped.size() and equipped[slot_index] is Dictionary else {}
+			equipped[slot_index]
+			if slot_index < equipped.size() and equipped[slot_index] is Dictionary
+			else {}
 		)
 		var row := HBoxContainer.new()
 		var label := Label.new()
