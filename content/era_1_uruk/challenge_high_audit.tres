@@ -10,7 +10,7 @@ dynamic_narrative_template = "I am {auditor_name}, {relationship} {petitioner_na
 severity = 4
 resolution_options = Array[Dictionary]([
 {"id":"burn_silver","label":"Make restitution to the claimant","condition_expr":"item_count_silver_shekel >= 2","effects":{"consume_item":{"id":"silver_shekel","amount":2},"redress_grudge":true,"outcome":"restitution paid","consequence":"The claimant receives restitution. The original record remains, but this grievance is settled."}},
-{"id":"burn_perk","label":"Spend an accounting advantage","condition_expr":"skill_accounting >= 1 + challenge_difficulty_modifier","effects":{"skill_deltas":{"accounting":-1},"outcome":"expertise sacrificed","consequence":"You surrender hard-won accounting knowledge to make the discrepancy defensible."}},
+{"id":"burn_perk","label":"Spend an accounting advantage","condition_expr":"skill_accounting >= 1","effects":{"skill_deltas":{"accounting":-1},"outcome":"expertise sacrificed","consequence":"You surrender hard-won accounting knowledge to make the discrepancy defensible."}},
 {"id":"blame_clerk","label":"Blame a junior clerk","condition_expr":"true","effects":{"actor_attribute_deltas":{"standing":-2},"outcome":"clerk blamed","consequence":"A junior clerk bears the public disgrace; the paper trail remains."}},
 {"id":"confess_demotion","label":"Confess and accept demotion","condition_expr":"true","effects":{"career_status":"demoted","actor_attribute_deltas":{"standing":-3},"outcome":"confession recorded","consequence":"You confess to the alterations and lose your post."}}
 ])
