@@ -35,22 +35,22 @@ func read_context(key: String) -> Variant:
 func complete_current_beat() -> bool:
 	if _completion_attempted:
 		return _completion_result
-	_completion_attempted = true
 	if not _completion_callback.is_valid():
 		return false
 	var callback_result: Variant = _completion_callback.call()
 	_completion_result = ActionValue.to_bool(callback_result)
+	_completion_attempted = _completion_result
 	return _completion_result
 
 
 func resolve_marshland_choice(choice_id: String) -> bool:
 	if _completion_attempted:
 		return _completion_result
-	_completion_attempted = true
 	if not _completion_callback.is_valid():
 		return false
 	var callback_result: Variant = _completion_callback.call(choice_id)
 	_completion_result = ActionValue.to_bool(callback_result)
+	_completion_attempted = _completion_result
 	return _completion_result
 
 
