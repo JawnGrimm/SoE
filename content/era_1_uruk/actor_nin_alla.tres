@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ActorDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/actor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"nin_alla"
+display_name = "Nin-alla"
+era_ids = Array[StringName]([&"uruk"])
+actor_kind = "person"
+lineage_id = &"nin_alla_household"
+lineage_name = "Nin-alla's Household"
+lineage_type = "household"
+role_keys = Array[StringName]([&"npc"])
+metadata = {"personality":"Runs a house associated with Shu-Sin; sharp-eyed, self-possessed, and skilled at managing people.","source_note":"Character concept supplied by the game director; names are used in a representational Mesopotamian setting, not as a strict single-date cast.","relationships":[]}
