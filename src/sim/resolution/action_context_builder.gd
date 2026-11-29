@@ -237,11 +237,13 @@ func build_context(
 		"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ?;", [campaign_id]
 	)
 	context["cooked_books_count"] = _count(
-		"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ? AND payload_json LIKE '%cooked_books%';",
+		"SELECT COUNT(*) AS count FROM work_records "
+		+ "WHERE campaign_id = ? AND payload_json LIKE '%cooked_books%';",
 		[campaign_id]
 	)
 	context["underworld_heat"] = _count(
-		"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ? AND payload_json LIKE '%underworld_heat%';",
+		"SELECT COUNT(*) AS count FROM work_records "
+		+ "WHERE campaign_id = ? AND payload_json LIKE '%underworld_heat%';",
 		[campaign_id]
 	)
 	context["heavy_cooked_books"] = ActionValue.to_int(context["cooked_books_count"]) >= 2
