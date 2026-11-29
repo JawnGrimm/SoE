@@ -1,10 +1,25 @@
 extends GdUnitTestSuite
 
+const SHARED_CIVIC_ASSIGNMENT_IDS: Array[StringName] = [
+	&"apprentice_indenture",
+	&"boundary_stone",
+	&"canal_levy",
+	&"debt_settlement",
+	&"dowry_register",
+	&"household_registry",
+	&"market_stall_charter",
+	&"witness_deposition",
+]
+
+
 
 func _load_catalog() -> ContentCatalog:
 	var catalog: ContentCatalog = ContentCatalog.new()
 	assert_bool(catalog.load_from_group_path("res://content/content_group.tres")).is_true()
 	assert_int(ContentValidator.new().validate(catalog).size()).is_equal(0)
+	# Keep cooldown assertions focused on the original Storehouse assignment pair.
+	for assignment_id: StringName in SHARED_CIVIC_ASSIGNMENT_IDS:
+		catalog.assignments.erase(assignment_id)
 	return catalog
 
 

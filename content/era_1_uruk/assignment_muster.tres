@@ -13,7 +13,7 @@ forgery_allowed = false
 base_exposure_risk = 0.0
 precondition_expr = "res_grain >= 1"
 action_outcomes = {
-"ally": {"official": {"grant_item": {"id":"silver_shekel","amount":1}, "xp_delta": 10, "skill_deltas": {"logistics": 1}, "resource_deltas": {"grain": -1}, "outcome": "confirmed", "consequence": "A household is recorded among those owing service."}, "hidden": {"actor_attribute_deltas": {"patronage": 1}}},
-"silence": {"official": {"grant_item": {"id":"silver_shekel","amount":1}, "xp_delta": 5, "outcome": "omitted", "consequence": "A name is absent from the muster.", "record_tags": ["unrecorded_service", "underworld_heat"]}, "hidden": {"actor_attribute_deltas": {"standing": -1}, "record_tags": ["unrecorded_service", "underworld_heat"]}}
+"ally": {"official": {"xp_delta": 10, "skill_deltas": {"logistics": 1}, "resource_deltas": {"grain": -1}, "outcome": "confirmed", "consequence": "A household is recorded among those owing service."}, "hidden": {"actor_attribute_deltas": {"patronage": 1}}},
+"silence": {"official": {"xp_delta": 5, "outcome": "omitted", "consequence": "A name is absent from the muster.", "record_tags": ["unrecorded_service", "underworld_heat"]}, "hidden": {"actor_attribute_deltas": {"standing": -1}, "record_tags": ["unrecorded_service", "underworld_heat"]}}
 }
 metadata = {"document_type":"muster_list", "theme":"service and protection", "cooldown_periods":2, "petitioner_name":"Lugal-eri, gate runner", "petitioner_speech":"Two men were called to the wall and never came home. Their families need to know whether the watch still counts them as owing service.", "tablet_text":"𒂗 𒆳 𒌑𒌌\n𒁹 𒈨𒌍 𒐈\n𒈫 𒅗 𒐉"}

@@ -93,6 +93,16 @@ func test_shared_civic_docket_rotates_through_eight_assignments_for_all_careers(
 					var reward: Dictionary = reward_value
 					assert_str(str(reward.get("id", ""))).is_equal("silver_shekel")
 					assert_int(ActionValue.to_int(reward.get("amount", 0))).is_greater(0)
+		for action_id: StringName in assignment.action_outcomes:
+			if action_id == &"stamp":
+				continue
+			var action_value: Variant = assignment.action_outcomes[action_id]
+			if action_value is Dictionary:
+				var action_dict: Dictionary = action_value
+				var other_official_value: Variant = action_dict.get("official", {})
+				if other_official_value is Dictionary:
+					var other_official: Dictionary = other_official_value
+					assert_bool(other_official.has("grant_item")).is_false()
 
 	var database := CampaignDB.new()
 	assert_bool(database.open_database(":memory:")).is_true()
