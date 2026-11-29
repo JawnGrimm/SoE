@@ -280,7 +280,8 @@ func _remove_serialized_item(bag: Array, equipped: Array, item_id: StringName) -
 	for container: Array in [bag, equipped]:
 		for slot: int in container.size():
 			var stack_value: Variant = container[slot]
-			if stack_value is Dictionary and str(stack_value.get("id", "")) == str(item_id):
+			var stack: Dictionary = stack_value if stack_value is Dictionary else {}
+			if not stack.is_empty() and str(stack.get("id", "")) == str(item_id):
 				container[slot] = {}
 
 
