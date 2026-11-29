@@ -75,6 +75,7 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 	var database: CampaignDB = database_value
 	var campaign_id: String = str(context["campaign_id"])
 	var career_id: String = str(context["career_id"])
+	assert_bool(database._set_campaign_period(campaign_id, 10)).is_true()
 	var record_count: int = 0
 	var empty_periods: int = 0
 	while record_count < 24:
