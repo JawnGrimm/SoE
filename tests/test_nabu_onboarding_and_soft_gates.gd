@@ -127,6 +127,33 @@ func test_missing_witness_uses_tabatu_and_nabu_remains_mentor() -> void:
 	assert_str(str(nabu.metadata.get("role", ""))).is_equal("player_mentor")
 
 
+func test_era_one_actor_relationships_and_supervisor_roles_are_authored() -> void:
+	var catalog: ContentCatalog = _load_catalog()
+	var ea: ActorDef = catalog.actors[&"ea_nasir"]
+	var shamash: ActorDef = catalog.actors[&"shamash_hazir"]
+	var gudea: ActorDef = catalog.actors[&"gudea"]
+	assert_str(str(ea.metadata.get("supervises_career", ""))).is_equal("commercial")
+	assert_bool(JSON.stringify(ea.metadata.get("relationships", [])).contains("shamash_hazir")).is_true()
+	assert_bool(JSON.stringify(shamash.metadata.get("relationships", [])).contains("ea_nasir")).is_true()
+	assert_bool(JSON.stringify(gudea.metadata.get("relationships", [])).contains("ea_nasir")).is_true()
+	var iddin: ActorDef = catalog.actors[&"iddin_sin"]
+	var warad: ActorDef = catalog.actors[&"warad_sin"]
+	var rim: ActorDef = catalog.actors[&"rim_sin"]
+	var ahassunu: ActorDef = catalog.actors[&"ahassunu"]
+	assert_bool(JSON.stringify(iddin.metadata.get("relationships", [])).contains("warad_sin")).is_true()
+	assert_bool(JSON.stringify(iddin.metadata.get("relationships", [])).contains("rim_sin")).is_true()
+	assert_bool(JSON.stringify(warad.metadata.get("relationships", [])).contains("iddin_sin")).is_true()
+	assert_bool(JSON.stringify(rim.metadata.get("relationships", [])).contains("iddin_sin")).is_true()
+	assert_bool(JSON.stringify(ahassunu.metadata.get("relationships", [])).contains("iddin_sin")).is_true()
+	assert_bool(JSON.stringify(catalog.actors[&"sin_iddinam"].metadata.get("affiliations", [])).contains("criminal_network")).is_true()
+	assert_bool(JSON.stringify(catalog.actors[&"amar_sin"].metadata.get("relationships", [])).contains("ahat_abisha")).is_true()
+	assert_bool(JSON.stringify(catalog.actors[&"ahat_abisha"].metadata.get("relationships", [])).contains("amar_sin")).is_true()
+	assert_str(str(catalog.actors[&"ur_ningirsu"].metadata.get("supervises_career", ""))).is_equal("martial")
+	assert_bool(catalog.actors[&"kubaba"].role_keys.has(&"tavern_keeper")).is_true()
+	assert_bool(JSON.stringify(catalog.actors[&"marduk_nadin_ahhe"].metadata.get("relationships", [])).contains("riminni_ishtar")).is_true()
+	assert_bool(JSON.stringify(catalog.actors[&"riminni_ishtar"].metadata.get("relationships", [])).contains("marduk_nadin_ahhe")).is_true()
+
+
 func test_campaign_start_opens_nabu_errand_and_supervisor_lifts_curfew_after_three_periods() -> void:
 	var database := CampaignDB.new()
 	assert_bool(database.open_database(":memory:")).is_true()
