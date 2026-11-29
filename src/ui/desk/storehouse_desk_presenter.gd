@@ -331,9 +331,11 @@ func _refresh_assignments() -> void:
 	for existing_id: Variant in _assignment_cards.keys():
 		if active_ids.has(str(existing_id)):
 			continue
-		var stale_card: Variant = _assignment_cards[existing_id]
-		if stale_card is DocketCard and is_instance_valid(stale_card):
-			stale_card.queue_free()
+		var stale_card_value: Variant = _assignment_cards[existing_id]
+		if stale_card_value is DocketCard:
+			var stale_card: DocketCard = stale_card_value
+			if is_instance_valid(stale_card):
+				stale_card.queue_free()
 		_assignment_cards.erase(existing_id)
 	for assignment_id: StringName in assignment_ids:
 		var definition: AssignmentDef = _catalog.assignments.get(assignment_id)
