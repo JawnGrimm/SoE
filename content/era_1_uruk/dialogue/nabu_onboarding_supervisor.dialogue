@@ -1,0 +1,16 @@
+~ start
+Narrator: Three days have passed. The mats are turned, the bay is clear, and the senior scribe arrives with a seal case tucked under one arm.
+if read_context("career_path") == "civil":
+	Kushim: The tally is legible. The spoiled measure is separated from the drying measure. I accept the bay and release you to ordinary city business.
+elseif read_context("career_path") == "religious":
+	Ur-Nammu: The notice is properly dated, and the bay has been cleaned without mixing the temple's reserve with the wet grain. The restriction is lifted.
+elseif read_context("career_path") == "martial":
+	Ur-Ningirsu: The usable stores are marked apart from the spoiled. The watch has no reason to keep you inside the gate. Curfew lifted.
+else:
+	Ea-nasir: You have kept the loss visible and left the drying measure where it can be checked. I will take responsibility for the bay. The gate watch may let you pass.
+if read_context("broken_curfew") == true:
+	Narrator: The inspector notices the gate-watch complaint attached to your name. The errand is accepted, but Nabu's trust will not be restored by a neat tablet.
+else:
+	Narrator: Nabu watches the seal come down, then gives a small approving nod. He has kept his word, and now the gate watch must keep theirs.
+do complete_current_beat()
+=> END
