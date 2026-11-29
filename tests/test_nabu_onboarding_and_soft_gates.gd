@@ -438,7 +438,9 @@ func test_grudge_engine_registers_assignment_beneficiary_and_victim_from_work_re
 	var campaign_id: String = str(context["campaign_id"])
 	var institution_id: String = str(context["institution_id"])
 	for index: int in range(24):
-		var tags: Array[String] = ["cooked_books"] if index == 23 else []
+		var tags: Array[String] = []
+		if index == 23:
+			tags.append("cooked_books")
 		(
 			assert_bool(
 				(
