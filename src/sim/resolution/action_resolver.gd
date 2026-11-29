@@ -1133,6 +1133,12 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 		var petitioner_name: String = str(assignment.metadata.get("petitioner_name", ""))
 		record_payload["petitioner_id"] = petitioner_id
 		record_payload["petitioner_name"] = petitioner_name
+		record_payload["beneficiary_actor_id"] = str(
+			effects.get("beneficiary_actor_id", assignment.metadata.get("beneficiary_actor_id", ""))
+		)
+		record_payload["victim_actor_id"] = str(
+			effects.get("victim_actor_id", assignment.metadata.get("victim_actor_id", ""))
+		)
 		var record: Dictionary = {
 			"campaign_id": campaign_id,
 			"actor_id": command.actor_id,
