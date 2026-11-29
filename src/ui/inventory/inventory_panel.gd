@@ -65,7 +65,7 @@ func refresh() -> void:
 		row.add_child(label)
 		if not stack_data.is_empty():
 			var item_id: StringName = StringName(str(stack_data.get("id", "")))
-			var item: ItemDef = _service._catalog.items.get(item_id)
+			var item: ItemDef = _service.get_item_definition(item_id)
 			if item != null:
 				label.tooltip_text = item.description
 			if item != null and not item.equip_slot.is_empty():
