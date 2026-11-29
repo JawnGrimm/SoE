@@ -209,6 +209,7 @@ func test_dialogue_beats_gate_by_place_collect_evidence_and_resolve_with_margin(
 	var campaign_id: String = str(context["campaign_id"])
 	var career_id: String = str(context["career_id"])
 	var open_file: Dictionary = service.get_open_file(campaign_id, career_id, &"boundary_stone")
+	_set_location(context, "storehouse")
 	var file_id: String = str(open_file.get("file_id", ""))
 	assert_bool(not file_id.is_empty()).is_true()
 	var gated_button: Button = desk.get_open_file_beat_button(file_id, "inspect_corner")
@@ -325,6 +326,7 @@ func test_modal_and_active_balloon_are_freed_when_desk_is_torn_down() -> void:
 	var open_file: Dictionary = service.get_open_file(
 		str(context["campaign_id"]), str(context["career_id"]), &"boundary_stone"
 	)
+	_set_location(context, "storehouse")
 	var button: Button = desk.get_open_file_beat_button(
 		str(open_file.get("file_id", "")), "hear_claimants"
 	)
