@@ -282,9 +282,7 @@ func _on_inventory_toggle_pressed() -> void:
 func _on_bazaar_toggle_pressed() -> void:
 	_bazaar_panel.visible = not _bazaar_panel.visible
 	_bazaar_toggle_button.text = (
-		"Hide Quartermaster / Bazaar"
-		if _bazaar_panel.visible
-		else "Quartermaster / Bazaar"
+		"Hide Quartermaster / Bazaar" if _bazaar_panel.visible else "Quartermaster / Bazaar"
 	)
 	if _bazaar_panel.visible:
 		_bazaar_panel.refresh()

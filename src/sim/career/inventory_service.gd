@@ -64,9 +64,7 @@ func purchase_item(
 	):
 		return false
 	var total_price: int = unit_price * amount
-	var success: bool = consume_item(
-		campaign_id, career_id, &"silver_shekel", total_price, true
-	)
+	var success: bool = consume_item(campaign_id, career_id, &"silver_shekel", total_price, true)
 	if success:
 		success = add_item(campaign_id, career_id, item_id, amount, true)
 	if not success:

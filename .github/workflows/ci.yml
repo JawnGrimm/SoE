@@ -47,13 +47,6 @@ jobs:
           mapfile -t gd_files < <(git ls-files '*.gd' | grep -vE '^(vendor|addons)/')
           gdformat --check "${gd_files[@]}"
 
-      - name: Show GDScript formatting diff when check fails
-        if: failure()
-        shell: bash
-        run: |
-          mapfile -t gd_files < <(git ls-files '*.gd' | grep -vE '^(vendor|addons)/')
-          gdformat --diff "${gd_files[@]}" || true
-
   godot-and-tests:
     name: Godot import, script check, and gdUnit4
     runs-on: ubuntu-latest

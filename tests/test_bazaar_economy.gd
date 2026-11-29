@@ -19,34 +19,44 @@ func _create_inventory_campaign(
 	assert_bool(actor_inserted).is_true()
 	var career_engine := CareerEngine.new()
 	assert_bool(career_engine.configure(database, catalog)).is_true()
-	assert_bool(
-		career_engine.create_career(
-			campaign_id, "career-" + campaign_id, "actor-" + campaign_id, &"civil"
+	(
+		assert_bool(
+			career_engine.create_career(
+				campaign_id, "career-" + campaign_id, "actor-" + campaign_id, &"civil"
+			)
 		)
-	).is_true()
-	assert_bool(
-		database.set_active_career(
-			campaign_id, "actor-" + campaign_id, "career-" + campaign_id
+		. is_true()
+	)
+	(
+		assert_bool(
+			database.set_active_career(campaign_id, "actor-" + campaign_id, "career-" + campaign_id)
 		)
-	).is_true()
-	assert_bool(
-		database.execute(
-			"INSERT INTO schema_meta(meta_key, meta_value) VALUES (?, ?);",
-			["campaign_era:" + campaign_id, "uruk"]
+		. is_true()
+	)
+	(
+		assert_bool(
+			database.execute(
+				"INSERT INTO schema_meta(meta_key, meta_value) VALUES (?, ?);",
+				["campaign_era:" + campaign_id, "uruk"]
+			)
 		)
-	).is_true()
+		. is_true()
+	)
 	var service := InventoryService.new()
 	assert_bool(service.configure(database, catalog)).is_true()
 	var starting_items: Variant = catalog.eras[&"uruk"].metadata.get("starting_items", [])
-	assert_bool(
-		service.initialize_starter(
-			campaign_id,
-			"career-" + campaign_id,
-			catalog.careers[&"civil"],
-			false,
-			starting_items
+	(
+		assert_bool(
+			service.initialize_starter(
+				campaign_id,
+				"career-" + campaign_id,
+				catalog.careers[&"civil"],
+				false,
+				starting_items
+			)
 		)
-	).is_true()
+		. is_true()
+	)
 	return service
 
 
@@ -67,9 +77,9 @@ func _find_bag_slot(
 
 func _create_desk_context(catalog: ContentCatalog, database: CampaignDB) -> Dictionary:
 	var career: CareerDef = catalog.careers[&"civil"]
-	var institution: InstitutionDef = catalog.institutions[
-		StringName(str(career.metadata.get("starting_institution_id", "")))
-	]
+	var institution: InstitutionDef = catalog.institutions[StringName(
+		str(career.metadata.get("starting_institution_id", ""))
+	)]
 	var rng := SimRng.new()
 	rng.seed_rng(1901)
 	var clock := SimClock.new()
@@ -291,12 +301,20 @@ func test_storehouse_desk_bazaar_toggle_purchase_and_teardown_has_no_orphans() -
 	assert_bool(purchase_button.disabled).is_false()
 	purchase_button.pressed.emit()
 	var inventory: InventoryService = desk._resolver.get_inventory_service()
-	assert_int(
-		inventory.item_count("bazaar-desk-integration", "career-bazaar-desk", &"silver_shekel")
-	).is_equal(2)
-	assert_int(
-		inventory.item_count("bazaar-desk-integration", "career-bazaar-desk", &"clay_tablet_blank")
-	).is_equal(1)
+	(
+		assert_int(
+			inventory.item_count("bazaar-desk-integration", "career-bazaar-desk", &"silver_shekel")
+		)
+		. is_equal(2)
+	)
+	(
+		assert_int(
+			inventory.item_count(
+				"bazaar-desk-integration", "career-bazaar-desk", &"clay_tablet_blank"
+			)
+		)
+		. is_equal(1)
+	)
 	desk.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame

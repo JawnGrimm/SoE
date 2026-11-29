@@ -36,9 +36,7 @@ func refresh(message: String = "") -> void:
 	for child: Node in _stock_list.get_children():
 		child.queue_free()
 	_purchase_buttons.clear()
-	var silver_count: int = _service.item_count(
-		_campaign_id, _career_id, &"silver_shekel"
-	)
+	var silver_count: int = _service.item_count(_campaign_id, _career_id, &"silver_shekel")
 	_purse_label.text = "Available purse: %d Silver Shekels" % silver_count
 	_status_label.text = message
 	for item: ItemDef in _service.get_bazaar_items():
