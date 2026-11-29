@@ -313,9 +313,9 @@ func open_lineage_ledger() -> void:
 		"""SELECT a.id, a.display_name, a.actor_payload_json, ca.id AS career_id,
 		ca.career_path, ca.rank_value, ca.career_state_json,
 		(SELECT COUNT(*) FROM work_records wr WHERE wr.campaign_id = a.campaign_id
-		 AND wr.actor_id = a.id) AS record_count,
+		AND wr.actor_id = a.id) AS record_count,
 		(SELECT COUNT(*) FROM work_records wr WHERE wr.campaign_id = a.campaign_id
-		 AND wr.actor_id = a.id AND wr.is_forged = 1) AS forgery_count
+		AND wr.actor_id = a.id AND wr.is_forged = 1) AS forgery_count
 		FROM actors a LEFT JOIN careers ca
 		ON ca.campaign_id = a.campaign_id AND ca.actor_id = a.id
 		WHERE a.campaign_id = ? AND a.lineage_id = ?
