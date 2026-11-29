@@ -114,9 +114,7 @@ func test_inventory_state_survives_save_manager_close_and_reload() -> void:
 	manager.delete_save(campaign_id)
 	var database: CampaignDB = manager.prepare_new_campaign()
 	assert_object(database).is_not_null()
-	var service: InventoryService = _create_inventory_campaign(
-		database, catalog, campaign_id
-	)
+	var service: InventoryService = _create_inventory_campaign(database, catalog, campaign_id)
 	var silver_granted: bool = service.add_item(
 		campaign_id, "career-" + campaign_id, &"silver_shekel", 7
 	)
@@ -171,11 +169,7 @@ func test_forged_gate_pass_unlocks_city_gate_travel() -> void:
 	assert_int(clock.tick).is_equal(3)
 	assert_bool(database._set_current_location(campaign_id, actor_id, "city_garrison")).is_true()
 	clock.tick = 0
-	assert_bool(
-		service.add_item(
-			campaign_id, career_id, &"forged_gate_pass", 1
-		)
-	).is_true()
+	assert_bool(service.add_item(campaign_id, career_id, &"forged_gate_pass", 1)).is_true()
 	command.command_id = "inventory-gate-travel-with-pass"
 	command.issued_tick = clock.tick
 	var direct: ResolutionResult = resolver.resolve_travel(command)
@@ -183,6 +177,7 @@ func test_forged_gate_pass_unlocks_city_gate_travel() -> void:
 	assert_int(clock.tick).is_equal(1)
 	assert_str(database._get_current_location(campaign_id, actor_id)).is_equal("outer_village")
 	assert_bool(database.close_database()).is_true()
+
 
 func test_counterfeit_seal_reduces_forgery_exposure_modifier() -> void:
 	var catalog: ContentCatalog = _load_catalog()
@@ -222,9 +217,7 @@ func test_inventory_panel_teardown_leaves_no_orphan_nodes() -> void:
 	assert_object(panel_scene).is_not_null()
 	var panel: InventoryPanel = panel_scene.instantiate() as InventoryPanel
 	add_child(panel)
-	assert_bool(
-		panel.configure(service, "inventory-ui-test", "career-inventory-ui-test")
-	).is_true()
+	assert_bool(panel.configure(service, "inventory-ui-test", "career-inventory-ui-test")).is_true()
 	panel.queue_free()
 	await get_tree().process_frame
 	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
