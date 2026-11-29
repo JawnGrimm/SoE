@@ -52,7 +52,7 @@ func initialize_starter(
 		if starting_items_value is Array
 		else career_def.metadata.get("starting_items", _default_starter_items())
 	)
-	var inventory: Dictionary = _build_starter_inventory(career_def, starter_value)
+	var inventory: Dictionary = _build_starter_inventory(starter_value)
 	if inventory.is_empty():
 		return false
 	return _save_inventory(campaign_id, career_id, inventory, in_transaction)
@@ -66,7 +66,7 @@ func _default_starter_items() -> Array[Dictionary]:
 	]
 
 
-func _build_starter_inventory(career_def: CareerDef, starter_value: Variant) -> Dictionary:
+func _build_starter_inventory(starter_value: Variant) -> Dictionary:
 	if not starter_value is Array:
 		return {}
 	var inventory: Dictionary = _empty_inventory()
