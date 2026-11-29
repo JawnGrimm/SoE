@@ -35,7 +35,8 @@ func get_item_definition(item_id: StringName) -> ItemDef:
 func get_inventory(campaign_id: String, career_id: String) -> Dictionary:
 	var state: Dictionary = _career_state(campaign_id, career_id)
 	var inventory_value: Variant = state.get("inventory", {})
-	return inventory_value.duplicate(true) if inventory_value is Dictionary else {}
+	var inventory: Dictionary = inventory_value if inventory_value is Dictionary else {}
+	return inventory.duplicate(true)
 
 
 func initialize_starter(
@@ -181,7 +182,7 @@ func unequip(campaign_id: String, career_id: String, slot_type: StringName) -> b
 	if destination.is_empty():
 		return false
 	var result: IKResult = IKTransaction.new().move(
-		equipped, target_slot, bag, int(destination.get("slot", -1))
+		equipped, target_slot, bag, ActionValue.to_int(destination.get("slot", -1))
 	).commit()
 	if not result.ok:
 		return false
@@ -204,7 +205,7 @@ func get_passive_modifiers(campaign_id: String, career_id: String) -> Dictionary
 		for key: Variant in item.passive_modifiers:
 			var value: Variant = item.passive_modifiers[key]
 			if value is int or value is float:
-				modifiers[key] = ActionValue.to_float(modifiers.get(key, 0.0)) + float(value)
+				modifiers[key] = ActionValue.to_float(modifiers.get(key, 0.0)) + ActionValue.to_float(value)
 	for item_id: StringName in _catalog.items:
 		var carried_item: ItemDef = _catalog.items[item_id]
 		if carried_item.item_kind != &"contraband":
@@ -238,7 +239,7 @@ func get_route_unlocks(campaign_id: String, career_id: String) -> Array[Dictiona
 			"route_id": str(item.metadata.get("unlocks_route", "")),
 			"from_id": from_id,
 			"to_id": to_id,
-			"bidirectional": bool(item.metadata.get("bidirectional", false)),
+			"bidirectional": ActionValue.to_bool(item.metadata.get("bidirectional", false)),
 		})
 	return unlocks
 
