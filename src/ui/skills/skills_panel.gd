@@ -52,8 +52,7 @@ func configure(
 	if not _service.state_changed.is_connected(_on_service_state_changed):
 		_service.state_changed.connect(_on_service_state_changed)
 	_status_label.text = (
-		"Each node shows its current and next rank. "
-		+ "Follow the connectors to specialize."
+		"Each node shows its current and next rank. " + "Follow the connectors to specialize."
 	)
 	_refresh_all()
 	return true
@@ -93,7 +92,9 @@ func _render_skill_tree() -> void:
 		for node: TKSkill in tree.skills:
 			positions[str(node.id)] = (
 				Vector2(tree_index * TREE_SIZE.x, 0.0)
-				+ Vector2(node.position.x * NODE_STEP.x + 12.0, node.position.y * NODE_STEP.y + 12.0)
+				+ Vector2(
+					node.position.x * NODE_STEP.x + 12.0, node.position.y * NODE_STEP.y + 12.0
+				)
 			)
 	for tree_index: int in trees.size():
 		var tree: TKSkillTree = trees[tree_index]
@@ -136,13 +137,9 @@ func _render_skill_tree() -> void:
 
 
 func _node_text(node: TKSkill, rank: int) -> String:
-	var now_text: String = (
-		_format_node_effects(node, rank) if rank > 0 else "Not learned"
-	)
+	var now_text: String = _format_node_effects(node, rank) if rank > 0 else "Not learned"
 	var next_text: String = (
-		_format_node_effects(node, rank + 1)
-		if rank < node.max_rank
-		else "Maximum rank"
+		_format_node_effects(node, rank + 1) if rank < node.max_rank else "Maximum rank"
 	)
 	return (
 		"%s\nRank %d/%d · Cost %d\nNow: %s\nNext: %s"
@@ -158,25 +155,35 @@ func _format_node_effects(node: TKSkill, rank: int) -> String:
 		if amount == 0.0:
 			continue
 		if effect_name.begins_with("skill_"):
-			effects.append(
-				"%s%d %s"
-				% [
-					"+" if amount > 0.0 else "−",
-					roundi(absf(amount)),
-					effect_name.trim_prefix("skill_").replace("_", " ").capitalize(),
-				]
+			(
+				effects
+				. append(
+					(
+						"%s%d %s"
+						% [
+							"+" if amount > 0.0 else "−",
+							roundi(absf(amount)),
+							effect_name.trim_prefix("skill_").replace("_", " ").capitalize(),
+						]
+					)
+				)
 			)
 		elif effect_name == "exposure_risk_reduction":
 			effects.append("−%d%% Exposure Risk" % roundi(absf(amount) * 100.0))
 		elif effect_name == "travel_cost_delta":
 			effects.append(
-				"%s%d Travel Cost"
-				% ["+" if amount > 0.0 else "−", roundi(absf(amount))]
+				"%s%d Travel Cost" % ["+" if amount > 0.0 else "−", roundi(absf(amount))]
 			)
 		else:
 			effects.append(
-				"%s%s %s"
-				% ["+" if amount > 0.0 else "−", _format_number(absf(amount)), effect_name.replace("_", " ")]
+				(
+					"%s%s %s"
+					% [
+						"+" if amount > 0.0 else "−",
+						_format_number(absf(amount)),
+						effect_name.replace("_", " ")
+					]
+				)
 			)
 	if not node.ability.is_empty():
 		var ability: AbilityDef = _service.get_ability_definition(node.ability)
@@ -230,21 +237,31 @@ func _ability_effect_summary(ability: AbilityDef) -> String:
 	for key: Variant in ability.skill_bonus:
 		var amount: int = ActionValue.to_int(ability.skill_bonus[key])
 		if amount != 0:
-			parts.append(
-				"%s%d %s"
-				% [
-					"+" if amount > 0 else "−",
-					abs(amount),
-					str(key).replace("_", " ").capitalize(),
-				]
+			(
+				parts
+				. append(
+					(
+						"%s%d %s"
+						% [
+							"+" if amount > 0 else "−",
+							abs(amount),
+							str(key).replace("_", " ").capitalize(),
+						]
+					)
+				)
 			)
 	if ability.exposure_risk_delta != 0.0:
-		parts.append(
-			"%s%d%% Exposure Risk"
-			% [
-				"−" if ability.exposure_risk_delta < 0.0 else "+",
-				roundi(absf(ability.exposure_risk_delta) * 100.0),
-			]
+		(
+			parts
+			. append(
+				(
+					"%s%d%% Exposure Risk"
+					% [
+						"−" if ability.exposure_risk_delta < 0.0 else "+",
+						roundi(absf(ability.exposure_risk_delta) * 100.0),
+					]
+				)
+			)
 		)
 	if not ability.unlocks_action_tag.is_empty():
 		parts.append("Enables %s action" % str(ability.unlocks_action_tag).replace("_", " "))
@@ -271,9 +288,11 @@ func _render_character_sheet() -> void:
 	var backgrounds_value: Variant = profile.get("backgrounds", [])
 	var backgrounds: Array = backgrounds_value if backgrounds_value is Array else []
 	lines.append(
-		" · ".join(PackedStringArray(backgrounds))
-		if not backgrounds.is_empty()
-		else "No background selected"
+		(
+			" · ".join(PackedStringArray(backgrounds))
+			if not backgrounds.is_empty()
+			else "No background selected"
+		)
 	)
 	var traits_value: Variant = profile.get("traits", [])
 	var traits: Array = traits_value if traits_value is Array else []
@@ -294,51 +313,77 @@ func _render_character_sheet() -> void:
 					if not source_value is Dictionary:
 						continue
 					var source: Dictionary = source_value
-					source_parts.append(
-						"%s %s"
-						% [
-							str(source.get("label", "Source")),
-						_format_signed_number(ActionValue.to_float(source.get("amount", 0.0))),
-						]
+					(
+						source_parts
+						. append(
+							(
+								"%s %s"
+								% [
+									str(source.get("label", "Source")),
+									_format_signed_number(
+										ActionValue.to_float(source.get("amount", 0.0))
+									),
+								]
+							)
+						)
 					)
 			var attribution: String = (
 				" (" + " · ".join(source_parts) + ")" if not source_parts.is_empty() else ""
+			)
+			(
+				lines
+				. append(
+					(
+						"%s: %d%s"
+						% [
+							str(skill.get("label", "Skill")),
+							ActionValue.to_int(skill.get("value", 0)),
+							attribution,
+						]
+					)
 				)
-			lines.append(
-				"%s: %d%s"
-				% [
-					str(skill.get("label", "Skill")),
-					ActionValue.to_int(skill.get("value", 0)),
-					attribution,
-				]
 			)
 	lines.append("")
 	lines.append("EXPOSURE RISK MODIFIER")
-	lines.append(
-		"%s (%s)"
-		% [
-			_format_signed_percent(ActionValue.to_float(profile.get("exposure_risk_delta", 0.0))),
-			_format_source_list(profile.get("exposure_sources", [])),
-		]
+	(
+		lines
+		. append(
+			(
+				"%s (%s)"
+				% [
+					_format_signed_percent(
+						ActionValue.to_float(profile.get("exposure_risk_delta", 0.0))
+					),
+					_format_source_list(profile.get("exposure_sources", [])),
+				]
+			)
+		)
 	)
 	lines.append("TRAVEL COST MODIFIER")
-	lines.append(
-		"%s (%s)"
-		% [
-			_format_signed_number(ActionValue.to_float(profile.get("travel_cost_delta", 0.0))),
-			_format_source_list(profile.get("travel_sources", [])),
-		]
+	(
+		lines
+		. append(
+			(
+				"%s (%s)"
+				% [
+					_format_signed_number(
+						ActionValue.to_float(profile.get("travel_cost_delta", 0.0))
+					),
+					_format_source_list(profile.get("travel_sources", [])),
+				]
+			)
+		)
 	)
 	var ability_value: Variant = profile.get("armed_ability", {})
-	var ability: Dictionary = (
-		ability_value if ability_value is Dictionary else {}
-	)
+	var ability: Dictionary = ability_value if ability_value is Dictionary else {}
 	lines.append("")
 	lines.append("ARMED ABILITY")
 	if not ability.is_empty():
 		lines.append(
-			"%s — %s"
-			% [str(ability.get("name", "Ability")), _ability_summary_from_profile(ability)]
+			(
+				"%s — %s"
+				% [str(ability.get("name", "Ability")), _ability_summary_from_profile(ability)]
+			)
 		)
 	else:
 		lines.append("None. Arm an unlocked ability for the next resolution.")
@@ -350,13 +395,18 @@ func _render_character_sheet() -> void:
 			if not gear_entry is Dictionary:
 				continue
 			var gear: Dictionary = gear_entry
-			lines.append(
-				"%s · %s ×%d"
-				% [
-					str(gear.get("status", "Satchel")),
-					str(gear.get("name", "Item")),
-					ActionValue.to_int(gear.get("amount", 1)),
-				]
+			(
+				lines
+				. append(
+					(
+						"%s · %s ×%d"
+						% [
+							str(gear.get("status", "Satchel")),
+							str(gear.get("name", "Item")),
+							ActionValue.to_int(gear.get("amount", 1)),
+						]
+					)
+				)
 			)
 	if not ActionValue.to_bool(profile.get("well_fed", false)):
 		lines.append("Well Fed: inactive")
@@ -376,12 +426,17 @@ func _format_source_list(value: Variant) -> String:
 		if not source_value is Dictionary:
 			continue
 		var source: Dictionary = source_value
-		parts.append(
-			"%s %s"
-			% [
-				str(source.get("label", "Source")),
-				_format_signed_number(ActionValue.to_float(source.get("amount", 0.0))),
-			]
+		(
+			parts
+			. append(
+				(
+					"%s %s"
+					% [
+						str(source.get("label", "Source")),
+						_format_signed_number(ActionValue.to_float(source.get("amount", 0.0))),
+					]
+				)
+			)
 		)
 	return " · ".join(parts) if not parts.is_empty() else "No active sources"
 
@@ -392,13 +447,18 @@ func _ability_summary_from_profile(ability: Dictionary) -> String:
 	for key: Variant in bonus:
 		var amount: int = ActionValue.to_int(bonus[key])
 		if amount != 0:
-			parts.append(
-				"%s%d %s"
-				% [
-					"+" if amount > 0 else "−",
-					abs(amount),
-					str(key).replace("_", " ").capitalize(),
-				]
+			(
+				parts
+				. append(
+					(
+						"%s%d %s"
+						% [
+							"+" if amount > 0 else "−",
+							abs(amount),
+							str(key).replace("_", " ").capitalize(),
+						]
+					)
+				)
 			)
 	var exposure: float = ActionValue.to_float(ability.get("exposure_risk_delta", 0.0))
 	if exposure != 0.0:
@@ -407,7 +467,9 @@ func _ability_summary_from_profile(ability: Dictionary) -> String:
 
 
 func _format_signed_percent(value: float) -> String:
-	return "%s%d%%" % ["+" if value > 0.0 else "−" if value < 0.0 else "", roundi(absf(value) * 100.0)]
+	return (
+		"%s%d%%" % ["+" if value > 0.0 else "−" if value < 0.0 else "", roundi(absf(value) * 100.0)]
+	)
 
 
 func _format_signed_number(value: float) -> String:
