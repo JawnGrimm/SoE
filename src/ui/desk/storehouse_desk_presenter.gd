@@ -1654,7 +1654,9 @@ func _apply_open_files_theme() -> void:
 	panel_style.content_margin_right = 10.0
 	panel_style.content_margin_bottom = 8.0
 	_open_files_panel.add_theme_stylebox_override("panel", panel_style)
-	var heading: Label = _open_files_panel.get_node("OpenFilesMargin/OpenFilesContent/OpenFilesHeading")
+	var heading: Label = (
+		_open_files_panel.get_node("OpenFilesMargin/OpenFilesContent/OpenFilesHeading") as Label
+	)
 	heading.add_theme_color_override("font_color", Color("#D8B98E"))
 
 
