@@ -503,6 +503,11 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			(
 				assignment.base_exposure_risk
 				+ ActionValue.to_float(failure_context.get("exposure_risk_delta", 0.0))
+				+ (
+					ActionValue.to_float(failure_context.get("forgery_risk_delta", 0.0))
+					if is_forged
+					else 0.0
+				)
 			),
 			0.0,
 			1.0
