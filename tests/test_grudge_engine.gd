@@ -7,9 +7,6 @@ func test_recent_grievance_creates_one_personalized_encounter_and_heat_is_idempo
 	var ledger: GrudgeLedgerRepository = (
 		database.get_grudge_ledger_repository() as GrudgeLedgerRepository
 	)
-	var ledger: GrudgeLedgerRepository = (
-		database.get_grudge_ledger_repository() as GrudgeLedgerRepository
-	)
 	var engine: GrudgeEngine = setup["engine"]
 	var challenge: ChallengeDef = setup["challenge"]
 	var first: Dictionary = engine.prepare_encounter(
@@ -50,9 +47,6 @@ func test_authored_family_tree_is_required_for_nephew_relationship() -> void:
 	var ledger: GrudgeLedgerRepository = (
 		database.get_grudge_ledger_repository() as GrudgeLedgerRepository
 	)
-	var ledger: GrudgeLedgerRepository = (
-		database.get_grudge_ledger_repository() as GrudgeLedgerRepository
-	)
 	var engine: GrudgeEngine = setup["engine"]
 	var challenge: ChallengeDef = setup["challenge"]
 	var result: Dictionary = engine.prepare_encounter(
@@ -77,8 +71,8 @@ func test_history_outside_authored_period_window_does_not_create_grudge() -> voi
 		"grudge-campaign", &"uruk", challenge, 7
 	)
 	assert_bool(result.get("eligible", false)).is_false()
-	assert_int(database.get_cumulative_audit_heat("grudge-campaign")).is_equal(0)
-	assert_int(database.get_unresolved_grudge_count("grudge-campaign")).is_equal(0)
+	assert_int(ledger.get_cumulative_audit_heat("grudge-campaign")).is_equal(0)
+	assert_int(ledger.get_unresolved_grudge_count("grudge-campaign")).is_equal(0)
 	assert_bool(database.close_database()).is_true()
 
 
