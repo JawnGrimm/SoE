@@ -832,6 +832,11 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 		context["travel_destination_location_id"] = destination_id
 		context["travel_hops"] = maxi(0, path.size() - 1)
 		created_challenges = _world_engine.evaluate_challenge_triggers(campaign_id, era_id, context)
+		if not created_challenges.is_empty():
+			if not _queue_nabu_milestone(campaign_id, career_id, "first_challenge_warning"):
+				failure_code = &"mentor_milestone_failed"
+				failure_message = "The first challenge warning could not be recorded."
+				break
 		created_epics = _world_engine.evaluate_epic_starts(
 			campaign_id,
 			era_id,
@@ -870,6 +875,34 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 		result.affected_record_ids.append(str(advanced.get("epic_id", "")))
 	return result
 
+
+
+func _queue_nabu_milestone(
+	campaign_id: String, career_id: String, milestone_id: String
+) -> bool:
+	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
+	if career.is_empty() or milestone_id.is_empty():
+		return false
+	var career_state: Dictionary = ActionValue.to_dictionary(
+		career.get("career_state", {})
+	).duplicate(true)
+	var milestone_value: Variant = career_state.get("nabu_milestones", {})
+	var milestones: Dictionary = ActionValue.to_dictionary(milestone_value).duplicate(true)
+	if ActionValue.to_bool(milestones.get(milestone_id, false)):
+		return true
+	milestones[milestone_id] = true
+	career_state["nabu_milestones"] = milestones
+	var pending_value: Variant = career_state.get("pending_nabu_milestones", [])
+	var pending: Array = pending_value.duplicate() if pending_value is Array else []
+	if not pending.has(milestone_id):
+		pending.append(milestone_id)
+	career_state["pending_nabu_milestones"] = pending
+	if str(career_state.get("pending_nabu_milestone", "")).is_empty():
+		career_state["pending_nabu_milestone"] = str(pending[0])
+	return _database.execute(
+		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+		[JSON.stringify(career_state), campaign_id, career_id]
+	)
 
 
 func _record_broken_curfew(
@@ -1181,6 +1214,11 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 		)
 		context["source_work_record_id"] = record_id
 		challenges = _world_engine.evaluate_challenge_triggers(campaign_id, era_id, context)
+		if not challenges.is_empty():
+			if not _queue_nabu_milestone(campaign_id, career_id, "first_challenge_warning"):
+				failure_code = &"mentor_milestone_failed"
+				failure_message = "The first challenge warning could not be recorded."
+				break
 		epics = _world_engine.evaluate_epic_starts(
 			campaign_id, era_id, context, challenges[0] if not challenges.is_empty() else ""
 		)
@@ -1595,7 +1633,15 @@ func _apply_effects(
 	if xp_delta < 0:
 		success = false
 	elif xp_delta > 0:
+		var career_before_xp: Dictionary = _career_engine.get_career(campaign_id, career_id)
+		var rank_before_xp: int = ActionValue.to_int(career_before_xp.get("rank_value", 0))
 		success = _career_engine.add_xp(campaign_id, career_id, xp_delta)
+		if success:
+			var career_after_xp: Dictionary = _career_engine.get_career(campaign_id, career_id)
+			if ActionValue.to_int(career_after_xp.get("rank_value", 0)) > rank_before_xp:
+				success = _queue_nabu_milestone(
+					campaign_id, career_id, "first_rank_promotion"
+				)
 	var skill_deltas: Variant = effects.get("skill_deltas", {})
 	if success and skill_deltas is Dictionary:
 		var skill_dictionary: Dictionary = skill_deltas
