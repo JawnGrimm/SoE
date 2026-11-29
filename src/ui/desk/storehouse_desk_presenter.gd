@@ -249,13 +249,13 @@ func _reset_desk_for_context() -> void:
 	_selected_challenge_id = ""
 	_map_view.hide()
 	_challenge_slot.hide()
-	get_node("Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeReviewHeading").hide()
+	_set_control_visible(^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeReviewHeading", false)
 	_challenge_archive.hide()
-	get_node("Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeArchiveHeading").hide()
+	_set_control_visible(^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeArchiveHeading", false)
 	_completed_epic_hand.hide()
-	get_node("Scroll/Margin/Page/Columns/EpicColumn/CompletedEpicHeading").hide()
+	_set_control_visible(^"Scroll/Margin/Page/Columns/EpicColumn/CompletedEpicHeading", false)
 	_active_epic_hand.hide()
-	get_node("Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHeading").hide()
+	_set_control_visible(^"Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHeading", false)
 	_skills_panel.hide()
 	_inventory_panel.hide()
 	_bazaar_panel.hide()
@@ -263,6 +263,13 @@ func _reset_desk_for_context() -> void:
 	_skills_toggle_button.text = "Show Skills"
 	_inventory_toggle_button.text = "Show Satchel"
 	_bazaar_toggle_button.text = "Show Bazaar"
+
+
+
+func _set_control_visible(path: NodePath, is_visible: bool) -> void:
+	var control: Control = get_node_or_null(path) as Control
+	if control != null:
+		control.visible = is_visible
 
 
 func _clear_card_nodes(container: Node) -> void:
@@ -658,7 +665,8 @@ func _refresh_challenges() -> void:
 			[str(_context["campaign_id"]), card_data.record_id]
 		)
 		if not status_rows.is_empty() and str(status_rows[0].get("status", "")) == "open":
-			if card_value.get_parent() == _challenge_hand:
+			var challenge_card: DocketCard = card_value as DocketCard
+			if challenge_card.get_parent() == _challenge_hand:
 				open_hand_count += 1
 		else:
 			resolved_count += 1
@@ -750,7 +758,7 @@ func _refresh_epics() -> void:
 			_move_card(card, target_hand, 0.0)
 
 	_active_epic_hand.visible = active_epic_count > 0
-	get_node("Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHeading").visible = active_epic_count > 0
+	_set_control_visible(^"Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHeading", active_epic_count > 0)
 	_completed_epic_hand.visible = completed_epic_count > 0
 	var completed_heading: Control = get_node(
 		"Scroll/Margin/Page/Columns/EpicColumn/CompletedEpicHeading"
@@ -892,7 +900,7 @@ func _on_challenge_card_clicked(card: Card) -> void:
 		return
 	if _challenge_slot.get_card() != docket_card:
 		_challenge_slot.show()
-		get_node("Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeReviewHeading").show()
+		_set_control_visible(^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeReviewHeading", true)
 		var previous: Card = _challenge_slot.get_card()
 		if previous != null:
 			_move_card(previous, _challenge_hand, 0.0)
@@ -919,7 +927,7 @@ func _on_challenge_slot_card_removed(card: Card, _index: int) -> void:
 		if data.record_id == _selected_challenge_id:
 			_selected_challenge_id = ""
 			_challenge_slot.hide()
-			get_node("Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeReviewHeading").hide()
+			_set_control_visible(^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeReviewHeading", false)
 			_close_challenge_dialogue()
 			_clear_buttons(_challenge_buttons)
 
