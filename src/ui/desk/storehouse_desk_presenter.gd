@@ -243,7 +243,8 @@ func configure(context: Dictionary) -> bool:
 	var current_location_id: String = _database._get_current_location(campaign_id, actor_id)
 	var travel_context: Dictionary = _build_travel_context()
 	if not _map_view.configure(
-		_era, current_location_id, _route_overrides_with_inventory(campaign_id), travel_context
+		_era, current_location_id, _route_overrides_with_inventory(campaign_id), travel_context,
+		_build_travel_preview_callable()
 	):
 		return false
 	_close_assignment_dialogue()
@@ -507,22 +508,17 @@ func _route_overrides_with_inventory(campaign_id: String) -> Dictionary:
 			overrides[route_from + "|" + route_to] = false
 			if ActionValue.to_bool(route_unlock.get("bidirectional", false)):
 				overrides[route_to + "|" + route_from] = false
-	var travel_context: Dictionary = _build_travel_context()
-	var can_bypass_curfew: bool = (
-		ActionValue.to_bool(travel_context.get("has_item_counterfeit_bronze_seal", false))
-		or ActionValue.to_bool(travel_context.get("item_equipped_counterfeit_bronze_seal", false))
-		or ActionValue.to_bool(travel_context.get("has_item_forged_gate_pass", false))
-		or ActionValue.to_int(travel_context.get("skill_negotiation", 0)) >= 3
-		or ActionValue.to_int(travel_context.get("skill_logistics", 0)) >= 3
-		or ActionValue.to_bool(travel_context.get("watch_backing", false))
-		or ActionValue.to_int(travel_context.get("item_count_silver_shekel", 0)) >= 2
-	)
-	if ActionValue.to_bool(travel_context.get("gate_curfew_active", false)) and can_bypass_curfew:
-		overrides["city_garrison|outer_village"] = false
-		overrides["outer_village|city_garrison"] = false
-		overrides["outer_village|marsh_reed_post"] = false
-		overrides["marsh_reed_post|outer_village"] = false
 	return overrides
+
+
+func _build_travel_preview_callable() -> Callable:
+	return Callable(_resolver, "preview_travel").bind(
+		str(_context["campaign_id"]),
+		str(_context["career_id"]),
+		str(_context["actor_id"]),
+		_era.id,
+		str(_context["institution_id"])
+	)
 
 
 func _on_map_toggle_pressed() -> void:
@@ -537,7 +533,10 @@ func _on_skills_toggle_pressed() -> void:
 		var campaign_id: String = str(_context["campaign_id"])
 		var actor_id: String = str(_context["actor_id"])
 		var current_location_id: String = _database._get_current_location(campaign_id, actor_id)
-		_map_view.configure(_era, current_location_id, _route_overrides_with_inventory(campaign_id))
+		_map_view.configure(
+			_era, current_location_id, _route_overrides_with_inventory(campaign_id),
+			_build_travel_context(), _build_travel_preview_callable()
+		)
 
 
 func _on_inventory_toggle_pressed() -> void:
@@ -590,7 +589,8 @@ func _on_travel_requested(destination_location_id: String) -> void:
 		return
 	var current_location_id: String = _database._get_current_location(campaign_id, actor_id)
 	_map_view.set_current_location(
-		current_location_id, _route_overrides_with_inventory(campaign_id), _build_travel_context()
+		current_location_id, _route_overrides_with_inventory(campaign_id), _build_travel_context(),
+		_build_travel_preview_callable()
 	)
 	_refresh_all()
 	if destination_location_id in ["outer_village", "marsh_reed_post"]:
@@ -704,6 +704,7 @@ func _refresh_challenges() -> void:
 		)
 	)
 	var seen_ids: Dictionary = {}
+	var challenge_status_by_id: Dictionary = {}
 	for row: Dictionary in rows:
 		var challenge_id: String = str(row.get("id", ""))
 		var payload_value: Variant = JSON.parse_string(str(row.get("payload_json", "{}")))
@@ -716,6 +717,7 @@ func _refresh_challenges() -> void:
 			continue
 		seen_ids[challenge_id] = true
 		var status: String = str(row.get("status", "open"))
+		challenge_status_by_id[challenge_id] = status
 		var data: DocketCardData = DocketCardData.new()
 		data.kind = &"challenge"
 		data.definition_id = definition_id
@@ -770,11 +772,8 @@ func _refresh_challenges() -> void:
 		if not card_data_value is DocketCardData:
 			continue
 		var card_data: DocketCardData = card_data_value
-		var status_rows: Array[Dictionary] = _database.query(
-			"SELECT status FROM challenges WHERE campaign_id = ? AND id = ?;",
-			[str(_context["campaign_id"]), card_data.record_id]
-		)
-		if not status_rows.is_empty() and str(status_rows[0].get("status", "")) == "open":
+		var challenge_status: String = str(challenge_status_by_id.get(card_data.record_id, ""))
+		if challenge_status == "open":
 			var challenge_card: DocketCard = card_value
 			if challenge_card.get_parent() == _challenge_hand:
 				open_hand_count += 1
