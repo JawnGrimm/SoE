@@ -81,7 +81,8 @@ func _accept_open_file(
 	var docket_value: Variant = state.get("current_docket", [])
 	if not docket_value is Array:
 		return {}
-	var docket: Array = docket_value.duplicate()
+	var stored_docket: Array = docket_value
+	var docket: Array = stored_docket.duplicate()
 	if system_file:
 		if not ActionValue.to_bool(assignment.metadata.get("system_open_file", false)):
 			return {}
