@@ -118,14 +118,14 @@ func test_character_creation_persists_a_campaign_and_keeps_live_context() -> voi
 		"SELECT id FROM institutions WHERE campaign_id = ?;", [campaign_id]
 	)
 	assert_int(campaign_rows.size()).is_equal(1)
-	assert_int(actor_rows.size()).is_equal(7)
+	assert_int(actor_rows.size()).is_equal(46)
 	assert_int(career_rows.size()).is_equal(1)
 	assert_int(institution_rows.size()).is_equal(1)
 	var authored_npc_rows: Array[Dictionary] = database.query(
 		"SELECT id FROM actors WHERE campaign_id = ? AND id LIKE ?;",
 		[campaign_id, campaign_id + "::%"]
 	)
-	assert_int(authored_npc_rows.size()).is_equal(6)
+	assert_int(authored_npc_rows.size()).is_equal(45)
 	assert_bool(app.active_campaign_context.has("rng")).is_true()
 	assert_bool(app.active_campaign_context.has("clock")).is_true()
 	assert_bool(app.active_campaign_context.has("catalog")).is_true()
