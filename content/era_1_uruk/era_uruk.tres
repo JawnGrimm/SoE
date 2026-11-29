@@ -16,7 +16,7 @@ metadata = {
 "assignment_docket_size": 4,
 "periods_per_year": 4,
 "season_names": ["Inundation", "Sowing", "Harvest", "Annual Reckoning"],
-"pay_profiles": {"temple_sustenance": {"silver": 0, "rations": 1}, "merchant_silver": {"silver": 2, "rations": 0}, "civic_mixed": {"silver": 1, "rations": 0}},
+"pay_profiles": {"temple_sustenance": {"silver": 0, "rations": 1, "display_label": "Pay: Rations"}, "merchant_silver": {"silver": 2, "rations": 0, "display_label": "Pay: Silver"}, "civic_mixed": {"silver": 1, "rations": 0, "display_label": "Pay: Mixed"}},
 "pay_profile_items": {"silver": "silver_shekel", "rations": "barley_rations"},
 "starting_items": [{"id": "reed_stylus_sharpened", "amount": 1}, {"id": "official_storehouse_seal", "amount": 1}, {"id": "silver_shekel", "amount": 3}],
 "location_to_province": {
