@@ -53,6 +53,9 @@ static func compensation_label(era: EraDef, assignment: AssignmentDef) -> String
 	var profiles: Dictionary = profiles_value if profiles_value is Dictionary else {}
 	var profile_value: Variant = profiles.get(str(assignment.metadata.get("pay_profile", "")), {})
 	var profile: Dictionary = profile_value if profile_value is Dictionary else {}
+	var authored_label: String = str(profile.get("display_label", ""))
+	if not authored_label.is_empty():
+		return authored_label
 	var silver: int = ActionValue.to_int(profile.get("silver", 0))
 	var rations: int = ActionValue.to_int(profile.get("rations", 0))
 	silver += ActionValue.to_int(assignment.metadata.get("silver_delta", 0))
