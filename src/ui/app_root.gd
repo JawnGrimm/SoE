@@ -383,7 +383,7 @@ func _open_database_campaign(database: CampaignDB, metadata: Dictionary) -> void
 	if not _campaign_setup.ensure_era_actors(campaign_id, era.id):
 		push_error("The authored actors and lineage for this campaign could not be upgraded.")
 	else:
-			active_campaign_context = {
+		active_campaign_context = {
 			"campaign_id": campaign_id,
 			"actor_id": actor_id,
 			"career_id": career_id,
