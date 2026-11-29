@@ -48,6 +48,26 @@ jobs:
           mapfile -t gd_files < <(git ls-files '*.gd' | grep -vE '^(vendor|addons)/')
           gdformat --diff "${gd_files[@]}" || true
 
+      - name: Temporary format export for PR 26
+        shell: bash
+        run: |
+          files=(
+            src/sim/career/inventory_service.gd
+            src/sim/resolution/action_context_builder.gd
+            src/sim/resolution/action_resolver.gd
+            src/sim/resolution/challenge_preview_service.gd
+            src/ui/desk/assignment_dialogue_modal.gd
+            src/ui/skills/skills_panel.gd
+            tests/test_skills_and_abilities.gd
+          )
+          gdformat "${files[@]}"
+          for file in "${files[@]}"; do
+            echo "FORMAT_EXPORT_BEGIN:$file"
+            base64 -w0 "$file"
+            echo
+            echo "FORMAT_EXPORT_END:$file"
+          done
+
       - name: Check GDScript formatting
         shell: bash
         run: |
