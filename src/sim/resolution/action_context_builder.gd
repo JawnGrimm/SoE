@@ -124,7 +124,12 @@ func build_context(
 			for tag_value: Variant in tags_value:
 				context["action_tag_%s" % str(tag_value)] = true
 		var armed_id: String = str(ability_context.get("armed_ability_id", ""))
-		context["watch_backing"] = armed_id.begins_with("ability_military_")
+		var armed_modifiers: Dictionary = ActionValue.to_dictionary(
+			ability_context.get("modifiers", {})
+		)
+		context["watch_backing"] = ActionValue.to_bool(
+			armed_modifiers.get("watch_backing", false)
+		)
 		if not armed_id.is_empty():
 			context["ability_%s_active" % armed_id] = true
 	if _inventory_service != null:
