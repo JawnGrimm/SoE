@@ -257,7 +257,6 @@ func _reset_desk_for_context() -> void:
 	_inventory_toggle_button.text = "Inventory"
 	_bazaar_toggle_button.text = "Quartermaster / Bazaar"
 
-
 func _clear_card_nodes(container: Node) -> void:
 	if container == null:
 		return
@@ -1256,15 +1255,21 @@ func _check_career_end() -> void:
 		0, _database._get_campaign_period(campaign_id) - career_start_period
 	)
 	legacy_lines.append("")
-	legacy_lines.append("Scribe: %s · Generation %s" % [scribe_name, _generation_roman(generation_index)])
+	legacy_lines.append(
+		"Scribe: %s · Generation %s" % [scribe_name, _generation_roman(generation_index)]
+	)
 	legacy_lines.append("Career: %s · Final rank %s" % [
 		str(career.get("career_path", "")), str(career.get("rank_value", 0))
 	])
-	legacy_lines.append("Career ended: %s · Periods served: %s" % [status.capitalize(), periods_served])
+	legacy_lines.append(
+		"Career ended: %s · Periods served: %s" % [status.capitalize(), periods_served]
+	)
 	legacy_lines.append("Records: %s · Forgeries: %s" % [
 		str(record_tally.get("record_count", 0)), str(record_tally.get("forgery_count", 0))
 	])
-	legacy_lines.append("Epics: %s active · %s completed" % [active_epic_count, completed_epic_count])
+	legacy_lines.append(
+		"Epics: %s active · %s completed" % [active_epic_count, completed_epic_count]
+	)
 	legacy_lines.append("Heirlooms: %s" % (
 		", ".join(heirlooms) if not heirlooms.is_empty() else "None carried"
 	))
