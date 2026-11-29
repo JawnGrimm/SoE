@@ -10,7 +10,7 @@ forgery_allowed = false
 base_exposure_risk = 0.00
 precondition_expr = "res_grain >= 1"
 action_outcomes = {
-"stamp":{"official":{"xp_delta":14,"grant_item":{"id":"silver_shekel","amount":1},"outcome":"entered","consequence":"The clerk's seal makes the entry part of the civic record.","skill_deltas":{"logistics":1}},"hidden":{}},
+"stamp":{"official":{"xp_delta":14,"grant_item":[{"id":"silver_shekel","amount":1},{"id":"barley_rations","amount":1}],"outcome":"entered","consequence":"The clerk's seal makes the entry part of the civic record.","skill_deltas":{"logistics":1}},"hidden":{}},
 "ally":{"official":{"xp_delta":11,"outcome":"witnessed","consequence":"A second party stands beside the petition and shares its risk.","skill_deltas":{"negotiation":1},"actor_attribute_deltas":{"patronage":1}},"hidden":{}},
 "silence":{"official":{"xp_delta":5,"outcome":"omitted","consequence":"The petitioner leaves without a public entry.","record_tags":["omission"]},"hidden":{}}
 }

@@ -10,5 +10,5 @@ description = "A prized blue stone seal, cut for a practiced administrator and r
 item_kind = &"seal"
 max_stack = 1
 equip_slot = &"seal"
-metadata = {"bazaar_price":7,"grade":"prestige","material":"lapis_lazuli"}
+metadata = {"bazaar_price":40,"grade":"prestige","material":"lapis_lazuli"}
 passive_modifiers = {"exposure_risk_delta":-0.18,"skill_bonus_administration":1}

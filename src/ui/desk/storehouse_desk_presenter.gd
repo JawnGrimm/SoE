@@ -203,6 +203,17 @@ func configure(context: Dictionary) -> bool:
 		)
 	):
 		return false
+	_inventory_panel.configure_action_resolver(
+		_resolver,
+		_clock,
+		str(_context["actor_id"]),
+		StringName(str(_era.id)),
+		str(_context["institution_id"])
+	)
+	if not _inventory_panel.consumable_action_completed.is_connected(
+		_on_consumable_action_completed
+	):
+		_inventory_panel.consumable_action_completed.connect(_on_consumable_action_completed)
 	var skill_service: SkillAbilityService = _resolver.get_skill_ability_service()
 	if not skill_service.state_changed.is_connected(_refresh_all):
 		skill_service.state_changed.connect(_refresh_all)
@@ -477,6 +488,12 @@ func _on_bazaar_toggle_pressed() -> void:
 	_bazaar_toggle_button.text = ("Hide Bazaar" if _bazaar_panel.visible else "Show Bazaar")
 	if _bazaar_panel.visible:
 		_bazaar_panel.refresh()
+
+
+func _on_consumable_action_completed(accepted: bool, message: String) -> void:
+	_status_label.text = message
+	if accepted:
+		_refresh_hud()
 
 
 func _on_bazaar_purchase_completed(item_id: StringName) -> void:
@@ -1413,24 +1430,33 @@ func _refresh_hud() -> void:
 	var rank_name: String = "Unranked"
 	if rank_index >= 0 and rank_index < _career.ranks.size():
 		rank_name = str(_career.ranks[rank_index].get("display_name", rank_name))
+	var campaign_id: String = str(_context["campaign_id"])
+	var campaign_period: int = _database._get_campaign_period(campaign_id)
+	var calendar_label: String = CalendarFormatter.format_period(campaign_period, _era.metadata)
+	var active_buffs: Dictionary = _resolver.get_inventory_service()._get_active_period_buffs(
+		campaign_id, str(_context["career_id"])
+	)
+	var buff_names: PackedStringArray = []
+	for buff_value: Variant in active_buffs.values():
+		if buff_value is Dictionary:
+			var buff_data: Dictionary = buff_value if buff_value is Dictionary else {}
+			buff_names.append(str(buff_data.get("display_name", "")))
+	var buff_status: String = " · %s" % ", ".join(buff_names) if not buff_names.is_empty() else ""
 	_career_label.text = (
-		"%s · Gen %s · %s · %s · %s XP · Period %s · Audit Heat %s"
+		"%s · Gen %s · %s · %s · %s XP · %s · Audit Heat %s%s"
 		% [
 			scribe_name,
 			_generation_roman(generation_index),
 			_career.display_name,
 			rank_name,
 			str(career.get("career_xp", 0)),
-			str(
-				_resolver.get_assignment_period(
-					str(_context["campaign_id"]), str(_context["career_id"])
-				)
-			),
+			calendar_label,
 			str(
 				_database.get_grudge_ledger_repository().get_cumulative_audit_heat(
 					str(_context["campaign_id"])
 				)
 			),
+			buff_status,
 		]
 	)
 	var resource_rows: Array[Dictionary] = (
@@ -1468,12 +1494,7 @@ func _refresh_hud() -> void:
 		_retire_button.disabled = (
 			not retirement_enabled
 			or minimum_periods < 0
-			or (
-				_resolver.get_assignment_period(
-					str(_context["campaign_id"]), str(_context["career_id"])
-				)
-				< minimum_periods
-			)
+			or (_database._get_campaign_period(str(_context["campaign_id"])) < minimum_periods)
 			or str(career_state.get("status", "active")) != "active"
 		)
 
@@ -1493,9 +1514,7 @@ func _refresh_work_log() -> void:
 	for row: Dictionary in rows:
 		entry_index += 1
 		var created_period: int = _as_int(row.get("created_period", -1), -1)
-		var period_label: String = (
-			"Period %d" % created_period if created_period >= 0 else "Period —"
-		)
+		var period_label: String = CalendarFormatter.format_period(created_period, _era.metadata)
 		var forged_marker: String = " · altered" if _as_int(row.get("is_forged", 0)) == 1 else ""
 		var work_record_line: String = (
 			"[b]%s · Entry #%d · %s[/b] — %s%s\n%s"

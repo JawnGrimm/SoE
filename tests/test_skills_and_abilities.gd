@@ -317,7 +317,7 @@ func test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks() -> void:
 	assert_bool(resolver.resolve_assignment(_assignment_command(context)).accepted).is_true()
 	var career_engine: CareerEngine = context["career_engine"]
 	var empty_tags: Array[String] = []
-	for index: int in range(7):
+	for index: int in range(24):
 		var record_id: String = "skill-challenge-record-%d" % index
 		var record: Dictionary = {
 			"campaign_id": campaign_id,
@@ -328,6 +328,7 @@ func test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks() -> void:
 			"outcome": "entered",
 			"consequence": "The record remains in the storehouse archive.",
 			"created_tick": index + 1,
+			"created_period": 10,
 			"source_work_record_id": "",
 			"is_forged": false,
 			"action_type": "stamp",
@@ -337,10 +338,11 @@ func test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks() -> void:
 			"era_id": "uruk",
 		}
 		assert_bool(career_engine.append_work_record(record)).is_true()
+	assert_bool(database._set_campaign_period(campaign_id, 10)).is_true()
 	var pattern_context: Dictionary = resolver._context_builder.build_context(
 		campaign_id, career_id, &"uruk", actor_id, institution_id
 	)
-	pattern_context["source_work_record_id"] = "skill-challenge-record-6"
+	pattern_context["source_work_record_id"] = "skill-challenge-record-23"
 	var generated: Array[String] = resolver._world_engine.evaluate_challenge_triggers(
 		campaign_id, &"uruk", pattern_context
 	)

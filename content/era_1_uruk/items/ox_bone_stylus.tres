@@ -10,5 +10,5 @@ description = "A dense, carefully shaped stylus that holds a fine edge through l
 item_kind = &"stylus"
 max_stack = 1
 equip_slot = &"stylus"
-metadata = {"bazaar_price":4,"grade":"masterwork","material":"ox_bone"}
+metadata = {"bazaar_price":24,"grade":"masterwork","material":"ox_bone"}
 passive_modifiers = {"skill_bonus_accounting":2}

@@ -987,6 +987,75 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 	return result
 
 
+func consume_item(command: ActionCommand) -> ResolutionResult:
+	var result: ResolutionResult = _new_result()
+	if not ActionCommandValidator.is_valid(command, &"consume_item", _clock, _ready()):
+		return _reject(result, &"invalid_command", "Consumable command is invalid.")
+	var snapshot: Dictionary = _snapshot()
+	if not _database.begin_transaction():
+		return _reject(result, &"transaction_failed", "Could not begin transaction.")
+	var campaign_id: String = str(command.payload.get("campaign_id", ""))
+	var career_id: String = str(command.payload.get("career_id", ""))
+	var item_id: StringName = StringName(str(command.payload.get("item_id", "")))
+	var amount: int = ActionValue.to_int(command.payload.get("amount", 1))
+	var failure_code: StringName = &""
+	var failure_message: String = ""
+	while true:
+		var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
+		var item: ItemDef = _inventory_service.get_item_definition(item_id)
+		if (
+			career.is_empty()
+			or str(career.get("actor_id", "")) != command.actor_id
+			or item == null
+			or item.item_kind != &"consumable"
+			or amount != 1
+		):
+			failure_code = &"invalid_consumable"
+			failure_message = "This item cannot be consumed."
+			break
+		var effect_value: Variant = item.metadata.get("consumable_effect", {})
+		if not effect_value is Dictionary:
+			failure_code = &"consumable_effect_missing"
+			failure_message = "This consumable has no authored effect."
+			break
+		var effect: Dictionary = effect_value if effect_value is Dictionary else {}
+		var buff_id: String = str(effect.get("buff_id", ""))
+		var duration_periods: int = ActionValue.to_int(effect.get("duration_periods", 0))
+		var modifiers_value: Variant = effect.get("modifiers", {})
+		if buff_id.is_empty() or duration_periods < 1 or not modifiers_value is Dictionary:
+			failure_code = &"invalid_consumable_effect"
+			failure_message = "The consumable effect is invalid."
+			break
+		var modifiers: Dictionary = modifiers_value if modifiers_value is Dictionary else {}
+		if not _inventory_service.consume_item(campaign_id, career_id, item_id, amount, true):
+			failure_code = &"item_consume_failed"
+			failure_message = "The item is not in the satchel."
+			break
+		if not _inventory_service._activate_period_buff(
+			campaign_id,
+			career_id,
+			buff_id,
+			duration_periods,
+			modifiers,
+			str(effect.get("display_name", buff_id.capitalize()))
+		):
+			failure_code = &"period_buff_failed"
+			failure_message = "The temporary benefit could not be applied."
+			break
+		break
+	if not failure_code.is_empty():
+		return _fail(result, snapshot, failure_code, failure_message)
+	if not _database.save_simulation_state(campaign_id, _rng, _clock):
+		return _fail(result, snapshot, &"state_save_failed", "Could not save consumable use.")
+	if not _database.commit_transaction():
+		return _fail(result, snapshot, &"commit_failed", "Could not commit consumable use.")
+	result.accepted = true
+	result.result_code = &"item_consumed"
+	result.resolved_tick = _clock.tick
+	result.affected_record_ids.append(str(item_id))
+	return result
+
+
 func advance_period(command: ActionCommand) -> ResolutionResult:
 	var result: ResolutionResult = _new_result()
 	if not ActionCommandValidator.is_valid(command, &"advance_period", _clock, _ready()):
@@ -1031,6 +1100,13 @@ func advance_period(command: ActionCommand) -> ResolutionResult:
 				failure_code = &"campaign_period_advance_failed"
 				failure_message = "The campaign period could not be advanced."
 				break
+		if (
+			not career_id.is_empty()
+			and not _inventory_service._clear_period_buffs(campaign_id, career_id)
+		):
+			failure_code = &"period_buff_clear_failed"
+			failure_message = "Temporary period benefits could not be cleared."
+			break
 		if (
 			not career_id.is_empty()
 			and not _skill_service.advance_cooldowns(campaign_id, career_id, amount)

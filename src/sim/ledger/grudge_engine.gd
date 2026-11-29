@@ -15,6 +15,7 @@ func configure(database: CampaignDB, catalog: ContentCatalog) -> bool:
 	return _ledger != null
 
 
+# gdlint: disable=max-returns
 func prepare_encounter(
 	campaign_id: String, era_id: StringName, challenge: ChallengeDef, current_period: int
 ) -> Dictionary:
@@ -37,6 +38,22 @@ func prepare_encounter(
 	if history_periods < 1 or max_grudges < 1 or not event_weights_value is Dictionary:
 		return result
 	var event_weights: Dictionary = event_weights_value
+	var minimum_period: int = maxi(0, ActionValue.to_int(config.get("minimum_period", 0)))
+	var minimum_record_count: int = maxi(
+		0, ActionValue.to_int(config.get("minimum_record_count", 0))
+	)
+	if current_period < minimum_period:
+		return result
+	var record_count_rows: Array[Dictionary] = _database.query(
+		"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ?;", [campaign_id]
+	)
+	var record_count: int = (
+		ActionValue.to_int(record_count_rows[0].get("count", 0))
+		if not record_count_rows.is_empty()
+		else 0
+	)
+	if record_count < minimum_record_count:
+		return result
 	var recent_history: Array[Dictionary] = _ledger.get_recent_history(
 		campaign_id, current_period, history_periods
 	)
@@ -253,6 +270,9 @@ func prepare_encounter(
 		break
 
 	return result
+
+
+# gdlint: enable=max-returns
 
 
 func _resolve_relationship(

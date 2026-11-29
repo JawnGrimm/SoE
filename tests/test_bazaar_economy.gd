@@ -116,13 +116,13 @@ func _create_desk_context(catalog: ContentCatalog, database: CampaignDB) -> Dict
 
 func test_bazaar_purchase_deducts_silver_and_persists_satchel_in_sqlite() -> void:
 	var catalog := _load_catalog()
-	assert_int(catalog.items.size()).is_equal(12)
+	assert_int(catalog.items.size()).is_equal(13)
 	var database := CampaignDB.new()
 	assert_bool(database.open_database(":memory:")).is_true()
 	var campaign_id := "bazaar-purchase-test"
 	var career_id := "career-" + campaign_id
 	var service := _create_inventory_campaign(database, catalog, campaign_id)
-	assert_int(service.get_bazaar_items().size()).is_equal(6)
+	assert_int(service.get_bazaar_items().size()).is_equal(7)
 	assert_int(service.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(3)
 	assert_bool(service.purchase_item(campaign_id, career_id, &"clay_tablet_blank", 2)).is_true()
 	assert_int(service.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(1)
@@ -163,7 +163,7 @@ func test_purchased_gear_equips_and_passive_modifiers_persist_in_sqlite() -> voi
 	var campaign_id := "bazaar-equipment-test"
 	var career_id := "career-" + campaign_id
 	var service := _create_inventory_campaign(database, catalog, campaign_id)
-	assert_bool(service.add_item(campaign_id, career_id, &"silver_shekel", 20)).is_true()
+	assert_bool(service.add_item(campaign_id, career_id, &"silver_shekel", 100)).is_true()
 	assert_bool(service.unequip(campaign_id, career_id, &"seal")).is_true()
 	assert_bool(service.unequip(campaign_id, career_id, &"stylus")).is_true()
 	for item_id: StringName in [
@@ -221,6 +221,7 @@ func test_reinforced_sandals_reduce_multi_hop_travel_cost() -> void:
 	var career_id := "career-" + campaign_id
 	var actor_id := "actor-" + campaign_id
 	var service := _create_inventory_campaign(database, catalog, campaign_id)
+	assert_bool(service.add_item(campaign_id, career_id, &"silver_shekel", 5)).is_true()
 	assert_bool(service.purchase_item(campaign_id, career_id, &"reinforced_reed_sandals")).is_true()
 	var sandals_slot: int = _find_bag_slot(
 		service, campaign_id, career_id, &"reinforced_reed_sandals"

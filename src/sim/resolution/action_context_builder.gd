@@ -120,6 +120,29 @@ func build_context(
 					ActionValue.to_int(context.get(context_key, 0))
 					+ ActionValue.to_int(item_modifiers[modifier_key])
 				)
+		var active_buffs: Dictionary = _inventory_service._get_active_period_buffs(
+			campaign_id, career_id
+		)
+		context["active_period_buffs"] = active_buffs.keys()
+		context["well_fed"] = active_buffs.has("well_fed")
+		var buff_modifiers: Dictionary = _inventory_service._get_period_buff_modifiers(
+			campaign_id, career_id
+		)
+		for modifier_key: Variant in buff_modifiers:
+			var modifier_name: String = str(modifier_key)
+			var modifier_amount: float = ActionValue.to_float(buff_modifiers[modifier_key])
+			if modifier_name.begins_with("skill_bonus_"):
+				var skill_name: String = modifier_name.trim_prefix("skill_bonus_")
+				var context_key: String = "skill_%s" % skill_name
+				context[context_key] = (
+					ActionValue.to_int(context.get(context_key, 0))
+					+ ActionValue.to_int(modifier_amount)
+				)
+			elif modifier_name == "exposure_risk_delta":
+				context[modifier_name] = (
+					ActionValue.to_float(context.get(modifier_name, 0.0)) + modifier_amount
+				)
+
 	if not institution_id.is_empty():
 		var institution_rows: Array[Dictionary] = _database.query(
 			"SELECT id FROM institutions WHERE campaign_id = ? AND id = ?;",
@@ -178,6 +201,10 @@ func build_context(
 			[campaign_id]
 		)
 		> 0
+	)
+	context["completed_challenge_count"] = _count(
+		"SELECT COUNT(*) AS count FROM challenges WHERE campaign_id = ? AND status = 'completed';",
+		[campaign_id]
 	)
 	context["active_epic_count"] = _count(
 		"SELECT COUNT(*) AS count FROM epics WHERE campaign_id = ? AND outcome = 'active';",

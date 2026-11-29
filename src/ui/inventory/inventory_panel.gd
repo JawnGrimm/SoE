@@ -1,9 +1,16 @@
 class_name InventoryPanel
 extends PanelContainer
 
+signal consumable_action_completed(accepted: bool, message: String)
+
 var _service: InventoryService
 var _campaign_id: String
 var _career_id: String
+var _resolver: ActionResolver
+var _clock: SimClock
+var _actor_id: String
+var _era_id: StringName
+var _institution_id: String
 
 @onready var _content: VBoxContainer = %Content
 
@@ -16,6 +23,20 @@ func configure(service: InventoryService, campaign_id: String, career_id: String
 	_career_id = career_id
 	refresh()
 	return true
+
+
+func configure_action_resolver(
+	resolver: ActionResolver,
+	clock: SimClock,
+	actor_id: String,
+	era_id: StringName,
+	institution_id: String
+) -> void:
+	_resolver = resolver
+	_clock = clock
+	_actor_id = actor_id
+	_era_id = era_id
+	_institution_id = institution_id
 
 
 func refresh() -> void:
@@ -81,6 +102,17 @@ func refresh() -> void:
 				equip_button.tooltip_text = "Equip this %s in the tool drawer." % item.equip_slot
 				equip_button.pressed.connect(_on_equip_pressed.bind(slot_index))
 				row.add_child(equip_button)
+			if (
+				item != null
+				and item.item_kind == &"consumable"
+				and item.metadata.has("consumable_effect")
+			):
+				var consume_button := Button.new()
+				var effect_value: Variant = item.metadata.get("consumable_effect", {})
+				var effect: Dictionary = effect_value if effect_value is Dictionary else {}
+				consume_button.text = str(effect.get("consume_button_label", "Consume"))
+				consume_button.pressed.connect(_on_consume_pressed.bind(item_id))
+				row.add_child(consume_button)
 		_content.add_child(row)
 
 
@@ -92,6 +124,33 @@ func _display_stack(stack_data: Dictionary) -> String:
 	var definition: ItemDef = _service._catalog.items.get(item_id)
 	var item_name: String = definition.display_name if definition != null else str(item_id)
 	return "%s ×%d" % [item_name, amount]
+
+
+func _on_consume_pressed(item_id: StringName) -> void:
+	if _resolver == null or _clock == null:
+		consumable_action_completed.emit(false, "The consumable action is not connected.")
+		return
+	var command: ActionCommand = ActionCommand.new()
+	command.command_id = "satchel-consume-%s-%d" % [_campaign_id, _clock.tick]
+	command.actor_id = _actor_id
+	command.action_type = &"consume_item"
+	command.issued_tick = _clock.tick
+	command.payload = {
+		"campaign_id": _campaign_id,
+		"career_id": _career_id,
+		"era_id": str(_era_id),
+		"institution_id": _institution_id,
+		"item_id": str(item_id),
+		"amount": 1,
+	}
+	var result: ResolutionResult = _resolver.consume_item(command)
+	if result.accepted:
+		refresh()
+		consumable_action_completed.emit(
+			true, "Ration consumed. The Well Fed benefit lasts until the next period closes."
+		)
+	else:
+		consumable_action_completed.emit(false, result.message)
 
 
 func _on_equip_pressed(slot_index: int) -> void:

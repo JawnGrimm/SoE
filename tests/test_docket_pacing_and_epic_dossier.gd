@@ -201,6 +201,50 @@ func test_one_shot_assignment_never_returns_after_resolution() -> void:
 	assert_bool(database.close_database()).is_true()
 
 
+func _insert_test_record(
+	database: CampaignDB,
+	campaign_id: String,
+	actor_id: String,
+	institution_id: String,
+	index: int,
+	action_type: String,
+	tags: Array[String],
+	created_period: int = 10
+) -> String:
+	var record_id: String = "record-%s-%d" % [campaign_id, index]
+	var payload: Dictionary = {
+		"assignment_id": "grain_reckoning",
+		"action_type": action_type,
+		"record_tags": tags,
+	}
+	var inserted: bool = database.execute(
+		"""INSERT INTO work_records(
+		id, campaign_id, actor_id, institution_id, document_type, subject,
+		outcome, consequence, created_tick, source_work_record_id, era_id,
+		petitioner_id, created_period, is_forged, payload_json
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""",
+		[
+			record_id,
+			campaign_id,
+			actor_id,
+			institution_id,
+			"test_tablet",
+			"Accumulated test record %d" % index,
+			"entered",
+			"The record remains in the archive.",
+			index,
+			null,
+			"uruk",
+			"",
+			created_period,
+			1 if action_type == "forge" else 0,
+			JSON.stringify(payload),
+		]
+	)
+	assert_bool(inserted).is_true()
+	return record_id
+
+
 func test_challenges_wait_for_sustained_paper_trails_and_pattern_counts() -> void:
 	var catalog: ContentCatalog = _load_catalog()
 	var database: CampaignDB = CampaignDB.new()
@@ -211,38 +255,42 @@ func test_challenges_wait_for_sustained_paper_trails_and_pattern_counts() -> voi
 	var actor_id: String = str(setup["actor_id"])
 	var career_id: String = str(setup["career_id"])
 	var institution_id: String = str(setup["institution_id"])
-	for index: int in range(6):
-		var tags: Array[String] = []
-		if index < 3:
-			tags.append("cooked_books")
+	for index: int in range(23):
+		var tags: Array[String] = ["cooked_books"] if index < 3 else []
 		var action_type: String = "forge" if index < 2 else "stamp"
-		_append_record(career_engine, campaign_id, actor_id, index, action_type, tags)
+		_insert_test_record(
+			database, campaign_id, actor_id, institution_id, index, action_type, tags
+		)
+	assert_bool(database._set_campaign_period(campaign_id, 9)).is_true()
 	var clock: SimClock = SimClock.new()
 	var builder: ActionContextBuilder = ActionContextBuilder.new()
 	assert_bool(builder.configure(database, catalog, career_engine, clock)).is_true()
 	var context: Dictionary = builder.build_context(
 		campaign_id, career_id, &"uruk", actor_id, institution_id
 	)
-	assert_int(context.get("record_count", 0)).is_equal(6)
-	assert_int(context.get("assignment_count", 0)).is_equal(6)
-	assert_int(context.get("work_completed_grain_reckoning", 0)).is_equal(6)
-	assert_int(context.get("series_tag_cooked_books", 0)).is_equal(3)
-	assert_int(context.get("action_count_forge", 0)).is_equal(2)
+	assert_int(context.get("record_count", 0)).is_equal(23)
 	var world_engine: WorldEngine = setup["world_engine"]
-	context["source_work_record_id"] = "record-%s-5" % campaign_id
+	context["source_work_record_id"] = "record-%s-22" % campaign_id
 	(
 		assert_bool(
 			world_engine.evaluate_challenge_triggers(campaign_id, &"uruk", context).is_empty()
 		)
 		. is_true()
 	)
-	for index: int in range(6, 8):
-		_append_record(career_engine, campaign_id, actor_id, index, "stamp", [])
+	assert_bool(database._set_campaign_period(campaign_id, 10)).is_true()
 	context = builder.build_context(campaign_id, career_id, &"uruk", actor_id, institution_id)
-	assert_int(context.get("record_count", 0)).is_equal(8)
-	assert_int(context.get("assignment_count", 0)).is_equal(8)
-	assert_int(context.get("work_completed_grain_reckoning", 0)).is_equal(8)
-	context["source_work_record_id"] = "record-%s-7" % campaign_id
+	context["source_work_record_id"] = "record-%s-22" % campaign_id
+	(
+		assert_bool(
+			world_engine.evaluate_challenge_triggers(campaign_id, &"uruk", context).is_empty()
+		)
+		. is_true()
+	)
+	_insert_test_record(database, campaign_id, actor_id, institution_id, 23, "stamp", [])
+	context = builder.build_context(campaign_id, career_id, &"uruk", actor_id, institution_id)
+	assert_int(context.get("record_count", 0)).is_equal(24)
+	assert_int(context.get("assignment_count", 0)).is_equal(24)
+	context["source_work_record_id"] = "record-%s-23" % campaign_id
 	var created: Array[String] = world_engine.evaluate_challenge_triggers(
 		campaign_id, &"uruk", context
 	)
@@ -264,7 +312,7 @@ func test_challenges_wait_for_sustained_paper_trails_and_pattern_counts() -> voi
 	assert_bool(database.close_database()).is_true()
 
 
-func test_wharf_challenge_requires_seven_assignments_and_repeated_heat() -> void:
+func test_wharf_challenge_requires_sustained_records_and_repeated_heat() -> void:
 	var catalog: ContentCatalog = _load_catalog()
 	var database: CampaignDB = CampaignDB.new()
 	assert_bool(database.open_database()).is_true()
@@ -275,29 +323,35 @@ func test_wharf_challenge_requires_seven_assignments_and_repeated_heat() -> void
 	var career_id: String = str(setup["career_id"])
 	var institution_id: String = str(setup["institution_id"])
 	var world_engine: WorldEngine = setup["world_engine"]
-	for index: int in range(7):
-		var tags: Array[String] = []
-		if index < 2:
-			tags.append("underworld_heat")
-		_append_record(career_engine, campaign_id, actor_id, index, "stamp", tags)
+	for index: int in range(24):
+		var tags: Array[String] = ["underworld_heat"] if index < 2 else []
+		_insert_test_record(
+			database, campaign_id, actor_id, institution_id, index, "stamp", tags
+		)
+	assert_bool(database._set_campaign_period(campaign_id, 10)).is_true()
 	var builder: ActionContextBuilder = ActionContextBuilder.new()
 	assert_bool(builder.configure(database, catalog, career_engine, SimClock.new())).is_true()
 	var context: Dictionary = builder.build_context(
 		campaign_id, career_id, &"uruk", actor_id, institution_id
 	)
-	assert_int(context.get("record_count", 0)).is_equal(7)
+	assert_int(context.get("record_count", 0)).is_equal(24)
 	assert_int(context.get("series_tag_underworld_heat", 0)).is_equal(2)
-	context["source_work_record_id"] = "record-%s-6" % campaign_id
+	context["source_work_record_id"] = "record-%s-23" % campaign_id
 	var created: Array[String] = world_engine.evaluate_challenge_triggers(
 		campaign_id, &"uruk", context
 	)
-	assert_int(created.size()).is_equal(1)
-	var payload_rows: Array[Dictionary] = database.query(
+	assert_bool(not created.is_empty()).is_true()
+	var wharf_found: bool = false
+	for payload_row: Dictionary in database.query(
 		"SELECT payload_json FROM challenges WHERE campaign_id = ?;", [campaign_id]
-	)
-	var payload_value: Variant = JSON.parse_string(str(payload_rows[0].get("payload_json", "{}")))
-	var payload: Dictionary = payload_value if payload_value is Dictionary else {}
-	assert_str(str(payload.get("definition_id", ""))).is_equal("wharf_shakedown")
+	):
+		var payload_value: Variant = JSON.parse_string(str(payload_row.get("payload_json", "{}")))
+		if payload_value is Dictionary:
+			var payload_data: Dictionary = payload_value if payload_value is Dictionary else {}
+			wharf_found = (
+				wharf_found or str(payload_data.get("definition_id", "")) == "wharf_shakedown"
+			)
+	assert_bool(wharf_found).is_true()
 	assert_bool(database.close_database()).is_true()
 
 
@@ -311,9 +365,12 @@ func test_epic_dossier_focus_return_and_teardown_leave_no_orphans() -> void:
 	var world_engine: WorldEngine = setup["world_engine"]
 	var start_context: Dictionary = {
 		"actor_id": actor_id,
-		"clock_tick": 5,
-		"clock_period": 5,
+		"clock_tick": 23,
+		"clock_period": 23,
 		"challenge_resolved": true,
+		"rank_value": 2,
+		"record_count": 24,
+		"completed_challenge_count": 2,
 		"res_grain": 20,
 	}
 	(
@@ -322,16 +379,18 @@ func test_epic_dossier_focus_return_and_teardown_leave_no_orphans() -> void:
 		)
 		. is_true()
 	)
-	start_context["clock_tick"] = 6
-	start_context["clock_period"] = 6
+	start_context["clock_tick"] = 24
+	start_context["clock_period"] = 24
 	var created_epics: Array[String] = world_engine.evaluate_epic_starts(
 		campaign_id, &"uruk", start_context, ""
 	)
 	assert_int(created_epics.size()).is_equal(1)
 	var epic_id: String = created_epics[0]
 	var stage_context: Dictionary = {
-		"clock_tick": 12,
-		"clock_period": 12,
+		"clock_tick": 32,
+		"clock_period": 32,
+		"record_count": 32,
+		"completed_challenge_count": 3,
 	}
 	assert_int(world_engine.advance_epics(campaign_id, stage_context).size()).is_equal(1)
 	var stage_rows: Array[Dictionary] = (

@@ -168,6 +168,47 @@ func test_world_engine_builds_a_history_specific_audit_and_heat_changes_its_chec
 		)
 		. is_true()
 	)
+	for index: int in range(9, 24):
+		var extra_payload: Dictionary = {
+			"assignment_id": "grain_reckoning",
+			"action_type": "stamp",
+			"record_tags": [],
+		}
+		var inserted: bool = database.execute(
+			"""INSERT INTO work_records(
+			id, campaign_id, actor_id, institution_id, document_type, subject,
+			outcome, consequence, created_tick, source_work_record_id, era_id,
+			petitioner_id, created_period, is_forged, payload_json
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""",
+			[
+				"grudge-live-extra-%d" % index,
+				"grudge-live-campaign",
+				"grudge-live-scribe",
+				"grudge-live-storehouse",
+				"test_tablet",
+				"Extra paper trail %d" % index,
+				"entered",
+				"The record remains in the archive.",
+				index,
+				null,
+				"uruk",
+				"",
+				10,
+				0,
+				JSON.stringify(extra_payload),
+			]
+		)
+		assert_bool(inserted).is_true()
+	(
+		assert_bool(
+			database.execute(
+				"UPDATE work_records SET created_period = 10 WHERE campaign_id = ?;",
+				["grudge-live-campaign"]
+			)
+		)
+		. is_true()
+	)
+	assert_bool(database._set_campaign_period("grudge-live-campaign", 10)).is_true()
 	var context_builder: ActionContextBuilder = ActionContextBuilder.new()
 	assert_bool(context_builder.configure(database, catalog, career_engine, clock)).is_true()
 	var context: Dictionary = context_builder.build_context(
@@ -222,7 +263,7 @@ func test_world_engine_builds_a_history_specific_audit_and_heat_changes_its_chec
 	var grudge_engine: GrudgeEngine = GrudgeEngine.new()
 	assert_bool(grudge_engine.configure(database, catalog)).is_true()
 	var next_encounter: Dictionary = grudge_engine.prepare_encounter(
-		"grudge-live-campaign", &"uruk", catalog.challenges[&"high_audit"], 0
+		"grudge-live-campaign", &"uruk", catalog.challenges[&"high_audit"], 10
 	)
 	assert_bool(next_encounter.get("eligible", false)).is_true()
 	var next_encounter_value: Variant = next_encounter.get("encounter", {})

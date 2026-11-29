@@ -491,7 +491,7 @@ func test_work_record_period_uses_campaign_period_not_sim_clock_tick() -> void:
 	await get_tree().process_frame
 	assert_bool(desk.configure(context)).is_true()
 	desk._refresh_work_log()
-	assert_bool(desk._work_log.text.contains("Period 6")).is_true()
+	assert_bool(desk._work_log.text.contains("Year 2 · Harvest (Period 7)")).is_true()
 	assert_bool(desk._work_log.text.contains("Period 24")).is_false()
 	assert_bool(desk._work_log.text.contains("Entry #1")).is_true()
 	desk.queue_free()
