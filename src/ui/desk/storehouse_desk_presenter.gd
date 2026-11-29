@@ -20,6 +20,10 @@ const RESOURCE_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/Hud/ResourceLabel"
 const WORK_LOG_PATH: NodePath = ^"Scroll/Margin/Page/WorkLog"
 const ADVANCE_PERIOD_PATH: NodePath = ^"Scroll/Margin/Page/Header/TurnGroup/AdvancePeriod"
 const CHALLENGE_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn"
+const CHALLENGE_REVIEW_HEADING_PATH: NodePath = CHALLENGE_REVIEW_HEADING_PATH
+const CHALLENGE_ARCHIVE_HEADING_PATH: NodePath = CHALLENGE_ARCHIVE_HEADING_PATH
+const ACTIVE_EPIC_HEADING_PATH: NodePath = ACTIVE_EPIC_HEADING_PATH
+const COMPLETED_EPIC_HEADING_PATH: NodePath = COMPLETED_EPIC_HEADING_PATH
 const EPIC_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/EpicColumn"
 const MAP_VIEW_PATH: NodePath = ^"Scroll/Margin/Page/MapView"
 const SKILLS_PANEL_PATH: NodePath = ^"Scroll/Margin/Page/SkillsPanel"
@@ -249,13 +253,13 @@ func _reset_desk_for_context() -> void:
 	_selected_challenge_id = ""
 	_map_view.hide()
 	_challenge_slot.hide()
-	_set_control_visible(^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeReviewHeading", false)
+	_set_control_visible(CHALLENGE_REVIEW_HEADING_PATH, false)
 	_challenge_archive.hide()
-	_set_control_visible(^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeArchiveHeading", false)
+	_set_control_visible(CHALLENGE_ARCHIVE_HEADING_PATH, false)
 	_completed_epic_hand.hide()
-	_set_control_visible(^"Scroll/Margin/Page/Columns/EpicColumn/CompletedEpicHeading", false)
+	_set_control_visible(COMPLETED_EPIC_HEADING_PATH, false)
 	_active_epic_hand.hide()
-	_set_control_visible(^"Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHeading", false)
+	_set_control_visible(ACTIVE_EPIC_HEADING_PATH, false)
 	_skills_panel.hide()
 	_inventory_panel.hide()
 	_bazaar_panel.hide()
@@ -672,7 +676,7 @@ func _refresh_challenges() -> void:
 			resolved_count += 1
 	_challenge_hand.visible = open_hand_count > 0
 	_challenge_archive.visible = resolved_count > 0
-	_set_control_visible(^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeArchiveHeading", resolved_count > 0)
+	_set_control_visible(CHALLENGE_ARCHIVE_HEADING_PATH, resolved_count > 0)
 
 
 func _refresh_epics() -> void:
@@ -755,9 +759,9 @@ func _refresh_epics() -> void:
 			_move_card(card, target_hand, 0.0)
 
 	_active_epic_hand.visible = active_epic_count > 0
-	_set_control_visible(^"Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHeading", active_epic_count > 0)
+	_set_control_visible(ACTIVE_EPIC_HEADING_PATH, active_epic_count > 0)
 	_completed_epic_hand.visible = completed_epic_count > 0
-	_set_control_visible(^"Scroll/Margin/Page/Columns/EpicColumn/CompletedEpicHeading", completed_epic_count > 0)
+	_set_control_visible(COMPLETED_EPIC_HEADING_PATH, completed_epic_count > 0)
 
 func _create_card(data: DocketCardData, card_name: String) -> DocketCard:
 	var card_node: Node = DOCKET_CARD_SCENE.instantiate()
@@ -894,7 +898,7 @@ func _on_challenge_card_clicked(card: Card) -> void:
 		return
 	if _challenge_slot.get_card() != docket_card:
 		_challenge_slot.show()
-		_set_control_visible(^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeReviewHeading", true)
+		_set_control_visible(CHALLENGE_REVIEW_HEADING_PATH, true)
 		var previous: Card = _challenge_slot.get_card()
 		if previous != null:
 			_move_card(previous, _challenge_hand, 0.0)
@@ -909,7 +913,7 @@ func _on_challenge_slot_card_added(card: Card, _index: int) -> void:
 	var data: DocketCardData = data_value
 	_selected_challenge_id = data.record_id
 	_challenge_slot.show()
-	_set_control_visible(^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeReviewHeading", true)
+	_set_control_visible(CHALLENGE_REVIEW_HEADING_PATH, true)
 	_render_challenge_options()
 	_stage.focus_challenge()
 
@@ -921,7 +925,7 @@ func _on_challenge_slot_card_removed(card: Card, _index: int) -> void:
 		if data.record_id == _selected_challenge_id:
 			_selected_challenge_id = ""
 			_challenge_slot.hide()
-			_set_control_visible(^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeReviewHeading", false)
+			_set_control_visible(CHALLENGE_REVIEW_HEADING_PATH, false)
 			_close_challenge_dialogue()
 			_clear_buttons(_challenge_buttons)
 
