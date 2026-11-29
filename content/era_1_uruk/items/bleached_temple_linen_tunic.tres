@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bleached_temple_linen_tunic"
+display_name = "Bleached Temple Linen Tunic"
+description = "A clean linen tunic. Its careful presentation makes an official inspection less likely to turn hostile."
+item_kind = &"clothing"
+max_stack = 1
+equip_slot = &"clothing"
+metadata = {"bazaar_price":5,"grade":"fine","material":"linen"}
+passive_modifiers = {"exposure_risk_delta":-0.05}

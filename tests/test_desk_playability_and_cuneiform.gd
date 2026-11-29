@@ -69,7 +69,7 @@ func _instantiate_desk() -> StorehouseDeskPresenter:
 
 func test_shared_civic_docket_rotates_through_eight_assignments_for_all_careers() -> void:
 	var catalog := _load_catalog()
-	assert_int(catalog.assignments.size()).is_equal(16)
+	assert_int(catalog.assignments.size()).is_equal(17)
 	for assignment_id: StringName in SHARED_ASSIGNMENT_IDS:
 		var assignment: AssignmentDef = catalog.assignments.get(assignment_id)
 		assert_object(assignment).is_not_null()

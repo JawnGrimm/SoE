@@ -104,6 +104,9 @@ func build_context(
 		context["forgery_risk_delta"] = ActionValue.to_float(
 			item_modifiers.get("forgery_risk_delta", 0.0)
 		)
+		context["travel_cost_delta"] = ActionValue.to_float(
+			item_modifiers.get("travel_cost_delta", 0.0)
+		)
 		for modifier_key: Variant in item_modifiers:
 			var modifier_name: String = str(modifier_key)
 			if modifier_name.begins_with("skill_bonus_"):

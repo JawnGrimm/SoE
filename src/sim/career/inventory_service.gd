@@ -2,7 +2,7 @@ class_name InventoryService
 extends RefCounted
 
 const BAG_SIZE: int = 12
-const EQUIPMENT_SLOTS: Array[StringName] = [&"seal", &"stylus"]
+const EQUIPMENT_SLOTS: Array[StringName] = [&"seal", &"stylus", &"clothing", &"footwear"]
 
 var _database: CampaignDB
 var _catalog: ContentCatalog
@@ -30,6 +30,54 @@ func configure(database: CampaignDB, catalog: ContentCatalog) -> bool:
 
 func get_item_definition(item_id: StringName) -> ItemDef:
 	return _catalog.items.get(item_id) if _catalog != null else null
+
+
+func get_bazaar_items() -> Array[ItemDef]:
+	var stock: Array[ItemDef] = []
+	if _catalog == null:
+		return stock
+	for definition: ItemDef in _catalog.items.values():
+		if get_bazaar_price(definition.id) > 0:
+			stock.append(definition)
+	stock.sort_custom(_sort_bazaar_items)
+	return stock
+
+
+func get_bazaar_price(item_id: StringName) -> int:
+	var definition: ItemDef = get_item_definition(item_id)
+	if definition == null:
+		return 0
+	return maxi(0, ActionValue.to_int(definition.metadata.get("bazaar_price", 0)))
+
+
+func purchase_item(
+	campaign_id: String, career_id: String, item_id: StringName, amount: int = 1
+) -> bool:
+	var definition: ItemDef = get_item_definition(item_id)
+	var unit_price: int = get_bazaar_price(item_id)
+	if (
+		definition == null
+		or unit_price < 1
+		or amount < 1
+		or amount > 999
+		or not _database.begin_transaction()
+	):
+		return false
+	var total_price: int = unit_price * amount
+	var success: bool = consume_item(campaign_id, career_id, &"silver_shekel", total_price, true)
+	if success:
+		success = add_item(campaign_id, career_id, item_id, amount, true)
+	if not success:
+		_database.rollback_transaction()
+		return false
+	if not _database.commit_transaction():
+		_database.rollback_transaction()
+		return false
+	return true
+
+
+func _sort_bazaar_items(left: ItemDef, right: ItemDef) -> bool:
+	return left.display_name < right.display_name
 
 
 func get_inventory(campaign_id: String, career_id: String) -> Dictionary:
@@ -83,10 +131,14 @@ func _build_starter_inventory(starter_value: Variant) -> Dictionary:
 		if not bag.add(item_id, amount, false).ok:
 			return {}
 	var equipped: IKContainer = _container_from(inventory.get("equipped", []), &"tool_drawer")
+	var starter_equipment: Dictionary = {
+		&"seal": &"official_storehouse_seal",
+		&"stylus": &"reed_stylus_sharpened",
+	}
 	for slot_type: StringName in EQUIPMENT_SLOTS:
-		var item_id: StringName = (
-			&"official_storehouse_seal" if slot_type == &"seal" else &"reed_stylus_sharpened"
-		)
+		var item_id: StringName = StringName(str(starter_equipment.get(slot_type, "")))
+		if item_id.is_empty():
+			continue
 		var bag_slots: PackedInt32Array = bag.find_slots(item_id)
 		var target_slot: int = EQUIPMENT_SLOTS.find(slot_type)
 		if not bag_slots.is_empty() and equipped.is_slot_empty(target_slot):
@@ -323,7 +375,7 @@ func _career_state(campaign_id: String, career_id: String) -> Dictionary:
 
 
 func _empty_inventory() -> Dictionary:
-	return {"bag": [], "equipped": [{}, {}]}
+	return {"bag": [], "equipped": [{}, {}, {}, {}]}
 
 
 func _container_from(saved_value: Variant, container_id: StringName) -> IKContainer:
@@ -335,6 +387,10 @@ func _container_from(saved_value: Variant, container_id: StringName) -> IKContai
 	if not saved_value is Array:
 		return container
 	var saved: Array = saved_value
+	var restored_slots: Array = []
+	restored_slots.resize(container.size())
+	restored_slots.fill(null)
+	var restore_transaction := IKTransaction.new()
 	for index: int in mini(saved.size(), container.size()):
 		if not saved[index] is Dictionary:
 			continue
@@ -343,7 +399,24 @@ func _container_from(saved_value: Variant, container_id: StringName) -> IKContai
 		var amount: int = ActionValue.to_int(stack_data.get("amount", 0))
 		if item_id == &"" or amount <= 0 or not _item_database.has_item(item_id):
 			continue
-		container.add(item_id, amount, false, ActionValue.to_dictionary(stack_data.get("data", {})))
+		var item_definition: IKItemDefinition = _item_database.get_item(item_id)
+		if amount > item_definition.get_effective_max_stack():
+			continue
+		var stack := IKItemStack.new(
+			item_id, amount, "", ActionValue.to_dictionary(stack_data.get("data", {}))
+		)
+		if not container.can_accept(index, stack):
+			continue
+		restored_slots[index] = stack
+		restore_transaction.add(container, item_id, amount, false, stack.data)
+	var restore_result: IKResult = restore_transaction.rearrange(container, restored_slots).commit()
+	if not restore_result.ok:
+		push_warning(
+			(
+				"Inventory %s could not restore saved slots: %s"
+				% [container_id, restore_result.message]
+			)
+		)
 	return container
 
 

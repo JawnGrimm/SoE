@@ -24,6 +24,7 @@ const EPIC_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/EpicColumn"
 const MAP_VIEW_PATH: NodePath = ^"Scroll/Margin/Page/MapView"
 const SKILLS_PANEL_PATH: NodePath = ^"Scroll/Margin/Page/SkillsPanel"
 const INVENTORY_PANEL_PATH: NodePath = ^"Scroll/Margin/Page/InventoryPanel"
+const BAZAAR_PANEL_PATH: NodePath = ^"Scroll/Margin/Page/BazaarPanel"
 
 var _context: Dictionary = {}
 var _known_descendant_actor_ids: Dictionary = {}
@@ -74,6 +75,8 @@ var _selected_challenge_id: String = ""
 @onready var _skills_toggle_button: Button = %SkillsButton
 @onready var _inventory_toggle_button: Button = %InventoryToggle
 @onready var _inventory_panel: InventoryPanel = get_node(INVENTORY_PANEL_PATH) as InventoryPanel
+@onready var _bazaar_toggle_button: Button = %BazaarToggle
+@onready var _bazaar_panel: BazaarPanel = get_node(BAZAAR_PANEL_PATH) as BazaarPanel
 
 
 func _ready() -> void:
@@ -82,6 +85,8 @@ func _ready() -> void:
 	_map_toggle_button.pressed.connect(_on_map_toggle_pressed)
 	_skills_toggle_button.pressed.connect(_on_skills_toggle_pressed)
 	_inventory_toggle_button.pressed.connect(_on_inventory_toggle_pressed)
+	_bazaar_toggle_button.pressed.connect(_on_bazaar_toggle_pressed)
+	_bazaar_panel.purchase_completed.connect(_on_bazaar_purchase_completed)
 	_map_view.travel_requested.connect(_on_travel_requested)
 	_challenge_slot.card_added.connect(_on_challenge_slot_card_added)
 	_challenge_slot.card_removed.connect(_on_challenge_slot_card_removed)
@@ -172,6 +177,11 @@ func configure(context: Dictionary) -> bool:
 			str(_context["campaign_id"]),
 			str(_context["career_id"])
 		)
+		or not _bazaar_panel.configure(
+			_resolver.get_inventory_service(),
+			str(_context["campaign_id"]),
+			str(_context["career_id"])
+		)
 	):
 		return false
 	var skill_service: SkillAbilityService = _resolver.get_skill_ability_service()
@@ -223,6 +233,10 @@ func get_assignment_action_button(action_id: String) -> Button:
 	return _assignment_dialogue_modal.get_action_button(action_id)
 
 
+func get_bazaar_purchase_button(item_id: StringName) -> Button:
+	return _bazaar_panel.get_purchase_button(item_id)
+
+
 func get_challenge_option_button(option_id: String) -> Button:
 	return _find_button(_challenge_buttons, "ChallengeOption_%s" % option_id)
 
@@ -265,6 +279,23 @@ func _on_inventory_toggle_pressed() -> void:
 		_inventory_panel.refresh()
 
 
+func _on_bazaar_toggle_pressed() -> void:
+	_bazaar_panel.visible = not _bazaar_panel.visible
+	_bazaar_toggle_button.text = (
+		"Hide Quartermaster / Bazaar" if _bazaar_panel.visible else "Quartermaster / Bazaar"
+	)
+	if _bazaar_panel.visible:
+		_bazaar_panel.refresh()
+
+
+func _on_bazaar_purchase_completed(item_id: StringName) -> void:
+	if _inventory_panel.visible:
+		_inventory_panel.refresh()
+	var item: ItemDef = _resolver.get_inventory_service().get_item_definition(item_id)
+	var item_name: String = item.display_name if item != null else str(item_id)
+	_status_label.text = "%s purchased from the quartermaster." % item_name
+
+
 func _on_travel_requested(destination_location_id: String) -> void:
 	var campaign_id: String = str(_context["campaign_id"])
 	var actor_id: String = str(_context["actor_id"])
@@ -301,6 +332,8 @@ func _refresh_all() -> void:
 	_refresh_work_log()
 	if _skills_panel != null:
 		_skills_panel.refresh_state()
+	if _bazaar_panel != null and _bazaar_panel.visible:
+		_bazaar_panel.refresh()
 
 
 func _refresh_assignments() -> void:
