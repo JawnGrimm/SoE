@@ -495,7 +495,10 @@ func _validate_assignment_details(
 				continue
 			var delta_dictionary: Dictionary = deltas_value
 			for delta: Variant in delta_dictionary.values():
-				if not (delta is int or delta is float):
+				if delta_key == "skill_deltas":
+					if not delta is int:
+						errors.append("%s skill_deltas values must be integers." % prefix)
+				elif not (delta is int or delta is float):
 					errors.append("%s %s values must be numeric." % [prefix, delta_key])
 		var risk_value: Variant = effects.get(
 			"exposure_risk_delta", margin.get("exposure_risk_delta", 0.0)
