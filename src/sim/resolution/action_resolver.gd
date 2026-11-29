@@ -277,9 +277,13 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 			failure_message = "The era location graph could not be loaded."
 			break
 		LocationGraphState.apply_overrides(runtime, _database._get_route_overrides(campaign_id))
-		if _inventory_service.has_item(campaign_id, career_id, &"forged_gate_pass"):
-			runtime.unlock_edge("city_garrison", "outer_village")
-			runtime.unlock_edge("outer_village", "city_garrison")
+		for route_unlock: Dictionary in _inventory_service.get_route_unlocks(campaign_id, career_id):
+			var route_from: String = str(route_unlock.get("from_id", ""))
+			var route_to: String = str(route_unlock.get("to_id", ""))
+			if not route_from.is_empty() and not route_to.is_empty():
+				runtime.unlock_edge(route_from, route_to)
+				if bool(route_unlock.get("bidirectional", false)):
+					runtime.unlock_edge(route_to, route_from)
 		var current_id: String = _database._get_current_location(campaign_id, command.actor_id)
 		if current_id.is_empty():
 			current_id = str(
