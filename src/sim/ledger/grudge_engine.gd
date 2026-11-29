@@ -16,10 +16,7 @@ func configure(database: CampaignDB, catalog: ContentCatalog) -> bool:
 
 
 func prepare_encounter(
-	campaign_id: String,
-	era_id: StringName,
-	challenge: ChallengeDef,
-	current_period: int
+	campaign_id: String, era_id: StringName, challenge: ChallengeDef, current_period: int
 ) -> Dictionary:
 	var result: Dictionary = {
 		"eligible": false,
@@ -70,17 +67,20 @@ func prepare_encounter(
 		)
 		var institution_id: String = str(record.get("institution_id", ""))
 		var grudge_id: String = _stable_id(campaign_id, work_record_id)
-		if not _ledger.register_grudge(
-			{
-				"id": grudge_id,
-				"campaign_id": campaign_id,
-				"work_record_id": work_record_id,
-				"petitioner_id": petitioner_id,
-				"institution_id": institution_id,
-				"event_kind": event_kind,
-				"grudge_weight": event_weight,
-				"created_period": created_period,
-			}
+		if not (
+			_ledger
+			. register_grudge(
+				{
+					"id": grudge_id,
+					"campaign_id": campaign_id,
+					"work_record_id": work_record_id,
+					"petitioner_id": petitioner_id,
+					"institution_id": institution_id,
+					"event_kind": event_kind,
+					"grudge_weight": event_weight,
+					"created_period": created_period,
+				}
+			)
 		):
 			registration_failed = true
 			break
@@ -112,8 +112,9 @@ func prepare_encounter(
 			if not groups.has(group_key):
 				groups[group_key] = {"weight": 0, "events": []}
 			var group: Dictionary = groups[group_key]
-			group["weight"] = ActionValue.to_int(group.get("weight", 0)) + ActionValue.to_int(
-				grudge.get("grudge_weight", 0)
+			group["weight"] = (
+				ActionValue.to_int(group.get("weight", 0))
+				+ ActionValue.to_int(grudge.get("grudge_weight", 0))
 			)
 			var events_value: Variant = group.get("events", [])
 			var events: Array = events_value if events_value is Array else []
@@ -136,17 +137,19 @@ func prepare_encounter(
 			var group: Dictionary = groups[group_key]
 			if ActionValue.to_int(group.get("weight", 0)) < minimum_weight:
 				continue
-			if selected_group.is_empty() or ActionValue.to_int(group.get("weight", 0)) > ActionValue.to_int(
-				selected_group.get("weight", 0)
+			if (
+				selected_group.is_empty()
+				or (
+					ActionValue.to_int(group.get("weight", 0))
+					> ActionValue.to_int(selected_group.get("weight", 0))
+				)
 			):
 				selected_group = group
 				selected_group_key = group_key
 		if selected_group.is_empty():
 			break
 		var selected_events_value: Variant = selected_group.get("events", [])
-		var selected_events: Array = (
-			selected_events_value if selected_events_value is Array else []
-		)
+		var selected_events: Array = selected_events_value if selected_events_value is Array else []
 		if selected_events.is_empty():
 			break
 		selected_events.sort_custom(_grudge_priority_before)
@@ -173,11 +176,15 @@ func prepare_encounter(
 			if not petitioner_actor_id.is_empty()
 			else {}
 		)
-		var record_payload: Dictionary = _parse_dictionary(selected_grudge.get("payload_json", "{}"))
+		var record_payload: Dictionary = _parse_dictionary(
+			selected_grudge.get("payload_json", "{}")
+		)
 		var petitioner_name: String = str(
 			petitioner_record.get(
 				"display_name",
-				record_payload.get("petitioner_name", config.get("institutional_claimant_label", ""))
+				record_payload.get(
+					"petitioner_name", config.get("institutional_claimant_label", "")
+				)
 			)
 		)
 		if petitioner_name.strip_edges().is_empty():
@@ -249,21 +256,14 @@ func prepare_encounter(
 
 
 func _resolve_relationship(
-	campaign_id: String,
-	auditor: Dictionary,
-	petitioner: Dictionary,
-	config: Dictionary
+	campaign_id: String, auditor: Dictionary, petitioner: Dictionary, config: Dictionary
 ) -> String:
 	var terms_value: Variant = config.get("relationship_terms", {})
 	var terms: Dictionary = terms_value if terms_value is Dictionary else {}
-	var institutional_relation: String = str(
-		config.get("institutional_relationship_label", "")
-	)
+	var institutional_relation: String = str(config.get("institutional_relationship_label", ""))
 	var relationship: String = ""
 	if not terms.is_empty() and not auditor.is_empty() and not petitioner.is_empty():
-		var auditor_payload: Dictionary = _parse_dictionary(
-			auditor.get("actor_payload_json", "{}")
-		)
+		var auditor_payload: Dictionary = _parse_dictionary(auditor.get("actor_payload_json", "{}"))
 		var petitioner_payload: Dictionary = _parse_dictionary(
 			petitioner.get("actor_payload_json", "{}")
 		)
@@ -276,9 +276,7 @@ func _resolve_relationship(
 		elif not auditor_parent.is_empty() and auditor_parent == petitioner_parent:
 			relationship = str(terms.get("sibling", ""))
 		elif not auditor_parent.is_empty() and not petitioner_parent.is_empty():
-			var auditor_parent_record: Dictionary = _ledger.get_actor(
-				campaign_id, auditor_parent
-			)
+			var auditor_parent_record: Dictionary = _ledger.get_actor(campaign_id, auditor_parent)
 			var petitioner_parent_record: Dictionary = _ledger.get_actor(
 				campaign_id, petitioner_parent
 			)
@@ -292,15 +290,9 @@ func _resolve_relationship(
 					"parent_actor_id", ""
 				)
 			)
-			if (
-				not auditor_grandparent.is_empty()
-				and auditor_grandparent == petitioner_parent
-			):
+			if not auditor_grandparent.is_empty() and auditor_grandparent == petitioner_parent:
 				relationship = str(terms.get("nibling_of", ""))
-			elif (
-				not petitioner_grandparent.is_empty()
-				and petitioner_grandparent == auditor_parent
-			):
+			elif not petitioner_grandparent.is_empty() and petitioner_grandparent == auditor_parent:
 				relationship = str(terms.get("avuncular_to", ""))
 	return relationship if not relationship.is_empty() else institutional_relation
 
@@ -343,9 +335,4 @@ func _stable_id(campaign_id: String, work_record_id: String) -> String:
 
 
 func _ready() -> bool:
-	return (
-		_database != null
-		and _database.is_open()
-		and _ledger != null
-		and _catalog != null
-	)
+	return _database != null and _database.is_open() and _ledger != null and _catalog != null
