@@ -271,6 +271,8 @@ func test_passive_exposure_reduction_and_active_ability_modifiers() -> void:
 	var options: Dictionary = context["options"]
 	var campaign_id: String = str(options["campaign_id"])
 	var career_id: String = str(options["career_id"])
+	var career_engine: CareerEngine = context["career_engine"]
+	assert_bool(career_engine.add_xp(campaign_id, career_id, 340)).is_true()
 	for _rank in 3:
 		assert_bool(service.learn_skill(campaign_id, career_id, &"civil_accounting")).is_true()
 	assert_bool(service.learn_skill(campaign_id, career_id, &"civil_administration")).is_true()
