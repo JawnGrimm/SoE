@@ -72,8 +72,10 @@ func advance_period(
 	var state: Dictionary = career.get("career_state", {})
 	var period: int = maxi(0, ActionValue.to_int(state.get("docket_period", 0))) + 1
 	state["docket_period"] = period
+	var draw_context: Dictionary = context.duplicate(true)
+	draw_context["clock_period"] = period
 	state["current_docket"] = _to_strings(
-		_draw_docket(career, period, era_id, institution_id, context)
+		_draw_docket(career, period, era_id, institution_id, draw_context)
 	)
 	return _save_state(campaign_id, career_id, state)
 
