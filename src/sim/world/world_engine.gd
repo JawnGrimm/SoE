@@ -524,11 +524,12 @@ func evaluate_epic_starts(
 	var created: Array[String] = []
 	if not _ready():
 		return created
+	var epic_context: Dictionary = _context_with_audit_heat(campaign_id, context)
 	for definition: EpicDef in _catalog.epics.values():
 		if not definition.era_ids.has(era_id):
 			continue
 		var result: Dictionary = _evaluator.evaluate_boolean(
-			definition.start_condition_expr, context
+			definition.start_condition_expr, epic_context
 		)
 		if not _as_bool(result.get("ok", false)) or not _as_bool(result.get("value", false)):
 			continue
@@ -595,6 +596,7 @@ func advance_epics(campaign_id: String, context: Dictionary) -> Array[Dictionary
 	var advanced: Array[Dictionary] = []
 	if not _ready():
 		return advanced
+	var epic_context: Dictionary = _context_with_audit_heat(campaign_id, context)
 	var rows: Array[Dictionary] = (
 		_database
 		. query(
@@ -619,7 +621,7 @@ func advance_epics(campaign_id: String, context: Dictionary) -> Array[Dictionary
 		var expression: String = str(stage.get("advance_expr", ""))
 		if expression.is_empty():
 			continue
-		var result: Dictionary = _evaluator.evaluate_boolean(expression, context)
+		var result: Dictionary = _evaluator.evaluate_boolean(expression, epic_context)
 		if not _as_bool(result.get("ok", false)) or not _as_bool(result.get("value", false)):
 			continue
 		var stage_rows: Array[Dictionary] = (
@@ -702,6 +704,14 @@ func advance_epics(campaign_id: String, context: Dictionary) -> Array[Dictionary
 				)
 			)
 	return advanced
+
+
+func _context_with_audit_heat(campaign_id: String, context: Dictionary) -> Dictionary:
+	var enriched_context: Dictionary = context.duplicate(true)
+	var audit_heat: int = _grudge_ledger.get_cumulative_audit_heat(campaign_id)
+	enriched_context["cumulative_audit_heat"] = audit_heat
+	enriched_context["audit_heat"] = audit_heat
+	return enriched_context
 
 
 func _stable_id(prefix: String, parts: Array) -> String:
