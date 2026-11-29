@@ -24,9 +24,10 @@ func _append_history_records(
 	campaign_id: String,
 	actor_id: String,
 	institution_id: String,
-	count: int
+	count: int,
+	start_index: int = 0
 ) -> void:
-	for index: int in range(count):
+	for index: int in range(start_index, start_index + count):
 		var record: Dictionary = {
 			"campaign_id": campaign_id,
 			"actor_id": actor_id,
@@ -166,9 +167,9 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 	var career_engine: CareerEngine = CareerEngine.new()
 	assert_bool(career_engine.configure(database, catalog)).is_true()
 	_append_history_records(
-		career_engine, "uruk-content-campaign", "uruk-content-scribe", "uruk-content-storehouse", 7
+		career_engine, "uruk-content-campaign", "uruk-content-scribe", "uruk-content-storehouse", 23
 	)
-	for period_index: int in range(6):
+	for period_index: int in range(10):
 		var early_period: ActionCommand = ActionCommand.new()
 		early_period.command_id = "uruk-content-early-period-%d" % period_index
 		early_period.actor_id = "uruk-content-scribe"
@@ -207,6 +208,8 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 	assert_str(str(challenge_rows[0]["source_work_record_id"])).is_equal(
 		"uruk-content-grain-record"
 	)
+	assert_bool(career_engine.add_xp("uruk-content-campaign", "uruk-content-career", 1200)).is_true()
+	assert_bool(database._set_campaign_period("uruk-content-campaign", 24)).is_true()
 	var challenge_command: ActionCommand = ActionCommand.new()
 	challenge_command.command_id = "uruk-content-resolve-dispute"
 	challenge_command.actor_id = "uruk-content-scribe"
@@ -235,7 +238,7 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 	}
 	var period_result: ResolutionResult = resolver.advance_period(period_command)
 	assert_bool(period_result.accepted).is_true()
-	for period_index: int in range(17):
+	for period_index: int in range(7):
 		var later_period: ActionCommand = ActionCommand.new()
 		later_period.command_id = "uruk-content-later-period-%d" % period_index
 		later_period.actor_id = "uruk-content-scribe"
@@ -249,6 +252,23 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 			"amount": 1,
 		}
 		assert_bool(resolver.advance_period(later_period).accepted).is_true()
+	_append_history_records(
+		career_engine, "uruk-content-campaign", "uruk-content-scribe", "uruk-content-storehouse", 6, 23
+	)
+	for period_index: int in range(7, 15):
+		var next_period: ActionCommand = ActionCommand.new()
+		next_period.command_id = "uruk-content-final-period-%d" % period_index
+		next_period.actor_id = "uruk-content-scribe"
+		next_period.action_type = &"advance_period"
+		next_period.issued_tick = clock.tick
+		next_period.payload = {
+			"campaign_id": "uruk-content-campaign",
+			"career_id": "uruk-content-career",
+			"era_id": "uruk",
+			"institution_id": "uruk-content-storehouse",
+			"amount": 1,
+		}
+		assert_bool(resolver.advance_period(next_period).accepted).is_true()
 	var epic_rows: Array[Dictionary] = database.query(
 		"SELECT outcome FROM epics WHERE campaign_id = ?;", ["uruk-content-campaign"]
 	)
@@ -257,7 +277,7 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 	var record_rows: Array[Dictionary] = database.query(
 		"SELECT id FROM work_records WHERE campaign_id = ?;", ["uruk-content-campaign"]
 	)
-	assert_int(record_rows.size()).is_equal(8)
+	assert_int(record_rows.size()).is_equal(36)
 	assert_bool(database.close_database()).is_true()
 
 
