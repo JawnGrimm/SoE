@@ -1,7 +1,8 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://src/ui/desk/storehouse_desk_presenter.gd" id="1"]
 [ext_resource type="PackedScene" path="res://src/ui/desk/desk_stage.tscn" id="2"]
+[ext_resource type="Script" path="res://src/ui/desk/docket_card_slot.gd" id="3"]
 [ext_resource type="Script" path="res://addons/simple_cards/containers/hand/card_hand.gd" id="4"]
 [ext_resource type="PackedScene" path="res://src/ui/map/travel_map_view.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://src/ui/skills/skills_panel.tscn" id="6"]

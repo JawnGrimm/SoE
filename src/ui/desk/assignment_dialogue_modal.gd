@@ -47,7 +47,9 @@ func configure(assignment: AssignmentDef, preview: Dictionary) -> bool:
 
 func get_action_button(action_id: String) -> Button:
 	var value: Variant = _action_buttons.get(action_id)
-	return value as Button if value is Button else null
+	if value is Button:
+		return value
+	return null
 
 
 func show_message(message: String) -> void:

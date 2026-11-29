@@ -31,6 +31,10 @@ jobs:
       - name: Install pinned gdtoolkit
         run: python -m pip install -r requirements-dev.txt
 
+      - name: Display formatter suggestions for PR 18 files
+        run: |
+          gdformat --diff src/ui/desk/assignment_dialogue_modal.gd src/ui/desk/storehouse_desk_presenter.gd tests/test_desk_playability_and_cuneiform.gd || true
+
       - name: Lint tracked project scripts
         shell: bash
         run: |
