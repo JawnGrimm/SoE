@@ -158,6 +158,7 @@ func _ready() -> void:
 		_retire_button.text = "Retire & Pass the Stylus"
 		_retire_button.pressed.connect(_on_retire_pressed)
 		get_node("Scroll/Margin/Page/Header/TurnGroup").add_child(_retire_button)
+	_modal_coordinator.configure(self)
 
 
 func configure(context: Dictionary) -> bool:
@@ -202,6 +203,8 @@ func configure(context: Dictionary) -> bool:
 		or not _career_engine.configure(_database, _catalog)
 	):
 		return false
+	_open_files_helper.configure(self)
+	_modal_coordinator.configure(self)
 	if (
 		not _skills_panel.configure(
 			_resolver.get_skill_ability_service(),

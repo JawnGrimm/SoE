@@ -6,112 +6,163 @@ const ASSIGNMENT_DIALOGUE_SCENE: PackedScene = preload(
 )
 const EPIC_DOSSIER_SCENE: PackedScene = preload("res://src/ui/desk/epic_dossier_panel.tscn")
 
-var _desk: Variant
+var _desk: Node
+var _resolver: ActionResolver
+var _catalog: ContentCatalog
+var _clock: SimClock
+var _context: Dictionary = {}
+var _database: CampaignDB
+var _era: EraDef
+var _stage: DeskStageController
+var _status_label: Label
+var _inventory_panel: InventoryPanel
+var _challenge_archive: CardHand
+var _challenge_buttons: VBoxContainer
+var _challenge_column: VBoxContainer
+var _challenge_hand: CardHand
+var _challenge_slot: DocketCardSlot
+var _epic_dossier_panel: EpicDossierPanel
+var _assignment_dialogue_modal: AssignmentDialogueModal
+var _challenge_dialogue_modal: AssignmentDialogueModal
 
 
-@warning_ignore("unsafe_method_access")
-func configure(desk: Variant) -> void:
+func configure(desk: Node) -> void:
 	_desk = desk
+	var resolver_value: Variant = desk.get("_resolver")
+	_resolver = resolver_value if resolver_value is ActionResolver else null
+	var catalog_value: Variant = desk.get("_catalog")
+	_catalog = catalog_value if catalog_value is ContentCatalog else null
+	var clock_value: Variant = desk.get("_clock")
+	_clock = clock_value if clock_value is SimClock else null
+	var context_value: Variant = desk.get("_context")
+	_context = context_value if context_value is Dictionary else {}
+	var database_value: Variant = desk.get("_database")
+	_database = database_value if database_value is CampaignDB else null
+	var era_value: Variant = desk.get("_era")
+	_era = era_value if era_value is EraDef else null
+	var stage_value: Variant = desk.get("_stage")
+	_stage = stage_value if stage_value is DeskStageController else null
+	var status_value: Variant = desk.get("_status_label")
+	_status_label = status_value if status_value is Label else null
+	var inventory_value: Variant = desk.get("_inventory_panel")
+	_inventory_panel = inventory_value if inventory_value is InventoryPanel else null
+	var archive_value: Variant = desk.get("_challenge_archive")
+	_challenge_archive = archive_value if archive_value is CardHand else null
+	var buttons_value: Variant = desk.get("_challenge_buttons")
+	_challenge_buttons = buttons_value if buttons_value is VBoxContainer else null
+	var column_value: Variant = desk.get("_challenge_column")
+	_challenge_column = column_value if column_value is VBoxContainer else null
+	var hand_value: Variant = desk.get("_challenge_hand")
+	_challenge_hand = hand_value if hand_value is CardHand else null
+	var slot_value: Variant = desk.get("_challenge_slot")
+	_challenge_slot = slot_value if slot_value is DocketCardSlot else null
+	var dossier_value: Variant = desk.get("_epic_dossier_panel")
+	_epic_dossier_panel = dossier_value if dossier_value is EpicDossierPanel else null
+	var assignment_modal_value: Variant = desk.get("_assignment_dialogue_modal")
+	_assignment_dialogue_modal = (
+		assignment_modal_value if assignment_modal_value is AssignmentDialogueModal else null
+	)
+	var challenge_modal_value: Variant = desk.get("_challenge_dialogue_modal")
+	_challenge_dialogue_modal = (
+		challenge_modal_value if challenge_modal_value is AssignmentDialogueModal else null
+	)
 
-
-@warning_ignore("unsafe_method_access")
 func _open_assignment_dialogue(assignment: AssignmentDef, open_file: Dictionary = {}) -> void:
 	_close_assignment_dialogue()
-	_desk._selected_assignment_id = assignment.id
-	_desk._selected_open_file_id = str(open_file.get("file_id", ""))
-	var preview: Dictionary = _desk._resolver.preview_assignment_actions(
-		str(_desk._context["campaign_id"]),
-		str(_desk._context["career_id"]),
-		str(_desk._context["actor_id"]),
-		_desk._era.id,
-		str(_desk._context["institution_id"]),
+	_desk.set("_selected_assignment_id", assignment.id)
+	_desk.set("_selected_open_file_id", str(open_file.get("file_id", "")))
+	var preview: Dictionary = _resolver.preview_assignment_actions(
+		str(_context["campaign_id"]),
+		str(_context["career_id"]),
+		str(_context["actor_id"]),
+		_era.id,
+		str(_context["institution_id"]),
 		assignment.id,
-		_desk._selected_open_file_id
+		_desk.get("_selected_open_file_id")
 	)
-	if not _desk._as_bool(preview.get("ok", false)):
-		_desk._status_label.text = str(preview.get("message", "No actions are available."))
-		_desk._selected_assignment_id = &""
+	if not bool(_desk.call("_as_bool", preview.get("ok", false))):
+		_status_label.text = str(preview.get("message", "No actions are available."))
+		_desk.set("_selected_assignment_id", &"")
 		return
 	var modal_node: Node = ASSIGNMENT_DIALOGUE_SCENE.instantiate()
 	if not modal_node is AssignmentDialogueModal:
 		if modal_node != null:
 			modal_node.free()
-		_desk._status_label.text = "The petitioner record could not be opened."
-		_desk._selected_assignment_id = &""
+		_status_label.text = "The petitioner record could not be opened."
+		_desk.set("_selected_assignment_id", &"")
 		return
-	_desk._assignment_dialogue_modal = modal_node
-	_desk.add_child(_desk._assignment_dialogue_modal)
-	if not _desk._assignment_dialogue_modal.configure(assignment, preview, open_file):
+	_assignment_dialogue_modal = modal_node
+	_desk.set("_assignment_dialogue_modal", _assignment_dialogue_modal)
+	_desk.add_child(_assignment_dialogue_modal)
+	if not _assignment_dialogue_modal.configure(assignment, preview, open_file):
 		_close_assignment_dialogue()
-		_desk._status_label.text = "This petition is missing its authored dialogue or tablet record."
-		_desk._selected_assignment_id = &""
+		_status_label.text = "This petition is missing its authored dialogue or tablet record."
+		_desk.set("_selected_assignment_id", &"")
 		return
-	_desk._assignment_dialogue_modal.action_selected.connect(_on_assignment_action_pressed)
-	_desk._assignment_dialogue_modal.dismissed.connect(
-		_on_assignment_dialogue_dismissed.bind(_desk._assignment_dialogue_modal)
+	_assignment_dialogue_modal.action_selected.connect(_on_assignment_action_pressed)
+	_assignment_dialogue_modal.dismissed.connect(
+		_on_assignment_dialogue_dismissed.bind(_assignment_dialogue_modal)
 	)
 
 
-@warning_ignore("unsafe_method_access")
 func _on_assignment_dialogue_dismissed(modal: AssignmentDialogueModal) -> void:
-	if _desk._assignment_dialogue_modal == modal:
-		_desk._assignment_dialogue_modal = null
-	_desk._selected_assignment_id = &""
-	_desk._selected_open_file_id = ""
-	_desk._stage.focus_overview()
+	if _assignment_dialogue_modal == modal:
+		_assignment_dialogue_modal = null
+	_desk.set("_assignment_dialogue_modal", null)
+	_desk.set("_selected_assignment_id", &"")
+	_desk.set("_selected_open_file_id", "")
+	_stage.focus_overview()
 
 
-@warning_ignore("unsafe_method_access")
 func _close_assignment_dialogue() -> void:
-	if is_instance_valid(_desk._assignment_dialogue_modal):
-		var modal: AssignmentDialogueModal = _desk._assignment_dialogue_modal
-		_desk._assignment_dialogue_modal = null
+	if is_instance_valid(_assignment_dialogue_modal):
+		var modal: AssignmentDialogueModal = _assignment_dialogue_modal
+		_assignment_dialogue_modal = null
+	_desk.set("_assignment_dialogue_modal", null)
 		modal.close_dialogue()
 
 
-@warning_ignore("unsafe_method_access")
 func _on_assignment_action_pressed(action_id: String) -> void:
-	var assignment: AssignmentDef = _desk._catalog.assignments.get(_desk._selected_assignment_id)
+	var assignment: AssignmentDef = _catalog.assignments.get(_desk.get("_selected_assignment_id"))
 	if assignment == null:
 		return
 	var command: ActionCommand = ActionCommand.new()
-	command.command_id = "desk-work-%s-%d" % [str(_desk._context["campaign_id"]), _desk._clock.tick]
-	command.actor_id = str(_desk._context["actor_id"])
+	command.command_id = "desk-work-%s-%d" % [str(_context["campaign_id"]), _clock.tick]
+	command.actor_id = str(_context["actor_id"])
 	command.action_type = &"resolve_assignment"
-	command.issued_tick = _desk._clock.tick
+	command.issued_tick = _clock.tick
 	command.payload = {
-		"campaign_id": str(_desk._context["campaign_id"]),
-		"career_id": str(_desk._context["career_id"]),
+		"campaign_id": str(_context["campaign_id"]),
+		"career_id": str(_context["career_id"]),
 		"assignment_id": str(assignment.id),
-		"era_id": str(_desk._era.id),
-		"institution_id": str(_desk._context["institution_id"]),
+		"era_id": str(_era.id),
+		"institution_id": str(_context["institution_id"]),
 		"action_type": action_id,
 		"is_forged": action_id == "forge",
 		"has_authority": false,
 		"document_type": str(assignment.metadata.get("document_type", "record")),
 		"subject": assignment.display_name,
-		"margin_id": _desk._assignment_dialogue_modal.get_selected_margin_id(),
-		"open_file_id": _desk._selected_open_file_id,
+		"margin_id": _assignment_dialogue_modal.get_selected_margin_id(),
+		"open_file_id": _desk.get("_selected_open_file_id"),
 	}
-	var result: ResolutionResult = _desk._resolver.resolve_assignment(command)
+	var result: ResolutionResult = _resolver.resolve_assignment(command)
 	if not result.accepted:
-		if is_instance_valid(_desk._assignment_dialogue_modal):
-			_desk._assignment_dialogue_modal.show_message(result.message)
-		_desk._status_label.text = result.message
+		if is_instance_valid(_assignment_dialogue_modal):
+			_assignment_dialogue_modal.show_message(result.message)
+		_status_label.text = result.message
 		return
 	_close_assignment_dialogue()
-	_desk._selected_assignment_id = &""
-	_desk._selected_open_file_id = ""
-	_desk._status_label.text = "The record is entered. A receipt is issued to the petitioner."
-	_desk._refresh_all()
-	if _desk._inventory_panel.visible:
-		_desk._inventory_panel.refresh()
-	_desk._maybe_start_pending_nabu_milestone()
-	_desk._stage.focus_challenge()
-	_desk._check_career_end()
+	_desk.set("_selected_assignment_id", &"")
+	_desk.set("_selected_open_file_id", "")
+	_status_label.text = "The record is entered. A receipt is issued to the petitioner."
+	_desk.call("_refresh_all", )
+	if _inventory_panel.visible:
+		_inventory_panel.refresh()
+	_desk.call("_maybe_start_pending_nabu_milestone", )
+	_stage.focus_challenge()
+	_desk.call("_check_career_end", )
 
 
-@warning_ignore("unsafe_method_access")
 func _on_challenge_card_clicked(card: Card) -> void:
 	if not card is DocketCard:
 		return
@@ -120,12 +171,12 @@ func _on_challenge_card_clicked(card: Card) -> void:
 	if not clicked_data_value is DocketCardData:
 		return
 	var clicked_data: DocketCardData = clicked_data_value
-	var status_rows: Array[Dictionary] = _desk._database.query(
+	var status_rows: Array[Dictionary] = _database.query(
 		"SELECT status FROM challenges WHERE campaign_id = ? AND id = ?;",
-		[str(_desk._context["campaign_id"]), clicked_data.record_id]
+		[str(_context["campaign_id"]), clicked_data.record_id]
 	)
 	if status_rows.is_empty() or str(status_rows[0].get("status", "")) != "open":
-		_desk._refresh_challenges()
+		_desk.call("_refresh_challenges", )
 		return
 	var docket_card: DocketCard = card
 	var data_value: Variant = docket_card.card_data
@@ -134,82 +185,80 @@ func _on_challenge_card_clicked(card: Card) -> void:
 	var data: DocketCardData = data_value
 	if data.record_id.is_empty():
 		return
-	if _desk._challenge_slot.get_card() != docket_card:
-		_desk._challenge_slot.show()
-		_desk._set_child_control_visible(_desk._challenge_column, "ChallengeReviewHeading", true)
-		var previous: Card = _desk._challenge_slot.get_card()
+	if _challenge_slot.get_card() != docket_card:
+		_challenge_slot.show()
+		_desk.call("_set_child_control_visible", _challenge_column, "ChallengeReviewHeading", true)
+		var previous: Card = _challenge_slot.get_card()
 		if previous != null:
-			_desk._move_card(previous, _desk._challenge_hand, 0.0)
-		_desk._move_card(docket_card, _desk._challenge_slot, 0.0)
-	_desk._stage.focus_challenge()
+			_desk.call("_move_card", previous, _challenge_hand, 0.0)
+		_desk.call("_move_card", docket_card, _challenge_slot, 0.0)
+	_stage.focus_challenge()
 
 
-@warning_ignore("unsafe_method_access")
 func _on_challenge_slot_card_added(card: Card, _index: int) -> void:
 	var data_value: Variant = card.card_data
 	if not data_value is DocketCardData:
 		return
 	var data: DocketCardData = data_value
-	_desk._selected_challenge_id = data.record_id
-	_desk._challenge_slot.show()
-	_desk._set_child_control_visible(_desk._challenge_column, "ChallengeReviewHeading", true)
+	_desk.set("_selected_challenge_id", data.record_id)
+	_challenge_slot.show()
+	_desk.call("_set_child_control_visible", _challenge_column, "ChallengeReviewHeading", true)
 	_render_challenge_options()
-	_desk._stage.focus_challenge()
+	_stage.focus_challenge()
 
 
-@warning_ignore("unsafe_method_access")
 func _on_challenge_slot_card_removed(card: Card, _index: int) -> void:
 	var data_value: Variant = card.card_data
 	if data_value is DocketCardData:
 		var data: DocketCardData = data_value
-		if data.record_id == _desk._selected_challenge_id:
-			_desk._selected_challenge_id = ""
-			_desk._challenge_slot.hide()
-			_desk._set_child_control_visible(_desk._challenge_column, "ChallengeReviewHeading", false)
+		if data.record_id == _desk.get("_selected_challenge_id"):
+			_desk.set("_selected_challenge_id", "")
+			_challenge_slot.hide()
+			_desk.call("_set_child_control_visible", _challenge_column, "ChallengeReviewHeading", false)
 			_close_challenge_dialogue()
-			_desk._clear_buttons(_desk._challenge_buttons)
+			_desk.call("_clear_buttons", _challenge_buttons)
 
 
-@warning_ignore("unsafe_method_access")
 func _render_challenge_options() -> void:
-	_desk._clear_buttons(_desk._challenge_buttons)
+	_desk.call("_clear_buttons", _challenge_buttons)
 	_close_challenge_dialogue()
-	var preview: Dictionary = _desk._resolver.preview_challenge_options(
-		str(_desk._context["campaign_id"]),
-		_desk._selected_challenge_id,
-		str(_desk._context["career_id"]),
-		str(_desk._context["actor_id"]),
-		_desk._era.id
+	var preview: Dictionary = _resolver.preview_challenge_options(
+		str(_context["campaign_id"]),
+		_desk.get("_selected_challenge_id"),
+		str(_context["career_id"]),
+		str(_context["actor_id"]),
+		_era.id
 	)
-	if not _desk._as_bool(preview.get("ok", false)):
-		_desk._status_label.text = str(preview.get("message", "No resolutions are available."))
+	if not bool(_desk.call("_as_bool", preview.get("ok", false))):
+		_status_label.text = str(preview.get("message", "No resolutions are available."))
 		return
-	var encounter: Dictionary = _desk._resolver.get_challenge_encounter(
-		str(_desk._context["campaign_id"]), _desk._selected_challenge_id
+	var encounter: Dictionary = _resolver.get_challenge_encounter(
+		str(_context["campaign_id"]), _desk.get("_selected_challenge_id")
 	)
 	if not encounter.is_empty():
 		var definition_id: StringName = StringName(
 			str(encounter.get("challenge_definition_id", ""))
 		)
-		var definition: ChallengeDef = _desk._catalog.challenges.get(definition_id)
+		var definition: ChallengeDef = _catalog.challenges.get(definition_id)
 		if definition == null:
-			_desk._status_label.text = "The authored challenge definition could not be loaded."
+			_status_label.text = "The authored challenge definition could not be loaded."
 			return
 		var modal_node: Node = ASSIGNMENT_DIALOGUE_SCENE.instantiate()
 		if not modal_node is AssignmentDialogueModal:
 			if modal_node != null:
 				modal_node.free()
-			_desk._status_label.text = "The audit dialogue could not be opened."
+			_status_label.text = "The audit dialogue could not be opened."
 			return
-		_desk._challenge_dialogue_modal = modal_node
-		_desk.add_child(_desk._challenge_dialogue_modal)
-		if not _desk._challenge_dialogue_modal.configure_challenge(definition, encounter, preview):
+		_challenge_dialogue_modal = modal_node
+		_desk.set("_challenge_dialogue_modal", _challenge_dialogue_modal)
+		_desk.add_child(_challenge_dialogue_modal)
+		if not _challenge_dialogue_modal.configure_challenge(definition, encounter, preview):
 			_close_challenge_dialogue()
-			_desk._status_label.text = "The personalized audit encounter is incomplete."
+			_status_label.text = "The personalized audit encounter is incomplete."
 			return
-		_desk._challenge_dialogue_modal.action_selected.connect(_on_challenge_option_pressed)
-		_desk._challenge_dialogue_modal.dismissed.connect(
-			_on_challenge_dialogue_dismissed.bind(_desk._challenge_dialogue_modal)
+		_challenge_dialogue_modal.action_selected.connect(_on_challenge_option_pressed)
+		_challenge_dialogue_modal.dismissed.connect(
+			_on_challenge_dialogue_dismissed.bind(_challenge_dialogue_modal)
 		)
 		return
 	var options_value: Variant = preview.get("options", [])
@@ -224,60 +273,58 @@ func _render_challenge_options() -> void:
 		option_button.name = "ChallengeOption_%s" % option_id
 		option_button.text = str(option.get("label", option_id))
 		option_button.tooltip_text = str(option.get("consequence", option.get("reason", "")))
-		option_button.disabled = not _desk._as_bool(option.get("available", false))
+		option_button.disabled = not bool(_desk.call("_as_bool", option.get("available", false)))
 		option_button.pressed.connect(_on_challenge_option_pressed.bind(option_id))
-		_desk._challenge_buttons.add_child(option_button)
+		_challenge_buttons.add_child(option_button)
 
 
-@warning_ignore("unsafe_method_access")
 func _on_challenge_dialogue_dismissed(modal: AssignmentDialogueModal) -> void:
-	if _desk._challenge_dialogue_modal == modal:
-		_desk._challenge_dialogue_modal = null
-	_desk._stage.focus_challenge()
+	if _challenge_dialogue_modal == modal:
+		_challenge_dialogue_modal = null
+	_desk.set("_challenge_dialogue_modal", null)
+	_stage.focus_challenge()
 
 
-@warning_ignore("unsafe_method_access")
 func _close_challenge_dialogue() -> void:
-	if is_instance_valid(_desk._challenge_dialogue_modal):
-		var modal: AssignmentDialogueModal = _desk._challenge_dialogue_modal
-		_desk._challenge_dialogue_modal = null
+	if is_instance_valid(_challenge_dialogue_modal):
+		var modal: AssignmentDialogueModal = _challenge_dialogue_modal
+		_challenge_dialogue_modal = null
+	_desk.set("_challenge_dialogue_modal", null)
 		modal.close_dialogue()
 
 
-@warning_ignore("unsafe_method_access")
 func _on_challenge_option_pressed(option_id: String) -> void:
 	var command: ActionCommand = ActionCommand.new()
-	command.command_id = "desk-challenge-%s-%d" % [_desk._selected_challenge_id, _desk._clock.tick]
-	command.actor_id = str(_desk._context["actor_id"])
+	command.command_id = "desk-challenge-%s-%d" % [_desk.get("_selected_challenge_id"), _clock.tick]
+	command.actor_id = str(_context["actor_id"])
 	command.action_type = &"resolve_challenge"
-	command.issued_tick = _desk._clock.tick
+	command.issued_tick = _clock.tick
 	command.payload = {
-		"campaign_id": str(_desk._context["campaign_id"]),
-		"career_id": str(_desk._context["career_id"]),
-		"challenge_id": _desk._selected_challenge_id,
+		"campaign_id": str(_context["campaign_id"]),
+		"career_id": str(_context["career_id"]),
+		"challenge_id": _desk.get("_selected_challenge_id"),
 		"option_id": option_id,
-		"era_id": str(_desk._era.id),
+		"era_id": str(_era.id),
 	}
-	var result: ResolutionResult = _desk._resolver.resolve_challenge(command)
+	var result: ResolutionResult = _resolver.resolve_challenge(command)
 	if not result.accepted:
-		_desk._status_label.text = result.message
-		if is_instance_valid(_desk._challenge_dialogue_modal):
-			_desk._challenge_dialogue_modal.show_message(result.message)
+		_status_label.text = result.message
+		if is_instance_valid(_challenge_dialogue_modal):
+			_challenge_dialogue_modal.show_message(result.message)
 		return
 	_close_challenge_dialogue()
-	var challenge_card: Card = _desk._challenge_slot.get_card()
+	var challenge_card: Card = _challenge_slot.get_card()
 	if challenge_card != null:
-		_desk._move_card(challenge_card, _desk._challenge_archive, 0.0)
-	_desk._selected_challenge_id = ""
-	_desk._clear_buttons(_desk._challenge_buttons)
-	_desk._status_label.text = "The dispute is resolved. Its longer consequences are now recorded."
-	_desk._refresh_all()
-	_desk._maybe_start_pending_nabu_milestone()
-	_desk._stage.focus_epic()
-	_desk._check_career_end()
+		_desk.call("_move_card", challenge_card, _challenge_archive, 0.0)
+	_desk.set("_selected_challenge_id", "")
+	_desk.call("_clear_buttons", _challenge_buttons)
+	_status_label.text = "The dispute is resolved. Its longer consequences are now recorded."
+	_desk.call("_refresh_all", )
+	_desk.call("_maybe_start_pending_nabu_milestone", )
+	_stage.focus_epic()
+	_desk.call("_check_career_end", )
 
 
-@warning_ignore("unsafe_method_access")
 func _on_epic_card_clicked(card: Card) -> void:
 	if not card is DocketCard:
 		return
@@ -290,23 +337,22 @@ func _on_epic_card_clicked(card: Card) -> void:
 	_open_epic_dossier(data.record_id)
 
 
-@warning_ignore("unsafe_method_access")
 func _open_epic_dossier(epic_id: String) -> void:
-	var campaign_id: String = str(_desk._context["campaign_id"])
-	var epic_rows: Array[Dictionary] = _desk._database.query(
+	var campaign_id: String = str(_context["campaign_id"])
+	var epic_rows: Array[Dictionary] = _database.query(
 		"SELECT title, state_json FROM epics WHERE campaign_id = ? AND id = ?;",
 		[campaign_id, epic_id]
 	)
-	if epic_rows.is_empty() or _desk._epic_dossier_panel == null:
+	if epic_rows.is_empty() or _epic_dossier_panel == null:
 		return
 	var state_value: Variant = JSON.parse_string(str(epic_rows[0].get("state_json", "{}")))
 	var state: Dictionary = state_value if state_value is Dictionary else {}
 	var definition_id: StringName = StringName(str(state.get("definition_id", "")))
-	var definition: EpicDef = _desk._catalog.epics.get(definition_id)
+	var definition: EpicDef = _catalog.epics.get(definition_id)
 	if definition == null:
 		return
 	var stage_rows: Array[Dictionary] = (
-		_desk._database
+		_database
 		. query(
 			"""SELECT stage_key, stage_order, stage_status, stage_payload_json
 		FROM epic_stages WHERE campaign_id = ? AND epic_id = ? ORDER BY stage_order;""",
@@ -355,36 +401,36 @@ func _open_epic_dossier(epic_id: String) -> void:
 		for pressure: Variant in authored_pressures:
 			pressures.append(str(pressure))
 	var grain_rows: Array[Dictionary] = (
-		_desk._database
+		_database
 		. query(
 			"""SELECT quantity FROM institutional_resources
 		WHERE campaign_id = ? AND institution_id = ? AND resource_key = 'grain';""",
-			[campaign_id, str(_desk._context["institution_id"])]
+			[campaign_id, str(_context["institution_id"])]
 		)
 	)
 	var grain_quantity: float = (
-		_desk._as_float(grain_rows[0].get("quantity", 0.0)) if not grain_rows.is_empty() else 0.0
+		float(_desk.call("_as_float", grain_rows[0].get("quantity", 0.0))) if not grain_rows.is_empty() else 0.0
 	)
-	var count_rows: Array[Dictionary] = _desk._database.query(
+	var count_rows: Array[Dictionary] = _database.query(
 		"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ?;", [campaign_id]
 	)
 	var record_count: int = (
-		_desk._as_int(count_rows[0].get("count", 0)) if not count_rows.is_empty() else 0
+		int(_desk.call("_as_int", count_rows[0].get("count", 0))) if not count_rows.is_empty() else 0
 	)
 	pressures.append(
 		(
 			"Current period: %d"
-			% _desk._resolver.get_assignment_period(campaign_id, str(_desk._context["career_id"]))
+			% _resolver.get_assignment_period(campaign_id, str(_context["career_id"]))
 		)
 	)
-	pressures.append("Current grain reserves: %s" % _desk._format_quantity(grain_quantity))
+	pressures.append("Current grain reserves: %s" % str(_desk.call("_format_quantity", grain_quantity)))
 	pressures.append("Accumulated work records: %d" % record_count)
 	if history.is_empty():
 		history.append(
 			"No stage has yet been completed. The institution's history is still being written."
 		)
 	(
-		_desk._epic_dossier_panel
+		_epic_dossier_panel
 		. configure(
 			{
 				"title": str(epic_rows[0].get("title", definition.display_name)),
@@ -402,12 +448,11 @@ func _open_epic_dossier(epic_id: String) -> void:
 			}
 		)
 	)
-	_desk._stage.focus_epic()
-	_desk._epic_dossier_panel.show()
+	_stage.focus_epic()
+	_epic_dossier_panel.show()
 
 
-@warning_ignore("unsafe_method_access")
 func _on_epic_dossier_return() -> void:
-	if _desk._epic_dossier_panel != null:
-		_desk._epic_dossier_panel.hide()
-	_desk._stage.focus_overview()
+	if _epic_dossier_panel != null:
+		_epic_dossier_panel.hide()
+	_stage.focus_overview()
