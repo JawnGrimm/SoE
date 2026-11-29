@@ -2,6 +2,7 @@ class_name GrudgeEngine
 extends RefCounted
 
 var _database: CampaignDB
+var _ledger: GrudgeLedgerRepository
 var _catalog: ContentCatalog
 
 
@@ -9,8 +10,9 @@ func configure(database: CampaignDB, catalog: ContentCatalog) -> bool:
 	if database == null or not database.is_open() or catalog == null:
 		return false
 	_database = database
+	_ledger = database.get_grudge_ledger_repository() as GrudgeLedgerRepository
 	_catalog = catalog
-	return true
+	return _ledger != null
 
 
 func prepare_encounter(
@@ -38,7 +40,7 @@ func prepare_encounter(
 	if history_periods < 1 or max_grudges < 1 or not event_weights_value is Dictionary:
 		return result
 	var event_weights: Dictionary = event_weights_value
-	var recent_history: Array[Dictionary] = _database.get_recent_history(
+	var recent_history: Array[Dictionary] = _ledger.get_recent_history(
 		campaign_id, current_period, history_periods
 	)
 	for record: Dictionary in recent_history:
@@ -65,7 +67,7 @@ func prepare_encounter(
 		var petitioner_id: String = str(record.get("petitioner_id", record_payload.get("petitioner_id", "")))
 		var institution_id: String = str(record.get("institution_id", ""))
 		var grudge_id: String = _stable_id(campaign_id, work_record_id)
-		if not _database.register_grudge(
+		if not _ledger.register_grudge(
 			{
 				"id": grudge_id,
 				"campaign_id": campaign_id,
@@ -78,7 +80,7 @@ func prepare_encounter(
 			}
 		):
 			return result
-	var unresolved: Array[Dictionary] = _database.get_unresolved_grudges(
+	var unresolved: Array[Dictionary] = _ledger.get_unresolved_grudges(
 		campaign_id, max_grudges, maxi(0, current_period - history_periods + 1)
 	)
 	var recent_weight: int = 0
@@ -111,10 +113,10 @@ func prepare_encounter(
 		events.append(grudge)
 		group["events"] = events
 		groups[group_key] = group
-	var cumulative_heat: int = _database.get_cumulative_audit_heat(campaign_id)
+	var cumulative_heat: int = _ledger.get_cumulative_audit_heat(campaign_id)
 	result["recent_grudge_weight"] = recent_weight
 	result["cumulative_audit_heat"] = cumulative_heat
-	result["outstanding_grudge_count"] = _database.get_unresolved_grudge_count(campaign_id)
+	result["outstanding_grudge_count"] = _ledger.get_unresolved_grudge_count(campaign_id)
 	if groups.is_empty():
 		return result
 	var minimum_weight: int = maxi(1, ActionValue.to_int(config.get("minimum_group_weight", 0)))
@@ -135,9 +137,11 @@ func prepare_encounter(
 	if selected_group.is_empty():
 		return result
 	var selected_events_value: Variant = selected_group.get("events", [])
-	if not selected_events_value is Array or selected_events_value.is_empty():
+	var selected_events: Array = (
+		selected_events_value if selected_events_value is Array else []
+	)
+	if selected_events.is_empty():
 		return result
-	var selected_events: Array = selected_events_value
 	selected_events.sort_custom(_grudge_priority_before)
 	var selected_value: Variant = selected_events[0]
 	if not selected_value is Dictionary:
@@ -148,7 +152,7 @@ func prepare_encounter(
 	if auditor_definition == null or not auditor_definition.era_ids.has(era_id):
 		return result
 	var auditor_actor_id: String = _campaign_actor_id(campaign_id, auditor_definition.id)
-	var auditor_record: Dictionary = _database.get_actor(campaign_id, auditor_actor_id)
+	var auditor_record: Dictionary = _ledger.get_actor(campaign_id, auditor_actor_id)
 	if auditor_record.is_empty():
 		return result
 	var petitioner_def_id: String = str(selected_grudge.get("petitioner_id", ""))
@@ -288,13 +292,13 @@ func _get_institution_name(campaign_id: String, institution_id: String) -> Strin
 
 
 func _grudge_priority_before(left: Variant, right: Variant) -> bool:
-	if not left is Dictionary or not right is Dictionary:
-		return false
-	var left_weight: int = ActionValue.to_int(left.get("grudge_weight", 0))
-	var right_weight: int = ActionValue.to_int(right.get("grudge_weight", 0))
+	var left_data: Dictionary = left if left is Dictionary else {}
+	var right_data: Dictionary = right if right is Dictionary else {}
+	var left_weight: int = ActionValue.to_int(left_data.get("grudge_weight", 0))
+	var right_weight: int = ActionValue.to_int(right_data.get("grudge_weight", 0))
 	if left_weight != right_weight:
 		return left_weight > right_weight
-	return str(left.get("grudge_id", "")) < str(right.get("grudge_id", ""))
+	return str(left_data.get("grudge_id", "")) < str(right_data.get("grudge_id", ""))
 
 
 func _parse_dictionary(value: Variant) -> Dictionary:
