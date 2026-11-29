@@ -28,6 +28,10 @@ func configure(database: CampaignDB, catalog: ContentCatalog) -> bool:
 	return _item_database.validate().is_empty()
 
 
+func get_item_definition(item_id: StringName) -> ItemDef:
+	return _catalog.items.get(item_id) if _catalog != null else null
+
+
 func get_inventory(campaign_id: String, career_id: String) -> Dictionary:
 	var state: Dictionary = _career_state(campaign_id, career_id)
 	var inventory_value: Variant = state.get("inventory", {})
