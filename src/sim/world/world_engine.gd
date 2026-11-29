@@ -64,7 +64,9 @@ func create_actor(
 				display_name,
 				actor_kind,
 				lineage_id if not lineage_id.is_empty() else null,
-				lineage_role if not lineage_role.is_empty() else ("descendant" if not parent_actor_id.is_empty() else ""),
+				lineage_role
+				if not lineage_role.is_empty()
+				else ("descendant" if not parent_actor_id.is_empty() else ""),
 				JSON.stringify(payload),
 			]
 		)
