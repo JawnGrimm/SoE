@@ -44,7 +44,8 @@ func _create_campaign(
 		"institution_def_id": institution_def_id,
 		"era_id": "uruk",
 		"origin_id": origin_id,
-		"backstory_answers": {
+		"backstory_answers":
+		{
 			"household_trade": household_trade,
 			"first_lesson": first_lesson,
 		},
@@ -594,9 +595,7 @@ func test_character_creation_kit_gear_ration_and_skill_check_stack_live() -> voi
 	var resolver: ActionResolver = context["resolver"]
 	var inventory: InventoryService = resolver.get_inventory_service()
 	assert_bool(inventory.is_equipped(campaign_id, career_id, &"ox_bone_stylus")).is_true()
-	assert_bool(
-		inventory.is_equipped(campaign_id, career_id, &"counterfeit_bronze_seal")
-	).is_true()
+	assert_bool(inventory.is_equipped(campaign_id, career_id, &"counterfeit_bronze_seal")).is_true()
 	assert_int(inventory.item_count(campaign_id, career_id, &"barley_rations")).is_equal(1)
 	var career_engine: CareerEngine = context["career_engine"]
 	var service: SkillAbilityService = context["service"]
@@ -611,9 +610,7 @@ func test_character_creation_kit_gear_ration_and_skill_check_stack_live() -> voi
 	var actions_before: Array = before.get("actions", [])
 	var first_action_before: Dictionary = actions_before[0]
 	assert_bool(ActionValue.to_bool(first_action_before.get("available", false))).is_false()
-	assert_str(str(before["skill_checks"][0]["text"])).is_equal(
-		"[Accounting 4 — Need 1 more]"
-	)
+	assert_str(str(before["skill_checks"][0]["text"])).is_equal("[Accounting 4 — Need 1 more]")
 	var command: ActionCommand = ActionCommand.new()
 	command.command_id = "eat-ration-skill-sheet"
 	command.actor_id = actor_id
@@ -655,17 +652,18 @@ func test_character_creation_kit_gear_ration_and_skill_check_stack_live() -> voi
 	var live_context: Dictionary = resolver._context_builder.build_context(
 		campaign_id, career_id, &"uruk", actor_id, institution_id
 	)
-	assert_bool(
-		ActionValue.to_bool(live_context.get("item_equipped_ox_bone_stylus", false))
-	).is_true()
+	(
+		assert_bool(ActionValue.to_bool(live_context.get("item_equipped_ox_bone_stylus", false)))
+		. is_true()
+	)
 	assert_bool(profile.get("origin_name", "") != "").is_true()
 	var background_labels: Array = profile.get("backgrounds", [])
 	assert_int(background_labels.size()).is_equal(2)
 	var trait_labels: Array = profile.get("traits", [])
 	assert_bool(str(trait_labels).contains("Urban connections")).is_true()
-	var modal_scene: PackedScene = load(
-		"res://src/ui/desk/assignment_dialogue_modal.tscn"
-	) as PackedScene
+	var modal_scene: PackedScene = (
+		load("res://src/ui/desk/assignment_dialogue_modal.tscn") as PackedScene
+	)
 	var modal: AssignmentDialogueModal = modal_scene.instantiate() as AssignmentDialogueModal
 	add_child(modal)
 	assert_bool(modal.configure(assignment, after)).is_true()
@@ -686,17 +684,20 @@ func test_skills_panel_instantiates_native_tree_and_sheet_without_orphans() -> v
 	var options: Dictionary = context["options"]
 	var service: SkillAbilityService = context["service"]
 	var resolver: ActionResolver = context["resolver"]
-	assert_bool(
-		panel.configure(
-			service,
-			resolver,
-			str(options["campaign_id"]),
-			str(options["career_id"]),
-			str(options["actor_id"]),
-			&"uruk",
-			str(options["institution_id"])
+	(
+		assert_bool(
+			panel.configure(
+				service,
+				resolver,
+				str(options["campaign_id"]),
+				str(options["career_id"]),
+				str(options["actor_id"]),
+				&"uruk",
+				str(options["institution_id"])
+			)
 		)
-	).is_true()
+		. is_true()
+	)
 	await get_tree().process_frame
 	var tree_host: ScrollContainer = panel.get_node("Margin/Column/Body/TreeHost")
 	assert_int(tree_host.get_child_count()).is_equal(1)
@@ -717,7 +718,10 @@ func test_skills_panel_instantiates_native_tree_and_sheet_without_orphans() -> v
 	assert_bool(sheet.text.contains("ORIGIN")).is_true()
 	panel.queue_free()
 	await get_tree().process_frame
-	assert_int(
-		ActionValue.to_int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
-	).is_equal(0)
+	(
+		assert_int(
+			ActionValue.to_int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		)
+		. is_equal(0)
+	)
 	assert_bool(database.close_database()).is_true()
