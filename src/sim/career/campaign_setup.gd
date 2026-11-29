@@ -168,7 +168,8 @@ func _starting_items(
 		for entry_value: Variant in source_value:
 			if not entry_value is Dictionary:
 				continue
-			var entry: Dictionary = entry_value.duplicate(true)
+			var source_entry: Dictionary = entry_value
+			var entry: Dictionary = source_entry.duplicate(true)
 			var item_id: String = str(entry.get("id", ""))
 			if item_id.is_empty():
 				continue
@@ -299,7 +300,8 @@ func _merge_effects(target: Dictionary, value: Variant) -> void:
 		elif key in ["record_tags", "starting_item_add"] and incoming is Array:
 			var current_entries: Array = current if current is Array else []
 			var merged_entries: Array = current_entries.duplicate(true)
-			merged_entries.append_array(incoming)
+			var incoming_entries: Array = incoming
+			merged_entries.append_array(incoming_entries)
 			target[key] = merged_entries
 		elif key == "xp_delta":
 			if (
