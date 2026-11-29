@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"forged_gate_pass"
+display_name = "Forged Gate Pass"
+description = "Forged Gate Pass — an Era I Uruk inventory item."
+item_kind = &"writ"
+max_stack = 1
+equip_slot = &""
+metadata = {"unlocks_route":"city_gate","destination":"outer_village"}
+passive_modifiers = {}
