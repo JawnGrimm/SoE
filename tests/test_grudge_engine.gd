@@ -168,6 +168,31 @@ func test_world_engine_builds_a_history_specific_audit_and_heat_changes_its_chec
 		)
 		. is_true()
 	)
+	for index: int in range(9, 24):
+		(
+			assert_bool(
+				_append_campaign_record(
+					career_engine,
+					options,
+					"grudge-live-extra-%d" % index,
+					index,
+					"grain_reckoning",
+					"",
+					[]
+				)
+			)
+			. is_true()
+		)
+	(
+		assert_bool(
+			database.execute(
+				"UPDATE work_records SET created_period = 10 WHERE campaign_id = ?;",
+				["grudge-live-campaign"]
+			)
+		)
+		. is_true()
+	)
+	assert_bool(database._set_campaign_period("grudge-live-campaign", 10)).is_true()
 	var context_builder: ActionContextBuilder = ActionContextBuilder.new()
 	assert_bool(context_builder.configure(database, catalog, career_engine, clock)).is_true()
 	var context: Dictionary = context_builder.build_context(
@@ -222,7 +247,7 @@ func test_world_engine_builds_a_history_specific_audit_and_heat_changes_its_chec
 	var grudge_engine: GrudgeEngine = GrudgeEngine.new()
 	assert_bool(grudge_engine.configure(database, catalog)).is_true()
 	var next_encounter: Dictionary = grudge_engine.prepare_encounter(
-		"grudge-live-campaign", &"uruk", catalog.challenges[&"high_audit"], 0
+		"grudge-live-campaign", &"uruk", catalog.challenges[&"high_audit"], 10
 	)
 	assert_bool(next_encounter.get("eligible", false)).is_true()
 	var next_encounter_value: Variant = next_encounter.get("encounter", {})

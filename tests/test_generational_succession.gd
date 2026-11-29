@@ -310,11 +310,11 @@ func test_save_reload_mid_succession_and_after_descendant_activation() -> void:
 	var world_engine: WorldEngine = setup["world_engine"]
 	var gen1_actor: String = str(setup["actor_id"])
 	var gen1_career: String = str(setup["career_id"])
-	assert_bool(database._set_campaign_period(campaign_id, 24)).is_true()
+	assert_bool(database._set_campaign_period(campaign_id, 60)).is_true()
 	var rng: SimRng = SimRng.new()
 	rng.seed_rng(811)
 	var clock: SimClock = SimClock.new()
-	clock.tick = 24
+	clock.tick = 60
 	var resolver: ActionResolver = ActionResolver.new()
 	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
 	assert_bool(resolver.retire_succession(campaign_id, gen1_career, gen1_actor)).is_true()
@@ -327,7 +327,7 @@ func test_save_reload_mid_succession_and_after_descendant_activation() -> void:
 	)
 	var ended_summary: Dictionary = ended_actor_payload.get("career_end_summary", {})
 	assert_str(str(ended_summary.get("status", ""))).is_equal("retired")
-	assert_int(ActionValue.to_int(ended_summary.get("periods_served", -1))).is_equal(24)
+	assert_int(ActionValue.to_int(ended_summary.get("periods_served", -1))).is_equal(60)
 	var ended_lineage_rows: Array[Dictionary] = database.query(
 		"SELECT lineage_payload_json FROM lineages WHERE campaign_id = ? AND id = ?;",
 		[campaign_id, str(setup["lineage_id"])]
@@ -345,7 +345,7 @@ func test_save_reload_mid_succession_and_after_descendant_activation() -> void:
 	var active: Dictionary = database.get_active_career(campaign_id)
 	assert_str(str(active.get("actor_id", ""))).is_equal(gen1_actor)
 	assert_str(str(active.get("career_id", ""))).is_equal(gen1_career)
-	assert_int(database._get_campaign_period(campaign_id)).is_equal(24)
+	assert_int(database._get_campaign_period(campaign_id)).is_equal(60)
 	world_engine = WorldEngine.new()
 	assert_bool(world_engine.configure(database, catalog)).is_true()
 	var gen2_actor: String = "scribe_g2_" + campaign_id
@@ -360,7 +360,7 @@ func test_save_reload_mid_succession_and_after_descendant_activation() -> void:
 	active = database.get_active_career(campaign_id)
 	assert_str(str(active.get("actor_id", ""))).is_equal(gen2_actor)
 	assert_str(str(active.get("career_id", ""))).is_equal(gen2_career)
-	assert_int(database._get_campaign_period(campaign_id)).is_equal(24)
+	assert_int(database._get_campaign_period(campaign_id)).is_equal(60)
 	var reloaded_inventory: InventoryService = InventoryService.new()
 	assert_bool(reloaded_inventory.configure(database, catalog)).is_true()
 	(
@@ -375,7 +375,7 @@ func test_save_reload_mid_succession_and_after_descendant_activation() -> void:
 		assert_bool(database.restore_simulation_state(campaign_id, restored_rng, restored_clock))
 		. is_true()
 	)
-	assert_int(restored_clock.tick).is_equal(24)
+	assert_int(restored_clock.tick).is_equal(60)
 	assert_bool(manager.close_database()).is_true()
 	assert_bool(manager.delete_save(campaign_id)).is_true()
 
@@ -407,7 +407,7 @@ func test_retirement_is_authored_and_desk_reentry_refreshes_generation() -> void
 		)
 		. is_true()
 	)
-	assert_bool(database._set_campaign_period(campaign_id, 24)).is_true()
+	assert_bool(database._set_campaign_period(campaign_id, 60)).is_true()
 	var rng: SimRng = SimRng.new()
 	var clock: SimClock = SimClock.new()
 	var desk_scene: PackedScene = load("res://src/ui/desk/storehouse_desk.tscn") as PackedScene
@@ -510,7 +510,7 @@ func test_app_root_dossier_continues_as_named_heir_into_fresh_desk() -> void:
 		)
 		. is_true()
 	)
-	assert_bool(database._set_campaign_period(campaign_id, 24)).is_true()
+	assert_bool(database._set_campaign_period(campaign_id, 60)).is_true()
 	assert_bool(career_engine.set_status(campaign_id, gen1_career, "retired")).is_true()
 
 	var app_scene: PackedScene = load("res://src/ui/app_root.tscn") as PackedScene
@@ -585,7 +585,7 @@ func test_app_root_dossier_continues_as_named_heir_into_fresh_desk() -> void:
 		)
 		. is_equal("Scribe II")
 	)
-	assert_int(database._get_campaign_period(campaign_id)).is_equal(24)
+	assert_int(database._get_campaign_period(campaign_id)).is_equal(60)
 	(
 		assert_bool(
 			(app._desk.get_node("Scroll/Margin/Page/Hud/CareerLabel") as Label).text.contains(

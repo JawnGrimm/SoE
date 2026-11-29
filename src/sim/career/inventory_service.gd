@@ -80,6 +80,82 @@ func _sort_bazaar_items(left: ItemDef, right: ItemDef) -> bool:
 	return left.display_name < right.display_name
 
 
+func _activate_period_buff(
+	campaign_id: String,
+	career_id: String,
+	buff_id: String,
+	duration_periods: int,
+	modifiers: Dictionary,
+	display_name: String = ""
+) -> bool:
+	if buff_id.is_empty() or duration_periods < 1:
+		return false
+	var state: Dictionary = _career_state(campaign_id, career_id)
+	if state.is_empty():
+		return false
+	var buffs_value: Variant = state.get("period_buffs", {})
+	var buffs: Dictionary = buffs_value if buffs_value is Dictionary else {}
+	buffs[buff_id] = {
+		"remaining_periods": duration_periods,
+		"started_period": _database._get_campaign_period(campaign_id),
+		"display_name": display_name if not display_name.is_empty() else buff_id.capitalize(),
+		"modifiers": modifiers.duplicate(true),
+	}
+	state["period_buffs"] = buffs
+	return _save_period_buff_state(campaign_id, career_id, state)
+
+
+func _get_active_period_buffs(campaign_id: String, career_id: String) -> Dictionary:
+	var state: Dictionary = _career_state(campaign_id, career_id)
+	var buffs_value: Variant = state.get("period_buffs", {})
+	var buffs: Dictionary = buffs_value if buffs_value is Dictionary else {}
+	return buffs.duplicate(true)
+
+
+func _get_period_buff_modifiers(campaign_id: String, career_id: String) -> Dictionary:
+	var modifiers: Dictionary = {}
+	var buffs: Dictionary = _get_active_period_buffs(campaign_id, career_id)
+	for buff_value: Variant in buffs.values():
+		if not buff_value is Dictionary:
+			continue
+		var buff: Dictionary = {}
+		if buff_value is Dictionary:
+			buff = buff_value
+		var modifier_value: Variant = buff.get("modifiers", {})
+		if not modifier_value is Dictionary:
+			continue
+		var buff_modifiers: Dictionary = modifier_value
+		for key: Variant in buff_modifiers:
+			var value: Variant = buff_modifiers[key]
+			if value is int or value is float:
+				modifiers[key] = (
+					ActionValue.to_float(modifiers.get(key, 0.0)) + ActionValue.to_float(value)
+				)
+
+	return modifiers
+
+
+func _clear_period_buffs(campaign_id: String, career_id: String) -> bool:
+	var state: Dictionary = _career_state(campaign_id, career_id)
+	if state.is_empty():
+		return false
+	var buffs_value: Variant = state.get("period_buffs", {})
+	var buffs: Dictionary = {}
+	if buffs_value is Dictionary:
+		buffs = buffs_value
+	if buffs.is_empty():
+		return true
+	state["period_buffs"] = {}
+	return _save_period_buff_state(campaign_id, career_id, state)
+
+
+func _save_period_buff_state(campaign_id: String, career_id: String, state: Dictionary) -> bool:
+	return _database.execute(
+		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+		[JSON.stringify(state), campaign_id, career_id]
+	)
+
+
 func get_inventory(campaign_id: String, career_id: String) -> Dictionary:
 	var state: Dictionary = _career_state(campaign_id, career_id)
 	var inventory_value: Variant = state.get("inventory", {})

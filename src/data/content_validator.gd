@@ -218,7 +218,8 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 					&"currency",
 					&"writ",
 					&"contraband",
-					&"supply"
+					&"supply",
+					&"consumable"
 				]
 			):
 				errors.append("Item %s has an unsupported item_kind." % item.id)

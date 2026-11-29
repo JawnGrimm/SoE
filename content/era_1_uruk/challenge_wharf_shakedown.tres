@@ -5,11 +5,11 @@ script = ExtResource("1")
 id = &"wharf_shakedown"
 display_name = "The Wharf Shakedown"
 era_ids = Array[StringName]([&"uruk"])
-trigger_expr = "record_count >= 6 and assignment_count >= 7 and series_tag_underworld_heat >= 2"
+trigger_expr = "record_count >= 24 and assignment_count >= 7 and series_tag_underworld_heat >= 2 and clock_period >= 10"
 severity = 3
 resolution_options = Array[Dictionary]([
 {"id":"pay_bribe","label":"Pay the silver bribe","condition_expr":"item_count_silver_shekel >= 2","effects":{"consume_item":{"id":"silver_shekel","amount":2},"outcome":"bribe paid","consequence":"The gatekeepers take their silver and allow the cargo to pass."}},
 {"id":"forge_pass","label":"Forge a gate pass","condition_expr":"true","effects":{"grant_item":{"id":"forged_gate_pass","amount":1},"outcome":"pass forged","consequence":"A forged pass buys a narrow passage through the gate."}},
 {"id":"face_threat","label":"Refuse and face the threat","condition_expr":"true","effects":{"actor_attribute_deltas":{"standing":-1,"risk_taking":1},"outcome":"threat endured","consequence":"The threat becomes public. The cargo moves, but the wharf remembers."}}
 ])
-metadata = {"repeatable":false,"theme":"Repeated omissions and altered exchange records have drawn the attention of people who control the wharf after dark."}
+metadata = {"minimum_trigger_period":10,"minimum_record_count":24,"repeatable":false,"theme":"Repeated omissions and altered exchange records have drawn the attention of people who control the wharf after dark."}

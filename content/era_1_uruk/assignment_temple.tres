@@ -13,7 +13,7 @@ forgery_allowed = true
 base_exposure_risk = 0.25
 precondition_expr = "res_grain >= 1"
 action_outcomes = {
-"stamp": {"official": {"grant_item": {"id":"silver_shekel","amount":1}, "xp_delta": 10, "skill_deltas": {"ritual_knowledge": 1}, "resource_deltas": {"grain": -1}, "outcome": "entered", "consequence": "The offering is entered for the household."}, "hidden": {}},
-"silence": {"official": {"xp_delta": 6, "outcome": "withheld", "consequence": "An omission is left unexplained.", "record_tags": ["omission", "cooked_books"]}, "hidden": {"actor_attribute_deltas": {"temple_connections": 1}, "record_tags": ["omission", "cooked_books"]}}
+"stamp": {"official": { "xp_delta": 10, "skill_deltas": {"ritual_knowledge": 1}, "resource_deltas": {"grain": -1}, "outcome": "entered", "consequence": "The offering is entered for the household."}, "hidden": {}},
+"silence": {"official": {"xp_delta":8, "outcome": "withheld", "consequence": "An omission is left unexplained.", "record_tags": ["omission", "cooked_books"]}, "hidden": {"actor_attribute_deltas": {"temple_connections": 1}, "record_tags": ["omission", "cooked_books"]}}
 }
-metadata = {"petitioner_id":"nin_aya_temple_brewer", "document_type":"offering_list", "theme":"ritual and obligation", "cooldown_periods":2, "petitioner_name":"Nin-aya, temple brewer", "petitioner_speech":"My household brought the beer promised for the offering. The register has no line for us, and the temple steward says that means we brought nothing.", "tablet_text":"𒀭 𒂍 𒊩𒆳\n𒁹 𒄑 𒐈\n𒈫 𒊕 𒐉"}
+metadata = {"petitioner_id":"nin_aya_temple_brewer", "document_type":"offering_list", "theme":"ritual and obligation", "cooldown_periods":2, "petitioner_name":"Nin-aya, temple brewer", "petitioner_speech":"My household brought the beer promised for the offering. The register has no line for us, and the temple steward says that means we brought nothing.", "tablet_text":"𒀭 𒂍 𒊩𒆳\n𒁹 𒄑 𒐈\n𒈫 𒊕 𒐉","pay_profile":"temple_sustenance"}

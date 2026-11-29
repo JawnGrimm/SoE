@@ -5,7 +5,7 @@ script = ExtResource("1")
 id = &"high_audit"
 display_name = "The High Audit"
 era_ids = Array[StringName]([&"uruk"])
-trigger_expr = "grudge_eligible == true and record_count >= 8 and assignment_count >= 7"
+trigger_expr = "grudge_eligible == true and record_count >= 24 and assignment_count >= 7 and clock_period >= 10"
 dynamic_narrative_template = "I am {auditor_name}, {relationship} {petitioner_name}. The record for {assignment_name}, entered {periods_ago} periods ago, documents {event_kind}. I am not here to check the forms; I am here to check your conscience."
 severity = 4
 resolution_options = Array[Dictionary]([
@@ -14,13 +14,13 @@ resolution_options = Array[Dictionary]([
 {"id":"blame_clerk","label":"Blame a junior clerk","condition_expr":"true","effects":{"actor_attribute_deltas":{"standing":-2},"outcome":"clerk blamed","consequence":"A junior clerk bears the public disgrace; the paper trail remains."}},
 {"id":"confess_demotion","label":"Confess and accept demotion","condition_expr":"true","effects":{"career_status":"demoted","actor_attribute_deltas":{"standing":-3},"outcome":"confession recorded","consequence":"You confess to the alterations and lose your post."}}
 ])
-metadata = {
+metadata = {"minimum_trigger_period":10,"minimum_record_count":24,
 "repeatable":true,
-"repeat_cooldown_periods":6,
+"repeat_cooldown_periods":10,
 "theme":"A documented grievance has reached the accounts examiner. The audit is about a specific record and the people harmed by it.",
 "dialogue_document_type":"High Audit Summons",
 "grudge_ledger":{
-"history_periods":6,
+"history_periods":6,"minimum_period":10,"minimum_record_count":24,"repeat_cooldown_periods":10,
 "max_unresolved_grudges":64,
 "minimum_group_weight":7,
 "auditor_actor_id":"uruk_accounts_examiner",

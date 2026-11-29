@@ -136,6 +136,8 @@ func _learn_civil_witness(context: Dictionary) -> bool:
 	var options: Dictionary = context["options"]
 	var campaign_id: String = str(options["campaign_id"])
 	var career_id: String = str(options["career_id"])
+	var career_engine: CareerEngine = context["career_engine"]
+	assert_bool(career_engine.add_xp(campaign_id, career_id, 340)).is_true()
 	for _rank in 3:
 		if not service.learn_skill(campaign_id, career_id, &"civil_accounting"):
 			return false
@@ -219,6 +221,9 @@ func test_passive_bonuses_and_rank_up_points_enter_action_context() -> void:
 	var campaign_id: String = str(options["campaign_id"])
 	var resolver: ActionResolver = context["resolver"]
 	var skills: TKSkills = context["skills"]
+	var career_engine: CareerEngine = context["career_engine"]
+	assert_bool(career_engine.add_xp(campaign_id, career_id, 340)).is_true()
+	skills = service.get_skills(campaign_id, career_id)
 	assert_int(skills.points).is_equal(5)
 	var catalog: ContentCatalog = context["catalog"]
 	var assignment: AssignmentDef = catalog.assignments[&"grain_reckoning"]
@@ -245,8 +250,7 @@ func test_passive_bonuses_and_rank_up_points_enter_action_context() -> void:
 		&"grain_reckoning"
 	)
 	assert_bool(ActionValue.to_bool(after_preview["actions"][0]["available"])).is_true()
-	var career_engine: CareerEngine = context["career_engine"]
-	assert_bool(career_engine.add_xp(campaign_id, career_id, 40)).is_true()
+	assert_bool(career_engine.add_xp(campaign_id, career_id, 360)).is_true()
 	skills = service.get_skills(campaign_id, career_id)
 	assert_int(skills.points).is_equal(5)
 	var clock: SimClock = context["clock"]
@@ -267,6 +271,8 @@ func test_passive_exposure_reduction_and_active_ability_modifiers() -> void:
 	var options: Dictionary = context["options"]
 	var campaign_id: String = str(options["campaign_id"])
 	var career_id: String = str(options["career_id"])
+	var career_engine: CareerEngine = context["career_engine"]
+	assert_bool(career_engine.add_xp(campaign_id, career_id, 340)).is_true()
 	for _rank in 3:
 		assert_bool(service.learn_skill(campaign_id, career_id, &"civil_accounting")).is_true()
 	assert_bool(service.learn_skill(campaign_id, career_id, &"civil_administration")).is_true()
@@ -317,7 +323,7 @@ func test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks() -> void:
 	assert_bool(resolver.resolve_assignment(_assignment_command(context)).accepted).is_true()
 	var career_engine: CareerEngine = context["career_engine"]
 	var empty_tags: Array[String] = []
-	for index: int in range(7):
+	for index: int in range(24):
 		var record_id: String = "skill-challenge-record-%d" % index
 		var record: Dictionary = {
 			"campaign_id": campaign_id,
@@ -328,6 +334,7 @@ func test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks() -> void:
 			"outcome": "entered",
 			"consequence": "The record remains in the storehouse archive.",
 			"created_tick": index + 1,
+			"created_period": 10,
 			"source_work_record_id": "",
 			"is_forged": false,
 			"action_type": "stamp",
@@ -337,10 +344,11 @@ func test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks() -> void:
 			"era_id": "uruk",
 		}
 		assert_bool(career_engine.append_work_record(record)).is_true()
+	assert_bool(database._set_campaign_period(campaign_id, 10)).is_true()
 	var pattern_context: Dictionary = resolver._context_builder.build_context(
 		campaign_id, career_id, &"uruk", actor_id, institution_id
 	)
-	pattern_context["source_work_record_id"] = "skill-challenge-record-6"
+	pattern_context["source_work_record_id"] = "skill-challenge-record-23"
 	var generated: Array[String] = resolver._world_engine.evaluate_challenge_triggers(
 		campaign_id, &"uruk", pattern_context
 	)
@@ -434,6 +442,8 @@ func test_save_manager_restores_learned_ranks_and_points() -> void:
 	var options: Dictionary = context["options"]
 	var campaign_id: String = str(options["campaign_id"])
 	var career_id: String = str(options["career_id"])
+	var career_engine: CareerEngine = context["career_engine"]
+	assert_bool(career_engine.add_xp(campaign_id, career_id, 340)).is_true()
 	assert_bool(service.learn_skill(campaign_id, career_id, &"civil_accounting")).is_true()
 	assert_bool(service.learn_skill(campaign_id, career_id, &"civil_accounting")).is_true()
 	assert_bool(manager.finalize_new_campaign(campaign_id)).is_true()
@@ -442,10 +452,10 @@ func test_save_manager_restores_learned_ranks_and_points() -> void:
 	var loaded_database: CampaignDB = loader.load_campaign(campaign_id)
 	assert_object(loaded_database).is_not_null()
 	var catalog: ContentCatalog = context["catalog"]
-	var career_engine: CareerEngine = CareerEngine.new()
-	assert_bool(career_engine.configure(loaded_database, catalog)).is_true()
+	var loaded_career_engine: CareerEngine = CareerEngine.new()
+	assert_bool(loaded_career_engine.configure(loaded_database, catalog)).is_true()
 	var loaded_service: SkillAbilityService = SkillAbilityService.new()
-	assert_bool(loaded_service.configure(loaded_database, catalog, career_engine)).is_true()
+	assert_bool(loaded_service.configure(loaded_database, catalog, loaded_career_engine)).is_true()
 	var loaded_skills: TKSkills = loaded_service.get_skills(campaign_id, career_id)
 	add_child(loaded_skills)
 	assert_int(loaded_skills.get_rank(&"civil_accounting")).is_equal(2)
@@ -466,6 +476,8 @@ func test_descendant_succession_starts_with_fresh_skill_tree() -> void:
 		)
 		. is_true()
 	)
+	var career_engine: CareerEngine = context["career_engine"]
+	assert_bool(career_engine.add_xp("skill_succession", "skill_succession_career", 120)).is_true()
 	(
 		assert_bool(
 			service.learn_skill("skill_succession", "skill_succession_career", &"civil_accounting")
@@ -473,14 +485,14 @@ func test_descendant_succession_starts_with_fresh_skill_tree() -> void:
 		. is_true()
 	)
 	var resolver: ActionResolver = context["resolver"]
-	var career_engine: CareerEngine = context["career_engine"]
 	_append_history_records(
 		career_engine,
 		"skill_succession",
 		"skill_succession_actor",
 		"skill_succession_institution",
-		7
+		24
 	)
+	assert_bool(database._set_campaign_period("skill_succession", 10)).is_true()
 	assert_bool(resolver.resolve_assignment(_assignment_command(context)).accepted).is_true()
 	var rows: Array[Dictionary] = database.query(
 		"SELECT id FROM challenges WHERE campaign_id = ?;", ["skill_succession"]
@@ -504,7 +516,7 @@ func test_descendant_succession_starts_with_fresh_skill_tree() -> void:
 	var career_state: Dictionary = ActionValue.to_dictionary(state_value)
 	var skill_state: Dictionary = ActionValue.to_dictionary(career_state.get("skill_ability", {}))
 	var tree_data: Dictionary = ActionValue.to_dictionary(skill_state.get("tree_data", {}))
-	assert_int(ActionValue.to_int(tree_data["points"])).is_equal(5)
+	assert_int(ActionValue.to_int(tree_data["points"])).is_equal(1)
 	assert_that(tree_data["ranks"]).is_equal({})
 	assert_bool(database.close_database()).is_true()
 

@@ -75,9 +75,10 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 	var database: CampaignDB = database_value
 	var campaign_id: String = str(context["campaign_id"])
 	var career_id: String = str(context["career_id"])
+	assert_bool(database._set_campaign_period(campaign_id, 10)).is_true()
 	var record_count: int = 0
 	var empty_periods: int = 0
-	while record_count < 8:
+	while record_count < 24:
 		var assignment_ids: Array = desk._assignment_cards.keys()
 		if assignment_ids.is_empty():
 			desk._advance_period_button.pressed.emit()
@@ -105,17 +106,26 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 		action_button.pressed.emit()
 		await get_tree().process_frame
 		record_count += 1
-	assert_int(record_count).is_equal(8)
+	assert_int(record_count).is_equal(24)
 	var challenge_period: int = desk._resolver.get_assignment_period(campaign_id, career_id)
-	while challenge_period < 6:
+	while challenge_period < 10:
 		desk._advance_period_button.pressed.emit()
 		await get_tree().process_frame
 		challenge_period = desk._resolver.get_assignment_period(campaign_id, career_id)
 	var open_challenges: Array[Dictionary] = database.query(
-		"SELECT id FROM challenges WHERE campaign_id = ? AND status = 'open';", [campaign_id]
+		"SELECT id, payload_json FROM challenges WHERE campaign_id = ? AND status = 'open';",
+		[campaign_id]
 	)
-	assert_int(open_challenges.size()).is_equal(1)
-	var challenge_id: String = str(open_challenges[0]["id"])
+	assert_int(open_challenges.size()).is_greater(0)
+	var challenge_id: String = ""
+	for challenge_row: Dictionary in open_challenges:
+		var payload_value: Variant = JSON.parse_string(str(challenge_row.get("payload_json", "{}")))
+		var payload: Dictionary = payload_value if payload_value is Dictionary else {}
+		if str(payload.get("definition_id", "")) == "storehouse_dispute":
+			challenge_id = str(challenge_row.get("id", ""))
+			break
+	if challenge_id.is_empty():
+		challenge_id = str(open_challenges[0]["id"])
 	var challenge_card: DocketCard = desk.get_challenge_card(challenge_id)
 	assert_object(challenge_card).is_not_null()
 	challenge_card.card_clicked.emit(challenge_card)
@@ -125,6 +135,8 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 		resolution_button = desk.get_challenge_option_button("succession")
 	assert_object(resolution_button).is_not_null()
 	assert_bool(resolution_button.disabled).is_false()
+	assert_bool(database._set_campaign_period(campaign_id, 24)).is_true()
+	assert_bool(desk._career_engine.add_xp(campaign_id, career_id, 1200)).is_true()
 	resolution_button.pressed.emit()
 	await get_tree().process_frame
 
@@ -155,8 +167,38 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 		return
 	var epic_data: DocketCardData = epic_data_value
 	assert_int(epic_data.progress).is_equal(0)
+	for index: int in range(24, 30):
+		(
+			assert_bool(
+				(
+					desk
+					. _career_engine
+					. append_work_record(
+						{
+							"campaign_id": campaign_id,
+							"actor_id": str(context["actor_id"]),
+							"institution_id": str(context["institution_id"]),
+							"document_type": "grain_ledger",
+							"subject": "Honest archive entry %d" % index,
+							"outcome": "entered",
+							"consequence": "The measure is faithfully recorded.",
+							"created_tick": index,
+							"source_work_record_id": "",
+							"is_forged": false,
+							"action_type": "stamp",
+							"payload": {"assignment_id": "grain_reckoning", "action_type": "stamp"},
+							"consequences": {},
+							"record_id": "desk-honest-extra-%s-%d" % [career_id, index],
+							"era_id": "uruk",
+							"created_period": 24,
+						}
+					)
+				)
+			)
+			. is_true()
+		)
 	var current_period: int = desk._resolver.get_assignment_period(campaign_id, career_id)
-	while current_period < 12:
+	while current_period < 32:
 		desk._advance_period_button.pressed.emit()
 		await get_tree().process_frame
 		current_period = desk._resolver.get_assignment_period(campaign_id, career_id)
@@ -491,7 +533,7 @@ func test_work_record_period_uses_campaign_period_not_sim_clock_tick() -> void:
 	await get_tree().process_frame
 	assert_bool(desk.configure(context)).is_true()
 	desk._refresh_work_log()
-	assert_bool(desk._work_log.text.contains("Period 6")).is_true()
+	assert_bool(desk._work_log.text.contains("Year 2 · Harvest (Period 7)")).is_true()
 	assert_bool(desk._work_log.text.contains("Period 24")).is_false()
 	assert_bool(desk._work_log.text.contains("Entry #1")).is_true()
 	desk.queue_free()

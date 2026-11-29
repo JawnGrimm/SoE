@@ -598,6 +598,23 @@ func evaluate_challenge_triggers(
 		var challenge_context: Dictionary = context.duplicate(true)
 		var encounter: Dictionary = {}
 		var current_period: int = maxi(0, ActionValue.to_int(context.get("clock_period", 0)))
+		var grudge_config_value: Variant = definition.metadata.get("grudge_ledger", {})
+		var grudge_config: Dictionary = (
+			grudge_config_value if grudge_config_value is Dictionary else {}
+		)
+		var minimum_period: int = maxi(
+			ActionValue.to_int(definition.metadata.get("minimum_trigger_period", 0)),
+			ActionValue.to_int(grudge_config.get("minimum_period", 0))
+		)
+		var minimum_record_count: int = maxi(
+			ActionValue.to_int(definition.metadata.get("minimum_record_count", 0)),
+			ActionValue.to_int(grudge_config.get("minimum_record_count", 0))
+		)
+		if (
+			current_period < minimum_period
+			or ActionValue.to_int(context.get("record_count", 0)) < minimum_record_count
+		):
+			continue
 		if not definition.dynamic_narrative_template.strip_edges().is_empty():
 			var grudge_state: Dictionary = _grudge_engine.prepare_encounter(
 				campaign_id, era_id, definition, current_period
@@ -655,6 +672,11 @@ func evaluate_challenge_triggers(
 		var cooldown_periods: int = maxi(
 			0, ActionValue.to_int(definition.metadata.get("repeat_cooldown_periods", 0))
 		)
+		if not definition.dynamic_narrative_template.strip_edges().is_empty():
+			cooldown_periods = maxi(
+				cooldown_periods,
+				ActionValue.to_int(grudge_config.get("repeat_cooldown_periods", 0))
+			)
 		if repeatable and cooldown_periods > 0:
 			var previous_rows: Array[Dictionary] = (
 				_database

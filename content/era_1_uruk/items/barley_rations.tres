@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"barley_rations"
+display_name = "Barley Rations"
+description = "A compact storehouse ration of barley for a scribe's working day."
+item_kind = &"consumable"
+max_stack = 10
+equip_slot = &""
+metadata = {"bazaar_price":2,"supply_type":"barley","consumable_effect":{"buff_id":"well_fed","display_name":"Well Fed","duration_periods":1,"modifiers":{"skill_bonus_accounting":1,"skill_bonus_negotiation":1,"exposure_risk_delta":-0.05},"consume_button_label":"Eat Ration (+1 Period Buff)"}}
+passive_modifiers = {}

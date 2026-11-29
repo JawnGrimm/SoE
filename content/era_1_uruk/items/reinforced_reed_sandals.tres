@@ -10,5 +10,5 @@ description = "Tightly bound reed sandals with leather reinforcement for the lon
 item_kind = &"footwear"
 max_stack = 1
 equip_slot = &"footwear"
-metadata = {"bazaar_price":3,"grade":"reinforced","material":"reed_and_leather"}
+metadata = {"bazaar_price":8,"grade":"reinforced","material":"reed_and_leather"}
 passive_modifiers = {"travel_cost_delta":-1}

@@ -10,5 +10,5 @@ description = "A clean linen tunic. Its careful presentation makes an official i
 item_kind = &"clothing"
 max_stack = 1
 equip_slot = &"clothing"
-metadata = {"bazaar_price":5,"grade":"fine","material":"linen"}
+metadata = {"bazaar_price":16,"grade":"fine","material":"linen"}
 passive_modifiers = {"exposure_risk_delta":-0.05}
