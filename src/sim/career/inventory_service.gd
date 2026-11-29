@@ -85,16 +85,14 @@ func _build_starter_inventory(starter_value: Variant) -> Dictionary:
 	var equipped: IKContainer = _container_from(inventory.get("equipped", []), &"tool_drawer")
 	for slot_type: StringName in EQUIPMENT_SLOTS:
 		var item_id: StringName = (
-			&"official_storehouse_seal"
-			if slot_type == &"seal"
-			else &"reed_stylus_sharpened"
+			&"official_storehouse_seal" if slot_type == &"seal" else &"reed_stylus_sharpened"
 		)
 		var bag_slots: PackedInt32Array = bag.find_slots(item_id)
 		var target_slot: int = EQUIPMENT_SLOTS.find(slot_type)
 		if not bag_slots.is_empty() and equipped.is_slot_empty(target_slot):
-			var move_result: IKResult = IKTransaction.new().move(
-				bag, bag_slots[0], equipped, target_slot
-			).commit()
+			var starter_transaction: IKTransaction = IKTransaction.new()
+			starter_transaction.move(bag, bag_slots[0], equipped, target_slot)
+			var move_result: IKResult = starter_transaction.commit()
 			if not move_result.ok:
 				return {}
 	inventory["bag"] = _serialize_container(bag)
@@ -103,11 +101,15 @@ func _build_starter_inventory(starter_value: Variant) -> Dictionary:
 
 
 func inherit_clean_starter(
-	campaign_id: String, career_id: String, career_def: CareerDef,
+	campaign_id: String,
+	career_id: String,
+	career_def: CareerDef,
 	in_transaction: bool = false,
 	starting_items_value: Variant = null
 ) -> bool:
-	return initialize_starter(campaign_id, career_id, career_def, in_transaction, starting_items_value)
+	return initialize_starter(
+		campaign_id, career_id, career_def, in_transaction, starting_items_value
+	)
 
 
 func add_item(
@@ -181,9 +183,11 @@ func unequip(campaign_id: String, career_id: String, slot_type: StringName) -> b
 	var destination: Dictionary = bag.find_place(equipped.get_stack(target_slot))
 	if destination.is_empty():
 		return false
-	var result: IKResult = IKTransaction.new().move(
+	var transaction: IKTransaction = IKTransaction.new()
+	transaction.move(
 		equipped, target_slot, bag, ActionValue.to_int(destination.get("slot", -1))
-	).commit()
+	)
+	var result: IKResult = transaction.commit()
 	if not result.ok:
 		return false
 	inventory["bag"] = _serialize_container(bag)
@@ -205,7 +209,9 @@ func get_passive_modifiers(campaign_id: String, career_id: String) -> Dictionary
 		for key: Variant in item.passive_modifiers:
 			var value: Variant = item.passive_modifiers[key]
 			if value is int or value is float:
-				modifiers[key] = ActionValue.to_float(modifiers.get(key, 0.0)) + ActionValue.to_float(value)
+				modifiers[key] = (
+					ActionValue.to_float(modifiers.get(key, 0.0)) + ActionValue.to_float(value)
+				)
 	for item_id: StringName in _catalog.items:
 		var carried_item: ItemDef = _catalog.items[item_id]
 		if carried_item.item_kind != &"contraband":
@@ -235,12 +241,13 @@ func get_route_unlocks(campaign_id: String, career_id: String) -> Array[Dictiona
 		var to_id: String = str(item.metadata.get("route_to", ""))
 		if from_id.is_empty() or to_id.is_empty():
 			continue
-		unlocks.append({
+		var route_unlock: Dictionary = {
 			"route_id": str(item.metadata.get("unlocks_route", "")),
 			"from_id": from_id,
 			"to_id": to_id,
 			"bidirectional": ActionValue.to_bool(item.metadata.get("bidirectional", false)),
-		})
+		}
+		unlocks.append(route_unlock)
 	return unlocks
 
 
@@ -270,7 +277,9 @@ func _mutate_bag(
 ) -> bool:
 	var inventory: Dictionary = get_inventory(campaign_id, career_id)
 	var bag: IKContainer = _container_from(inventory.get("bag", []), &"satchel")
-	var result: IKResult = bag.remove(item_id, amount) if consume else bag.add(item_id, amount, false)
+	var result: IKResult = (
+		bag.remove(item_id, amount) if consume else bag.add(item_id, amount, false)
+	)
 	if not result.ok:
 		return false
 	inventory["bag"] = _serialize_container(bag)
@@ -302,8 +311,6 @@ func _save_inventory(
 		_database.rollback_transaction()
 		return false
 	return true
-
-
 
 
 func _career_state(campaign_id: String, career_id: String) -> Dictionary:
