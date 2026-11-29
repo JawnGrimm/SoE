@@ -131,9 +131,15 @@ func test_three_generation_cascade_preserves_period_world_and_moves_heirlooms() 
 		database, world_engine, campaign_id, gen1_actor, gen2_actor, "Scribe II"
 	)
 	assert_int(database._get_campaign_period(campaign_id)).is_equal(9)
-	assert_int(inventory_service.item_count(campaign_id, gen1_career, &"official_storehouse_seal")).is_equal(0)
-	assert_int(inventory_service.item_count(campaign_id, gen2_career, &"official_storehouse_seal")).is_equal(1)
-	assert_int(inventory_service.item_count(campaign_id, gen2_career, &"reed_stylus_sharpened")).is_equal(1)
+	assert_int(
+		inventory_service.item_count(campaign_id, gen1_career, &"official_storehouse_seal")
+	).is_equal(0)
+	assert_int(
+		inventory_service.item_count(campaign_id, gen2_career, &"official_storehouse_seal")
+	).is_equal(1)
+	assert_int(
+		inventory_service.item_count(campaign_id, gen2_career, &"reed_stylus_sharpened")
+	).is_equal(1)
 	var gen2_state: Dictionary = career_engine.get_career(campaign_id, gen2_career)
 	assert_int(int(gen2_state.get("rank_value", -1))).is_equal(0)
 	assert_int(int(gen2_state.get("career_xp", -1))).is_equal(0)
@@ -168,8 +174,12 @@ func test_three_generation_cascade_preserves_period_world_and_moves_heirlooms() 
 	)
 	assert_int(database._get_campaign_period(campaign_id)).is_equal(13)
 	assert_bool(database._set_campaign_period(campaign_id, 12)).is_false()
-	assert_int(inventory_service.item_count(campaign_id, gen2_career, &"official_storehouse_seal")).is_equal(0)
-	assert_int(inventory_service.item_count(campaign_id, gen3_career, &"official_storehouse_seal")).is_equal(1)
+	assert_int(
+		inventory_service.item_count(campaign_id, gen2_career, &"official_storehouse_seal")
+	).is_equal(0)
+	assert_int(
+		inventory_service.item_count(campaign_id, gen3_career, &"official_storehouse_seal")
+	).is_equal(1)
 	var gen3_actor_rows: Array[Dictionary] = database.query(
 		"SELECT actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;",
 		[campaign_id, gen3_actor]
@@ -306,7 +316,9 @@ func test_retirement_is_authored_and_desk_reentry_refreshes_generation() -> void
 	assert_bool((desk.get_node("Scroll/Margin/Page/SkillsPanel") as Control).visible).is_false()
 	assert_bool((desk.get_node("Scroll/Margin/Page/InventoryPanel") as Control).visible).is_false()
 	assert_bool((desk.get_node("Scroll/Margin/Page/BazaarPanel") as Control).visible).is_false()
-	assert_bool((desk.get_node("Scroll/Margin/Page/Hud/CareerLabel") as Label).text.contains("Gen II")).is_true()
+	assert_bool(
+		(desk.get_node("Scroll/Margin/Page/Hud/CareerLabel") as Label).text.contains("Gen II")
+	).is_true()
 	desk.open_lineage_ledger()
 	var ledger: Window = desk.get_node_or_null("DynastyLineageLedger") as Window
 	assert_object(ledger).is_not_null()
