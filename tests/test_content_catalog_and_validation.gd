@@ -39,7 +39,15 @@ func test_duplicate_ids_are_rejected_by_catalog() -> void:
 
 func test_duplicate_era_order_index_fails_validation() -> void:
 	var resources: Array[Resource] = _fixture_resources()
-	var second_era: EraDef = (resources[0] as EraDef).duplicate(true) as EraDef
+	var first_era: EraDef = null
+	for resource: Resource in resources:
+		if resource is EraDef:
+			first_era = resource as EraDef
+			break
+	assert_object(first_era).is_not_null()
+	if first_era == null:
+		return
+	var second_era: EraDef = first_era.duplicate(true) as EraDef
 	second_era.id = &"era_fixture_two"
 	resources.append(second_era)
 	var catalog: ContentCatalog = _catalog(resources)
