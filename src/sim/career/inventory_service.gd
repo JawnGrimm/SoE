@@ -39,46 +39,66 @@ func get_inventory(campaign_id: String, career_id: String) -> Dictionary:
 
 
 func initialize_starter(
-	campaign_id: String, career_id: String, career_def: CareerDef,
+	campaign_id: String,
+	career_id: String,
+	career_def: CareerDef,
 	in_transaction: bool = false,
 	starting_items_value: Variant = null
 ) -> bool:
 	if career_def == null:
 		return false
-	var starter_value: Variant = starting_items_value if starting_items_value is Array else career_def.metadata.get("starting_items", [
+	var starter_value: Variant = (
+		starting_items_value
+		if starting_items_value is Array
+		else career_def.metadata.get("starting_items", _default_starter_items())
+	)
+	var inventory: Dictionary = _build_starter_inventory(career_def, starter_value)
+	if inventory.is_empty():
+		return false
+	return _save_inventory(campaign_id, career_id, inventory, in_transaction)
+
+
+func _default_starter_items() -> Array[Dictionary]:
+	return [
 		{"id": "reed_stylus_sharpened", "amount": 1},
 		{"id": "official_storehouse_seal", "amount": 1},
 		{"id": "silver_shekel", "amount": 3},
-	])
+	]
+
+
+func _build_starter_inventory(career_def: CareerDef, starter_value: Variant) -> Dictionary:
 	if not starter_value is Array:
-		return false
+		return {}
 	var inventory: Dictionary = _empty_inventory()
 	var bag: IKContainer = _container_from(inventory.get("bag", []), &"satchel")
 	for entry_value: Variant in starter_value:
 		if not entry_value is Dictionary:
-			return false
+			return {}
 		var entry: Dictionary = entry_value
 		var item_id: StringName = StringName(str(entry.get("id", "")))
 		var amount: int = ActionValue.to_int(entry.get("amount", 1))
 		if not _catalog.items.has(item_id) or amount < 1:
-			return false
-		var result: IKResult = bag.add(item_id, amount, false)
-		if not result.ok:
-			return false
+			return {}
+		if not bag.add(item_id, amount, false).ok:
+			return {}
 	var equipped: IKContainer = _container_from(inventory.get("equipped", []), &"tool_drawer")
 	for slot_type: StringName in EQUIPMENT_SLOTS:
-		var item_id: StringName = &"official_storehouse_seal"
-		if slot_type == &"stylus":
-			item_id = &"reed_stylus_sharpened"
+		var item_id: StringName = (
+			&"official_storehouse_seal"
+			if slot_type == &"seal"
+			else &"reed_stylus_sharpened"
+		)
 		var bag_slots: PackedInt32Array = bag.find_slots(item_id)
 		var target_slot: int = EQUIPMENT_SLOTS.find(slot_type)
 		if not bag_slots.is_empty() and equipped.is_slot_empty(target_slot):
-			var moved: IKResult = IKTransaction.new().move(bag, bag_slots[0], equipped, target_slot).commit()
-			if not moved.ok:
-				return false
+			var move_result: IKResult = IKTransaction.new().move(
+				bag, bag_slots[0], equipped, target_slot
+			).commit()
+			if not move_result.ok:
+				return {}
 	inventory["bag"] = _serialize_container(bag)
 	inventory["equipped"] = _serialize_container(equipped)
-	return _save_inventory(campaign_id, career_id, inventory, in_transaction)
+	return inventory
 
 
 func inherit_clean_starter(
