@@ -175,7 +175,7 @@ func test_counterfeit_seal_reduces_forgery_exposure_modifier() -> void:
 	for index: int in bag.size():
 		if str(bag[index].get("id", "")) == "counterfeit_bronze_seal":
 			counterfeit_slot = index
-	assert_int(counterfeit_slot).is_greater_equal(0)
+	assert_bool(counterfeit_slot >= 0).is_true()
 	assert_bool(service.equip(campaign_id, career_id, counterfeit_slot)).is_true()
 	var modifiers: Dictionary = service.get_passive_modifiers(campaign_id, career_id)
 	assert_float(float(modifiers.get("forgery_risk_delta", 0.0))).is_equal(-0.18)
