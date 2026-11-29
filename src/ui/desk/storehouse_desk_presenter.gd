@@ -261,7 +261,7 @@ func _reset_desk_for_context() -> void:
 	_bazaar_panel.hide()
 	_map_toggle_button.text = "Show Map / Travel"
 	_skills_toggle_button.text = "Show Skills"
-	_inventory_toggle_button.text = "Inventory"
+	_inventory_toggle_button.text = "Show Satchel / Tools"
 	_bazaar_toggle_button.text = "Show Bazaar"
 
 
@@ -609,7 +609,7 @@ func _refresh_challenges() -> void:
 		)
 		data.body = str(definition.metadata.get("theme", "A matter requiring judgment"))
 		data.footer = (
-			"Opened at period %s" % str(row.get("created_tick", 0))
+			"Opened · Tick %s" % str(row.get("created_tick", 0))
 			if status == "open"
 			else "Resolution: %s" % str(row.get("resolution", "completed"))
 		)
@@ -644,7 +644,7 @@ func _refresh_challenges() -> void:
 				stale_card.queue_free()
 		_challenge_cards.erase(existing_id)
 
-	var open_count: int = 0
+	var open_hand_count: int = 0
 	var resolved_count: int = 0
 	for card_value: Variant in _challenge_cards.values():
 		if not card_value is DocketCard:
@@ -658,17 +658,18 @@ func _refresh_challenges() -> void:
 			[str(_context["campaign_id"]), card_data.record_id]
 		)
 		if not status_rows.is_empty() and str(status_rows[0].get("status", "")) == "open":
-			open_count += 1
+			if card_value.get_parent() == _challenge_hand:
+				open_hand_count += 1
 		else:
 			resolved_count += 1
-	_challenge_hand.visible = open_count > 0
+	_challenge_hand.visible = open_hand_count > 0
 	_challenge_archive.visible = resolved_count > 0
 	get_node("Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeArchiveHeading").visible = resolved_count > 0
 
 
 func _refresh_epics() -> void:
-	var active_count: int = 0
-	var completed_count: int = 0
+	var active_epic_count: int = 0
+	var completed_epic_count: int = 0
 	var rows: Array[Dictionary] = (
 		_database
 		. query(
@@ -697,11 +698,11 @@ func _refresh_epics() -> void:
 				[str(_context["campaign_id"]), epic_id]
 			)
 		)
-		var completed_count: int = 0
+		var completed_stage_count: int = 0
 		var active_stage: Dictionary = {}
 		for stage_row: Dictionary in stage_rows:
 			if str(stage_row.get("stage_status", "")) == "completed":
-				completed_count += 1
+				completed_stage_count += 1
 			elif str(stage_row.get("stage_status", "")) == "active":
 				var stage_value: Variant = JSON.parse_string(
 					str(stage_row.get("stage_payload_json", "{}"))
@@ -710,9 +711,9 @@ func _refresh_epics() -> void:
 					active_stage = stage_value
 		var outcome: String = str(row.get("outcome", "active"))
 		if outcome == "active":
-			active_count += 1
+			active_epic_count += 1
 		else:
-			completed_count += 1
+			completed_epic_count += 1
 		var data: DocketCardData = DocketCardData.new()
 		data.kind = &"epic"
 		data.definition_id = definition_id
@@ -724,10 +725,10 @@ func _refresh_epics() -> void:
 			if outcome == "active"
 			else str(definition.metadata.get("completion", "The matter is closed."))
 		)
-		data.progress = completed_count
+		data.progress = completed_stage_count
 		data.progress_total = stage_rows.size()
 		data.footer = (
-			"Stage %d of %d" % [mini(completed_count + 1, stage_rows.size()), stage_rows.size()]
+			"Stage %d of %d" % [mini(completed_stage_count + 1, stage_rows.size()), stage_rows.size()]
 			if outcome == "active"
 			else "All stages completed"
 		)
@@ -1482,7 +1483,7 @@ func _refresh_work_log() -> void:
 		var period_label: String = "Period %d" % created_period if created_period >= 0 else "Period —"
 		var forged_marker: String = " · altered" if _as_int(row.get("is_forged", 0)) == 1 else ""
 		lines.append(
-			"[b]%s · Entry #%d · %s[/b] — %s%s\\n%s"
+			"[b]%s · Entry #%d · %s[/b] — %s%s\n%s"
 			% [
 				period_label,
 				entry_index,
