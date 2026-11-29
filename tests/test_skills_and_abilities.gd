@@ -459,8 +459,9 @@ func test_descendant_succession_starts_with_fresh_skill_tree() -> void:
 		. is_true()
 	)
 	var resolver: ActionResolver = context["resolver"]
+	var career_engine: CareerEngine = context["career_engine"]
 	_append_history_records(
-		context["career_engine"],
+		career_engine,
 		"skill_succession",
 		"skill_succession_actor",
 		"skill_succession_institution",
