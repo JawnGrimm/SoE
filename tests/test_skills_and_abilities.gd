@@ -648,7 +648,8 @@ func test_character_creation_kit_gear_ration_and_skill_check_stack_live() -> voi
 	var source_labels: PackedStringArray = []
 	for source_value: Variant in accounting_sources:
 		if source_value is Dictionary:
-			source_labels.append(str(source_value.get("label", "")))
+			var source: Dictionary = source_value
+			source_labels.append(str(source.get("label", "")))
 	assert_bool(source_labels.has("Gear · Ox-Bone Stylus")).is_true()
 	assert_bool(source_labels.has("Well Fed")).is_true()
 	var live_context: Dictionary = resolver._context_builder.build_context(
