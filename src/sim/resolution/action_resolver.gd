@@ -794,12 +794,13 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			failure_message = "Armed ability could not be consumed."
 			break
 		break
+	if failure_code.is_empty() and not _record_terminal_career_summary(
+		campaign_id, career_id, command.actor_id
+	):
+		failure_code = &"career_legacy_failed"
+		failure_message = "Could not preserve the career-end legacy."
 	if not failure_code.is_empty():
 		return _fail(result, snapshot, failure_code, failure_message)
-	if not _record_terminal_career_summary(campaign_id, career_id, command.actor_id):
-		return _fail(
-			result, snapshot, &"career_legacy_failed", "Could not preserve the career-end legacy."
-		)
 	if not _database.save_simulation_state(campaign_id, _rng, _clock):
 		return _fail(result, snapshot, &"state_save_failed", "Could not save simulation state.")
 	if not _database.commit_transaction():
@@ -963,12 +964,13 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 			failure_message = "Armed ability could not be consumed."
 			break
 		break
+	if failure_code.is_empty() and not _record_terminal_career_summary(
+		campaign_id, career_id, command.actor_id
+	):
+		failure_code = &"career_legacy_failed"
+		failure_message = "Could not preserve the career-end legacy."
 	if not failure_code.is_empty():
 		return _fail(result, snapshot, failure_code, failure_message)
-	if not _record_terminal_career_summary(campaign_id, career_id, command.actor_id):
-		return _fail(
-			result, snapshot, &"career_legacy_failed", "Could not preserve the career-end legacy."
-		)
 	if not _database.save_simulation_state(campaign_id, _rng, _clock):
 		return _fail(result, snapshot, &"state_save_failed", "Could not save simulation state.")
 	if not _database.commit_transaction():
