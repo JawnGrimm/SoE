@@ -191,6 +191,7 @@ func _default_starter_items() -> Array[Dictionary]:
 	]
 
 
+# gdlint: disable=max-returns
 func _build_starter_inventory(starter_value: Variant) -> Dictionary:
 	if not starter_value is Array:
 		return {}
