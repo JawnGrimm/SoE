@@ -121,8 +121,10 @@ func _margin_option(preview: Dictionary, margin_id: String) -> Dictionary:
 	if not value is Array:
 		return {}
 	for item: Variant in value:
-		if item is Dictionary and str(item.get("id", "")) == margin_id:
-			return item
+		if item is Dictionary:
+			var margin: Dictionary = item
+			if str(margin.get("id", "")) == margin_id:
+				return margin
 	return {}
 
 
@@ -160,8 +162,10 @@ func test_docket_mix_deals_two_slips_one_errand_and_one_commission() -> void:
 	var database: CampaignDB = CampaignDB.new()
 	assert_bool(database.open_database()).is_true()
 	var options: Dictionary = _create_campaign(database, catalog, "open-file-mix")
+	var rng: SimRng = options["rng"]
+	var clock: SimClock = options["clock"]
 	var resolver: ActionResolver = ActionResolver.new()
-	assert_bool(resolver.configure(database, catalog, options["rng"], options["clock"])).is_true()
+	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
 	var docket: Array[StringName] = resolver.get_assignment_docket(
 		str(options["campaign_id"]),
 		str(options["career_id"]),
@@ -192,11 +196,14 @@ func test_open_file_beats_are_location_and_piece_gated_and_survive_period_advanc
 	var campaign_id: String = str(options["campaign_id"])
 	var career_id: String = str(options["career_id"])
 	var institution_id: String = str(options["institution_id"])
+	var career_engine: CareerEngine = options["career_engine"]
+	var rng: SimRng = options["rng"]
+	var clock: SimClock = options["clock"]
 	_set_current_docket(
-		database, options["career_engine"], campaign_id, career_id, institution_id, assignment.id
+		database, career_engine, campaign_id, career_id, institution_id, assignment.id
 	)
 	var resolver: ActionResolver = ActionResolver.new()
-	assert_bool(resolver.configure(database, catalog, options["rng"], options["clock"])).is_true()
+	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
 	var service: OpenFileService = resolver.get_open_file_service()
 	var opened: Dictionary = service.accept_open_file(campaign_id, career_id, assignment.id)
 	assert_bool(opened.is_empty()).is_false()
@@ -245,11 +252,14 @@ func test_expired_open_file_creates_negligence_record_and_grudge() -> void:
 	var campaign_id: String = str(options["campaign_id"])
 	var career_id: String = str(options["career_id"])
 	var institution_id: String = str(options["institution_id"])
+	var career_engine: CareerEngine = options["career_engine"]
+	var rng: SimRng = options["rng"]
+	var clock: SimClock = options["clock"]
 	_set_current_docket(
-		database, options["career_engine"], campaign_id, career_id, institution_id, assignment.id
+		database, career_engine, campaign_id, career_id, institution_id, assignment.id
 	)
 	var resolver: ActionResolver = ActionResolver.new()
-	assert_bool(resolver.configure(database, catalog, options["rng"], options["clock"])).is_true()
+	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
 	var service: OpenFileService = resolver.get_open_file_service()
 	assert_bool(
 		service.accept_open_file(campaign_id, career_id, assignment.id).is_empty()
@@ -289,16 +299,17 @@ func test_save_manager_round_trips_mid_commission_open_file() -> void:
 	var database: CampaignDB = manager.prepare_new_campaign()
 	assert_object(database).is_not_null()
 	var options: Dictionary = _create_campaign(database, catalog, campaign_id)
+	var career_engine: CareerEngine = options["career_engine"]
 	_set_current_docket(
 		database,
-		options["career_engine"],
+		career_engine,
 		campaign_id,
 		str(options["career_id"]),
 		str(options["institution_id"]),
 		assignment.id
 	)
 	var service: OpenFileService = OpenFileService.new()
-	assert_bool(service.configure(database, catalog, options["career_engine"])).is_true()
+	assert_bool(service.configure(database, catalog, career_engine)).is_true()
 	var opened: Dictionary = service.accept_open_file(campaign_id, str(options["career_id"]), assignment.id)
 	assert_bool(opened.is_empty()).is_false()
 	var actor_context: Dictionary = {
@@ -325,7 +336,9 @@ func test_save_manager_round_trips_mid_commission_open_file() -> void:
 	)
 	assert_bool(restored.is_empty()).is_false()
 	assert_int(ActionValue.to_int(restored.get("remaining_periods", 0))).is_equal(3)
-	assert_bool((restored.get("collected_pieces", []) as Array).has("petition_copy")).is_true()
+	var collected_value: Variant = restored.get("collected_pieces", [])
+	var collected: Array = collected_value if collected_value is Array else []
+	assert_bool(collected.has("petition_copy")).is_true()
 	assert_bool(manager.close_database()).is_true()
 	if FileAccess.file_exists(save_path):
 		assert_bool(DirAccess.remove_absolute(save_path) == OK).is_true()
@@ -340,9 +353,11 @@ func test_slip_margin_requires_skill_and_equipped_stylus_and_records_effects() -
 	var campaign_id: String = str(options["campaign_id"])
 	var career_id: String = str(options["career_id"])
 	var institution_id: String = str(options["institution_id"])
+	var rng: SimRng = options["rng"]
+	var clock: SimClock = options["clock"]
 	_ensure_grain(database, campaign_id, institution_id)
 	var resolver: ActionResolver = ActionResolver.new()
-	assert_bool(resolver.configure(database, catalog, options["rng"], options["clock"])).is_true()
+	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
 	var career_engine: CareerEngine = CareerEngine.new()
 	assert_bool(career_engine.configure(database, catalog)).is_true()
 	assert_bool(career_engine.apply_skill_deltas(campaign_id, career_id, {"accounting": -20})).is_true()
@@ -362,11 +377,13 @@ func test_slip_margin_requires_skill_and_equipped_stylus_and_records_effects() -
 	assert_bool(ActionValue.to_bool(_margin_option(gear_locked_preview, "quiet_recount").get("available", false))).is_false()
 	var inventory_state: Dictionary = inventory.get_inventory(campaign_id, career_id)
 	var bag_value: Variant = inventory_state.get("bag", [])
+	var bag: Array = bag_value if bag_value is Array else []
 	var stylus_slot: int = -1
-	if bag_value is Array:
-		for index: int in (bag_value as Array).size():
-			var stack_value: Variant = (bag_value as Array)[index]
-			if stack_value is Dictionary and str((stack_value as Dictionary).get("id", "")) == "reed_stylus_sharpened":
+	for index: int in bag.size():
+		var stack_value: Variant = bag[index]
+		if stack_value is Dictionary:
+			var stack: Dictionary = stack_value
+			if str(stack.get("id", "")) == "reed_stylus_sharpened":
 				stylus_slot = index
 				break
 	assert_int(stylus_slot).is_greater_equal(0)
@@ -387,7 +404,7 @@ func test_slip_margin_requires_skill_and_equipped_stylus_and_records_effects() -
 	command.command_id = "slip-margin-resolve"
 	command.actor_id = str(options["actor_id"])
 	command.action_type = &"resolve_assignment"
-	command.issued_tick = (options["clock"] as SimClock).tick
+	command.issued_tick = clock.tick
 	command.payload = {
 		"campaign_id": campaign_id,
 		"career_id": career_id,
@@ -412,9 +429,11 @@ func test_slip_margin_requires_skill_and_equipped_stylus_and_records_effects() -
 	assert_bool(payload_value is Dictionary).is_true()
 	var record_payload: Dictionary = payload_value if payload_value is Dictionary else {}
 	assert_str(str(record_payload.get("margin_id", ""))).is_equal("quiet_recount")
-	var consequence_tags: Variant = record_payload.get("record_tags", [])
-	assert_bool(consequence_tags is Array).is_true()
-	assert_bool((consequence_tags as Array).has("margin:quiet_recount")).is_true()
+	var consequence_tags_value: Variant = record_payload.get("record_tags", [])
+	var consequence_tags: Array = (
+		consequence_tags_value if consequence_tags_value is Array else []
+	)
+	assert_bool(consequence_tags.has("margin:quiet_recount")).is_true()
 	var consequences: Dictionary = ActionValue.to_dictionary(record_payload.get("consequences", {}))
 	assert_float(ActionValue.to_float(consequences.get("exposure_risk_delta", 0.0))).is_equal(-0.10)
 	assert_bool(database.close_database()).is_true()
