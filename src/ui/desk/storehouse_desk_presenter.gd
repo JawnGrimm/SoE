@@ -259,6 +259,8 @@ func _clear_card_nodes(container: Node) -> void:
 	if container == null:
 		return
 	for child: Node in container.get_children():
+		if not child is Card:
+			continue
 		container.remove_child(child)
 		child.queue_free()
 
@@ -1132,9 +1134,10 @@ func _check_career_end() -> void:
 	var terminal: bool = status in ["ended", "exiled", "executed", "retired"]
 	var successor_actor_id: String = ""
 	var successor_career_id: String = ""
+	var successor_name: String = ""
 	var descendant_spawned_this_action: bool = false
 	var actor_rows: Array[Dictionary] = _database.query(
-		"SELECT id, actor_payload_json FROM actors WHERE campaign_id = ?;", [campaign_id]
+		"SELECT id, display_name, actor_payload_json FROM actors WHERE campaign_id = ?;", [campaign_id]
 	)
 	for actor_row: Dictionary in actor_rows:
 		var payload_value: Variant = JSON.parse_string(
@@ -1159,6 +1162,7 @@ func _check_career_end() -> void:
 		if not career_rows.is_empty():
 			successor_actor_id = successor_id
 			successor_career_id = str(career_rows[0].get("id", ""))
+			successor_name = str(actor_row.get("display_name", ""))
 			break
 	if status == "demoted":
 		return
@@ -1192,14 +1196,95 @@ func _check_career_end() -> void:
 		)
 	if record_rows.is_empty():
 		legacy_lines.append("No work records were preserved.")
+	var actor_detail_rows: Array[Dictionary] = _database.query(
+		"SELECT display_name, actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;",
+		[campaign_id, actor_id]
+	)
+	var scribe_name: String = "Scribe"
+	var generation_index: int = 1
+	var career_start_period: int = 0
+	if not actor_detail_rows.is_empty():
+		scribe_name = str(actor_detail_rows[0].get("display_name", scribe_name))
+		var actor_payload_value: Variant = JSON.parse_string(
+			str(actor_detail_rows[0].get("actor_payload_json", "{}"))
+		)
+		if actor_payload_value is Dictionary:
+			var actor_payload: Dictionary = actor_payload_value
+			generation_index = maxi(1, ActionValue.to_int(actor_payload.get("generation_index", 1)))
+			career_start_period = ActionValue.to_int(actor_payload.get("career_start_period", 0))
+	var record_tally_rows: Array[Dictionary] = _database.query(
+		"""SELECT COUNT(*) AS record_count, COALESCE(SUM(is_forged), 0) AS forgery_count
+		FROM work_records WHERE campaign_id = ? AND actor_id = ?;""",
+		[campaign_id, actor_id]
+	)
+	var record_tally: Dictionary = (
+		record_tally_rows[0] if not record_tally_rows.is_empty() else {}
+	)
+	var epic_tally_rows: Array[Dictionary] = _database.query(
+		"""SELECT outcome, COUNT(*) AS count FROM epics
+		WHERE campaign_id = ? AND actor_id = ? GROUP BY outcome;""",
+		[campaign_id, actor_id]
+	)
+	var active_epic_count: int = 0
+	var completed_epic_count: int = 0
+	for epic_row: Dictionary in epic_tally_rows:
+		if str(epic_row.get("outcome", "")) == "active":
+			active_epic_count = ActionValue.to_int(epic_row.get("count", 0))
+		elif str(epic_row.get("outcome", "")) in ["completed", "resolved"]:
+			completed_epic_count = ActionValue.to_int(epic_row.get("count", 0))
+	var heirlooms: Array[String] = []
+	var inventory: Dictionary = _resolver.get_inventory_service().get_inventory(
+		campaign_id, career_id
+	)
+	for container_key: String in ["bag", "equipped"]:
+		var slots_value: Variant = inventory.get(container_key, [])
+		if not slots_value is Array:
+			continue
+		for stack_value: Variant in slots_value:
+			if not stack_value is Dictionary:
+				continue
+			var stack: Dictionary = stack_value
+			var item_id: StringName = StringName(str(stack.get("id", "")))
+			var item: ItemDef = _catalog.items.get(item_id)
+			if item != null and ActionValue.to_bool(item.metadata.get("heirloom", false)):
+				if not heirlooms.has(item.display_name):
+					heirlooms.append(item.display_name)
+	var periods_served: int = maxi(
+		0, _database.get_campaign_period(campaign_id) - career_start_period
+	)
+	legacy_lines.append("")
+	legacy_lines.append("Scribe: %s · Generation %s" % [scribe_name, _generation_roman(generation_index)])
+	legacy_lines.append("Career: %s · Final rank %s" % [
+		str(career.get("career_path", "")), str(career.get("rank_value", 0))
+	])
+	legacy_lines.append("Career ended: %s · Periods served: %s" % [status.capitalize(), periods_served])
+	legacy_lines.append("Records: %s · Forgeries: %s" % [
+		str(record_tally.get("record_count", 0)), str(record_tally.get("forgery_count", 0))
+	])
+	legacy_lines.append("Epics: %s active · %s completed" % [active_epic_count, completed_epic_count])
+	legacy_lines.append("Heirlooms: %s" % (
+		", ".join(heirlooms) if not heirlooms.is_empty() else "None carried"
+	))
 	(
 		career_end_requested
 		. emit(
 			{
 				"status": status,
 				"legacy": "\n".join(legacy_lines),
+				"scribe_name": scribe_name,
+				"generation_index": generation_index,
+				"career_path": str(career.get("career_path", "")),
+				"final_rank": ActionValue.to_int(career.get("rank_value", 0)),
+				"periods_served": periods_served,
+				"record_count": ActionValue.to_int(record_tally.get("record_count", 0)),
+				"forgery_count": ActionValue.to_int(record_tally.get("forgery_count", 0)),
+				"active_epic_count": active_epic_count,
+				"completed_epic_count": completed_epic_count,
+				"heirlooms": heirlooms,
+				"parent_actor_id": actor_id,
 				"successor_actor_id": successor_actor_id,
 				"successor_career_id": successor_career_id,
+				"successor_name": successor_name,
 			}
 		)
 	)
@@ -1355,9 +1440,9 @@ func _find_button(container: VBoxContainer, button_name: String) -> Button:
 
 
 func _clear_buttons(container: VBoxContainer) -> void:
+	if container == null:
+		return
 	for child: Node in container.get_children():
-		if not child is Card:
-			continue
 		container.remove_child(child)
 		child.queue_free()
 
