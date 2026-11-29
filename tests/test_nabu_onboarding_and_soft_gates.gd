@@ -405,7 +405,9 @@ func test_travel_map_preview_requires_explicit_two_shekel_bribe() -> void:
 	travel_map._on_bribe_toggled(true)
 	assert_bool(travel_map.requires_gate_bribe()).is_true()
 	assert_bool(travel_map._travel_button.disabled).is_false()
-	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(2)
+	assert_int(
+		inventory.item_count(campaign_id, career_id, &"silver_shekel")
+	).is_equal(silver_before_preview)
 	travel_map.queue_free()
 	resolver.dispose()
 	await get_tree().process_frame
