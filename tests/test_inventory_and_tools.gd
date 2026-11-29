@@ -130,7 +130,7 @@ func test_forged_gate_pass_unlocks_city_gate_travel() -> void:
 	var clock: SimClock = SimClock.new()
 	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
 	var command: ActionCommand = ActionCommand.new()
-	command.command_id = "inventory-gate-travel"
+	command.command_id = "inventory-gate-travel-without-pass"
 	command.actor_id = actor_id
 	command.action_type = &"travel"
 	command.issued_tick = clock.tick
@@ -141,9 +141,11 @@ func test_forged_gate_pass_unlocks_city_gate_travel() -> void:
 		"institution_id": "institution-inventory-gate-test",
 		"destination_location_id": "outer_village",
 	}
-	var blocked: ResolutionResult = resolver.resolve_travel(command)
-	assert_bool(blocked.accepted).is_false()
-	assert_str(str(blocked.result_code)).is_equal("route_locked_or_unreachable")
+	var indirect: ResolutionResult = resolver.resolve_travel(command)
+	assert_bool(indirect.accepted).is_true()
+	assert_int(clock.tick).is_equal(3)
+	assert_bool(database._set_current_location(campaign_id, actor_id, "city_garrison")).is_true()
+	clock.tick = 0
 	assert_bool(
 		(setup["service"] as InventoryService).add_item(
 			campaign_id, career_id, &"forged_gate_pass", 1
@@ -151,11 +153,11 @@ func test_forged_gate_pass_unlocks_city_gate_travel() -> void:
 	).is_true()
 	command.command_id = "inventory-gate-travel-with-pass"
 	command.issued_tick = clock.tick
-	var permitted: ResolutionResult = resolver.resolve_travel(command)
-	assert_bool(permitted.accepted).is_true()
+	var direct: ResolutionResult = resolver.resolve_travel(command)
+	assert_bool(direct.accepted).is_true()
+	assert_int(clock.tick).is_equal(1)
 	assert_str(database._get_current_location(campaign_id, actor_id)).is_equal("outer_village")
 	assert_bool(database.close_database()).is_true()
-
 
 func test_counterfeit_seal_reduces_forgery_exposure_modifier() -> void:
 	var catalog: ContentCatalog = _load_catalog()
