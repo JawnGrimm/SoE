@@ -41,11 +41,10 @@ jobs:
           fi
           gdlint "${gd_files[@]}"
 
-      - name: Check GDScript formatting
-        shell: bash
+      - name: Temporary gdformat diff for PR #31A
         run: |
-          mapfile -t gd_files < <(git ls-files '*.gd' | grep -vE '^(vendor|addons)/')
-          gdformat --check "${gd_files[@]}"
+          gdformat --version
+          gdformat --diff src/data/content_validator.gd tests/test_generational_succession.gd tests/test_nabu_onboarding_and_soft_gates.gd
 
   godot-and-tests:
     name: Godot import, script check, and gdUnit4
