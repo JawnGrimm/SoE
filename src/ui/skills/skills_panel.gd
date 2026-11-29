@@ -35,9 +35,7 @@ func _ready() -> void:
 	_skill_points_label.add_theme_color_override("font_color", CARD_INK)
 	_reset_tree_button.add_theme_color_override("font_color", BUTTON_IVORY)
 	_reset_tree_button.add_theme_stylebox_override("normal", _action_button_style(BUTTON_INK))
-	_reset_tree_button.add_theme_stylebox_override(
-		"hover", _action_button_style(Color("#514A42"))
-	)
+	_reset_tree_button.add_theme_stylebox_override("hover", _action_button_style(Color("#514A42")))
 	_reset_tree_button.add_theme_stylebox_override(
 		"pressed", _action_button_style(Color("#171411"))
 	)
@@ -176,7 +174,11 @@ func _render_skill_tree() -> void:
 			column.add_theme_constant_override("separation", 4)
 			var title := _node_label("Title", node.title, 16, true, 24)
 			var rank_cost := _node_label(
-				"RankCost", "RANK %d/%d  ·  COST %d" % [rank, node.max_rank, node.cost], 13, true, 20
+				"RankCost",
+				"RANK %d/%d  ·  COST %d" % [rank, node.max_rank, node.cost],
+				13,
+				true,
+				20
 			)
 			var now_label := _node_label(
 				"Now",
@@ -187,10 +189,13 @@ func _render_skill_tree() -> void:
 			)
 			var next_label := _node_label(
 				"Next",
-				"Next: " + (
-					_format_node_effects(node, rank + 1)
-					if rank < node.max_rank
-					else "Maximum rank"
+				(
+					"Next: "
+					+ (
+						_format_node_effects(node, rank + 1)
+						if rank < node.max_rank
+						else "Maximum rank"
+					)
 				),
 				12,
 				false,
@@ -205,11 +210,11 @@ func _render_skill_tree() -> void:
 			actions.add_theme_constant_override("separation", 8)
 			var learn_button := _skill_action_button("LearnButton", "Learn")
 			var unlearn_button := _skill_action_button("UnlearnButton", "Unlearn")
-			learn_button.disabled = not (
-				rank < node.max_rank and _skills.can_learn(node.id).ok
-			)
+			learn_button.disabled = not (rank < node.max_rank and _skills.can_learn(node.id).ok)
 			unlearn_button.disabled = not (rank > 0 and _skills.can_unlearn(node.id).ok)
-			learn_button.tooltip_text = "Spend %d skill point(s) to learn the next rank." % node.cost
+			learn_button.tooltip_text = (
+				"Spend %d skill point(s) to learn the next rank." % node.cost
+			)
 			unlearn_button.tooltip_text = "Remove the latest rank and refund its skill points."
 			learn_button.pressed.connect(_on_skill_node_pressed.bind(node.id))
 			unlearn_button.pressed.connect(_on_skill_unlearn_pressed.bind(node.id))

@@ -722,9 +722,9 @@ func test_assignment_preview_and_dialogue_show_item_payouts_with_xp() -> void:
 	var modal: AssignmentDialogueModal = modal_scene.instantiate() as AssignmentDialogueModal
 	add_child(modal)
 	assert_bool(modal.configure(quartermaster, preview)).is_true()
-	var stamp_description: Label = modal.get_action_button("stamp").find_child(
-		"ActionDescription", true, false
-	) as Label
+	var stamp_description: Label = (
+		modal.get_action_button("stamp").find_child("ActionDescription", true, false) as Label
+	)
 	assert_object(stamp_description).is_not_null()
 	assert_bool(stamp_description.text.contains("+7 XP")).is_true()
 	assert_bool(stamp_description.text.contains("−1 Silver")).is_true()
@@ -772,9 +772,7 @@ func test_skills_panel_instantiates_native_tree_and_sheet_without_orphans() -> v
 	await get_tree().process_frame
 	panel.size = Vector2(2346, 1320)
 	await get_tree().process_frame
-	var tree_host: ScrollContainer = panel.get_node(
-		"Margin/Column/Body/TreeColumn/TreeHost"
-	)
+	var tree_host: ScrollContainer = panel.get_node("Margin/Column/Body/TreeColumn/TreeHost")
 	assert_int(tree_host.get_child_count()).is_equal(1)
 	assert_bool(tree_host.size.y >= 900.0).is_true()
 	var tree_canvas: Control = tree_host.get_child(0) as Control
@@ -784,9 +782,9 @@ func test_skills_panel_instantiates_native_tree_and_sheet_without_orphans() -> v
 	var reset_button: Button = panel.get_node("%ResetTreeButton") as Button
 	assert_bool(points_label.text.contains("SKILL POINTS: 1 AVAILABLE")).is_true()
 	assert_bool(reset_button.disabled).is_true()
-	var accounting_card: PanelContainer = tree_canvas.get_node(
-		"SkillNode_civil_accounting"
-	) as PanelContainer
+	var accounting_card: PanelContainer = (
+		tree_canvas.get_node("SkillNode_civil_accounting") as PanelContainer
+	)
 	var card_style: StyleBoxFlat = accounting_card.get_theme_stylebox("panel") as StyleBoxFlat
 	assert_that(card_style.bg_color).is_equal(Color("#D8B98E"))
 	var title_label: Label = accounting_card.find_child("Title", true, false) as Label
@@ -802,36 +800,48 @@ func test_skills_panel_instantiates_native_tree_and_sheet_without_orphans() -> v
 	assert_that(learn_button.get_theme_color("font_color")).is_equal(Color("#EDE3D0"))
 	learn_button.pressed.emit()
 	await get_tree().process_frame
-	assert_int(
-		service.get_skills(str(options["campaign_id"]), str(options["career_id"])).get_rank(
-			&"civil_accounting"
+	(
+		assert_int(
+			service.get_skills(str(options["campaign_id"]), str(options["career_id"])).get_rank(
+				&"civil_accounting"
+			)
 		)
-	).is_equal(1)
+		. is_equal(1)
+	)
 	assert_bool(points_label.text.contains("SKILL POINTS: 0 AVAILABLE")).is_true()
 	accounting_card = tree_canvas.get_node("SkillNode_civil_accounting") as PanelContainer
 	unlearn_button = accounting_card.find_child("UnlearnButton", true, false) as Button
 	assert_bool(unlearn_button.disabled).is_false()
 	unlearn_button.pressed.emit()
 	await get_tree().process_frame
-	assert_int(
-		service.get_skills(str(options["campaign_id"]), str(options["career_id"])).get_rank(
-			&"civil_accounting"
+	(
+		assert_int(
+			service.get_skills(str(options["campaign_id"]), str(options["career_id"])).get_rank(
+				&"civil_accounting"
+			)
 		)
-	).is_equal(0)
+		. is_equal(0)
+	)
 	assert_bool(points_label.text.contains("SKILL POINTS: 1 AVAILABLE")).is_true()
-	learn_button = (tree_canvas.get_node("SkillNode_civil_accounting") as PanelContainer).find_child(
-		"LearnButton", true, false
-	) as Button
+	learn_button = (
+		(tree_canvas.get_node("SkillNode_civil_accounting") as PanelContainer).find_child(
+			"LearnButton", true, false
+		)
+		as Button
+	)
 	learn_button.pressed.emit()
 	await get_tree().process_frame
 	assert_bool(reset_button.disabled).is_false()
 	reset_button.pressed.emit()
 	await get_tree().process_frame
-	assert_int(
-		service.get_skills(str(options["campaign_id"]), str(options["career_id"])).get_rank(
-			&"civil_accounting"
+	(
+		assert_int(
+			service.get_skills(str(options["campaign_id"]), str(options["career_id"])).get_rank(
+				&"civil_accounting"
+			)
 		)
-	).is_equal(0)
+		. is_equal(0)
+	)
 	assert_bool(points_label.text.contains("SKILL POINTS: 1 AVAILABLE")).is_true()
 	var sheet: RichTextLabel = panel.get_node(
 		"Margin/Column/Body/SheetPanel/SheetMargin/SheetColumn/SheetScroll/SheetText"

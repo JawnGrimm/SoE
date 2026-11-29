@@ -392,7 +392,8 @@ func preview_assignment_actions(
 						"consequence": str(official.get("consequence", "")),
 						"xp_delta":
 						ActionValue.to_int(official.get("xp_delta", outcome.get("xp_delta", 0))),
-						"payout_summary": PayProfileHelper.preview_summary(
+						"payout_summary":
+						PayProfileHelper.preview_summary(
 							preview_era, assignment, action_type, outcome, _catalog.items
 						),
 						"is_forged": is_forged,

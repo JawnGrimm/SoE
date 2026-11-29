@@ -75,9 +75,7 @@ func test_real_era_1_content_group_loads_and_validates_completely() -> void:
 		if not origin_value is Dictionary:
 			continue
 		var origin: Dictionary = origin_value
-		var origin_modifiers: Dictionary = ActionValue.to_dictionary(
-			origin.get("modifiers", {})
-		)
+		var origin_modifiers: Dictionary = ActionValue.to_dictionary(origin.get("modifiers", {}))
 		for origin_item_value: Variant in origin_modifiers.get("starting_item_add", []):
 			if not origin_item_value is Dictionary:
 				continue
@@ -395,12 +393,8 @@ func test_origin_and_backstory_modifiers_are_data_driven_and_transactional() -> 
 	var career_id: String = str(options["career_id"])
 	assert_int(inventory.item_count(campaign_id, career_id, &"beer_ration")).is_equal(1)
 	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(4)
-	assert_int(
-		inventory.item_count(campaign_id, career_id, &"counterfeit_bronze_seal")
-	).is_equal(1)
-	assert_bool(
-		inventory.is_equipped(campaign_id, career_id, &"counterfeit_bronze_seal")
-	).is_true()
+	assert_int(inventory.item_count(campaign_id, career_id, &"counterfeit_bronze_seal")).is_equal(1)
+	assert_bool(inventory.is_equipped(campaign_id, career_id, &"counterfeit_bronze_seal")).is_true()
 	for premium_item_id: StringName in [
 		&"ox_bone_stylus",
 		&"lapis_lazuli_seal",
