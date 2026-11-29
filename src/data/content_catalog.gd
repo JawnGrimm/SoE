@@ -8,6 +8,7 @@ var assignments: Dictionary[StringName, AssignmentDef] = {}
 var challenges: Dictionary[StringName, ChallengeDef] = {}
 var epics: Dictionary[StringName, EpicDef] = {}
 var abilities: Dictionary[StringName, AbilityDef] = {}
+var items: Dictionary[StringName, ItemDef] = {}
 var skill_trees: Dictionary[StringName, TKSkillTree] = {}
 var definitions: Array[Resource] = []
 
@@ -46,13 +47,14 @@ func _is_supported_definition(resource: Resource) -> bool:
 		or resource is ChallengeDef
 		or resource is EpicDef
 		or resource is AbilityDef
+		or resource is ItemDef
 		or resource is TKSkillTree
 	)
 
 
 func get_definition(id: StringName) -> Resource:
 	for index: Dictionary in [
-		eras, careers, institutions, assignments, challenges, epics, abilities, skill_trees
+		eras, careers, institutions, assignments, challenges, epics, abilities, items, skill_trees
 	]:
 		if index.has(id):
 			var candidate: Variant = index[id]
@@ -77,6 +79,8 @@ func _add_definition(definition: Resource) -> bool:
 		id = (definition as EpicDef).id
 	elif definition is AbilityDef:
 		id = (definition as AbilityDef).id
+	elif definition is ItemDef:
+		id = (definition as ItemDef).id
 	elif definition is TKSkillTree:
 		id = (definition as TKSkillTree).id
 	else:
@@ -97,6 +101,8 @@ func _add_definition(definition: Resource) -> bool:
 		epics[id] = definition as EpicDef
 	elif definition is AbilityDef:
 		abilities[id] = definition as AbilityDef
+	elif definition is ItemDef:
+		items[id] = definition as ItemDef
 	elif definition is TKSkillTree:
 		skill_trees[id] = definition as TKSkillTree
 	return true
@@ -110,5 +116,6 @@ func _clear() -> void:
 	challenges.clear()
 	epics.clear()
 	abilities.clear()
+	items.clear()
 	skill_trees.clear()
 	definitions.clear()

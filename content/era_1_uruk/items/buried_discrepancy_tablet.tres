@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"buried_discrepancy_tablet"
+display_name = "Buried Discrepancy Tablet"
+description = "Buried Discrepancy Tablet — an Era I Uruk inventory item."
+item_kind = &"contraband"
+max_stack = 1
+equip_slot = &""
+metadata = {"heat":4,"evidence":"storehouse_discrepancy"}
+passive_modifiers = {"exposure_risk_delta":0.25}

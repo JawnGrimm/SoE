@@ -235,11 +235,11 @@ func test_passive_exposure_reduction_and_active_ability_modifiers() -> void:
 	var base_context: Dictionary = resolver._context_builder.build_context(
 		campaign_id, career_id, &"uruk", actor_id, institution_id
 	)
-	assert_float(ActionValue.to_float(base_context["exposure_risk_delta"])).is_equal(-0.1)
+	assert_float(ActionValue.to_float(base_context["exposure_risk_delta"])).is_equal(-0.22)
 	var before_preview: Dictionary = resolver.preview_assignment_actions(
 		campaign_id, career_id, actor_id, &"uruk", institution_id, &"grain_reckoning"
 	)
-	assert_float(ActionValue.to_float(before_preview["actions"][1]["exposure_risk"])).is_equal(0.25)
+	assert_float(ActionValue.to_float(before_preview["actions"][1]["exposure_risk"])).is_equal(0.13)
 	(
 		assert_bool(
 			resolver.arm_ability(
@@ -251,7 +251,7 @@ func test_passive_exposure_reduction_and_active_ability_modifiers() -> void:
 	var active_context: Dictionary = resolver._context_builder.build_context(
 		campaign_id, career_id, &"uruk", actor_id, institution_id
 	)
-	assert_float(ActionValue.to_float(active_context["exposure_risk_delta"])).is_equal(-0.35)
+	assert_float(ActionValue.to_float(active_context["exposure_risk_delta"])).is_equal(-0.47)
 	assert_bool(ActionValue.to_bool(active_context["ability_ability_civil_audit_active"])).is_true()
 	var active_preview: Dictionary = resolver.preview_assignment_actions(
 		campaign_id, career_id, actor_id, &"uruk", institution_id, &"grain_reckoning"

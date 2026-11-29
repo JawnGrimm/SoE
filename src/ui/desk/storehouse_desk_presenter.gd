@@ -21,6 +21,7 @@ const CHALLENGE_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeCo
 const EPIC_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/EpicColumn"
 const MAP_VIEW_PATH: NodePath = ^"Scroll/Margin/Page/MapView"
 const SKILLS_PANEL_PATH: NodePath = ^"Scroll/Margin/Page/SkillsPanel"
+const INVENTORY_PANEL_PATH: NodePath = ^"Scroll/Margin/Page/InventoryPanel"
 
 var _context: Dictionary = {}
 var _known_descendant_actor_ids: Dictionary = {}
@@ -74,6 +75,8 @@ var _selected_challenge_id: String = ""
 @onready var _map_view: TravelMapView = get_node(MAP_VIEW_PATH) as TravelMapView
 @onready var _skills_panel: SkillsPanel = get_node(SKILLS_PANEL_PATH) as SkillsPanel
 @onready var _skills_toggle_button: Button = %SkillsButton
+@onready var _inventory_toggle_button: Button = %InventoryToggle
+@onready var _inventory_panel: InventoryPanel = get_node(INVENTORY_PANEL_PATH) as InventoryPanel
 
 
 func _ready() -> void:
@@ -81,6 +84,7 @@ func _ready() -> void:
 	_pause_button.pressed.connect(func() -> void: pause_requested.emit())
 	_map_toggle_button.pressed.connect(_on_map_toggle_pressed)
 	_skills_toggle_button.pressed.connect(_on_skills_toggle_pressed)
+	_inventory_toggle_button.pressed.connect(_on_inventory_toggle_pressed)
 	_map_view.travel_requested.connect(_on_travel_requested)
 	_assignment_slot.card_added.connect(_on_assignment_slot_card_added)
 	_assignment_slot.card_removed.connect(_on_assignment_slot_card_removed)
@@ -162,14 +166,21 @@ func configure(context: Dictionary) -> bool:
 		or not _career_engine.configure(_database, _catalog)
 	):
 		return false
-	if not _skills_panel.configure(
-		_resolver.get_skill_ability_service(),
-		_resolver,
-		str(_context["campaign_id"]),
-		str(_context["career_id"]),
-		str(_context["actor_id"]),
-		StringName(str(_era.id)),
-		str(_context["institution_id"])
+	if (
+		not _skills_panel.configure(
+			_resolver.get_skill_ability_service(),
+			_resolver,
+			str(_context["campaign_id"]),
+			str(_context["career_id"]),
+			str(_context["actor_id"]),
+			StringName(str(_era.id)),
+			str(_context["institution_id"])
+		)
+		or not _inventory_panel.configure(
+			_resolver.get_inventory_service(),
+			str(_context["campaign_id"]),
+			str(_context["career_id"])
+		)
 	):
 		return false
 	var skill_service: SkillAbilityService = _resolver.get_skill_ability_service()
@@ -179,7 +190,7 @@ func configure(context: Dictionary) -> bool:
 	var actor_id: String = str(_context["actor_id"])
 	var current_location_id: String = _database._get_current_location(campaign_id, actor_id)
 	if not _map_view.configure(
-		_era, current_location_id, _database._get_route_overrides(campaign_id)
+		_era, current_location_id, _route_overrides_with_inventory(campaign_id)
 	):
 		return false
 	_assignment_cards.clear()
@@ -222,6 +233,20 @@ func get_challenge_option_button(option_id: String) -> Button:
 	return _find_button(_challenge_buttons, "ChallengeOption_%s" % option_id)
 
 
+func _route_overrides_with_inventory(campaign_id: String) -> Dictionary:
+	var overrides: Dictionary = _database._get_route_overrides(campaign_id)
+	for route_unlock: Dictionary in _resolver.get_inventory_service().get_route_unlocks(
+		campaign_id, str(_context["career_id"])
+	):
+		var route_from: String = str(route_unlock.get("from_id", ""))
+		var route_to: String = str(route_unlock.get("to_id", ""))
+		if not route_from.is_empty() and not route_to.is_empty():
+			overrides[route_from + "|" + route_to] = false
+			if ActionValue.to_bool(route_unlock.get("bidirectional", false)):
+				overrides[route_to + "|" + route_from] = false
+	return overrides
+
+
 func _on_map_toggle_pressed() -> void:
 	_map_view.visible = not _map_view.visible
 	_map_toggle_button.text = "Hide Map" if _map_view.visible else "Map / Travel"
@@ -234,7 +259,16 @@ func _on_skills_toggle_pressed() -> void:
 		var campaign_id: String = str(_context["campaign_id"])
 		var actor_id: String = str(_context["actor_id"])
 		var current_location_id: String = _database._get_current_location(campaign_id, actor_id)
-		_map_view.configure(_era, current_location_id, _database._get_route_overrides(campaign_id))
+		_map_view.configure(_era, current_location_id, _route_overrides_with_inventory(campaign_id))
+
+
+func _on_inventory_toggle_pressed() -> void:
+	_inventory_panel.visible = not _inventory_panel.visible
+	_inventory_toggle_button.text = (
+		"Hide Satchel / Tool Drawer" if _inventory_panel.visible else "Satchel / Tool Drawer"
+	)
+	if _inventory_panel.visible:
+		_inventory_panel.refresh()
 
 
 func _on_travel_requested(destination_location_id: String) -> void:

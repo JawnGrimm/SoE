@@ -6,6 +6,7 @@ var _catalog: ContentCatalog
 var _career_engine: CareerEngine
 var _clock: SimClock
 var _skill_service: SkillAbilityService
+var _inventory_service: InventoryService
 
 
 func configure(
@@ -13,7 +14,8 @@ func configure(
 	catalog: ContentCatalog,
 	career_engine: CareerEngine,
 	clock: SimClock,
-	skill_service: SkillAbilityService = null
+	skill_service: SkillAbilityService = null,
+	inventory_service: InventoryService = null
 ) -> bool:
 	if database == null or catalog == null or career_engine == null or clock == null:
 		return false
@@ -22,6 +24,7 @@ func configure(
 	_career_engine = career_engine
 	_clock = clock
 	_skill_service = skill_service
+	_inventory_service = inventory_service
 	return true
 
 
@@ -80,6 +83,31 @@ func build_context(
 		var armed_id: String = str(ability_context.get("armed_ability_id", ""))
 		if not armed_id.is_empty():
 			context["ability_%s_active" % armed_id] = true
+	if _inventory_service != null:
+		var inventory_flags: Dictionary = _inventory_service.get_context_flags(
+			campaign_id, career_id
+		)
+		for flag: Variant in inventory_flags:
+			context[str(flag)] = inventory_flags[flag]
+		var item_modifiers: Dictionary = _inventory_service.get_passive_modifiers(
+			campaign_id, career_id
+		)
+		context["exposure_risk_delta"] = (
+			ActionValue.to_float(context.get("exposure_risk_delta", 0.0))
+			+ ActionValue.to_float(item_modifiers.get("exposure_risk_delta", 0.0))
+		)
+		context["forgery_risk_delta"] = ActionValue.to_float(
+			item_modifiers.get("forgery_risk_delta", 0.0)
+		)
+		for modifier_key: Variant in item_modifiers:
+			var modifier_name: String = str(modifier_key)
+			if modifier_name.begins_with("skill_bonus_"):
+				var skill_name: String = modifier_name.trim_prefix("skill_bonus_")
+				var context_key: String = "skill_%s" % skill_name
+				context[context_key] = (
+					ActionValue.to_int(context.get(context_key, 0))
+					+ ActionValue.to_int(item_modifiers[modifier_key])
+				)
 	if not institution_id.is_empty():
 		var institution_rows: Array[Dictionary] = _database.query(
 			"SELECT id FROM institutions WHERE campaign_id = ? AND id = ?;",

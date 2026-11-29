@@ -1,0 +1,358 @@
+class_name InventoryService
+extends RefCounted
+
+const BAG_SIZE: int = 12
+const EQUIPMENT_SLOTS: Array[StringName] = [&"seal", &"stylus"]
+
+var _database: CampaignDB
+var _catalog: ContentCatalog
+var _item_database: IKItemDatabase
+
+
+func configure(database: CampaignDB, catalog: ContentCatalog) -> bool:
+	if database == null or not database.is_open() or catalog == null:
+		return false
+	_database = database
+	_catalog = catalog
+	_item_database = IKItemDatabase.new()
+	for definition: ItemDef in catalog.items.values():
+		var kit_item := IKItemDefinition.new()
+		kit_item.id = definition.id
+		kit_item.display_name = definition.display_name
+		kit_item.description = definition.description
+		kit_item.max_stack = definition.max_stack
+		kit_item.category = definition.item_kind
+		kit_item.equip_slot = definition.equip_slot
+		kit_item.properties = definition.metadata.duplicate(true)
+		_item_database.add_item(kit_item)
+	return _item_database.validate().is_empty()
+
+
+func get_item_definition(item_id: StringName) -> ItemDef:
+	return _catalog.items.get(item_id) if _catalog != null else null
+
+
+func get_inventory(campaign_id: String, career_id: String) -> Dictionary:
+	var state: Dictionary = _career_state(campaign_id, career_id)
+	var inventory_value: Variant = state.get("inventory", {})
+	var inventory: Dictionary = inventory_value if inventory_value is Dictionary else {}
+	return inventory.duplicate(true)
+
+
+func initialize_starter(
+	campaign_id: String,
+	career_id: String,
+	career_def: CareerDef,
+	in_transaction: bool = false,
+	starting_items_value: Variant = null
+) -> bool:
+	if career_def == null:
+		return false
+	var starter_value: Variant = (
+		starting_items_value
+		if starting_items_value is Array
+		else career_def.metadata.get("starting_items", _default_starter_items())
+	)
+	var inventory: Dictionary = _build_starter_inventory(starter_value)
+	if inventory.is_empty():
+		return false
+	return _save_inventory(campaign_id, career_id, inventory, in_transaction)
+
+
+func _default_starter_items() -> Array[Dictionary]:
+	return [
+		{"id": "reed_stylus_sharpened", "amount": 1},
+		{"id": "official_storehouse_seal", "amount": 1},
+		{"id": "silver_shekel", "amount": 3},
+	]
+
+
+func _build_starter_inventory(starter_value: Variant) -> Dictionary:
+	if not starter_value is Array:
+		return {}
+	var inventory: Dictionary = _empty_inventory()
+	var bag: IKContainer = _container_from(inventory.get("bag", []), &"satchel")
+	for entry_value: Variant in starter_value:
+		if not entry_value is Dictionary:
+			return {}
+		var entry: Dictionary = entry_value
+		var item_id: StringName = StringName(str(entry.get("id", "")))
+		var amount: int = ActionValue.to_int(entry.get("amount", 1))
+		if not _catalog.items.has(item_id) or amount < 1:
+			return {}
+		if not bag.add(item_id, amount, false).ok:
+			return {}
+	var equipped: IKContainer = _container_from(inventory.get("equipped", []), &"tool_drawer")
+	for slot_type: StringName in EQUIPMENT_SLOTS:
+		var item_id: StringName = (
+			&"official_storehouse_seal" if slot_type == &"seal" else &"reed_stylus_sharpened"
+		)
+		var bag_slots: PackedInt32Array = bag.find_slots(item_id)
+		var target_slot: int = EQUIPMENT_SLOTS.find(slot_type)
+		if not bag_slots.is_empty() and equipped.is_slot_empty(target_slot):
+			var starter_transaction: IKTransaction = IKTransaction.new()
+			starter_transaction.move(bag, bag_slots[0], equipped, target_slot)
+			var move_result: IKResult = starter_transaction.commit()
+			if not move_result.ok:
+				return {}
+	inventory["bag"] = _serialize_container(bag)
+	inventory["equipped"] = _serialize_container(equipped)
+	return inventory
+
+
+func inherit_clean_starter(
+	campaign_id: String,
+	career_id: String,
+	career_def: CareerDef,
+	in_transaction: bool = false,
+	starting_items_value: Variant = null
+) -> bool:
+	return initialize_starter(
+		campaign_id, career_id, career_def, in_transaction, starting_items_value
+	)
+
+
+func add_item(
+	campaign_id: String,
+	career_id: String,
+	item_id: StringName,
+	amount: int,
+	in_transaction: bool = false
+) -> bool:
+	if amount <= 0 or not _catalog.items.has(item_id):
+		return false
+	return _mutate_bag(campaign_id, career_id, item_id, amount, false, in_transaction)
+
+
+func consume_item(
+	campaign_id: String,
+	career_id: String,
+	item_id: StringName,
+	amount: int,
+	in_transaction: bool = false
+) -> bool:
+	if amount <= 0:
+		return false
+	return _mutate_bag(campaign_id, career_id, item_id, amount, true, in_transaction)
+
+
+func item_count(campaign_id: String, career_id: String, item_id: StringName) -> int:
+	var inventory: Dictionary = get_inventory(campaign_id, career_id)
+	var bag: IKContainer = _container_from(inventory.get("bag", []), &"satchel")
+	var equipped: IKContainer = _container_from(inventory.get("equipped", []), &"tool_drawer")
+	return bag.count(item_id) + equipped.count(item_id)
+
+
+func has_item(campaign_id: String, career_id: String, item_id: StringName) -> bool:
+	return item_count(campaign_id, career_id, item_id) > 0
+
+
+func is_equipped(campaign_id: String, career_id: String, item_id: StringName) -> bool:
+	var inventory: Dictionary = get_inventory(campaign_id, career_id)
+	var equipped: IKContainer = _container_from(inventory.get("equipped", []), &"tool_drawer")
+	return equipped.count(item_id) > 0
+
+
+func equip(campaign_id: String, career_id: String, bag_slot: int) -> bool:
+	var inventory: Dictionary = get_inventory(campaign_id, career_id)
+	var bag: IKContainer = _container_from(inventory.get("bag", []), &"satchel")
+	var equipped: IKContainer = _container_from(inventory.get("equipped", []), &"tool_drawer")
+	var definition: IKItemDefinition = bag.get_definition(bag_slot)
+	if definition == null or not EQUIPMENT_SLOTS.has(definition.equip_slot):
+		return false
+	var target_slot: int = EQUIPMENT_SLOTS.find(definition.equip_slot)
+	if not equipped.is_slot_empty(target_slot):
+		return false
+	var result: IKResult = IKTransaction.new().move(bag, bag_slot, equipped, target_slot).commit()
+	if not result.ok:
+		return false
+	inventory["bag"] = _serialize_container(bag)
+	inventory["equipped"] = _serialize_container(equipped)
+	return _save_inventory(campaign_id, career_id, inventory)
+
+
+func unequip(campaign_id: String, career_id: String, slot_type: StringName) -> bool:
+	var target_slot: int = EQUIPMENT_SLOTS.find(slot_type)
+	if target_slot < 0:
+		return false
+	var inventory: Dictionary = get_inventory(campaign_id, career_id)
+	var bag: IKContainer = _container_from(inventory.get("bag", []), &"satchel")
+	var equipped: IKContainer = _container_from(inventory.get("equipped", []), &"tool_drawer")
+	if equipped.is_slot_empty(target_slot):
+		return false
+	var destination: Dictionary = bag.find_place(equipped.get_stack(target_slot))
+	if destination.is_empty():
+		return false
+	var transaction: IKTransaction = IKTransaction.new()
+	transaction.move(equipped, target_slot, bag, ActionValue.to_int(destination.get("slot", -1)))
+	var result: IKResult = transaction.commit()
+	if not result.ok:
+		return false
+	inventory["bag"] = _serialize_container(bag)
+	inventory["equipped"] = _serialize_container(equipped)
+	return _save_inventory(campaign_id, career_id, inventory)
+
+
+func get_passive_modifiers(campaign_id: String, career_id: String) -> Dictionary:
+	var inventory: Dictionary = get_inventory(campaign_id, career_id)
+	var equipped: IKContainer = _container_from(inventory.get("equipped", []), &"tool_drawer")
+	var modifiers: Dictionary = {}
+	for slot: int in equipped.size():
+		var stack: IKItemStack = equipped.get_stack(slot)
+		if stack == null:
+			continue
+		var item: ItemDef = _catalog.items.get(stack.item_id)
+		if item == null:
+			continue
+		for key: Variant in item.passive_modifiers:
+			var value: Variant = item.passive_modifiers[key]
+			if value is int or value is float:
+				modifiers[key] = (
+					ActionValue.to_float(modifiers.get(key, 0.0)) + ActionValue.to_float(value)
+				)
+	for item_id: StringName in _catalog.items:
+		var carried_item: ItemDef = _catalog.items[item_id]
+		if carried_item.item_kind != &"contraband":
+			continue
+		var carried_amount: int = item_count(campaign_id, career_id, item_id)
+		if carried_amount <= 0:
+			continue
+		for modifier_key: Variant in carried_item.passive_modifiers:
+			var modifier_value: Variant = carried_item.passive_modifiers[modifier_key]
+			if modifier_value is int or modifier_value is float:
+				modifiers[modifier_key] = (
+					ActionValue.to_float(modifiers.get(modifier_key, 0.0))
+					+ ActionValue.to_float(modifier_value) * carried_amount
+				)
+	return modifiers
+
+
+func get_route_unlocks(campaign_id: String, career_id: String) -> Array[Dictionary]:
+	var unlocks: Array[Dictionary] = []
+	for item_id: StringName in _catalog.items:
+		if not has_item(campaign_id, career_id, item_id):
+			continue
+		var item: ItemDef = _catalog.items[item_id]
+		if not item.metadata.has("unlocks_route"):
+			continue
+		var from_id: String = str(item.metadata.get("route_from", ""))
+		var to_id: String = str(item.metadata.get("route_to", ""))
+		if from_id.is_empty() or to_id.is_empty():
+			continue
+		var route_unlock: Dictionary = {
+			"route_id": str(item.metadata.get("unlocks_route", "")),
+			"from_id": from_id,
+			"to_id": to_id,
+			"bidirectional": ActionValue.to_bool(item.metadata.get("bidirectional", false)),
+		}
+		unlocks.append(route_unlock)
+	return unlocks
+
+
+func get_context_flags(campaign_id: String, career_id: String) -> Dictionary:
+	var result: Dictionary = {}
+	var contraband_heat: int = 0
+	for item_id: StringName in _catalog.items:
+		var key: String = str(item_id)
+		var amount: int = item_count(campaign_id, career_id, item_id)
+		result["has_item_%s" % key] = amount > 0
+		result["item_count_%s" % key] = amount
+		result["item_equipped_%s" % key] = is_equipped(campaign_id, career_id, item_id)
+		var item: ItemDef = _catalog.items[item_id]
+		if item.item_kind == &"contraband":
+			contraband_heat += ActionValue.to_int(item.metadata.get("heat", 0)) * amount
+	result["contraband_heat"] = contraband_heat
+	return result
+
+
+func _mutate_bag(
+	campaign_id: String,
+	career_id: String,
+	item_id: StringName,
+	amount: int,
+	consume: bool,
+	in_transaction: bool
+) -> bool:
+	var inventory: Dictionary = get_inventory(campaign_id, career_id)
+	var bag: IKContainer = _container_from(inventory.get("bag", []), &"satchel")
+	var result: IKResult = (
+		bag.remove(item_id, amount) if consume else bag.add(item_id, amount, false)
+	)
+	if not result.ok:
+		return false
+	inventory["bag"] = _serialize_container(bag)
+	return _save_inventory(campaign_id, career_id, inventory, in_transaction)
+
+
+func _save_inventory(
+	campaign_id: String, career_id: String, inventory: Dictionary, in_transaction: bool = false
+) -> bool:
+	if not in_transaction and not _database.begin_transaction():
+		return false
+	var state: Dictionary = _career_state(campaign_id, career_id)
+	if state.is_empty():
+		if not in_transaction:
+			_database.rollback_transaction()
+		return false
+	state["inventory"] = inventory.duplicate(true)
+	var ok: bool = _database.execute(
+		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+		[JSON.stringify(state), campaign_id, career_id]
+	)
+	if not ok:
+		if not in_transaction:
+			_database.rollback_transaction()
+		return false
+	if in_transaction:
+		return true
+	if not _database.commit_transaction():
+		_database.rollback_transaction()
+		return false
+	return true
+
+
+func _career_state(campaign_id: String, career_id: String) -> Dictionary:
+	var rows: Array[Dictionary] = _database.query(
+		"SELECT career_state_json FROM careers WHERE campaign_id = ? AND id = ?;",
+		[campaign_id, career_id]
+	)
+	if rows.is_empty():
+		return {}
+	var value: Variant = JSON.parse_string(str(rows[0].get("career_state_json", "{}")))
+	return value if value is Dictionary else {}
+
+
+func _empty_inventory() -> Dictionary:
+	return {"bag": [], "equipped": [{}, {}]}
+
+
+func _container_from(saved_value: Variant, container_id: StringName) -> IKContainer:
+	var container := IKContainer.new(container_id, BAG_SIZE, _item_database)
+	if container_id == &"tool_drawer":
+		container = IKContainer.new(container_id, EQUIPMENT_SLOTS.size(), _item_database)
+		for slot_index: int in EQUIPMENT_SLOTS.size():
+			container.set_slot_rule(slot_index, IKEquipSlotRule.new(EQUIPMENT_SLOTS[slot_index]))
+	if not saved_value is Array:
+		return container
+	var saved: Array = saved_value
+	for index: int in mini(saved.size(), container.size()):
+		if not saved[index] is Dictionary:
+			continue
+		var stack_data: Dictionary = saved[index]
+		var item_id: StringName = StringName(str(stack_data.get("id", "")))
+		var amount: int = ActionValue.to_int(stack_data.get("amount", 0))
+		if item_id == &"" or amount <= 0 or not _item_database.has_item(item_id):
+			continue
+		container.add(item_id, amount, false, ActionValue.to_dictionary(stack_data.get("data", {})))
+	return container
+
+
+func _serialize_container(container: IKContainer) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for slot: int in container.size():
+		var stack: IKItemStack = container.get_stack(slot)
+		if stack == null:
+			result.append({})
+		else:
+			result.append({"id": str(stack.item_id), "amount": stack.amount, "data": stack.data})
+	return result

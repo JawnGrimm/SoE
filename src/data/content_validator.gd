@@ -113,6 +113,18 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 					if not condition.is_empty():
 						_expr(condition, "Challenge option condition_expr", errors)
 
+		elif resource is ItemDef:
+			var item: ItemDef = resource as ItemDef
+			if item.item_kind not in [&"seal", &"stylus", &"currency", &"writ", &"contraband"]:
+				errors.append("Item %s has an unsupported item_kind." % item.id)
+			if item.max_stack < 1:
+				errors.append("Item %s max_stack must be >= 1." % item.id)
+			if not item.equip_slot.is_empty() and item.item_kind not in [&"seal", &"stylus"]:
+				errors.append("Only seal and stylus items may be equipped.")
+			for modifier: Variant in item.passive_modifiers.values():
+				if not (modifier is int or modifier is float):
+					errors.append("Item %s passive modifiers must be numeric." % item.id)
+
 		elif resource is AbilityDef:
 			var ability: AbilityDef = resource as AbilityDef
 			if ability.cooldown_periods < 0 or ability.charge_cost < 0 or ability.max_charges < 0:
@@ -213,6 +225,8 @@ func _id(resource: Resource) -> StringName:
 		result = (resource as EpicDef).id
 	elif resource is AbilityDef:
 		result = (resource as AbilityDef).id
+	elif resource is ItemDef:
+		result = (resource as ItemDef).id
 	elif resource is TKSkillTree:
 		result = (resource as TKSkillTree).id
 	return result
@@ -234,6 +248,8 @@ func _display_name(resource: Resource) -> String:
 		result = (resource as EpicDef).display_name
 	elif resource is AbilityDef:
 		result = (resource as AbilityDef).display_name
+	elif resource is ItemDef:
+		result = (resource as ItemDef).display_name
 	elif resource is TKSkillTree:
 		result = (resource as TKSkillTree).get_title()
 	return result

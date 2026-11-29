@@ -16,14 +16,19 @@ var _career_engine: CareerEngine
 var _world_engine: WorldEngine
 var _context_builder: ActionContextBuilder
 var _skill_service: SkillAbilityService
+var _inventory_service: InventoryService
 var _challenge_preview: ChallengePreviewService
 var _evaluator: ConditionEvaluator = ConditionEvaluator.new()
 
 
 func configure(database: CampaignDB, catalog: ContentCatalog, rng: SimRng, clock: SimClock) -> bool:
-	if database == null or not database.is_open() or catalog == null:
-		return false
-	if rng == null or clock == null:
+	if (
+		database == null
+		or not database.is_open()
+		or catalog == null
+		or rng == null
+		or clock == null
+	):
 		return false
 	_database = database
 	_catalog = catalog
@@ -36,10 +41,16 @@ func configure(database: CampaignDB, catalog: ContentCatalog, rng: SimRng, clock
 	):
 		return false
 	_skill_service = SkillAbilityService.new()
-	if not _skill_service.configure(database, catalog, _career_engine):
+	_inventory_service = InventoryService.new()
+	if not (
+		_skill_service.configure(database, catalog, _career_engine)
+		and _inventory_service.configure(database, catalog)
+	):
 		return false
 	_context_builder = ActionContextBuilder.new()
-	if not _context_builder.configure(database, catalog, _career_engine, clock, _skill_service):
+	if not _context_builder.configure(
+		database, catalog, _career_engine, clock, _skill_service, _inventory_service
+	):
 		return false
 	_challenge_preview = ChallengePreviewService.new()
 	return _challenge_preview.configure(database, catalog, _career_engine, _context_builder)
@@ -47,6 +58,10 @@ func configure(database: CampaignDB, catalog: ContentCatalog, rng: SimRng, clock
 
 func get_skill_ability_service() -> SkillAbilityService:
 	return _skill_service
+
+
+func get_inventory_service() -> InventoryService:
+	return _inventory_service
 
 
 func dispose() -> void:
@@ -267,6 +282,15 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 			failure_message = "The era location graph could not be loaded."
 			break
 		LocationGraphState.apply_overrides(runtime, _database._get_route_overrides(campaign_id))
+		for route_unlock: Dictionary in _inventory_service.get_route_unlocks(
+			campaign_id, career_id
+		):
+			var route_from: String = str(route_unlock.get("from_id", ""))
+			var route_to: String = str(route_unlock.get("to_id", ""))
+			if not route_from.is_empty() and not route_to.is_empty():
+				runtime.unlock_edge(route_from, route_to)
+				if ActionValue.to_bool(route_unlock.get("bidirectional", false)):
+					runtime.unlock_edge(route_to, route_from)
 		var current_id: String = _database._get_current_location(campaign_id, command.actor_id)
 		if current_id.is_empty():
 			current_id = str(
@@ -490,6 +514,11 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			(
 				assignment.base_exposure_risk
 				+ ActionValue.to_float(failure_context.get("exposure_risk_delta", 0.0))
+				+ (
+					ActionValue.to_float(failure_context.get("forgery_risk_delta", 0.0))
+					if is_forged
+					else 0.0
+				)
 			),
 			0.0,
 			1.0
@@ -865,9 +894,39 @@ func _apply_effects(
 			if success:
 				success = _database._set_route_overrides(campaign_id, overrides)
 			graph_runtime.free()
+	if success and effects.has("grant_item"):
+		success = _apply_inventory_item_effect(
+			campaign_id, career_id, effects.get("grant_item", null), false
+		)
+	if success and effects.has("consume_item"):
+		success = _apply_inventory_item_effect(
+			campaign_id, career_id, effects.get("consume_item", null), true
+		)
 	if success and effects.has("next_era_id"):
 		success = _set_campaign_era(campaign_id, str(effects["next_era_id"]))
 	return success
+
+
+func _apply_inventory_item_effect(
+	campaign_id: String, career_id: String, effect_value: Variant, consume: bool
+) -> bool:
+	var entries: Array = effect_value if effect_value is Array else [effect_value]
+	for entry_value: Variant in entries:
+		if not entry_value is Dictionary:
+			return false
+		var entry: Dictionary = entry_value
+		var item_id: StringName = StringName(str(entry.get("id", entry.get("item_id", ""))))
+		var amount: int = ActionValue.to_int(entry.get("amount", entry.get("quantity", 1)))
+		if item_id == &"" or amount <= 0:
+			return false
+		var applied: bool = (
+			_inventory_service.consume_item(campaign_id, career_id, item_id, amount, true)
+			if consume
+			else _inventory_service.add_item(campaign_id, career_id, item_id, amount, true)
+		)
+		if not applied:
+			return false
+	return true
 
 
 func _apply_actor_attributes(campaign_id: String, actor_id: String, deltas: Dictionary) -> bool:
