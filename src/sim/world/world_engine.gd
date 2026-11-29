@@ -114,6 +114,15 @@ func _spawn_descendant_career_in_transaction(
 	)
 	if parent_rows.is_empty():
 		return false
+	var parent_actor_payload_value: Variant = JSON.parse_string(
+		str(parent_rows[0].get("actor_payload_json", "{}"))
+	)
+	var parent_actor_payload: Dictionary = (
+		parent_actor_payload_value if parent_actor_payload_value is Dictionary else {}
+	)
+	var generation_index: int = maxi(
+		1, ActionValue.to_int(parent_actor_payload.get("generation_index", 1))
+	)
 	var lineage_id: String = str(parent_rows[0].get("lineage_id", ""))
 	var base_actor_id: String = str(spec.get("actor_id", "")).strip_edges()
 	if base_actor_id.is_empty():
@@ -170,13 +179,6 @@ func _spawn_descendant_career_in_transaction(
 		parent_career_state_value if parent_career_state_value is Dictionary else {}
 	)
 	var end_status: String = str(parent_career_state.get("status", "ended"))
-	var generation_index: int = maxi(
-		1, ActionValue.to_int(
-			JSON.parse_string(str(parent_rows[0].get("actor_payload_json", "{}"))).get(
-				"generation_index", 1
-			)
-		)
-	)
 	var record_rows: Array[Dictionary] = _database.query(
 		"""SELECT COUNT(*) AS records,
 		COALESCE(SUM(is_forged), 0) AS forgeries
