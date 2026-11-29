@@ -20,6 +20,7 @@ var _skill_service: SkillAbilityService
 var _inventory_service: InventoryService
 var _challenge_preview: ChallengePreviewService
 var _docket_service: DocketService
+var _open_file_service: OpenFileService
 var _evaluator: ConditionEvaluator = ConditionEvaluator.new()
 
 
@@ -64,6 +65,7 @@ func _configure_docket_services() -> bool:
 	_docket_service = DocketService.new()
 	if not _docket_service.configure(_database, _catalog, _career_engine):
 		return false
+	_open_file_service = _docket_service.get_open_file_service()
 	_context_builder = ActionContextBuilder.new()
 	if not _context_builder.configure(
 		_database, _catalog, _career_engine, _clock, _skill_service, _inventory_service
@@ -235,6 +237,10 @@ func get_inventory_service() -> InventoryService:
 	return _inventory_service
 
 
+func get_open_file_service() -> OpenFileService:
+	return _open_file_service
+
+
 func get_assignment_period(campaign_id: String, career_id: String) -> int:
 	return _docket_service.get_period(campaign_id, career_id) if _docket_service != null else 0
 
@@ -344,6 +350,7 @@ func preview_assignment_actions(
 		var ability_preview: Dictionary = _ability_preview(context)
 		preview["skill_checks"] = skill_checks
 		preview["ability_preview"] = ability_preview
+		preview["margin_options"] = _preview_margin_options(assignment, context)
 		var required_tag: String = str(assignment.metadata.get("required_action_tag", ""))
 		if (
 			unavailable_reason.is_empty()
@@ -470,6 +477,101 @@ func _build_skill_checks(required_skills: Dictionary, context: Dictionary) -> Ar
 			)
 		)
 	return checks
+
+
+func _preview_margin_options(assignment: AssignmentDef, context: Dictionary) -> Array[Dictionary]:
+	var previews: Array[Dictionary] = []
+	for margin: Dictionary in assignment.margin_options:
+		var condition: Dictionary = _evaluate_margin(margin, context)
+		var available: bool = (
+			ActionValue.to_bool(condition.get("ok", false))
+			and ActionValue.to_bool(condition.get("value", false))
+		)
+		(
+			previews
+			. append(
+				{
+					"id": str(margin.get("id", "")),
+					"label": str(margin.get("label", margin.get("id", "Margin"))),
+					"available": available,
+					"reason":
+					"" if available else "Requires a skill, tool, or circumstance you lack.",
+				}
+			)
+		)
+	return previews
+
+
+func _find_margin_option(assignment: AssignmentDef, margin_id: String) -> Dictionary:
+	for margin: Dictionary in assignment.margin_options:
+		if str(margin.get("id", "")) == margin_id:
+			return margin
+	return {}
+
+
+func _evaluate_margin(margin: Dictionary, context: Dictionary) -> Dictionary:
+	var expression: String = str(margin.get("requires_expr", ""))
+	if expression.is_empty():
+		return {"ok": true, "value": true, "error": ""}
+	return _evaluator.evaluate_boolean(expression, context)
+
+
+func _merge_margin_effects(base_effects: Dictionary, margin: Dictionary) -> Dictionary:
+	var result: Dictionary = base_effects.duplicate(true)
+	var margin_effects: Dictionary = ActionValue.to_dictionary(margin.get("effects", {}))
+	for numeric_key: String in ["xp_delta", "exposure_risk_delta"]:
+		var margin_value: Variant = margin_effects.get(numeric_key, margin.get(numeric_key, 0))
+		if margin_value is int or margin_value is float:
+			result[numeric_key] = (
+				ActionValue.to_float(result.get(numeric_key, 0.0))
+				+ ActionValue.to_float(margin_value)
+			)
+	for delta_key: String in ["skill_deltas", "resource_deltas", "actor_attribute_deltas"]:
+		var merged: Dictionary = ActionValue.to_dictionary(result.get(delta_key, {})).duplicate(
+			true
+		)
+		var additions: Dictionary = ActionValue.to_dictionary(margin_effects.get(delta_key, {}))
+		for key: Variant in additions:
+			if delta_key == "skill_deltas":
+				merged[str(key)] = (
+					ActionValue.to_int(merged.get(str(key), 0)) + ActionValue.to_int(additions[key])
+				)
+			else:
+				merged[str(key)] = (
+					ActionValue.to_float(merged.get(str(key), 0.0))
+					+ ActionValue.to_float(additions[key])
+				)
+		if not merged.is_empty():
+			result[delta_key] = merged
+	var record_tags: Array = []
+	var base_tags_value: Variant = result.get("record_tags", [])
+	if base_tags_value is Array:
+		var base_tags: Array = base_tags_value
+		record_tags.append_array(base_tags)
+	var margin_tags_value: Variant = margin_effects.get(
+		"record_tags", margin.get("record_tags", [])
+	)
+	if margin_tags_value is Array:
+		for tag_value: Variant in margin_tags_value:
+			if not record_tags.has(tag_value):
+				record_tags.append(tag_value)
+	if not record_tags.is_empty():
+		result["record_tags"] = record_tags
+	for key: Variant in margin_effects:
+		if (
+			str(key)
+			in [
+				"xp_delta",
+				"exposure_risk_delta",
+				"skill_deltas",
+				"resource_deltas",
+				"actor_attribute_deltas",
+				"record_tags"
+			]
+		):
+			continue
+		result[key] = margin_effects[key]
+	return result
 
 
 func _ability_preview(context: Dictionary) -> Dictionary:
@@ -717,6 +819,10 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 	var action_type: StringName = StringName(str(payload.get("action_type", "")))
 	var is_forged: bool = ActionValue.to_bool(payload.get("is_forged", false))
 	var institution_id: String = str(payload.get("institution_id", ""))
+	var open_file_id: String = str(payload.get("open_file_id", ""))
+	var margin_id: String = str(payload.get("margin_id", ""))
+	var selected_margin: Dictionary = {}
+	var active_open_file: Dictionary = {}
 	var record_id: String = _command_record_id(command)
 	var failure_context: Dictionary = {}
 	var challenges: Array[String] = []
@@ -762,6 +868,23 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 		failure_context = _context_builder.build_context(
 			campaign_id, career_id, era_id, command.actor_id, institution_id
 		)
+		if assignment.size != &"slip":
+			active_open_file = _open_file_service.get_open_file(
+				campaign_id, career_id, assignment_id, open_file_id
+			)
+			if active_open_file.is_empty():
+				failure_code = &"open_file_missing"
+				failure_message = "This Errand or Commission must be accepted into Open Files first."
+				break
+			if not _open_file_service.is_ready_to_resolve(
+				campaign_id, career_id, assignment_id, open_file_id
+			):
+				failure_code = &"open_file_incomplete"
+				failure_message = "The file still has required beats to complete."
+				break
+			failure_context = _open_file_service.add_context_fields(
+				failure_context, active_open_file
+			)
 		var career_skills: Dictionary = career["skills"]
 		for skill_key: Variant in assignment.required_skills:
 			var required: Variant = assignment.required_skills[skill_key]
@@ -802,15 +925,30 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 				failure_code = &"precondition_failed"
 				failure_message = "Assignment precondition failed."
 				break
-		var docket_context: Dictionary = failure_context.duplicate(true)
-		docket_context["campaign_id"] = campaign_id
-		var current_docket: Array[StringName] = _docket_service.get_current_docket(
-			campaign_id, career_id, era_id, institution_id, docket_context
-		)
-		if not current_docket.has(assignment_id):
-			failure_code = &"assignment_not_in_docket"
-			failure_message = "This assignment is not available on the current period docket."
-			break
+		if assignment.size == &"slip":
+			var docket_context: Dictionary = failure_context.duplicate(true)
+			docket_context["campaign_id"] = campaign_id
+			var current_docket: Array[StringName] = _docket_service.get_current_docket(
+				campaign_id, career_id, era_id, institution_id, docket_context
+			)
+			if not current_docket.has(assignment_id):
+				failure_code = &"assignment_not_in_docket"
+				failure_message = "This assignment is not available on the current period docket."
+				break
+		if not margin_id.is_empty():
+			selected_margin = _find_margin_option(assignment, margin_id)
+			if selected_margin.is_empty():
+				failure_code = &"margin_invalid"
+				failure_message = "The selected Margin does not belong to this assignment."
+				break
+			var margin_condition: Dictionary = _evaluate_margin(selected_margin, failure_context)
+			if (
+				not ActionValue.to_bool(margin_condition.get("ok", false))
+				or not ActionValue.to_bool(margin_condition.get("value", false))
+			):
+				failure_code = &"margin_locked"
+				failure_message = "The selected Margin requires a skill, tool, or circumstance you lack."
+				break
 		var outcome_value: Variant = assignment.action_outcomes.get(
 			action_type, assignment.action_outcomes.get(str(action_type), {})
 		)
@@ -820,6 +958,8 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			break
 		var outcome: Dictionary = outcome_value
 		var effects: Dictionary = ActionValue.effects_for_action(outcome, is_forged)
+		if not selected_margin.is_empty():
+			effects = _merge_margin_effects(effects, selected_margin)
 		if not _apply_effects(campaign_id, career_id, command.actor_id, institution_id, effects):
 			failure_code = &"effect_failed"
 			failure_message = "Assignment effects could not be applied."
@@ -851,6 +991,7 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 					if is_forged
 					else 0.0
 				)
+				+ ActionValue.to_float(effects.get("exposure_risk_delta", 0.0))
 			),
 			0.0,
 			1.0
@@ -859,6 +1000,11 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			exposed = _rng.randf() < exposure_risk
 		var record_payload: Dictionary = payload.duplicate(true)
 		record_payload["exposed"] = exposed
+		if not selected_margin.is_empty():
+			record_payload["margin_id"] = margin_id
+		if not active_open_file.is_empty():
+			record_payload["open_file_id"] = str(active_open_file.get("file_id", ""))
+			record_payload["collected_pieces"] = active_open_file.get("collected_pieces", [])
 		var petitioner_id: String = str(assignment.metadata.get("petitioner_id", ""))
 		var petitioner_name: String = str(assignment.metadata.get("petitioner_name", ""))
 		record_payload["petitioner_id"] = petitioner_id
@@ -889,6 +1035,15 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 		if not _docket_service.mark_resolved(campaign_id, career_id, assignment_id):
 			failure_code = &"docket_update_failed"
 			failure_message = "Could not update the current assignment docket."
+			break
+		if (
+			assignment.size != &"slip"
+			and not _open_file_service.close_open_file(
+				campaign_id, career_id, assignment_id, open_file_id
+			)
+		):
+			failure_code = &"open_file_close_failed"
+			failure_message = "The resolved Open File could not be closed."
 			break
 		_clock.advance()
 		var context: Dictionary = _context_builder.build_context(

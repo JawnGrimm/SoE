@@ -5,6 +5,7 @@ var _database: CampaignDB
 var _catalog: ContentCatalog
 var _career_engine: CareerEngine
 var _evaluator: ConditionEvaluator = ConditionEvaluator.new()
+var _open_file_service: OpenFileService
 
 
 func configure(database: CampaignDB, catalog: ContentCatalog, career_engine: CareerEngine) -> bool:
@@ -13,7 +14,12 @@ func configure(database: CampaignDB, catalog: ContentCatalog, career_engine: Car
 	_database = database
 	_catalog = catalog
 	_career_engine = career_engine
-	return true
+	_open_file_service = OpenFileService.new()
+	return _open_file_service.configure(database, catalog, career_engine)
+
+
+func get_open_file_service() -> OpenFileService:
+	return _open_file_service
 
 
 func get_current_docket(
@@ -28,6 +34,13 @@ func get_current_docket(
 		return []
 	var state: Dictionary = career.get("career_state", {})
 	var period: int = _database._get_campaign_period(campaign_id)
+	var open_files_value: Variant = state.get("open_files", [])
+	var open_files: Array = open_files_value if open_files_value is Array else []
+	var active_assignments: Dictionary = {}
+	for file_value: Variant in open_files:
+		if file_value is Dictionary:
+			var open_file: Dictionary = file_value
+			active_assignments[str(open_file.get("assignment_id", ""))] = true
 	var stored_value: Variant = state.get("current_docket", null)
 	var location_id: String = str(context.get("current_location_id", ""))
 	var context_matches: bool = (
@@ -40,13 +53,20 @@ func get_current_docket(
 		var stored: Array[StringName] = []
 		for item: Variant in stored_value:
 			var assignment_id: StringName = StringName(str(item))
-			if _catalog.assignments.has(assignment_id):
+			if (
+				_catalog.assignments.has(assignment_id)
+				and not active_assignments.has(str(assignment_id))
+			):
 				stored.append(assignment_id)
 		return stored
 	var draw_context: Dictionary = context.duplicate(true)
 	draw_context["clock_period"] = period
 	var drawn: Array[StringName] = _draw_docket(
 		career, period, era_id, institution_id, draw_context
+	)
+	drawn = drawn.filter(
+		func(assignment_id: StringName) -> bool:
+			return not active_assignments.has(str(assignment_id))
 	)
 	state["docket_period"] = period
 	state["docket_era_id"] = str(era_id)
@@ -88,6 +108,16 @@ func advance_period(
 	var period: int = _database._get_campaign_period(campaign_id) + advance_amount
 	if not _database._set_campaign_period(campaign_id, period):
 		return false
+	var file_context: Dictionary = context.duplicate(true)
+	file_context["era_id"] = str(era_id)
+	file_context["institution_id"] = institution_id
+	file_context["clock_tick"] = ActionValue.to_int(context.get("clock_tick", 0))
+	if not _open_file_service.tick_open_files(campaign_id, career_id, advance_amount, file_context):
+		return false
+	career = _career_engine.get_career(campaign_id, career_id)
+	if career.is_empty():
+		return false
+	state = career.get("career_state", {})
 	state["docket_period"] = period
 	state["docket_era_id"] = str(era_id)
 	state["docket_institution_id"] = institution_id
@@ -187,7 +217,17 @@ func _draw_docket(
 				or not ActionValue.to_bool(condition.get("value", false))
 			):
 				continue
-		candidates.append(assignment_id)
+		var open_files_value: Variant = state.get("open_files", [])
+		var is_already_open: bool = false
+		if open_files_value is Array:
+			for open_file_value: Variant in open_files_value:
+				if open_file_value is Dictionary:
+					var open_file: Dictionary = open_file_value
+					if str(open_file.get("assignment_id", "")) == str(assignment_id):
+						is_already_open = true
+						break
+		if not is_already_open:
+			candidates.append(assignment_id)
 	candidates.sort()
 	if candidates.is_empty():
 		return []
@@ -205,8 +245,30 @@ func _draw_docket(
 		)
 	)
 	var dealt: Array[StringName] = []
-	for index: int in mini(docket_size, rotated.size()):
-		dealt.append(rotated[index])
+	var mix_value: Variant = era.metadata.get("docket_mix", {}) if era != null else {}
+	if mix_value is Dictionary:
+		var mix: Dictionary = mix_value
+		if not mix.is_empty():
+			for size_key: String in ["slip", "errand", "commission"]:
+				var quota: int = maxi(0, ActionValue.to_int(mix.get(size_key, 0)))
+				var selected_for_size: int = 0
+				for candidate_id: StringName in rotated:
+					if dealt.size() >= docket_size or selected_for_size >= quota:
+						break
+					var candidate: AssignmentDef = _catalog.assignments.get(candidate_id)
+					if (
+						candidate == null
+						or str(candidate.size) != size_key
+						or dealt.has(candidate_id)
+					):
+						continue
+					dealt.append(candidate_id)
+					selected_for_size += 1
+	for candidate_id: StringName in rotated:
+		if dealt.size() >= docket_size:
+			break
+		if not dealt.has(candidate_id):
+			dealt.append(candidate_id)
 	return dealt
 
 
