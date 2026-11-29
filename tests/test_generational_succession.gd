@@ -123,14 +123,14 @@ func test_three_generation_cascade_preserves_period_world_and_moves_heirlooms() 
 	var gen1_career: String = str(setup["career_id"])
 	_add_legacy_record(career_engine, campaign_id, gen1_actor)
 	_add_active_epic(database, campaign_id, gen1_actor)
-	assert_bool(database.set_campaign_period(campaign_id, 9)).is_true()
+	assert_bool(database._set_campaign_period(campaign_id, 9)).is_true()
 	assert_bool(career_engine.set_status(campaign_id, gen1_career, "exiled")).is_true()
 
 	var gen2_actor: String = "scribe_g2_" + campaign_id
 	var gen2_career: String = _spawn_named_generation(
 		database, world_engine, campaign_id, gen1_actor, gen2_actor, "Scribe II"
 	)
-	assert_int(database.get_campaign_period(campaign_id)).is_equal(9)
+	assert_int(database._get_campaign_period(campaign_id)).is_equal(9)
 	assert_int(inventory_service.item_count(campaign_id, gen1_career, &"official_storehouse_seal")).is_equal(0)
 	assert_int(inventory_service.item_count(campaign_id, gen2_career, &"official_storehouse_seal")).is_equal(1)
 	assert_int(inventory_service.item_count(campaign_id, gen2_career, &"reed_stylus_sharpened")).is_equal(1)
@@ -160,14 +160,14 @@ func test_three_generation_cascade_preserves_period_world_and_moves_heirlooms() 
 		)
 	).is_equal(1)
 
-	assert_bool(database.set_campaign_period(campaign_id, 13)).is_true()
+	assert_bool(database._set_campaign_period(campaign_id, 13)).is_true()
 	assert_bool(career_engine.set_status(campaign_id, gen2_career, "retired")).is_true()
 	var gen3_actor: String = "scribe_g3_" + campaign_id
 	var gen3_career: String = _spawn_named_generation(
 		database, world_engine, campaign_id, gen2_actor, gen3_actor, "Scribe III"
 	)
-	assert_int(database.get_campaign_period(campaign_id)).is_equal(13)
-	assert_bool(database.set_campaign_period(campaign_id, 12)).is_false()
+	assert_int(database._get_campaign_period(campaign_id)).is_equal(13)
+	assert_bool(database._set_campaign_period(campaign_id, 12)).is_false()
 	assert_int(inventory_service.item_count(campaign_id, gen2_career, &"official_storehouse_seal")).is_equal(0)
 	assert_int(inventory_service.item_count(campaign_id, gen3_career, &"official_storehouse_seal")).is_equal(1)
 	var gen3_actor_rows: Array[Dictionary] = database.query(
@@ -201,7 +201,7 @@ func test_save_reload_mid_succession_and_after_descendant_activation() -> void:
 	var career_engine: CareerEngine = setup["career_engine"]
 	var gen1_actor: String = str(setup["actor_id"])
 	var gen1_career: String = str(setup["career_id"])
-	assert_bool(database.set_campaign_period(campaign_id, 6)).is_true()
+	assert_bool(database._set_campaign_period(campaign_id, 6)).is_true()
 	assert_bool(career_engine.set_status(campaign_id, gen1_career, "retired")).is_true()
 	var rng: SimRng = SimRng.new()
 	rng.seed_rng(811)
@@ -216,7 +216,7 @@ func test_save_reload_mid_succession_and_after_descendant_activation() -> void:
 	var active: Dictionary = database.get_active_career(campaign_id)
 	assert_str(str(active.get("actor_id", ""))).is_equal(gen1_actor)
 	assert_str(str(active.get("career_id", ""))).is_equal(gen1_career)
-	assert_int(database.get_campaign_period(campaign_id)).is_equal(6)
+	assert_int(database._get_campaign_period(campaign_id)).is_equal(6)
 	world_engine = WorldEngine.new()
 	assert_bool(world_engine.configure(database, catalog)).is_true()
 	var gen2_actor: String = "scribe_g2_" + campaign_id
@@ -231,7 +231,7 @@ func test_save_reload_mid_succession_and_after_descendant_activation() -> void:
 	active = database.get_active_career(campaign_id)
 	assert_str(str(active.get("actor_id", ""))).is_equal(gen2_actor)
 	assert_str(str(active.get("career_id", ""))).is_equal(gen2_career)
-	assert_int(database.get_campaign_period(campaign_id)).is_equal(6)
+	assert_int(database._get_campaign_period(campaign_id)).is_equal(6)
 	var reloaded_inventory: InventoryService = InventoryService.new()
 	assert_bool(reloaded_inventory.configure(database, catalog)).is_true()
 	assert_int(
@@ -265,7 +265,7 @@ func test_retirement_is_authored_and_desk_reentry_refreshes_generation() -> void
 			["campaign_era:" + campaign_id, "uruk"]
 		)
 	).is_true()
-	assert_bool(database.set_campaign_period(campaign_id, 24)).is_true()
+	assert_bool(database._set_campaign_period(campaign_id, 24)).is_true()
 	var resolver: ActionResolver = ActionResolver.new()
 	var rng: SimRng = SimRng.new()
 	var clock: SimClock = SimClock.new()
