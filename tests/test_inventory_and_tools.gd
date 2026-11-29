@@ -10,7 +10,7 @@ func _load_catalog() -> ContentCatalog:
 
 func _create_inventory_campaign(
 	database: CampaignDB, catalog: ContentCatalog, campaign_id: String
-) -> Dictionary:
+) -> InventoryService:
 	assert_bool(database.create_campaign(campaign_id, "inventory-test", 73)).is_true()
 	assert_bool(
 		database.execute(
@@ -48,7 +48,7 @@ func _create_inventory_campaign(
 			catalog.eras[&"uruk"].metadata.get("starting_items", [])
 		)
 	).is_true()
-	return {"career_engine": career_engine, "service": service}
+	return service
 
 
 func test_inventory_kit_classes_and_starter_tools_work_headlessly() -> void:
@@ -59,8 +59,9 @@ func test_inventory_kit_classes_and_starter_tools_work_headlessly() -> void:
 	assert_int(catalog.items.size()).is_equal(6)
 	var database: CampaignDB = CampaignDB.new()
 	assert_bool(database.open_database()).is_true()
-	var setup: Dictionary = _create_inventory_campaign(database, catalog, "inventory-kit-test")
-	var service: InventoryService = setup["service"]
+	var service: InventoryService = _create_inventory_campaign(
+		database, catalog, "inventory-kit-test"
+	)
 	var campaign_id: String = "inventory-kit-test"
 	var career_id: String = "career-inventory-kit-test"
 	assert_bool(service.has_item(campaign_id, career_id, &"silver_shekel")).is_true()
@@ -77,8 +78,9 @@ func test_inventory_stacks_equips_context_and_invalid_consume_are_atomic() -> vo
 	var catalog: ContentCatalog = _load_catalog()
 	var database: CampaignDB = CampaignDB.new()
 	assert_bool(database.open_database()).is_true()
-	var setup: Dictionary = _create_inventory_campaign(database, catalog, "inventory-ops-test")
-	var service: InventoryService = setup["service"]
+	var service: InventoryService = _create_inventory_campaign(
+		database, catalog, "inventory-ops-test"
+	)
 	var career_id: String = "career-inventory-ops-test"
 	assert_bool(service.add_item("inventory-ops-test", career_id, &"silver_shekel", 2)).is_true()
 	assert_int(service.item_count("inventory-ops-test", career_id, &"silver_shekel")).is_equal(5)
@@ -93,16 +95,16 @@ func test_inventory_stacks_equips_context_and_invalid_consume_are_atomic() -> vo
 	assert_int(service.item_count("inventory-ops-test", career_id, &"silver_shekel")).is_equal(4)
 	assert_bool(service.add_item("inventory-ops-test", career_id, &"buried_discrepancy_tablet", 1)).is_true()
 	var contraband_flags: Dictionary = service.get_context_flags("inventory-ops-test", career_id)
-	assert_int(int(contraband_flags.get("contraband_heat", 0))).is_equal(4)
+	assert_int(ActionValue.to_int(contraband_flags.get("contraband_heat", 0))).is_equal(4)
 	var carried_modifiers: Dictionary = service.get_passive_modifiers(
 		"inventory-ops-test", career_id
 	)
-	assert_float(float(carried_modifiers.get("exposure_risk_delta", 0.0))).is_equal(0.13)
+	assert_float(ActionValue.to_float(carried_modifiers.get("exposure_risk_delta", 0.0))).is_equal(0.13)
 	assert_bool(service.add_item("inventory-ops-test", career_id, &"forged_gate_pass", 1)).is_true()
 	assert_bool(service.has_item("inventory-ops-test", career_id, &"forged_gate_pass")).is_true()
 	var flags: Dictionary = service.get_context_flags("inventory-ops-test", career_id)
-	assert_bool(bool(flags.get("has_item_forged_gate_pass", false))).is_true()
-	assert_int(int(flags.get("item_count_forged_gate_pass", 0))).is_equal(1)
+	assert_bool(ActionValue.to_bool(flags.get("has_item_forged_gate_pass", false))).is_true()
+	assert_int(ActionValue.to_int(flags.get("item_count_forged_gate_pass", 0))).is_equal(1)
 	assert_bool(database.close_database()).is_true()
 
 
@@ -113,8 +115,9 @@ func test_inventory_state_survives_save_manager_close_and_reload() -> void:
 	manager.delete_save(campaign_id)
 	var database: CampaignDB = manager.prepare_new_campaign()
 	assert_object(database).is_not_null()
-	var setup: Dictionary = _create_inventory_campaign(database, catalog, campaign_id)
-	var service: InventoryService = setup["service"]
+	var service: InventoryService = _create_inventory_campaign(
+		database, catalog, campaign_id
+	)
 	assert_bool(service.add_item(campaign_id, "career-" + campaign_id, &"silver_shekel", 7)).is_true()
 	var rng: SimRng = SimRng.new()
 	rng.seed_rng(73)
@@ -137,7 +140,9 @@ func test_forged_gate_pass_unlocks_city_gate_travel() -> void:
 	var catalog: ContentCatalog = _load_catalog()
 	var database: CampaignDB = CampaignDB.new()
 	assert_bool(database.open_database()).is_true()
-	var setup: Dictionary = _create_inventory_campaign(database, catalog, "inventory-gate-test")
+	var service: InventoryService = _create_inventory_campaign(
+		database, catalog, "inventory-gate-test"
+	)
 	var campaign_id: String = "inventory-gate-test"
 	var career_id: String = "career-inventory-gate-test"
 	var actor_id: String = "actor-inventory-gate-test"
@@ -164,7 +169,7 @@ func test_forged_gate_pass_unlocks_city_gate_travel() -> void:
 	assert_bool(database._set_current_location(campaign_id, actor_id, "city_garrison")).is_true()
 	clock.tick = 0
 	assert_bool(
-		(setup["service"] as InventoryService).add_item(
+		service.add_item(
 			campaign_id, career_id, &"forged_gate_pass", 1
 		)
 	).is_true()
@@ -180,8 +185,9 @@ func test_counterfeit_seal_reduces_forgery_exposure_modifier() -> void:
 	var catalog: ContentCatalog = _load_catalog()
 	var database: CampaignDB = CampaignDB.new()
 	assert_bool(database.open_database()).is_true()
-	var setup: Dictionary = _create_inventory_campaign(database, catalog, "inventory-counterfeit-test")
-	var service: InventoryService = setup["service"]
+	var service: InventoryService = _create_inventory_campaign(
+		database, catalog, "inventory-counterfeit-test"
+	)
 	var campaign_id: String = "inventory-counterfeit-test"
 	var career_id: String = "career-inventory-counterfeit-test"
 	assert_bool(service.unequip(campaign_id, career_id, &"seal")).is_true()
@@ -190,12 +196,13 @@ func test_counterfeit_seal_reduces_forgery_exposure_modifier() -> void:
 	var bag: Array = inventory["bag"]
 	var counterfeit_slot: int = -1
 	for index: int in bag.size():
-		if str(bag[index].get("id", "")) == "counterfeit_bronze_seal":
+		var stack_data: Dictionary = bag[index] if bag[index] is Dictionary else {}
+		if str(stack_data.get("id", "")) == "counterfeit_bronze_seal":
 			counterfeit_slot = index
 	assert_bool(counterfeit_slot >= 0).is_true()
 	assert_bool(service.equip(campaign_id, career_id, counterfeit_slot)).is_true()
 	var modifiers: Dictionary = service.get_passive_modifiers(campaign_id, career_id)
-	assert_float(float(modifiers.get("forgery_risk_delta", 0.0))).is_equal(-0.18)
+	assert_float(ActionValue.to_float(modifiers.get("forgery_risk_delta", 0.0))).is_equal(-0.18)
 	assert_bool(database.close_database()).is_true()
 
 
@@ -203,13 +210,15 @@ func test_inventory_panel_teardown_leaves_no_orphan_nodes() -> void:
 	var catalog: ContentCatalog = _load_catalog()
 	var database: CampaignDB = CampaignDB.new()
 	assert_bool(database.open_database()).is_true()
-	var setup: Dictionary = _create_inventory_campaign(database, catalog, "inventory-ui-test")
+	var service: InventoryService = _create_inventory_campaign(
+		database, catalog, "inventory-ui-test"
+	)
 	var panel_scene: PackedScene = load("res://src/ui/inventory/inventory_panel.tscn") as PackedScene
 	assert_object(panel_scene).is_not_null()
 	var panel: InventoryPanel = panel_scene.instantiate() as InventoryPanel
 	add_child(panel)
 	assert_bool(
-		panel.configure(setup["service"], "inventory-ui-test", "career-inventory-ui-test")
+		panel.configure(service, "inventory-ui-test", "career-inventory-ui-test")
 	).is_true()
 	panel.queue_free()
 	await get_tree().process_frame
