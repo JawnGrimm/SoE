@@ -512,6 +512,15 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 				failure_code = &"precondition_failed"
 				failure_message = "Assignment precondition failed."
 				break
+		var docket_context: Dictionary = failure_context.duplicate(true)
+		docket_context["campaign_id"] = campaign_id
+		var current_docket: Array[StringName] = _docket_service.get_current_docket(
+			campaign_id, career_id, era_id, institution_id, docket_context
+		)
+		if not current_docket.has(assignment_id):
+			failure_code = &"assignment_not_in_docket"
+			failure_message = "This assignment is not available on the current period docket."
+			break
 		var outcome_value: Variant = assignment.action_outcomes.get(
 			action_type, assignment.action_outcomes.get(str(action_type), {})
 		)
