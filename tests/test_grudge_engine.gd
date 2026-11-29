@@ -96,8 +96,8 @@ func test_restitution_redresses_grievance_without_erasing_cumulative_heat() -> v
 			7
 		)
 	).is_true()
-	assert_int(database.get_unresolved_grudge_count("grudge-campaign")).is_equal(0)
-	assert_int(database.get_cumulative_audit_heat("grudge-campaign")).is_equal(7)
+	assert_int(ledger.get_unresolved_grudge_count("grudge-campaign")).is_equal(0)
+	assert_int(ledger.get_cumulative_audit_heat("grudge-campaign")).is_equal(7)
 	assert_bool(database.close_database()).is_true()
 
 
