@@ -364,6 +364,25 @@ func test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks() -> void:
 	)
 	assert_int(rows.size()).is_equal(1)
 	var challenge_id: String = str(rows[0]["id"])
+	var blocked_preview: Dictionary = resolver.preview_challenge_options(
+		campaign_id, challenge_id, career_id, actor_id, &"uruk"
+	)
+	var blocked_options: Array = blocked_preview.get("options", [])
+	var logistics_gate_seen: bool = false
+	for blocked_option_value: Variant in blocked_options:
+		if not blocked_option_value is Dictionary:
+			continue
+		var blocked_option: Dictionary = blocked_option_value
+		if str(blocked_option.get("id", "")) == "settle_loss":
+			logistics_gate_seen = true
+			assert_bool(ActionValue.to_bool(blocked_option.get("available", true))).is_false()
+			assert_str(str(blocked_option.get("reason", ""))).contains("Logistics 2")
+	assert_bool(logistics_gate_seen).is_true()
+	var blocked_resolution: ResolutionResult = resolver.resolve_challenge(
+		_challenge_command(context, challenge_id, "settle_loss")
+	)
+	assert_bool(blocked_resolution.accepted).is_false()
+	assert_that(blocked_resolution.result_code).is_equal(&"skill_check_failed")
 	(
 		assert_bool(
 			resolver.arm_ability(
@@ -629,10 +648,10 @@ func test_character_creation_kit_gear_ration_and_skill_check_stack_live() -> voi
 	assert_bool(source_labels.has("Gear · Ox-Bone Stylus")).is_true()
 	assert_bool(source_labels.has("Well Fed")).is_true()
 	assert_bool(profile.get("origin_name", "") != "").is_true()
-	assert_bool(profile.get("backgrounds", []).size() == 2).is_true()
-	assert_bool(
-		str(profile.get("traits", [])).contains("Trade connections")
-	).is_true()
+	var background_labels: Array = profile.get("backgrounds", [])
+	assert_int(background_labels.size()).is_equal(2)
+	var trait_labels: Array = profile.get("traits", [])
+	assert_bool(str(trait_labels).contains("Trade connections")).is_true()
 	assert_bool(database.close_database()).is_true()
 
 
@@ -672,7 +691,7 @@ func test_skills_panel_instantiates_native_tree_and_sheet_without_orphans() -> v
 		"Ritual Knowledge:",
 	]:
 		assert_bool(sheet.text.contains(skill_label)).is_true()
-	assert_bool(sheet.text.contains("Origin")).is_true()
+	assert_bool(sheet.text.contains("ORIGIN")).is_true()
 	panel.queue_free()
 	await get_tree().process_frame
 	assert_int(
