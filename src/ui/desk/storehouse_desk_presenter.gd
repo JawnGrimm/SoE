@@ -1253,7 +1253,7 @@ func _check_career_end() -> void:
 				if not heirlooms.has(item.display_name):
 					heirlooms.append(item.display_name)
 	var periods_served: int = maxi(
-		0, _database.get_campaign_period(campaign_id) - career_start_period
+		0, _database._get_campaign_period(campaign_id) - career_start_period
 	)
 	legacy_lines.append("")
 	legacy_lines.append("Scribe: %s · Generation %s" % [scribe_name, _generation_roman(generation_index)])
