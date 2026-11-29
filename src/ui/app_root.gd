@@ -389,6 +389,7 @@ func _open_database_campaign(database: CampaignDB, metadata: Dictionary) -> void
 			"actor_id": actor_id,
 			"career_id": career_id,
 			"career_def_id": str(career_def_id),
+			"career_path": str(career_def_id),
 			"institution_id": str(institution_row.get("id", "")),
 			"institution_def_id": str(institution_def_id),
 			"database": database,
