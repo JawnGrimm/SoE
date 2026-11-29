@@ -253,16 +253,18 @@ func test_open_file_beats_are_location_and_piece_gated_and_survive_period_advanc
 		)
 		. is_true()
 	)
-	var premature_context: Dictionary = storehouse_context.duplicate(true)
-	premature_context["current_location_id"] = "outer_village"
-	(
-		assert_bool(
-			service.complete_beat(
-				campaign_id, career_id, assignment.id, "find_witness", premature_context
-			)
+	assert_bool(
+		service.complete_beat(
+			campaign_id, career_id, assignment.id, "find_witness", storehouse_context
 		)
-		. is_false()
-	)
+	).is_false()
+	var arrived_context: Dictionary = storehouse_context.duplicate(true)
+	arrived_context["current_location_id"] = "outer_village"
+	assert_bool(
+		service.complete_beat(
+			campaign_id, career_id, assignment.id, "find_witness", arrived_context
+		)
+	).is_true()
 
 	var advanced: ResolutionResult = _advance_period(resolver, options)
 	assert_bool(advanced.accepted).is_true()
