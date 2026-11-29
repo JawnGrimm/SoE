@@ -317,15 +317,25 @@ func test_gate_bribe_requires_explicit_choice_and_costs_two_shekels() -> void:
 	var inventory: InventoryService = resolver.get_inventory_service()
 	assert_bool(inventory.add_item(campaign_id, career_id, &"silver_shekel", 2, true)).is_true()
 	var preview_unchosen: Dictionary = resolver.preview_travel(
-		campaign_id, career_id, str(context["actor_id"]), &"uruk",
-		str(context["institution_id"]), "outer_village", false
+		campaign_id,
+		career_id,
+		str(context["actor_id"]),
+		&"uruk",
+		str(context["institution_id"]),
+		"outer_village",
+		false
 	)
 	assert_bool(ActionValue.to_bool(preview_unchosen.get("reachable", true))).is_false()
 	assert_str(str(preview_unchosen.get("status", ""))).is_equal("Bribe required")
 	assert_bool(ActionValue.to_bool(preview_unchosen.get("bribe_available", false))).is_true()
 	var preview_chosen: Dictionary = resolver.preview_travel(
-		campaign_id, career_id, str(context["actor_id"]), &"uruk",
-		str(context["institution_id"]), "outer_village", true
+		campaign_id,
+		career_id,
+		str(context["actor_id"]),
+		&"uruk",
+		str(context["institution_id"]),
+		"outer_village",
+		true
 	)
 	assert_bool(ActionValue.to_bool(preview_chosen.get("reachable", false))).is_true()
 	var before: int = inventory.item_count(campaign_id, career_id, &"silver_shekel")
@@ -366,13 +376,22 @@ func test_travel_map_preview_requires_explicit_two_shekel_bribe() -> void:
 		destination_id: String, bribe_gate_watch: bool
 	) -> Dictionary:
 		return resolver.preview_travel(
-			campaign_id, career_id, actor_id, era_id, institution_id, destination_id, bribe_gate_watch
+			campaign_id,
+			career_id,
+			actor_id,
+			era_id,
+			institution_id,
+			destination_id,
+			bribe_gate_watch
 		)
-	assert_bool(
-		travel_map.configure(
-		_get_era_def(context.get("era_def")), "city_garrison", {}, {}, preview_callable
+	(
+		assert_bool(
+			travel_map.configure(
+				_get_era_def(context.get("era_def")), "city_garrison", {}, {}, preview_callable
+			)
+		)
+		. is_true()
 	)
-	).is_true()
 	travel_map._on_location_selected("outer_village")
 	assert_bool(travel_map._bribe_toggle.visible).is_true()
 	assert_bool(travel_map._travel_button.disabled).is_true()
@@ -401,21 +420,30 @@ func test_marshland_dialogue_ui_dispatches_to_resolver_command() -> void:
 	var content_catalog: ContentCatalog = _get_content_catalog(context.get("catalog"))
 	assert_object(content_catalog).is_not_null()
 	assert_bool(career_engine.configure(database, content_catalog)).is_true()
-	assert_bool(
-		career_engine.set_career_state_value(
-			campaign_id, career_id, "gate_curfew_active", false
+	(
+		assert_bool(
+			career_engine.set_career_state_value(
+				campaign_id, career_id, "gate_curfew_active", false
+			)
 		)
-	).is_true()
-	assert_bool(
-		career_engine.set_career_state_value(
-			campaign_id, career_id, "nabu_onboarding_seen", true
+		. is_true()
+	)
+	(
+		assert_bool(
+			career_engine.set_career_state_value(
+				campaign_id, career_id, "nabu_onboarding_seen", true
+			)
 		)
-	).is_true()
-	assert_bool(
-		career_engine.set_career_state_value(
-			campaign_id, career_id, "nabu_onboarding_completed", true
+		. is_true()
+	)
+	(
+		assert_bool(
+			career_engine.set_career_state_value(
+				campaign_id, career_id, "nabu_onboarding_completed", true
+			)
 		)
-	).is_true()
+		. is_true()
+	)
 	assert_bool(database._set_current_location(campaign_id, actor_id, "outer_village")).is_true()
 	var desk: StorehouseDeskPresenter = DESK_SCENE.instantiate() as StorehouseDeskPresenter
 	assert_object(desk).is_not_null()
@@ -426,14 +454,20 @@ func test_marshland_dialogue_ui_dispatches_to_resolver_command() -> void:
 	assert_bool(inventory.add_item(campaign_id, career_id, &"silver_shekel", 1, true)).is_true()
 	desk._maybe_start_marshland_encounter()
 	assert_bool(is_instance_valid(desk._open_file_dialogue_balloon)).is_true()
-	assert_bool(
-		ActionValue.to_bool(desk._open_file_dialogue_state.read_context("marshland_authority"))
-	).is_false()
+	(
+		assert_bool(
+			ActionValue.to_bool(desk._open_file_dialogue_state.read_context("marshland_authority"))
+		)
+		. is_false()
+	)
 	assert_bool(desk._resolve_marshland_encounter("pay_toll")).is_true()
 	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(0)
-	var records: Array[Dictionary] = database.query(
-		"SELECT id FROM work_records WHERE campaign_id = ? AND document_type = 'marshland_encounter';",
-		[campaign_id]
+	var records: Array[Dictionary] = (
+		database
+		. query(
+			"SELECT id FROM work_records WHERE campaign_id = ? AND document_type = 'marshland_encounter';",
+			[campaign_id]
+		)
 	)
 	assert_int(records.size()).is_equal(1)
 	desk._close_open_file_dialogue()
@@ -443,6 +477,7 @@ func test_marshland_dialogue_ui_dispatches_to_resolver_command() -> void:
 	await get_tree().process_frame
 	assert_bool(database.close_database()).is_true()
 	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
+
 
 func test_marshland_authority_uses_footwear_rank_and_armed_watch_ability() -> void:
 	var database := CampaignDB.new()
@@ -832,12 +867,19 @@ func test_marshland_encounter_survives_save_manager_round_trip() -> void:
 		assert_bool(inventory.add_item(campaign_id, career_id, &"silver_shekel", 1, true)).is_true()
 	var silver_before: int = inventory.item_count(campaign_id, career_id, &"silver_shekel")
 	var expected_silver: int = silver_before - 1
-	assert_bool(
-		resolver.resolve_marshland_encounter(
-			campaign_id, career_id, str(context["actor_id"]), &"uruk",
-			str(context["institution_id"]), "pay_toll"
+	(
+		assert_bool(
+			resolver.resolve_marshland_encounter(
+				campaign_id,
+				career_id,
+				str(context["actor_id"]),
+				&"uruk",
+				str(context["institution_id"]),
+				"pay_toll"
+			)
 		)
-	).is_true()
+		. is_true()
+	)
 	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(
 		expected_silver
 	)

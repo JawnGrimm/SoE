@@ -43,9 +43,7 @@ func configure(desk: Node) -> void:
 	var panel_value: Variant = desk.get("_open_files_panel")
 	_open_files_panel = panel_value if panel_value is PanelContainer else null
 	var balloon_value: Variant = desk.get("_open_file_dialogue_balloon")
-	_open_file_dialogue_balloon = (
-		balloon_value if balloon_value is SoeDialogueBalloon else null
-	)
+	_open_file_dialogue_balloon = (balloon_value if balloon_value is SoeDialogueBalloon else null)
 	var dialogue_state_value: Variant = desk.get("_open_file_dialogue_state")
 	_open_file_dialogue_state = (
 		dialogue_state_value if dialogue_state_value is OpenFileDialogueState else null
@@ -54,6 +52,7 @@ func configure(desk: Node) -> void:
 	_open_file_beat_buttons = beat_buttons_value if beat_buttons_value is Dictionary else {}
 	var final_buttons_value: Variant = desk.get("_open_file_final_buttons")
 	_open_file_final_buttons = final_buttons_value if final_buttons_value is Dictionary else {}
+
 
 func _apply_open_files_theme() -> void:
 	var panel_style := StyleBoxFlat.new()
@@ -355,11 +354,7 @@ func _show_narrative_dialogue(
 
 
 func _maybe_start_nabu_onboarding() -> void:
-	if (
-		_resolver == null
-		or _era == null
-		or is_instance_valid(_open_file_dialogue_balloon)
-	):
+	if _resolver == null or _era == null or is_instance_valid(_open_file_dialogue_balloon):
 		return
 	var assignment_id: StringName = StringName(
 		str(_era.metadata.get("onboarding_assignment_id", ""))
@@ -385,11 +380,7 @@ func _maybe_start_nabu_onboarding() -> void:
 
 
 func _maybe_start_pending_nabu_milestone() -> void:
-	if (
-		_resolver == null
-		or _era == null
-		or is_instance_valid(_open_file_dialogue_balloon)
-	):
+	if _resolver == null or _era == null or is_instance_valid(_open_file_dialogue_balloon):
 		return
 	var campaign_id: String = str(_context["campaign_id"])
 	var career_id: String = str(_context["career_id"])
@@ -402,9 +393,7 @@ func _maybe_start_pending_nabu_milestone() -> void:
 		if queued.is_empty():
 			return
 		milestone_id = str(queued[0])
-	var dialogue_path: String = str(
-		_era.metadata.get("mentor_milestone_dialogue_path", "")
-	)
+	var dialogue_path: String = str(_era.metadata.get("mentor_milestone_dialogue_path", ""))
 	if dialogue_path.is_empty():
 		return
 	var context: Dictionary = _build_travel_context()
@@ -417,18 +406,14 @@ func _maybe_start_pending_nabu_milestone() -> void:
 	)
 
 
-
 func _acknowledge_nabu_milestone(milestone_id: String) -> bool:
 	return _career_engine.acknowledge_nabu_milestone(
 		str(_context["campaign_id"]), str(_context["career_id"]), milestone_id
 	)
 
+
 func _maybe_start_marshland_encounter() -> void:
-	if (
-		_resolver == null
-		or _era == null
-		or is_instance_valid(_open_file_dialogue_balloon)
-	):
+	if _resolver == null or _era == null or is_instance_valid(_open_file_dialogue_balloon):
 		return
 	var campaign_id: String = str(_context["campaign_id"])
 	var career_id: String = str(_context["career_id"])
@@ -441,9 +426,7 @@ func _maybe_start_marshland_encounter() -> void:
 	var career_state: Dictionary = ActionValue.to_dictionary(career.get("career_state", {}))
 	if ActionValue.to_int(career_state.get("last_marshland_encounter_period", -1)) == period:
 		return
-	var dialogue_path: String = str(
-		_era.metadata.get("marshland_encounter_dialogue_path", "")
-	)
+	var dialogue_path: String = str(_era.metadata.get("marshland_encounter_dialogue_path", ""))
 	if dialogue_path.is_empty():
 		return
 	var context: Dictionary = _build_travel_context()
@@ -456,6 +439,7 @@ func _maybe_start_marshland_encounter() -> void:
 
 
 # gdlint: disable=max-returns
+
 
 func _resolve_marshland_encounter(choice_id: String) -> bool:
 	var accepted: bool = _resolver.resolve_marshland_encounter(
@@ -481,6 +465,7 @@ func _resolve_marshland_encounter(choice_id: String) -> bool:
 		)
 	_desk.call("_refresh_all")
 	return true
+
 
 func _on_open_file_dialogue_finished(balloon: SoeDialogueBalloon) -> void:
 	if _open_file_dialogue_balloon != balloon:

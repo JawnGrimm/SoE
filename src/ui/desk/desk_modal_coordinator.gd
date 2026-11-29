@@ -67,6 +67,7 @@ func configure(desk: Node) -> void:
 		challenge_modal_value if challenge_modal_value is AssignmentDialogueModal else null
 	)
 
+
 func _open_assignment_dialogue(assignment: AssignmentDef, open_file: Dictionary = {}) -> void:
 	_close_assignment_dialogue()
 	_desk.set("_selected_assignment_id", assignment.id)
@@ -80,7 +81,7 @@ func _open_assignment_dialogue(assignment: AssignmentDef, open_file: Dictionary 
 		assignment.id,
 		str(_desk.get("_selected_open_file_id"))
 	)
-	if not ActionValue.to_bool(_desk.call("_as_bool", preview.get("ok", false))):
+	if not ActionValue.to_ActionValue.to_bool(_desk.call("_as_bool", preview.get("ok", false))):
 		_status_label.text = str(preview.get("message", "No actions are available."))
 		_desk.set("_selected_assignment_id", &"")
 		return
@@ -123,9 +124,7 @@ func _close_assignment_dialogue() -> void:
 
 
 func _on_assignment_action_pressed(action_id: String) -> void:
-	var selected_assignment_id: StringName = StringName(
-		str(_desk.get("_selected_assignment_id"))
-	)
+	var selected_assignment_id: StringName = StringName(str(_desk.get("_selected_assignment_id")))
 	var assignment: AssignmentDef = _catalog.assignments.get(selected_assignment_id)
 	if assignment == null:
 		return
@@ -158,7 +157,12 @@ func _on_assignment_action_pressed(action_id: String) -> void:
 	_desk.set("_selected_assignment_id", &"")
 	_desk.set("_selected_open_file_id", "")
 	_status_label.text = "The record is entered. A receipt is issued to the petitioner."
-	_desk.call("_refresh_all", )
+	(
+		_desk
+		. call(
+			"_refresh_all",
+		)
+	)
 	if _inventory_panel.visible:
 		_inventory_panel.refresh()
 	_desk.call("_maybe_start_pending_nabu_milestone")
@@ -213,10 +217,12 @@ func _on_challenge_slot_card_removed(card: Card, _index: int) -> void:
 	var data_value: Variant = card.card_data
 	if data_value is DocketCardData:
 		var data: DocketCardData = data_value
-		if data.record_id == str(_desk.get("_selected_challenge_id")):
+		if data.record_id == str(str(_desk.get("_selected_challenge_id"))):
 			_desk.set("_selected_challenge_id", "")
 			_challenge_slot.hide()
-			_desk.call("_set_child_control_visible", _challenge_column, "ChallengeReviewHeading", false)
+			_desk.call(
+				"_set_child_control_visible", _challenge_column, "ChallengeReviewHeading", false
+			)
 			_close_challenge_dialogue()
 			_desk.call("_clear_buttons", _challenge_buttons)
 
@@ -226,16 +232,16 @@ func _render_challenge_options() -> void:
 	_close_challenge_dialogue()
 	var preview: Dictionary = _resolver.preview_challenge_options(
 		str(_context["campaign_id"]),
-		_desk.get("_selected_challenge_id"),
+		str(_desk.get("_selected_challenge_id")),
 		str(_context["career_id"]),
 		str(_context["actor_id"]),
 		_era.id
 	)
-	if not bool(_desk.call("_as_bool", preview.get("ok", false))):
+	if not ActionValue.to_bool(_desk.call("_as_bool", preview.get("ok", false))):
 		_status_label.text = str(preview.get("message", "No resolutions are available."))
 		return
 	var encounter: Dictionary = _resolver.get_challenge_encounter(
-		str(_context["campaign_id"]), _desk.get("_selected_challenge_id")
+		str(_context["campaign_id"]), str(_desk.get("_selected_challenge_id"))
 	)
 	if not encounter.is_empty():
 		var definition_id: StringName = StringName(
@@ -299,14 +305,14 @@ func _close_challenge_dialogue() -> void:
 
 func _on_challenge_option_pressed(option_id: String) -> void:
 	var command: ActionCommand = ActionCommand.new()
-	command.command_id = "desk-challenge-%s-%d" % [_desk.get("_selected_challenge_id"), _clock.tick]
+	command.command_id = "desk-challenge-%s-%d" % [str(_desk.get("_selected_challenge_id")), _clock.tick]
 	command.actor_id = str(_context["actor_id"])
 	command.action_type = &"resolve_challenge"
 	command.issued_tick = _clock.tick
 	command.payload = {
 		"campaign_id": str(_context["campaign_id"]),
 		"career_id": str(_context["career_id"]),
-		"challenge_id": _desk.get("_selected_challenge_id"),
+		"challenge_id": str(_desk.get("_selected_challenge_id")),
 		"option_id": option_id,
 		"era_id": str(_era.id),
 	}
@@ -323,10 +329,25 @@ func _on_challenge_option_pressed(option_id: String) -> void:
 	_desk.set("_selected_challenge_id", "")
 	_desk.call("_clear_buttons", _challenge_buttons)
 	_status_label.text = "The dispute is resolved. Its longer consequences are now recorded."
-	_desk.call("_refresh_all", )
-	_desk.call("_maybe_start_pending_nabu_milestone", )
+	(
+		_desk
+		. call(
+			"_refresh_all",
+		)
+	)
+	(
+		_desk
+		. call(
+			"_maybe_start_pending_nabu_milestone",
+		)
+	)
 	_stage.focus_epic()
-	_desk.call("_check_career_end", )
+	(
+		_desk
+		. call(
+			"_check_career_end",
+		)
+	)
 
 
 func _on_epic_card_clicked(card: Card) -> void:

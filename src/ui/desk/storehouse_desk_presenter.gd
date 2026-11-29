@@ -247,7 +247,10 @@ func configure(context: Dictionary) -> bool:
 	var current_location_id: String = _database._get_current_location(campaign_id, actor_id)
 	var travel_context: Dictionary = _build_travel_context()
 	if not _map_view.configure(
-		_era, current_location_id, _route_overrides_with_inventory(campaign_id), travel_context,
+		_era,
+		current_location_id,
+		_route_overrides_with_inventory(campaign_id),
+		travel_context,
 		_build_travel_preview_callable()
 	):
 		return false
@@ -523,7 +526,13 @@ func _build_travel_preview_callable() -> Callable:
 	var institution_id: String = str(_context["institution_id"])
 	return func(destination_id: String, bribe_gate_watch: bool) -> Dictionary:
 		return _resolver.preview_travel(
-			campaign_id, career_id, actor_id, era_id, institution_id, destination_id, bribe_gate_watch
+			campaign_id,
+			career_id,
+			actor_id,
+			era_id,
+			institution_id,
+			destination_id,
+			bribe_gate_watch
 		)
 
 
@@ -540,8 +549,11 @@ func _on_skills_toggle_pressed() -> void:
 		var actor_id: String = str(_context["actor_id"])
 		var current_location_id: String = _database._get_current_location(campaign_id, actor_id)
 		_map_view.configure(
-			_era, current_location_id, _route_overrides_with_inventory(campaign_id),
-			_build_travel_context(), _build_travel_preview_callable()
+			_era,
+			current_location_id,
+			_route_overrides_with_inventory(campaign_id),
+			_build_travel_context(),
+			_build_travel_preview_callable()
 		)
 
 
@@ -595,7 +607,9 @@ func _on_travel_requested(destination_location_id: String) -> void:
 		return
 	var current_location_id: String = _database._get_current_location(campaign_id, actor_id)
 	_map_view.set_current_location(
-		current_location_id, _route_overrides_with_inventory(campaign_id), _build_travel_context(),
+		current_location_id,
+		_route_overrides_with_inventory(campaign_id),
+		_build_travel_context(),
 		_build_travel_preview_callable()
 	)
 	_refresh_all()
@@ -971,6 +985,7 @@ func _open_epic_dossier(epic_id: String) -> void:
 
 func _on_epic_dossier_return() -> void:
 	_modal_coordinator._on_epic_dossier_return()
+
 
 func _on_advance_period_pressed() -> void:
 	var command: ActionCommand = ActionCommand.new()
@@ -1372,7 +1387,6 @@ func _as_float(value: Variant, default_value: float = 0.0) -> float:
 func _as_bool(value: Variant) -> bool:
 	var normalized: String = str(value).to_lower()
 	return normalized == "true" or normalized == "1"
-
 
 
 func _apply_open_files_theme() -> void:

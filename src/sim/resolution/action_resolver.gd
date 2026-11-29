@@ -724,7 +724,9 @@ func _preview_travel_route(
 			failure_message = "Travel career does not belong to the actor."
 			break
 		var era: EraDef = _catalog.eras.get(era_id)
-		var graph_path: String = str(era.metadata.get("location_graph_path", "")) if era != null else ""
+		var graph_path: String = (
+			str(era.metadata.get("location_graph_path", "")) if era != null else ""
+		)
 		if graph_path.is_empty():
 			failure_code = &"travel_graph_missing"
 			failure_message = "The current era has no location graph."
@@ -737,7 +739,9 @@ func _preview_travel_route(
 			break
 		route_overrides = _database._get_route_overrides(campaign_id)
 		LocationGraphState.apply_overrides(runtime, route_overrides)
-		for route_unlock: Dictionary in _inventory_service.get_route_unlocks(campaign_id, career_id):
+		for route_unlock: Dictionary in _inventory_service.get_route_unlocks(
+			campaign_id, career_id
+		):
 			var route_from: String = str(route_unlock.get("from_id", ""))
 			var route_to: String = str(route_unlock.get("to_id", ""))
 			if route_from.is_empty() or route_to.is_empty():
@@ -749,7 +753,9 @@ func _preview_travel_route(
 				runtime.unlock_edge(route_to, route_from)
 		current_id = _database._get_current_location(campaign_id, actor_id)
 		if current_id.is_empty():
-			current_id = str(era.metadata.get("starting_location_id", runtime.get_start_or_first_id()))
+			current_id = str(
+				era.metadata.get("starting_location_id", runtime.get_start_or_first_id())
+			)
 			initialize_current_location = not current_id.is_empty()
 		if current_id.is_empty():
 			failure_code = &"travel_start_missing"
@@ -802,9 +808,7 @@ func _preview_travel_route(
 					needs_bribe_selection = true
 				else:
 					failure_code = &"gate_curfew_active"
-					failure_message = (
-						"Nabu's curfew is still in force. The city gate watch will not let you pass."
-					)
+					failure_message = ("Nabu's curfew is still in force. The city gate watch will not let you pass.")
 			if failure_code.is_empty() and not bypass_method.is_empty():
 				_unlock_gate_route(runtime, route_overrides, destination_id)
 			elif failure_code.is_empty() and needs_bribe_selection:
@@ -818,9 +822,7 @@ func _preview_travel_route(
 	if runtime != null:
 		runtime.free()
 	var bribe_selection_required: bool = needs_bribe_selection and not path.is_empty()
-	bribe_available = (
-		(needs_bribe_selection or bypass_method == "bribe") and not path.is_empty()
-	)
+	bribe_available = ((needs_bribe_selection or bypass_method == "bribe") and not path.is_empty())
 	var reachable: bool = failure_code.is_empty() and not bribe_selection_required
 	var status: String = "Reachable" if reachable else "Locked or unreachable"
 	if failure_code == &"gate_curfew_active":
@@ -882,11 +884,18 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 	var advanced_epics: Array[Dictionary] = []
 	while true:
 		var preview: Dictionary = _preview_travel_route(
-			campaign_id, career_id, command.actor_id, era_id, institution_id, destination_id,
+			campaign_id,
+			career_id,
+			command.actor_id,
+			era_id,
+			institution_id,
+			destination_id,
 			ActionValue.to_bool(payload.get("bribe_gate_watch", false))
 		)
 		if not ActionValue.to_bool(preview.get("reachable", false)):
-			failure_code = StringName(str(preview.get("result_code", "route_locked_or_unreachable")))
+			failure_code = StringName(
+				str(preview.get("result_code", "route_locked_or_unreachable"))
+			)
 			failure_message = str(
 				preview.get("message", "No unlocked route reaches the selected destination.")
 			)
@@ -898,14 +907,26 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 				failure_message = "The actor's starting location could not be initialized."
 				break
 		var bypass_method: String = str(preview.get("bypass_method", ""))
-		if bypass_method == "bribe" and not _inventory_service.consume_item(
-			campaign_id, career_id, &"silver_shekel", 2, true
+		if (
+			bypass_method == "bribe"
+			and not _inventory_service.consume_item(
+				campaign_id, career_id, &"silver_shekel", 2, true
+			)
 		):
 			failure_code = &"gate_bribe_failed"
 			failure_message = "The gate watch's two-shekel price could not be paid."
 			break
-		if not bypass_method.is_empty() and not _record_broken_curfew(
-			campaign_id, career_id, command.actor_id, era_id, institution_id, destination_id, bypass_method
+		if (
+			not bypass_method.is_empty()
+			and not _record_broken_curfew(
+				campaign_id,
+				career_id,
+				command.actor_id,
+				era_id,
+				institution_id,
+				destination_id,
+				bypass_method
+			)
 		):
 			failure_code = &"curfew_record_failed"
 			failure_message = "The gate passage could not be entered in the work record."
@@ -913,7 +934,9 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 		var path_value: Variant = preview.get("path", [])
 		var path: Array = path_value if path_value is Array else []
 		var era: EraDef = _catalog.eras.get(era_id)
-		var travel_costs: Dictionary = ActionValue.to_dictionary(era.metadata.get("travel_costs", {}))
+		var travel_costs: Dictionary = ActionValue.to_dictionary(
+			era.metadata.get("travel_costs", {})
+		)
 		var default_cost: int = maxi(1, ActionValue.to_int(travel_costs.get("default", 1)))
 		var total_travel_cost: int = 0
 		for hop_index: int in range(1, path.size()):
@@ -921,13 +944,17 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 			var reverse_key: String = str(path[hop_index]) + "|" + str(path[hop_index - 1])
 			var hop_cost: int = maxi(
 				1,
-				ActionValue.to_int(travel_costs.get(route_key, travel_costs.get(reverse_key, default_cost)))
+				ActionValue.to_int(
+					travel_costs.get(route_key, travel_costs.get(reverse_key, default_cost))
+				)
 			)
 			total_travel_cost += hop_cost
 		var equipment_modifiers: Dictionary = _inventory_service.get_passive_modifiers(
 			campaign_id, career_id
 		)
-		var travel_cost_delta: int = ActionValue.to_int(equipment_modifiers.get("travel_cost_delta", 0))
+		var travel_cost_delta: int = ActionValue.to_int(
+			equipment_modifiers.get("travel_cost_delta", 0)
+		)
 		_clock.advance(maxi(1, total_travel_cost + travel_cost_delta))
 		if not _database._set_current_location(campaign_id, command.actor_id, destination_id):
 			failure_code = &"location_save_failed"
@@ -940,14 +967,17 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 		context["travel_destination_location_id"] = destination_id
 		context["travel_hops"] = maxi(0, path.size() - 1)
 		created_challenges = _world_engine.evaluate_challenge_triggers(campaign_id, era_id, context)
-		if not created_challenges.is_empty() and not _queue_nabu_milestone(
-			campaign_id, career_id, "first_challenge_warning"
+		if (
+			not created_challenges.is_empty()
+			and not _queue_nabu_milestone(campaign_id, career_id, "first_challenge_warning")
 		):
 			failure_code = &"mentor_milestone_failed"
 			failure_message = "The first challenge warning could not be recorded."
 			break
 		created_epics = _world_engine.evaluate_epic_starts(
-			campaign_id, era_id, context,
+			campaign_id,
+			era_id,
+			context,
 			created_challenges[0] if not created_challenges.is_empty() else ""
 		)
 		context = _context_builder.build_context(
@@ -973,8 +1003,9 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 	for advanced: Dictionary in advanced_epics:
 		result.affected_record_ids.append(str(advanced.get("epic_id", "")))
 	return result
-# gdlint: enable=max-returns
 
+
+# gdlint: enable=max-returns
 
 
 func _queue_nabu_milestone(campaign_id: String, career_id: String, milestone_id: String) -> bool:
@@ -1101,12 +1132,20 @@ func resolve_marshland_encounter(
 		var authority: bool = _context_builder.has_marshland_authority(context)
 		if choice_id == "authority" and not authority:
 			break
-		if choice_id == "pay_toll" and (
-			authority or _inventory_service.item_count(campaign_id, career_id, &"silver_shekel") < 1
+		if (
+			choice_id == "pay_toll"
+			and (
+				authority
+				or _inventory_service.item_count(campaign_id, career_id, &"silver_shekel") < 1
+			)
 		):
 			break
-		if choice_id == "surrender_ration" and (
-			authority or _inventory_service.item_count(campaign_id, career_id, &"barley_rations") < 1
+		if (
+			choice_id == "surrender_ration"
+			and (
+				authority
+				or _inventory_service.item_count(campaign_id, career_id, &"barley_rations") < 1
+			)
 		):
 			break
 		snapshot = _snapshot()
@@ -1115,9 +1154,7 @@ func resolve_marshland_encounter(
 		transaction_started = true
 		var outcome: String = "held the crossing by authority"
 		var action_type: String = "authority"
-		var consequence: String = (
-			"Iddin-Sin and his brothers accepted the scribe's standing and cleared the crossing."
-		)
+		var consequence: String = "Iddin-Sin and his brothers accepted the scribe's standing and cleared the crossing."
 		var record_tags: Array[String] = ["marshland_authority_shown"]
 		var beneficiary_id: String = ""
 		var victim_id: String = ""
@@ -1183,7 +1220,8 @@ func resolve_marshland_encounter(
 			"source_work_record_id": "",
 			"is_forged": false,
 			"action_type": action_type,
-			"payload": {
+			"payload":
+			{
 				"record_tags": record_tags,
 				"beneficiary_actor_id": beneficiary_id,
 				"victim_actor_id": victim_id,
@@ -1206,6 +1244,7 @@ func resolve_marshland_encounter(
 		_database.rollback_transaction()
 		_restore(snapshot)
 	return succeeded
+
 
 func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 	var result: ResolutionResult = _new_result()
