@@ -11,5 +11,5 @@ actor_kind = "person"
 lineage_id = &"ur_nammu_household"
 lineage_name = "Ur-Nammu's Household"
 lineage_type = "household"
-role_keys = Array[StringName]([&"npc"])
-metadata = {"personality":"Temple scribe; patient, formal, and deeply protective of temple records.","source_note":"Character concept supplied by the game director; names are used in a representational Mesopotamian setting, not as a strict single-date cast.","relationships":[]}
+role_keys = Array[StringName]([&"npc", &"career_supervisor"])
+metadata = {"personality":"Temple scribe; patient, formal, and deeply protective of temple records.","source_note":"Character concept supplied by the game director; names are used in a representational Mesopotamian setting, not as a strict single-date cast.","relationships":[],"supervises_career":"religious"}
