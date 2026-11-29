@@ -506,12 +506,13 @@ func _preview_margin_options(assignment: AssignmentDef, context: Dictionary) -> 
 					"description": str(margin.get("description", margin.get("summary", ""))),
 					"available": available,
 					"reason":
-					""
-					if available
-					else str(
-						margin.get(
-							"locked_reason",
-							"Requires a skill, tool, or circumstance you lack."
+					(
+						""
+						if available
+						else str(
+							margin.get(
+								"locked_reason", "Requires a skill, tool, or circumstance you lack."
+							)
 						)
 					),
 				}

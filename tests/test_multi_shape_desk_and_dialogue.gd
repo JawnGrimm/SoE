@@ -62,12 +62,15 @@ func _set_docket(context: Dictionary, assignment_ids: Array[String]) -> void:
 	state["docket_era_id"] = "uruk"
 	state["docket_institution_id"] = str(context["institution_id"])
 	state["docket_location_id"] = "storehouse"
-	assert_bool(
-		database.execute(
-			"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
-			[JSON.stringify(state), campaign_id, career_id]
+	(
+		assert_bool(
+			database.execute(
+				"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+				[JSON.stringify(state), campaign_id, career_id]
+			)
 		)
-	).is_true()
+		. is_true()
+	)
 
 
 func _instantiate_desk(context: Dictionary) -> StorehouseDeskPresenter:
@@ -83,11 +86,14 @@ func _instantiate_desk(context: Dictionary) -> StorehouseDeskPresenter:
 
 func _set_location(context: Dictionary, location_id: String) -> void:
 	var database: CampaignDB = context["database"]
-	assert_bool(
-		database._set_current_location(
-			str(context["campaign_id"]), str(context["actor_id"]), location_id
+	(
+		assert_bool(
+			database._set_current_location(
+				str(context["campaign_id"]), str(context["actor_id"]), location_id
+			)
 		)
-	).is_true()
+		. is_true()
+	)
 
 
 func _finish_dialogue(desk: StorehouseDeskPresenter) -> void:
@@ -95,9 +101,7 @@ func _finish_dialogue(desk: StorehouseDeskPresenter) -> void:
 	assert_object(balloon).is_not_null()
 	if balloon == null:
 		return
-	var continue_button: Button = (
-		balloon.get_node("Panel/Margin/Content/Continue") as Button
-	)
+	var continue_button: Button = balloon.get_node("Panel/Margin/Content/Continue") as Button
 	var steps: int = 0
 	while is_instance_valid(balloon) and steps < 40:
 		if is_instance_valid(continue_button) and continue_button.visible:
@@ -147,12 +151,10 @@ func test_docket_cards_show_shape_and_open_files_persist_across_periods() -> voi
 	var errand_data: DocketCardData = errand_card.card_data as DocketCardData
 	assert_str(str(commission_data.assignment_size)).is_equal("commission")
 	assert_str(str(errand_data.assignment_size)).is_equal("errand")
-	assert_str(
-		(boundary_card.get_node("Face/Content/SizeBadge") as Label).text
-	).is_equal("Commission")
-	assert_str(
-		(errand_card.get_node("Face/Content/SizeBadge") as Label).text
-	).is_equal("Errand")
+	assert_str((boundary_card.get_node("Face/Content/SizeBadge") as Label).text).is_equal(
+		"Commission"
+	)
+	assert_str((errand_card.get_node("Face/Content/SizeBadge") as Label).text).is_equal("Errand")
 	assert_bool(commission_data.footer.contains("Deadline: 3 periods")).is_true()
 	assert_bool(errand_data.footer.contains("Deadline: 2 periods")).is_true()
 	boundary_card.card_clicked.emit(boundary_card)
@@ -170,9 +172,7 @@ func test_docket_cards_show_shape_and_open_files_persist_across_periods() -> voi
 	if errand_card != null:
 		errand_card.card_clicked.emit(errand_card)
 	await get_tree().process_frame
-	var errand_file: Dictionary = service.get_open_file(
-		campaign_id, career_id, &"missing_witness"
-	)
+	var errand_file: Dictionary = service.get_open_file(campaign_id, career_id, &"missing_witness")
 	assert_bool(not errand_file.is_empty()).is_true()
 	assert_int(service.get_open_files(campaign_id, career_id).size()).is_equal(2)
 	var commission_id: String = str(commission_file.get("file_id", ""))
@@ -227,21 +227,22 @@ func test_dialogue_beats_gate_by_place_collect_evidence_and_resolve_with_margin(
 	await _finish_dialogue(desk)
 	open_file = service.get_open_file(campaign_id, career_id, &"boundary_stone", file_id)
 	var collected_pieces_value: Variant = open_file.get("collected_pieces", [])
-	var collected_pieces: Array = (
-		collected_pieces_value if collected_pieces_value is Array else []
-	)
+	var collected_pieces: Array = collected_pieces_value if collected_pieces_value is Array else []
 	assert_bool(collected_pieces.has("petition_copy")).is_true()
 	var file_flags: Dictionary = ActionValue.to_dictionary(open_file.get("file_flags", {}))
 	assert_bool(ActionValue.to_bool(file_flags.get("claimants_heard", false))).is_true()
 	var inspect_context: OpenFileDialogueState = OpenFileDialogueState.new()
-	inspect_context.configure(
-		{
-			"campaign_id": campaign_id,
-			"skill_accounting": 3,
-			"well_fed": true,
-			"piece_petition_copy": true,
-		},
-		Callable(self, "_probe_completion")
+	(
+		inspect_context
+		. configure(
+			{
+				"campaign_id": campaign_id,
+				"skill_accounting": 3,
+				"well_fed": true,
+				"piece_petition_copy": true,
+			},
+			Callable(self, "_probe_completion")
+		)
 	)
 	assert_int(ActionValue.to_int(inspect_context.read_context("skill_accounting"))).is_equal(3)
 	assert_int(ActionValue.to_int(inspect_context.read_context("skill_negotiation"))).is_equal(0)
@@ -255,9 +256,10 @@ func test_dialogue_beats_gate_by_place_collect_evidence_and_resolve_with_margin(
 	await _run_dialogue_beat(desk, context, file_id, "inspect_corner", "outer_village")
 	await _run_dialogue_beat(desk, context, file_id, "check_register", "temple_granary")
 	await _run_dialogue_beat(desk, context, file_id, "hear_scribe", "storehouse")
-	assert_bool(
-		service.is_ready_to_resolve(campaign_id, career_id, &"boundary_stone", file_id)
-	).is_true()
+	(
+		assert_bool(service.is_ready_to_resolve(campaign_id, career_id, &"boundary_stone", file_id))
+		. is_true()
+	)
 	var final_button: Button = desk.get_open_file_final_ruling_button(file_id)
 	assert_object(final_button).is_not_null()
 	assert_bool(final_button.disabled).is_false()
@@ -286,8 +288,7 @@ func test_dialogue_beats_gate_by_place_collect_evidence_and_resolve_with_margin(
 	await get_tree().process_frame
 	var database: CampaignDB = context["database"]
 	var records: Array[Dictionary] = database.query(
-		"SELECT payload_json FROM work_records WHERE campaign_id = ?;",
-		[campaign_id]
+		"SELECT payload_json FROM work_records WHERE campaign_id = ?;", [campaign_id]
 	)
 	assert_bool(not records.is_empty()).is_true()
 	if not records.is_empty():
@@ -302,9 +303,10 @@ func test_dialogue_beats_gate_by_place_collect_evidence_and_resolve_with_margin(
 			)
 			assert_bool(payload_pieces.has("petition_copy")).is_true()
 			assert_bool(payload_pieces.has("register_copy")).is_true()
-	assert_bool(
-		service.get_open_file(campaign_id, career_id, &"boundary_stone").is_empty()
-	).is_true()
+	(
+		assert_bool(service.get_open_file(campaign_id, career_id, &"boundary_stone").is_empty())
+		. is_true()
+	)
 	desk.queue_free()
 	await get_tree().process_frame
 	database.close_database()

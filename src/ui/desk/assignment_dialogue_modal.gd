@@ -35,9 +35,7 @@ func _ready() -> void:
 	_ability_preview.add_theme_font_override("font", PETITIONER_FONT)
 
 
-func configure(
-	assignment: AssignmentDef, preview: Dictionary, open_file: Dictionary = {}
-) -> bool:
+func configure(assignment: AssignmentDef, preview: Dictionary, open_file: Dictionary = {}) -> bool:
 	if assignment == null or not ActionValue.to_bool(preview.get("ok", false)):
 		return false
 	var petitioner_name: String = str(assignment.metadata.get("petitioner_name", "")).strip_edges()
@@ -174,7 +172,6 @@ func _render_open_file_evidence(open_file: Dictionary) -> void:
 			if ActionValue.to_bool(flags_value[flag_key]):
 				evidence_lines.append("Finding · %s" % str(flag_key).replace("_", " ").capitalize())
 	_evidence_summary.text = "COLLECTED FILE EVIDENCE\n" + "\n".join(evidence_lines)
-
 
 
 func show_message(message: String) -> void:

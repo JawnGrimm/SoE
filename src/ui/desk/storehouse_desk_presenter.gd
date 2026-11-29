@@ -860,9 +860,7 @@ func _on_assignment_card_clicked(card: Card) -> void:
 	_stage.focus_overview()
 
 
-func _open_assignment_dialogue(
-	assignment: AssignmentDef, open_file: Dictionary = {}
-) -> void:
+func _open_assignment_dialogue(assignment: AssignmentDef, open_file: Dictionary = {}) -> void:
 	_close_assignment_dialogue()
 	_selected_assignment_id = assignment.id
 	_selected_open_file_id = str(open_file.get("file_id", ""))
@@ -1711,11 +1709,14 @@ func _refresh_open_files() -> void:
 		file_content.add_theme_constant_override("separation", 5)
 		file_panel.add_child(file_content)
 		var file_heading := Label.new()
-		file_heading.text = "%s · %s · Periods left: %d" % [
-			assignment.display_name,
-			str(assignment.size).capitalize(),
-			ActionValue.to_int(open_file.get("remaining_periods", 0)),
-		]
+		file_heading.text = (
+			"%s · %s · Periods left: %d"
+			% [
+				assignment.display_name,
+				str(assignment.size).capitalize(),
+				ActionValue.to_int(open_file.get("remaining_periods", 0)),
+			]
+		)
 		file_heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		file_heading.add_theme_color_override("font_color", Color("#1E1610"))
 		file_content.add_child(file_heading)
@@ -1745,8 +1746,11 @@ func _refresh_open_files() -> void:
 				work_button.disabled = true
 			else:
 				var context: Dictionary = _resolver._context_builder.build_context(
-					campaign_id, career_id, _era.id,
-					str(_context["actor_id"]), str(_context["institution_id"])
+					campaign_id,
+					career_id,
+					_era.id,
+					str(_context["actor_id"]),
+					str(_context["institution_id"])
 				)
 				var gate: Dictionary = service.can_complete_beat(
 					campaign_id, career_id, assignment_id, beat_id, context, file_id
@@ -1759,7 +1763,9 @@ func _refresh_open_files() -> void:
 					status_label.text = reason
 				else:
 					status_label.text = "Locked · " + beat_label
-				work_button.disabled = not can_work or is_instance_valid(_open_file_dialogue_balloon)
+				work_button.disabled = (
+					not can_work or is_instance_valid(_open_file_dialogue_balloon)
+				)
 				work_button.tooltip_text = reason
 				work_button.pressed.connect(
 					_on_open_file_work_beat_pressed.bind(file_id, assignment_id, beat_id)
@@ -1774,9 +1780,7 @@ func _refresh_open_files() -> void:
 		final_button.disabled = not service.is_ready_to_resolve(
 			campaign_id, career_id, assignment_id, file_id
 		)
-		final_button.pressed.connect(
-			_open_open_file_final_ruling.bind(file_id, assignment_id)
-		)
+		final_button.pressed.connect(_open_open_file_final_ruling.bind(file_id, assignment_id))
 		file_content.add_child(final_button)
 		_open_file_final_buttons[file_id] = final_button
 		_open_files_list.add_child(file_panel)
@@ -1808,12 +1812,19 @@ func _on_open_file_work_beat_pressed(
 	if beat.is_empty():
 		return
 	var context: Dictionary = _resolver._context_builder.build_context(
-		str(_context["campaign_id"]), str(_context["career_id"]), _era.id,
-		str(_context["actor_id"]), str(_context["institution_id"])
+		str(_context["campaign_id"]),
+		str(_context["career_id"]),
+		_era.id,
+		str(_context["actor_id"]),
+		str(_context["institution_id"])
 	)
 	var gate: Dictionary = service.can_complete_beat(
-		str(_context["campaign_id"]), str(_context["career_id"]), assignment_id,
-		beat_id, context, file_id
+		str(_context["campaign_id"]),
+		str(_context["career_id"]),
+		assignment_id,
+		beat_id,
+		context,
+		file_id
 	)
 	if not ActionValue.to_bool(gate.get("ok", false)):
 		_status_label.text = str(gate.get("reason", "This beat is locked."))
@@ -1823,8 +1834,12 @@ func _on_open_file_work_beat_pressed(
 		_start_open_file_dialogue(file_id, assignment, beat, open_file, context)
 		return
 	if not service.complete_beat(
-		str(_context["campaign_id"]), str(_context["career_id"]), assignment_id,
-		beat_id, context, file_id
+		str(_context["campaign_id"]),
+		str(_context["career_id"]),
+		assignment_id,
+		beat_id,
+		context,
+		file_id
 	):
 		_status_label.text = "The inspection could not be recorded."
 		return
@@ -1833,8 +1848,11 @@ func _on_open_file_work_beat_pressed(
 
 
 func _start_open_file_dialogue(
-	file_id: String, assignment: AssignmentDef, beat: Dictionary,
-	open_file: Dictionary, context: Dictionary
+	file_id: String,
+	assignment: AssignmentDef,
+	beat: Dictionary,
+	open_file: Dictionary,
+	context: Dictionary
 ) -> void:
 	var dialogue_path: String = str(beat.get("dialogue_path", ""))
 	var dialogue_resource: DialogueResource = load(dialogue_path) as DialogueResource
@@ -1850,8 +1868,7 @@ func _start_open_file_dialogue(
 		)
 	)
 	var balloon_node: Node = DialogueManager.show_dialogue_balloon_scene(
-		OPEN_FILE_DIALOGUE_BALLOON_SCENE, dialogue_resource,
-		str(beat.get("cue", "start")), [state]
+		OPEN_FILE_DIALOGUE_BALLOON_SCENE, dialogue_resource, str(beat.get("cue", "start")), [state]
 	)
 	if not balloon_node is SoeDialogueBalloon:
 		if balloon_node != null:
@@ -1872,12 +1889,19 @@ func _complete_open_file_dialogue_beat(
 	if not is_inside_tree() or _resolver == null:
 		return false
 	var context: Dictionary = _resolver._context_builder.build_context(
-		str(_context["campaign_id"]), str(_context["career_id"]), _era.id,
-		str(_context["actor_id"]), str(_context["institution_id"])
+		str(_context["campaign_id"]),
+		str(_context["career_id"]),
+		_era.id,
+		str(_context["actor_id"]),
+		str(_context["institution_id"])
 	)
 	return _resolver.get_open_file_service().complete_beat(
-		str(_context["campaign_id"]), str(_context["career_id"]),
-		assignment_id, beat_id, context, file_id
+		str(_context["campaign_id"]),
+		str(_context["career_id"]),
+		assignment_id,
+		beat_id,
+		context,
+		file_id
 	)
 
 
@@ -1903,8 +1927,11 @@ func _open_open_file_final_ruling(file_id: String, assignment_id: StringName) ->
 	var open_file: Dictionary = service.get_open_file(
 		str(_context["campaign_id"]), str(_context["career_id"]), assignment_id, file_id
 	)
-	if open_file.is_empty() or not service.is_ready_to_resolve(
-		str(_context["campaign_id"]), str(_context["career_id"]), assignment_id, file_id
+	if (
+		open_file.is_empty()
+		or not service.is_ready_to_resolve(
+			str(_context["campaign_id"]), str(_context["career_id"]), assignment_id, file_id
+		)
 	):
 		_status_label.text = "The file still has required beats to complete."
 		_refresh_open_files()
