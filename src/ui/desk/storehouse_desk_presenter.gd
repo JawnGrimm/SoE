@@ -362,7 +362,7 @@ func _refresh_assignments() -> void:
 		if card == null:
 			card = _create_card(data, "Assignment_%s" % str(assignment_id))
 			card.card_clicked.connect(_on_assignment_card_clicked)
-			_move_card(card, _assignment_hand, 0.0)
+			_move_card(card, _assignment_hand, 0.16)
 			_assignment_cards[assignment_id] = card
 		else:
 			card.apply_data(data)
