@@ -5,6 +5,8 @@ signal dismissed
 const ACTION_MARKERS: Dictionary = {"stamp":"𒁹","forge":"𒈫","silence":"𒐈","ally":"𒐉"}
 const PETITIONER_FONT: FontFile = preload("res://assets/fonts/AtkinsonHyperlegible-Regular.ttf")
 const CUNEIFORM_FONT: FontFile = preload("res://assets/fonts/NotoSansCuneiform-Regular.ttf")
+var _action_buttons: Dictionary = {}
+
 @onready var _dialog_title: Label = %DialogTitle
 @onready var _petitioner_name: Label = %PetitionerName
 @onready var _petitioner_speech: Label = %PetitionerSpeech
@@ -13,7 +15,6 @@ const CUNEIFORM_FONT: FontFile = preload("res://assets/fonts/NotoSansCuneiform-R
 @onready var _action_options: VBoxContainer = %ActionOptions
 @onready var _message_label: Label = %MessageLabel
 @onready var _close_button: Button = %CloseButton
-var _action_buttons: Dictionary = {}
 
 
 func _ready() -> void:
@@ -36,7 +37,8 @@ func configure(assignment: AssignmentDef, preview: Dictionary) -> bool:
 	_dialog_title.text = assignment.display_name
 	_petitioner_name.text = petitioner_name
 	_petitioner_speech.text = petitioner_speech
-	_document_type.text = str(assignment.metadata.get("document_type", "record")).replace("_", " ").capitalize()
+	var document_name: String = str(assignment.metadata.get("document_type", "record"))
+	_document_type.text = document_name.replace("_", " ").capitalize()
 	_tablet_body.text = tablet_text
 	_tablet_body.add_theme_font_override("font", CUNEIFORM_FONT)
 	_render_actions(preview.get("actions", []))

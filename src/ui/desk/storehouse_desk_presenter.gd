@@ -5,7 +5,9 @@ signal pause_requested
 signal career_end_requested(dossier: Dictionary)
 
 const DOCKET_CARD_SCENE: PackedScene = preload("res://src/ui/desk/docket_card.tscn")
-const ASSIGNMENT_DIALOGUE_SCENE: PackedScene = preload("res://src/ui/desk/assignment_dialogue_modal.tscn")
+const ASSIGNMENT_DIALOGUE_SCENE: PackedScene = preload(
+	"res://src/ui/desk/assignment_dialogue_modal.tscn"
+)
 const EPIC_DOSSIER_SCENE: PackedScene = preload("res://src/ui/desk/epic_dossier_panel.tscn")
 const DESK_STAGE_PATH: NodePath = ^"Scroll/Margin/Page/StageContainer/SubViewport/DeskStage"
 const ASSIGNMENT_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/AssignmentColumn/AssignmentHand"
@@ -216,7 +218,9 @@ func get_epic_card(epic_id: String) -> DocketCard:
 
 
 func get_assignment_action_button(action_id: String) -> Button:
-	return _assignment_dialogue_modal.get_action_button(action_id) if is_instance_valid(_assignment_dialogue_modal) else null
+	if not is_instance_valid(_assignment_dialogue_modal):
+		return null
+	return _assignment_dialogue_modal.get_action_button(action_id)
 
 
 func get_challenge_option_button(option_id: String) -> Button:
@@ -594,7 +598,7 @@ func _on_assignment_action_pressed(action_id: String) -> void:
 		return
 	_close_assignment_dialogue()
 	_selected_assignment_id = &""
-	_status_label.text = "The record is entered. The petitioner leaves with a receipt and a place in the work record."
+	_status_label.text = "The record is entered. A receipt is issued to the petitioner."
 	_refresh_all()
 	if _inventory_panel.visible:
 		_inventory_panel.refresh()

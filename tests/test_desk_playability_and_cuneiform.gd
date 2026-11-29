@@ -18,7 +18,10 @@ func _create_context(
 	catalog: ContentCatalog, database: CampaignDB, career_id: StringName, suffix: String
 ) -> Dictionary:
 	var career: CareerDef = catalog.careers[career_id]
-	var institution_id: StringName = StringName(str(career.metadata.get("starting_institution_id", "")))
+	var starting_institution_id: String = str(
+		career.metadata.get("starting_institution_id", "")
+	)
+	var institution_id: StringName = StringName(starting_institution_id)
 	var institution: InstitutionDef = catalog.institutions[institution_id]
 	var rng := SimRng.new()
 	rng.seed_rng(1800 + CAREER_IDS.find(career_id))
@@ -88,7 +91,8 @@ func test_shared_civic_docket_rotates_through_eight_assignments_for_all_careers(
 	assert_bool(database.open_database(":memory:")).is_true()
 	for career_index: int in CAREER_IDS.size():
 		var career_id: StringName = CAREER_IDS[career_index]
-		var context: Dictionary = _create_context(catalog, database, career_id, "docket-%s" % str(career_id))
+		var suffix: String = "docket-%s" % str(career_id)
+		var context: Dictionary = _create_context(catalog, database, career_id, suffix)
 		var career_engine := CareerEngine.new()
 		assert_bool(career_engine.configure(database, catalog)).is_true()
 		var docket_service := DocketService.new()
@@ -147,15 +151,24 @@ func test_assignment_card_opens_cuneiform_dialogue_and_stamp_grants_shekel() -> 
 	var tablet: Label = modal.get_node("%TabletBody") as Label
 	assert_bool(tablet.text.contains("𒁹")).is_true()
 	assert_bool(tablet.text.contains("𒐈")).is_true()
-	assert_bool(tablet.get_theme_font("font") == load("res://assets/fonts/NotoSansCuneiform-Regular.ttf")).is_true()
+	var tablet_font: Font = tablet.get_theme_font("font")
+	var expected_font: Resource = load("res://assets/fonts/NotoSansCuneiform-Regular.ttf")
+	assert_bool(tablet_font == expected_font).is_true()
 	var stamp_button: Button = desk.get_assignment_action_button("stamp")
 	assert_object(stamp_button).is_not_null()
 	assert_bool(stamp_button.disabled).is_false()
 	var inventory: InventoryService = desk._resolver.get_inventory_service()
-	var before_count: int = inventory.item_count(str(context["campaign_id"]), str(context["career_id"]), &"silver_shekel")
+	var campaign_id: String = str(context["campaign_id"])
+	var career_record_id: String = str(context["career_id"])
+	var before_count: int = inventory.item_count(
+		campaign_id, career_record_id, &"silver_shekel"
+	)
 	stamp_button.pressed.emit()
 	await get_tree().process_frame
-	assert_int(inventory.item_count(str(context["campaign_id"]), str(context["career_id"]), &"silver_shekel")).is_equal(before_count + 1)
+	var after_count: int = inventory.item_count(
+		campaign_id, career_record_id, &"silver_shekel"
+	)
+	assert_int(after_count).is_equal(before_count + 1)
 	assert_bool(desk._assignment_dialogue_modal == null).is_true()
 	desk.queue_free()
 	await get_tree().process_frame
@@ -178,7 +191,13 @@ func test_resolved_challenge_is_archived_and_deleted_rows_are_freed() -> void:
 			id, campaign_id, actor_id, source_work_record_id, status, resolution,
 			created_tick, institution_id, conditions_json, payload_json
 		) VALUES (?, ?, ?, NULL, 'open', '', 0, ?, '[]', ?);""",
-		[challenge_id, str(context["campaign_id"]), str(context["actor_id"]), str(context["institution_id"]), JSON.stringify({"definition_id":"storehouse_dispute"})]
+		[
+			challenge_id,
+			str(context["campaign_id"]),
+			str(context["actor_id"]),
+			str(context["institution_id"]),
+			JSON.stringify({"definition_id": "storehouse_dispute"}),
+		]
 	)).is_true()
 	desk._refresh_challenges()
 	await get_tree().process_frame
@@ -186,7 +205,8 @@ func test_resolved_challenge_is_archived_and_deleted_rows_are_freed() -> void:
 	assert_object(card).is_not_null()
 	assert_bool(card.get_parent() == desk._challenge_hand).is_true()
 	assert_bool(database.execute(
-		"UPDATE challenges SET status = 'resolved', resolution = 'settled' WHERE campaign_id = ? AND id = ?;",
+		"""UPDATE challenges SET status = 'resolved', resolution = 'settled'
+		WHERE campaign_id = ? AND id = ?;""",
 		[str(context["campaign_id"]), challenge_id]
 	)).is_true()
 	desk._refresh_challenges()
@@ -196,7 +216,7 @@ func test_resolved_challenge_is_archived_and_deleted_rows_are_freed() -> void:
 	assert_bool(card.get_parent() != desk._challenge_slot).is_true()
 	assert_bool(card.undraggable).is_true()
 	assert_bool(database.execute(
-		"DELETE FROM challenges WHERE campaign_id = ? AND id = ?;",
+		"""DELETE FROM challenges WHERE campaign_id = ? AND id = ?;""",
 		[str(context["campaign_id"]), challenge_id]
 	)).is_true()
 	desk._refresh_challenges()
