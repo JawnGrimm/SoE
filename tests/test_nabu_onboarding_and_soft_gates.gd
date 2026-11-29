@@ -463,6 +463,108 @@ func test_nabu_milestones_are_one_shot_and_survive_save_reload() -> void:
 	assert_bool(manager.delete_save(campaign_id)).is_true()
 
 
+func test_nabu_milestone_dialogues_are_one_shot_and_reflect_record_history() -> void:
+	var database := CampaignDB.new()
+	assert_bool(database.open_database(":memory:")).is_true()
+	var context: Dictionary = _create_campaign(database, "nabu-milestone-dialogue")
+	var resolver: ActionResolver = _create_resolver(context)
+	var campaign_id: String = str(context["campaign_id"])
+	var career_id: String = str(context["career_id"])
+	var career_engine := CareerEngine.new()
+	assert_bool(career_engine.configure(database, context["catalog"])).is_true()
+	for index: int in range(2):
+		assert_bool(career_engine.append_work_record({
+			"campaign_id": campaign_id,
+			"actor_id": str(context["actor_id"]),
+			"institution_id": str(context["institution_id"]),
+			"document_type": "altered_storehouse_tally",
+			"subject": "A quiet Margin",
+			"outcome": "figures amended",
+			"consequence": "The record was made to look cleaner than the grain.",
+			"created_tick": index + 1,
+			"source_work_record_id": "",
+			"is_forged": false,
+			"action_type": "silence",
+			"payload": {},
+			"consequences": {"record_tags": ["cooked_books", "underworld_heat"]},
+			"record_id": "%s-cooked-books-%d" % [campaign_id, index],
+			"era_id": "uruk",
+			"petitioner_id": "gudea",
+			"created_period": 1,
+		})).is_true()
+	var career: Dictionary = career_engine.get_career(campaign_id, career_id)
+	var state: Dictionary = ActionValue.to_dictionary(
+		career.get("career_state", {})
+	).duplicate(true)
+	state["broken_curfew"] = true
+	state["nabu_attitude"] = -1
+	assert_bool(database.execute(
+		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+		[JSON.stringify(state), campaign_id, career_id]
+	)).is_true()
+	assert_bool(resolver._queue_nabu_milestone(
+		campaign_id, career_id, "first_rank_promotion"
+	)).is_true()
+	assert_bool(resolver._queue_nabu_milestone(
+		campaign_id, career_id, "first_rank_promotion"
+	)).is_true()
+	assert_bool(resolver._queue_nabu_milestone(
+		campaign_id, career_id, "first_challenge_warning"
+	)).is_true()
+	var desk_scene: PackedScene = load("res://src/ui/desk/storehouse_desk.tscn") as PackedScene
+	assert_object(desk_scene).is_not_null()
+	var desk := desk_scene.instantiate() as StorehouseDeskPresenter
+	add_child(desk)
+	await get_tree().process_frame
+	assert_bool(desk.configure(context)).is_true()
+	desk._close_open_file_dialogue()
+	desk._maybe_start_pending_nabu_milestone()
+	assert_bool(is_instance_valid(desk._open_file_dialogue_balloon)).is_true()
+	var first_state: OpenFileDialogueState = desk._open_file_dialogue_state
+	assert_str(str(first_state.read_context("mentor_milestone_kind"))).is_equal(
+		"first_rank_promotion"
+	)
+	assert_bool(ActionValue.to_bool(first_state.read_context("broken_curfew"))).is_true()
+	assert_int(ActionValue.to_int(first_state.read_context("nabu_attitude"))).is_equal(-1)
+	assert_bool(ActionValue.to_bool(first_state.read_context("heavy_cooked_books"))).is_true()
+	assert_int(ActionValue.to_int(first_state.read_context("underworld_heat"))).is_equal(2)
+	assert_bool(first_state.complete_current_beat()).is_true()
+	desk._close_open_file_dialogue()
+	await get_tree().process_frame
+	desk._maybe_start_pending_nabu_milestone()
+	assert_bool(is_instance_valid(desk._open_file_dialogue_balloon)).is_true()
+	var second_state: OpenFileDialogueState = desk._open_file_dialogue_state
+	assert_str(str(second_state.read_context("mentor_milestone_kind"))).is_equal(
+		"first_challenge_warning"
+	)
+	assert_bool(second_state.complete_current_beat()).is_true()
+	desk._close_open_file_dialogue()
+	await get_tree().process_frame
+	desk._maybe_start_pending_nabu_milestone()
+	assert_bool(is_instance_valid(desk._open_file_dialogue_balloon)).is_false()
+	career = career_engine.get_career(campaign_id, career_id)
+	state = ActionValue.to_dictionary(career.get("career_state", {}))
+	var queued_value: Variant = state.get("pending_nabu_milestones", [])
+	var queued: Array = queued_value if queued_value is Array else []
+	assert_int(queued.size()).is_equal(0)
+	assert_str(str(state.get("pending_nabu_milestone", ""))).is_equal("")
+	assert_bool(ActionValue.to_bool(
+		ActionValue.to_dictionary(state.get("nabu_milestones", {})).get(
+			"first_rank_promotion", false
+		)
+	)).is_true()
+	assert_bool(ActionValue.to_bool(
+		ActionValue.to_dictionary(state.get("nabu_milestones", {})).get(
+			"first_challenge_warning", false
+		)
+	)).is_true()
+	desk.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_bool(database.close_database()).is_true()
+	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
+
+
 func test_open_file_dialogue_teardown_leaves_no_orphan_nodes() -> void:
 	var database := CampaignDB.new()
 	assert_bool(database.open_database(":memory:")).is_true()
