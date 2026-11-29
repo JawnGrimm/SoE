@@ -24,7 +24,11 @@ func _create_campaign(
 	assert_bool(database.set_active_career(campaign_id, actor_id, career_id)).is_true()
 	var world_engine: WorldEngine = WorldEngine.new()
 	assert_bool(world_engine.configure(database, catalog)).is_true()
-	assert_bool(world_engine.create_institution(campaign_id, "institution-" + campaign_id, &"storehouse", &"uruk")).is_true()
+	assert_bool(
+		world_engine.create_institution(
+			campaign_id, "institution-" + campaign_id, &"storehouse", &"uruk"
+		)
+	).is_true()
 	return {
 		"actor_id": actor_id,
 		"career_id": career_id,
@@ -84,7 +88,11 @@ func test_docket_removes_resolved_work_and_obeys_two_period_cooldown() -> void:
 		campaign_id, setup["career_id"], &"uruk", setup["institution_id"], context
 	)
 	assert_array(first_docket).contains(&"grain_reckoning")
-	assert_bool(docket_service.mark_resolved(campaign_id, setup["career_id"], &"grain_reckoning")).is_true()
+	assert_bool(
+		docket_service.mark_resolved(
+			campaign_id, setup["career_id"], &"grain_reckoning"
+		)
+	).is_true()
 	assert_int(docket_service.get_current_docket(
 		campaign_id, setup["career_id"], &"uruk", setup["institution_id"], context
 	).size()).is_equal(0)
@@ -141,7 +149,9 @@ func test_challenges_wait_for_sustained_paper_trails_and_pattern_counts() -> voi
 		campaign_id, setup["career_id"], &"uruk", actor_id, setup["institution_id"]
 	)
 	context["source_work_record_id"] = "record-%s-7" % campaign_id
-	var created: Array[String] = world_engine.evaluate_challenge_triggers(campaign_id, &"uruk", context)
+	var created: Array[String] = world_engine.evaluate_challenge_triggers(
+		campaign_id, &"uruk", context
+	)
 	assert_int(created.size()).is_equal(2)
 	var high_audit_found: bool = false
 	var storehouse_found: bool = false
@@ -203,7 +213,9 @@ func test_epic_dossier_focus_return_and_teardown_leave_no_orphans() -> void:
 		"stage_title": "A Ledger Reopened",
 		"stage_narrative": "Years of entries make the shortage legible.",
 		"pressures": ["Grain reserves: 4", "Accumulated records: 9"],
-		"history": ["Period 12 · Earlier stage\nLoss acknowledged — The storehouse account was reopened."],
+		"history": [
+			"Period 12 · Earlier stage\nLoss acknowledged — The storehouse account was reopened."
+		],
 	})
 	panel.return_requested.connect(func() -> void:
 		panel.hide()
