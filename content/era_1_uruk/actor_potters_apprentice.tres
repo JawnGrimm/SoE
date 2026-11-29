@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ActorDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/actor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"potters_apprentice"
+display_name = "The Potter's Apprentice"
+era_ids = Array[StringName]([&"uruk"])
+actor_kind = "person"
+lineage_id = &"taram_household"
+lineage_name = "Taram's Household"
+lineage_type = "household"
+role_keys = Array[StringName]([&"ordinary_citizen", &"apprentice"])
+metadata = {"personality":"A young worker whose food, instruction, and treatment depend on the terms of an indenture.","relationships":[{"kind":"brother_of","actor_id":["taram"]}]}
