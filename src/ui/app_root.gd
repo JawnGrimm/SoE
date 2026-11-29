@@ -513,12 +513,15 @@ func _show_career_dossier(dossier: Dictionary) -> void:
 	status.text = "Status: %s" % str(dossier.get("status", "ended")).capitalize()
 	layout.add_child(status)
 	var identity: Label = Label.new()
-	identity.text = "%s · Generation %s · %s · Final Rank %s" % [
-		str(dossier.get("scribe_name", "Scribe")),
-		_generation_roman(ActionValue.to_int(dossier.get("generation_index", 1))),
-		str(dossier.get("career_path", "Career")),
-		str(dossier.get("final_rank", 0)),
-	]
+	identity.text = (
+		"%s · Generation %s · %s · Final Rank %s"
+		% [
+			str(dossier.get("scribe_name", "Scribe")),
+			_generation_roman(ActionValue.to_int(dossier.get("generation_index", 1))),
+			str(dossier.get("career_path", "Career")),
+			str(dossier.get("final_rank", 0)),
+		]
+	)
 	layout.add_child(identity)
 	var legacy: RichTextLabel = RichTextLabel.new()
 	legacy.fit_content = false
@@ -564,14 +567,10 @@ func _generation_roman(generation: int) -> String:
 
 
 # gdlint: disable=max-returns
-func _continue_as_descendant(
-	actor_id: String, career_id: String, parent_actor_id: String
-) -> void:
+func _continue_as_descendant(actor_id: String, career_id: String, parent_actor_id: String) -> void:
 	var campaign_id: String = str(active_campaign_context.get("campaign_id", ""))
 	var requested_name: String = (
-		_dossier_name_input.text.strip_edges()
-		if is_instance_valid(_dossier_name_input)
-		else ""
+		_dossier_name_input.text.strip_edges() if is_instance_valid(_dossier_name_input) else ""
 	)
 	if actor_id.is_empty() or career_id.is_empty():
 		var resolver: ActionResolver = ActionResolver.new()
