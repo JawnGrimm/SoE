@@ -405,9 +405,10 @@ func test_save_manager_round_trips_gen_three_active_and_heirlooms() -> void:
 	var gen_two_career: String = _spawn_named_generation(
 		database, world_engine, campaign_id, gen_one_actor, gen_two_actor, "Scribe II"
 	)
-	assert_int(
-		inventory.item_count(campaign_id, gen_two_career, &"official_storehouse_seal")
-	).is_equal(1)
+	(
+		assert_int(inventory.item_count(campaign_id, gen_two_career, &"official_storehouse_seal"))
+		. is_equal(1)
+	)
 	assert_bool(career_engine.set_status(campaign_id, gen_two_career, "retired")).is_true()
 	assert_bool(database._set_campaign_period(campaign_id, 13)).is_true()
 	clock.tick = 13
@@ -416,15 +417,18 @@ func test_save_manager_round_trips_gen_three_active_and_heirlooms() -> void:
 		database, world_engine, campaign_id, gen_two_actor, gen_three_actor, "Scribe III"
 	)
 	assert_int(database._get_campaign_period(campaign_id)).is_equal(13)
-	assert_int(
-		inventory.item_count(campaign_id, gen_one_career, &"official_storehouse_seal")
-	).is_equal(0)
-	assert_int(
-		inventory.item_count(campaign_id, gen_two_career, &"official_storehouse_seal")
-	).is_equal(0)
-	assert_int(
-		inventory.item_count(campaign_id, gen_three_career, &"official_storehouse_seal")
-	).is_equal(1)
+	(
+		assert_int(inventory.item_count(campaign_id, gen_one_career, &"official_storehouse_seal"))
+		. is_equal(0)
+	)
+	(
+		assert_int(inventory.item_count(campaign_id, gen_two_career, &"official_storehouse_seal"))
+		. is_equal(0)
+	)
+	(
+		assert_int(inventory.item_count(campaign_id, gen_three_career, &"official_storehouse_seal"))
+		. is_equal(1)
+	)
 	assert_bool(database.save_simulation_state(campaign_id, rng, clock)).is_true()
 	assert_bool(manager.finalize_new_campaign(campaign_id)).is_true()
 	assert_bool(manager.close_database()).is_true()
@@ -459,21 +463,30 @@ func test_save_manager_round_trips_gen_three_active_and_heirlooms() -> void:
 		)
 		var restored_inventory: InventoryService = InventoryService.new()
 		assert_bool(restored_inventory.configure(database, catalog)).is_true()
-		assert_int(
-			restored_inventory.item_count(
-				campaign_id, gen_three_career, &"official_storehouse_seal"
+		(
+			assert_int(
+				restored_inventory.item_count(
+					campaign_id, gen_three_career, &"official_storehouse_seal"
+				)
 			)
-		).is_equal(1)
-		assert_int(
-			restored_inventory.item_count(
-				campaign_id, gen_two_career, &"official_storehouse_seal"
+			. is_equal(1)
+		)
+		(
+			assert_int(
+				restored_inventory.item_count(
+					campaign_id, gen_two_career, &"official_storehouse_seal"
+				)
 			)
-		).is_equal(0)
+			. is_equal(0)
+		)
 		var restored_rng: SimRng = SimRng.new()
 		var restored_clock: SimClock = SimClock.new()
-		assert_bool(
-			database.restore_simulation_state(campaign_id, restored_rng, restored_clock)
-		).is_true()
+		(
+			assert_bool(
+				database.restore_simulation_state(campaign_id, restored_rng, restored_clock)
+			)
+			. is_true()
+		)
 		assert_int(restored_clock.tick).is_equal(13)
 	assert_bool(manager.close_database()).is_true()
 	assert_bool(manager.delete_save(campaign_id)).is_true()
