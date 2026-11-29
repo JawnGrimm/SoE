@@ -166,7 +166,12 @@ func test_assignment_card_opens_cuneiform_dialogue_and_stamp_grants_shekel() -> 
 	assert_bool(desk.configure(context)).is_true()
 	var selected_id: StringName = &""
 	for assignment_id: StringName in SHARED_ASSIGNMENT_IDS:
-		if desk.get_assignment_card(assignment_id) != null:
+		var assignment: AssignmentDef = catalog.assignments.get(assignment_id)
+		if (
+			assignment != null
+			and assignment.size == &"slip"
+			and desk.get_assignment_card(assignment_id) != null
+		):
 			selected_id = assignment_id
 			break
 	assert_bool(selected_id != &"").is_true()

@@ -276,7 +276,7 @@ func test_dialogue_beats_gate_by_place_collect_evidence_and_resolve_with_margin(
 	if margin_button == null:
 		return
 	assert_bool(margin_button.disabled).is_false()
-	margin_button.pressed.emit()
+	margin_button.button_pressed = true
 	assert_str(modal.get_selected_margin_id()).is_equal("concordance_margin")
 	var stamp_button: Button = desk.get_assignment_action_button("stamp")
 	assert_object(stamp_button).is_not_null()
