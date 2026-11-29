@@ -83,6 +83,8 @@ func _on_location_selected(location_id: String) -> void:
 	):
 		route_status = "Curfew active"
 	var selected_text: String = "Selected: %s · %s" % [display_name, route_status]
+	if _requires_gate_bribe(_travel_context, location_id):
+		selected_text += "\nTravel will pay the gate watch: 2 silver shekels."
 	var advisories_value: Variant = _era.metadata.get("location_advisories", {})
 	if advisories_value is Dictionary:
 		var advisories: Dictionary = advisories_value
@@ -97,6 +99,27 @@ func _on_location_selected(location_id: String) -> void:
 				selected_text += "\nRecommended: " + recommendation
 	_selected_label.text = selected_text
 	_travel_button.disabled = route_status != "Reachable"
+
+
+func requires_gate_bribe() -> bool:
+	return _requires_gate_bribe(_travel_context, _selected_location_id)
+
+
+func _requires_gate_bribe(context: Dictionary, location_id: String) -> bool:
+	if (
+		location_id not in ["outer_village", "marsh_reed_post"]
+		or not ActionValue.to_bool(context.get("gate_curfew_active", false))
+		or ActionValue.to_int(context.get("item_count_silver_shekel", 0)) < 2
+	):
+		return false
+	return not (
+		ActionValue.to_bool(context.get("has_item_counterfeit_bronze_seal", false))
+		or ActionValue.to_bool(context.get("item_equipped_counterfeit_bronze_seal", false))
+		or ActionValue.to_bool(context.get("has_item_forged_gate_pass", false))
+		or ActionValue.to_int(context.get("skill_negotiation", 0)) >= 3
+		or ActionValue.to_int(context.get("skill_logistics", 0)) >= 3
+		or ActionValue.to_bool(context.get("watch_backing", false))
+	)
 
 
 func _can_bypass_gate_curfew(context: Dictionary) -> bool:
