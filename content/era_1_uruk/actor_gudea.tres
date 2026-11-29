@@ -11,5 +11,5 @@ actor_kind = "person"
 lineage_id = &"gudea_household"
 lineage_name = "Gudea's Household"
 lineage_type = "household"
-role_keys = Array[StringName]([&"npc"])
-metadata = {"personality":"Youngest and lowest-ranked storehouse steward; skinny, meek, overlooked, and quietly loyal.","source_note":"Character concept supplied by the game director; names are used in a representational Mesopotamian setting, not as a strict single-date cast.","relationships":[]}
+role_keys = Array[StringName]([&"npc", &"storehouse_steward"])
+metadata = {"personality":"Youngest and lowest-ranked storehouse steward; skinny, meek, overlooked, and quietly loyal.","source_note":"Character concept supplied by the game director; names are used in a representational Mesopotamian setting, not as a strict single-date cast.","relationships":[{"kind":"supervised_by","actor_id":"ea_nasir"}]}
