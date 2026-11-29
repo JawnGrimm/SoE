@@ -781,7 +781,9 @@ func _open_epic_dossier(epic_id: String) -> void:
 	pressures.append("Current grain reserves: %s" % _format_quantity(grain_quantity))
 	pressures.append("Accumulated work records: %d" % record_count)
 	if history.is_empty():
-		history.append("No stage has yet been completed. The institution's history is still being written.")
+		history.append(
+			"No stage has yet been completed. The institution's history is still being written."
+		)
 	_epic_dossier_panel.configure({
 		"title": str(epic_rows[0].get("title", definition.display_name)),
 		"background": str(
