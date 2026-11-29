@@ -14,6 +14,8 @@ var _action_buttons: Dictionary = {}
 @onready var _tablet_body: Label = %TabletBody
 @onready var _action_options: VBoxContainer = %ActionOptions
 @onready var _message_label: Label = %MessageLabel
+@onready var _skill_check_summary: Label = %SkillCheckSummary
+@onready var _ability_preview: Label = %AbilityPreview
 @onready var _close_button: Button = %CloseButton
 
 
@@ -24,6 +26,8 @@ func _ready() -> void:
 	_dialog_title.add_theme_font_override("font", PETITIONER_FONT)
 	_document_type.add_theme_font_override("font", PETITIONER_FONT)
 	_message_label.add_theme_font_override("font", PETITIONER_FONT)
+	_skill_check_summary.add_theme_font_override("font", PETITIONER_FONT)
+	_ability_preview.add_theme_font_override("font", PETITIONER_FONT)
 
 
 func configure(assignment: AssignmentDef, preview: Dictionary) -> bool:
@@ -54,6 +58,7 @@ func configure(assignment: AssignmentDef, preview: Dictionary) -> bool:
 			var action_id: String = str(action.get("id", ""))
 			if action_labels.has(action_id):
 				action["label"] = str(action_labels[action_id])
+	_render_preview_context(preview, actions_value)
 	_render_actions(actions_value)
 	return not _action_buttons.is_empty()
 
@@ -81,6 +86,7 @@ func configure_challenge(
 	_tablet_body.text = evidence
 	_tablet_body.add_theme_font_override("font", CUNEIFORM_FONT)
 	var options_value: Variant = preview.get("options", [])
+	_render_preview_context(preview, options_value)
 	_render_actions(options_value)
 	return not _action_buttons.is_empty()
 
@@ -102,6 +108,44 @@ func close_dialogue() -> void:
 		queue_free()
 
 
+func _render_preview_context(preview: Dictionary, actions_value: Variant) -> void:
+	var lines: PackedStringArray = []
+	var preview_checks: Variant = preview.get("skill_checks", [])
+	if preview_checks is Array:
+		for check_value: Variant in preview_checks:
+			if check_value is Dictionary:
+				lines.append(str(check_value.get("text", "")))
+	if lines.is_empty() and actions_value is Array:
+		var by_action: PackedStringArray = []
+		for action_value: Variant in actions_value:
+			if not action_value is Dictionary:
+				continue
+			var action: Dictionary = action_value
+			var action_checks: Variant = action.get("skill_checks", [])
+			if not action_checks is Array or action_checks.is_empty():
+				continue
+			var checks: PackedStringArray = []
+			for check_value: Variant in action_checks:
+				if check_value is Dictionary:
+					checks.append(str(check_value.get("text", "")))
+			var label: String = str(action.get("label", action.get("id", "Choice")))
+			by_action.append("%s: %s" % [label, " · ".join(checks)])
+		lines.append_array(by_action)
+	if lines.is_empty():
+		_skill_check_summary.text = "SKILL CHECKS: No additional skill gate for these choices."
+	else:
+		_skill_check_summary.text = "SKILL CHECKS: " + "   ".join(lines)
+	var ability_value: Variant = preview.get("ability_preview", {})
+	if ability_value is Dictionary and not ability_value.is_empty():
+		var ability: Dictionary = ability_value
+		_ability_preview.text = "ARMED ABILITY: %s — %s" % [
+			str(ability.get("name", "Active Ability")),
+			str(ability.get("summary", "Effect applies to this resolution.")),
+		]
+	else:
+		_ability_preview.text = "ARMED ABILITY: None armed. An unlocked ability can be armed from Skills & Abilities."
+
+
 func _render_actions(actions_value: Variant) -> void:
 	for child: Node in _action_options.get_children():
 		_action_options.remove_child(child)
@@ -120,7 +164,19 @@ func _render_actions(actions_value: Variant) -> void:
 		button.name = "AssignmentAction_%s" % action_id
 		button.custom_minimum_size = Vector2(0.0, 44.0)
 		button.disabled = not ActionValue.to_bool(action.get("available", false))
-		button.tooltip_text = str(action.get("consequence", action.get("reason", "")))
+		var tooltip_parts: PackedStringArray = []
+		var reason_text: String = str(action.get("reason", ""))
+		var consequence_text: String = str(action.get("consequence", ""))
+		if not reason_text.is_empty():
+			tooltip_parts.append(reason_text)
+		if not consequence_text.is_empty():
+			tooltip_parts.append(consequence_text)
+		var action_checks_value: Variant = action.get("skill_checks", [])
+		if action_checks_value is Array:
+			for check_value: Variant in action_checks_value:
+				if check_value is Dictionary:
+					tooltip_parts.append(str(check_value.get("text", "")))
+		button.tooltip_text = "\n".join(tooltip_parts)
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if ACTION_MARKERS.has(action_id):
@@ -136,6 +192,14 @@ func _render_actions(actions_value: Variant) -> void:
 		var xp_delta: int = ActionValue.to_int(action.get("xp_delta", 0))
 		if xp_delta > 0:
 			description.text += "  ·  +%d XP" % xp_delta
+		var checks_value: Variant = action.get("skill_checks", [])
+		if checks_value is Array:
+			var check_labels: PackedStringArray = []
+			for check_value: Variant in checks_value:
+				if check_value is Dictionary:
+					check_labels.append(str(check_value.get("text", "")))
+			if not check_labels.is_empty():
+				description.text += "  ·  " + " ".join(check_labels)
 		description.add_theme_font_override("font", PETITIONER_FONT)
 		description.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(description)
