@@ -45,6 +45,12 @@ func build_context(
 		"career_id": career_id,
 		"rank_value": 0,
 		"career_xp": 0,
+		"career_path": "",
+		"gate_curfew_active": false,
+		"broken_curfew": false,
+		"nabu_attitude": 0,
+		"nabu_milestones": {},
+		"pending_nabu_milestone": "",
 		"forged_count": 0,
 		"record_count": 0,
 		"open_challenge_count": 0,
@@ -59,10 +65,18 @@ func build_context(
 	if not career.is_empty():
 		context["rank_value"] = _as_int(career["rank_value"])
 		context["career_xp"] = _as_int(career["career_xp"])
+		context["career_path"] = str(career.get("career_path", ""))
 		var career_state_value: Variant = career.get("career_state", {})
 		var career_state: Dictionary = (
 			career_state_value if career_state_value is Dictionary else {}
 		)
+		context["gate_curfew_active"] = ActionValue.to_bool(career_state.get("gate_curfew_active", false))
+		context["broken_curfew"] = ActionValue.to_bool(career_state.get("broken_curfew", false))
+		context["nabu_attitude"] = ActionValue.to_int(career_state.get("nabu_attitude", 0))
+		context["nabu_milestones"] = ActionValue.to_dictionary(
+			career_state.get("nabu_milestones", {})
+		).duplicate(true)
+		context["pending_nabu_milestone"] = str(career_state.get("pending_nabu_milestone", ""))
 		var open_files_value: Variant = career_state.get("open_files", [])
 		var open_files: Array = open_files_value if open_files_value is Array else []
 		context["open_file_count"] = open_files.size()
@@ -110,6 +124,7 @@ func build_context(
 			for tag_value: Variant in tags_value:
 				context["action_tag_%s" % str(tag_value)] = true
 		var armed_id: String = str(ability_context.get("armed_ability_id", ""))
+		context["watch_backing"] = armed_id.begins_with("ability_military_")
 		if not armed_id.is_empty():
 			context["ability_%s_active" % armed_id] = true
 	if _inventory_service != null:
@@ -145,6 +160,13 @@ func build_context(
 		)
 		context["active_period_buffs"] = active_buffs.keys()
 		context["well_fed"] = active_buffs.has("well_fed")
+		context["marshland_authority"] = (
+			ActionValue.to_bool(context.get("has_equipped_footwear", false))
+			or ActionValue.to_int(context.get("rank_value", 0)) >= 1
+			or ActionValue.to_int(context.get("skill_negotiation", 0)) >= 3
+			or ActionValue.to_int(context.get("skill_logistics", 0)) >= 3
+			or ActionValue.to_bool(context.get("watch_backing", false))
+		)
 		var buff_modifiers: Dictionary = _inventory_service._get_period_buff_modifiers(
 			campaign_id, career_id
 		)
@@ -209,6 +231,15 @@ func build_context(
 	context["record_count"] = _count(
 		"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ?;", [campaign_id]
 	)
+	context["cooked_books_count"] = _count(
+		"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ? AND payload_json LIKE '%cooked_books%';",
+		[campaign_id]
+	)
+	context["underworld_heat"] = _count(
+		"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ? AND payload_json LIKE '%underworld_heat%';",
+		[campaign_id]
+	)
+	context["heavy_cooked_books"] = ActionValue.to_int(context["cooked_books_count"]) >= 2
 	_aggregate_work_patterns(campaign_id, context)
 	context["assignment_count"] = ActionValue.to_int(context.get("assignment_count", 0))
 	context["open_challenge_count"] = _count(
