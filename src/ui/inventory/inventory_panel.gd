@@ -41,7 +41,7 @@ func refresh() -> void:
 		var row := HBoxContainer.new()
 		var label := Label.new()
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		label.text = "%s: %s" % [slot_name.capitalize(), _display_stack(stack_data)]
+		label.text = "%s: %s" % [str(slot_name).capitalize(), _display_stack(stack_data)]
 		if not stack_data.is_empty():
 			var equipped_item: ItemDef = _service.get_item_definition(
 				StringName(str(stack_data.get("id", "")))
