@@ -29,7 +29,8 @@ func get_open_files(campaign_id: String, career_id: String) -> Array[Dictionary]
 		return files
 	for file_value: Variant in value:
 		if file_value is Dictionary:
-			files.append((file_value as Dictionary).duplicate(true))
+			var open_file: Dictionary = file_value
+			files.append(open_file.duplicate(true))
 	return files
 
 
@@ -63,7 +64,8 @@ func accept_open_file(
 	var docket_value: Variant = state.get("current_docket", [])
 	if not docket_value is Array:
 		return {}
-	var docket: Array = docket_value.duplicate()
+	var stored_docket: Array = docket_value
+	var docket: Array = stored_docket.duplicate()
 	if not docket.has(str(assignment_id)):
 		return {}
 	if not get_open_file(campaign_id, career_id, assignment_id).is_empty():
