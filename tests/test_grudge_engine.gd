@@ -181,10 +181,10 @@ func test_world_engine_builds_a_history_specific_audit_and_heat_changes_its_chec
 		var generated_payload: Variant = JSON.parse_string(
 			str(generated_payload_rows[0].get("payload_json", "{}"))
 		)
-		if (
-			generated_payload is Dictionary
-			and str(generated_payload.get("definition_id", "")) == "high_audit"
-		):
+		var generated_payload_data: Dictionary = (
+			generated_payload if generated_payload is Dictionary else {}
+		)
+		if str(generated_payload_data.get("definition_id", "")) == "high_audit":
 			challenge_id = generated_id
 			break
 	assert_bool(not challenge_id.is_empty()).is_true()
