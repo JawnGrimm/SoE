@@ -102,6 +102,10 @@ func _finish_dialogue(desk: StorehouseDeskPresenter) -> void:
 	assert_object(balloon).is_not_null()
 	if balloon == null:
 		return
+	await get_tree().process_frame
+	if not is_instance_valid(balloon):
+		assert_bool(desk._open_file_dialogue_state == null).is_true()
+		return
 	var continue_button: Button = balloon.get_node("Panel/Margin/Content/Continue") as Button
 	var responses: VBoxContainer = balloon.get_node("Panel/Margin/Content/Responses") as VBoxContainer
 	var steps: int = 0
