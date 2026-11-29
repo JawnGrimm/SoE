@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"reed_stylus_sharpened"
+display_name = "Sharpened River Reed Stylus"
+description = "Sharpened River Reed Stylus — an Era I Uruk inventory item."
+item_kind = &"stylus"
+max_stack = 1
+equip_slot = &"stylus"
+metadata = {"material":"river_reed"}
+passive_modifiers = {"skill_bonus_accounting":1}
