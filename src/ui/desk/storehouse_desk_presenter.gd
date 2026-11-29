@@ -446,10 +446,6 @@ func _on_map_toggle_pressed() -> void:
 	_map_view.visible = not _map_view.visible
 	_map_toggle_button.text = "Hide Map" if _map_view.visible else "Show Map"
 
-	_active_epic_hand.visible = active_epic_count > 0
-	get_node("Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHeading").visible = active_epic_count > 0
-	_completed_epic_hand.visible = completed_epic_count > 0
-	get_node("Scroll/Margin/Page/Columns/EpicColumn/CompletedEpicHeading").visible = completed_epic_count > 0
 
 func _on_skills_toggle_pressed() -> void:
 	_skills_panel.visible = not _skills_panel.visible
@@ -750,6 +746,10 @@ func _refresh_epics() -> void:
 		if card.get_parent() != target_hand:
 			_move_card(card, target_hand, 0.0)
 
+	_active_epic_hand.visible = active_epic_count > 0
+	get_node("Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHeading").visible = active_epic_count > 0
+	_completed_epic_hand.visible = completed_epic_count > 0
+	get_node("Scroll/Margin/Page/Columns/EpicColumn/CompletedEpicHeading").visible = completed_epic_count > 0
 
 func _create_card(data: DocketCardData, card_name: String) -> DocketCard:
 	var card_node: Node = DOCKET_CARD_SCENE.instantiate()
