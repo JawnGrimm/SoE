@@ -327,11 +327,40 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 		_refs(assignment.era_ids, eras, "Assignment.era_ids", errors)
 		_refs(assignment.career_ids, careers, "Assignment.career_ids", errors)
 		_refs(assignment.institution_ids, institutions, "Assignment.institution_ids", errors)
+		_validate_assignment_metadata(assignment, catalog, errors)
 	for challenge: ChallengeDef in catalog.challenges.values():
 		_refs(challenge.era_ids, eras, "Challenge.era_ids", errors)
 	for epic: EpicDef in catalog.epics.values():
 		_refs(epic.era_ids, eras, "Epic.era_ids", errors)
 	return errors
+
+
+func _validate_assignment_metadata(
+	assignment: AssignmentDef, catalog: ContentCatalog, errors: PackedStringArray
+) -> void:
+	var pay_profile_id: String = str(assignment.metadata.get("pay_profile", "")).strip_edges()
+	if not pay_profile_id.is_empty():
+		for era_id: StringName in assignment.era_ids:
+			var era: EraDef = catalog.eras.get(era_id)
+			if era == null:
+				continue
+			var profiles_value: Variant = era.metadata.get("pay_profiles", {})
+			if not profiles_value is Dictionary or not profiles_value.has(pay_profile_id):
+				errors.append(
+					"Assignment %s references unknown pay_profile %s for era %s."
+					% [assignment.id, pay_profile_id, era_id]
+				)
+	for actor_field: String in [
+		"petitioner_id", "beneficiary_actor_id", "victim_actor_id"
+	]:
+		var actor_id: StringName = StringName(
+			str(assignment.metadata.get(actor_field, "")).strip_edges()
+		)
+		if not actor_id.is_empty() and not catalog.actors.has(actor_id):
+			errors.append(
+				"Assignment %s references unknown %s %s."
+				% [assignment.id, actor_field, actor_id]
+			)
 
 
 func _id(resource: Resource) -> StringName:

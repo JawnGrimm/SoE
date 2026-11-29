@@ -1071,16 +1071,16 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 				failure_code = &"invalid_skill_requirement"
 				failure_message = "Skill requirement is invalid."
 				break
-			if (
-				ActionValue.to_int(
-					failure_context.get(
-						"skill_%s" % str(skill_key), career_skills.get(str(skill_key), 0)
-					)
+			var skill_name: String = str(skill_key).replace("_", " ").capitalize()
+			var required_level: int = ActionValue.to_int(required)
+			var current_level: int = ActionValue.to_int(
+				failure_context.get(
+					"skill_%s" % str(skill_key), career_skills.get(str(skill_key), 0)
 				)
-				< ActionValue.to_int(required)
-			):
+			)
+			if current_level < required_level:
 				failure_code = &"skill_check_failed"
-				failure_message = "Required skill level not met."
+				failure_message = "Required skill: %s %d." % [skill_name, required_level]
 				break
 		if not failure_code.is_empty():
 			break

@@ -461,6 +461,22 @@ func test_invalid_assignment_rolls_back_armed_ability_rng_and_clock() -> void:
 	assert_bool(database.close_database()).is_true()
 
 
+func test_assignment_skill_check_failure_names_skill_and_threshold() -> void:
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database(":memory:")).is_true()
+	var context: Dictionary = _create_campaign(database, "assignment-skill-message")
+	var assignment: AssignmentDef = context["catalog"].assignments[&"grain_reckoning"]
+	assignment.required_skills = {&"accounting": 99}
+	var resolver: ActionResolver = context["resolver"]
+	var result: ResolutionResult = resolver.resolve_assignment(_assignment_command(context))
+	assert_bool(result.accepted).is_false()
+	assert_that(result.result_code).is_equal(&"skill_check_failed")
+	assert_str(result.message).is_equal("Required skill: Accounting 99.")
+	resolver.dispose()
+	await get_tree().process_frame
+	assert_bool(database.close_database()).is_true()
+
+
 func test_save_manager_restores_learned_ranks_and_points() -> void:
 	var manager: SaveManager = SaveManager.new()
 	manager.delete_save("skill-tree-persistence")

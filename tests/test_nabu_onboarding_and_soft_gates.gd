@@ -490,6 +490,234 @@ func test_grudge_engine_registers_assignment_beneficiary_and_victim_from_work_re
 	assert_bool(database.close_database()).is_true()
 
 
+func test_onboarding_expiry_clears_curfew_and_persists_negligence_and_grudge() -> void:
+	var campaign_id: String = "nabu-expiry-recovery"
+	var manager: SaveManager = SaveManager.new()
+	manager.delete_save(campaign_id)
+	var database: CampaignDB = manager.prepare_new_campaign()
+	assert_object(database).is_not_null()
+	if database == null:
+		return
+	var context: Dictionary = _create_campaign(database, campaign_id)
+	var resolver: ActionResolver = _create_resolver(context)
+	var career_id: String = str(context["career_id"])
+	var period_before: int = database._get_campaign_period(campaign_id)
+	var open_file: Dictionary = resolver.get_open_file_service().get_open_file(
+		campaign_id, career_id, &"onboarding_grain_bay"
+	)
+	assert_int(ActionValue.to_int(open_file.get("remaining_periods", 0))).is_equal(6)
+	var advance_command: ActionCommand = ActionCommand.new()
+	advance_command.command_id = "expire-onboarding-seven-periods"
+	advance_command.actor_id = str(context["actor_id"])
+	advance_command.action_type = &"advance_period"
+	advance_command.issued_tick = context["clock"].tick
+	advance_command.payload = {
+		"campaign_id": campaign_id,
+		"career_id": career_id,
+		"era_id": "uruk",
+		"institution_id": str(context["institution_id"]),
+		"amount": 7,
+	}
+	var advanced: ResolutionResult = resolver.advance_period(advance_command)
+	assert_bool(advanced.accepted).is_true()
+	assert_int(database._get_campaign_period(campaign_id)).is_equal(period_before + 7)
+	assert_bool(
+		resolver.get_open_file_service()
+		.get_open_file(campaign_id, career_id, &"onboarding_grain_bay")
+		.is_empty()
+	).is_true()
+	var career: Dictionary = resolver._career_engine.get_career(campaign_id, career_id)
+	var career_state: Dictionary = career.get("career_state", {})
+	assert_bool(ActionValue.to_bool(career_state.get("gate_curfew_active", true))).is_false()
+	assert_bool(ActionValue.to_bool(career_state.get("nabu_onboarding_completed", false))).is_true()
+	var records: Array[Dictionary] = database.query(
+		"SELECT document_type, outcome FROM work_records WHERE campaign_id = ?;",
+		[campaign_id]
+	)
+	assert_int(records.size()).is_equal(1)
+	assert_str(str(records[0].get("document_type", ""))).is_equal("negligence_notice")
+	assert_str(str(records[0].get("outcome", ""))).is_equal("expired")
+	var grudges: Array[Dictionary] = database.query(
+		"SELECT event_kind, grudge_weight FROM grudge_ledger WHERE campaign_id = ?;",
+		[campaign_id]
+	)
+	assert_int(grudges.size()).is_equal(1)
+	assert_str(str(grudges[0].get("event_kind", ""))).is_equal("open_file_negligence")
+	assert_int(ActionValue.to_int(grudges[0].get("grudge_weight", 0))).is_equal(1)
+	assert_int(
+		database.get_grudge_ledger_repository().get_cumulative_audit_heat(campaign_id)
+	).is_equal(1)
+	assert_bool(manager.finalize_new_campaign(campaign_id)).is_true()
+	assert_bool(manager.close_database()).is_true()
+
+	database = manager.load_campaign(campaign_id)
+	assert_object(database).is_not_null()
+	if database != null:
+		var restored_engine: CareerEngine = CareerEngine.new()
+		assert_bool(restored_engine.configure(database, context["catalog"])).is_true()
+		var restored_career: Dictionary = restored_engine.get_career(campaign_id, career_id)
+		var restored_state: Dictionary = restored_career.get("career_state", {})
+		assert_bool(ActionValue.to_bool(restored_state.get("gate_curfew_active", true))).is_false()
+		assert_bool(ActionValue.to_bool(restored_state.get("nabu_onboarding_completed", false))).is_true()
+		var restored_files_value: Variant = restored_state.get("open_files", [])
+		var restored_files: Array = restored_files_value if restored_files_value is Array else []
+		assert_int(restored_files.size()).is_equal(0)
+		assert_int(database.query(
+			"SELECT id FROM work_records WHERE campaign_id = ? AND document_type = 'negligence_notice';",
+			[campaign_id]
+		).size()).is_equal(1)
+		assert_int(database.query(
+			"SELECT id FROM grudge_ledger WHERE campaign_id = ?;",
+			[campaign_id]
+		).size()).is_equal(1)
+	assert_bool(manager.close_database()).is_true()
+	assert_bool(manager.delete_save(campaign_id)).is_true()
+
+
+func test_succession_closes_parent_onboarding_and_gen_two_starts_fresh() -> void:
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database(":memory:")).is_true()
+	var campaign_id: String = "nabu-succession-reset"
+	var context: Dictionary = _create_campaign(database, campaign_id)
+	var resolver: ActionResolver = _create_resolver(context)
+	var career_id: String = str(context["career_id"])
+	var parent: Dictionary = resolver._career_engine.get_career(campaign_id, career_id)
+	var parent_state: Dictionary = parent.get("career_state", {})
+	assert_bool(ActionValue.to_bool(parent_state.get("gate_curfew_active", false))).is_true()
+	assert_bool(
+		resolver.get_open_file_service()
+		.get_open_file(campaign_id, career_id, &"onboarding_grain_bay")
+		.is_empty()
+	).is_false()
+	assert_bool(database._set_campaign_period(campaign_id, 60)).is_true()
+	context["clock"].tick = 60
+	assert_bool(
+		resolver.retire_succession(campaign_id, career_id, str(context["actor_id"]))
+	).is_true()
+	var successor: Dictionary = resolver.spawn_successor(
+		campaign_id, str(context["actor_id"]), "Enlil-barni II"
+	)
+	assert_bool(successor.is_empty()).is_false()
+	var parent_after: Dictionary = resolver._career_engine.get_career(campaign_id, career_id)
+	var parent_after_state: Dictionary = parent_after.get("career_state", {})
+	var parent_files_value: Variant = parent_after_state.get("open_files", [])
+	var parent_files: Array = parent_files_value if parent_files_value is Array else []
+	assert_int(parent_files.size()).is_equal(0)
+	assert_bool(ActionValue.to_bool(parent_after_state.get("gate_curfew_active", true))).is_false()
+	assert_str(str(parent_after_state.get("pending_nabu_milestone", "x"))).is_empty()
+	var pending_value: Variant = parent_after_state.get("pending_nabu_milestones", [])
+	var pending: Array = pending_value if pending_value is Array else []
+	assert_int(pending.size()).is_equal(0)
+	var successor_actor_id: String = str(successor.get("actor_id", ""))
+	var successor_career_id: String = str(successor.get("career_id", ""))
+	var successor_career: Dictionary = resolver._career_engine.get_career(
+		campaign_id, successor_career_id
+	)
+	var successor_state: Dictionary = successor_career.get("career_state", {})
+	assert_bool(ActionValue.to_bool(successor_state.get("gate_curfew_active", false))).is_false()
+	assert_bool(ActionValue.to_bool(successor_state.get("nabu_onboarding_seen", false))).is_false()
+	assert_bool(ActionValue.to_bool(successor_state.get("nabu_onboarding_completed", false))).is_false()
+	assert_bool(
+		resolver.get_open_file_service()
+		.get_open_file(campaign_id, successor_career_id, &"onboarding_grain_bay")
+		.is_empty()
+	).is_true()
+	assert_str(str(database.get_active_career(campaign_id).get("actor_id", ""))).is_equal(
+		successor_actor_id
+	)
+	resolver.dispose()
+	assert_bool(database.close_database()).is_true()
+	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
+
+
+func test_marshland_encounter_survives_save_manager_round_trip() -> void:
+	var campaign_id: String = "marshland-save-roundtrip"
+	var manager: SaveManager = SaveManager.new()
+	manager.delete_save(campaign_id)
+	var database: CampaignDB = manager.prepare_new_campaign()
+	assert_object(database).is_not_null()
+	if database == null:
+		return
+	var context: Dictionary = _create_campaign(database, campaign_id)
+	var career_id: String = str(context["career_id"])
+	var resolver: ActionResolver = _create_resolver(context)
+	var career: Dictionary = resolver._career_engine.get_career(campaign_id, career_id)
+	var career_state: Dictionary = ActionValue.to_dictionary(
+		career.get("career_state", {})
+	).duplicate(true)
+	career_state["gate_curfew_active"] = false
+	career_state["nabu_onboarding_seen"] = true
+	career_state["nabu_onboarding_completed"] = true
+	assert_bool(
+		database.execute(
+			"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+			[JSON.stringify(career_state), campaign_id, career_id]
+		)
+	).is_true()
+	assert_bool(
+		database._set_current_location(campaign_id, str(context["actor_id"]), "outer_village")
+	).is_true()
+	var inventory: InventoryService = resolver.get_inventory_service()
+	if inventory.item_count(campaign_id, career_id, &"silver_shekel") < 1:
+		assert_bool(
+			inventory.add_item(campaign_id, career_id, &"silver_shekel", 1, true)
+		).is_true()
+	var silver_before: int = inventory.item_count(campaign_id, career_id, &"silver_shekel")
+	var expected_silver: int = silver_before - 1
+	var desk: StorehouseDeskPresenter = DESK_SCENE.instantiate() as StorehouseDeskPresenter
+	assert_object(desk).is_not_null()
+	add_child(desk)
+	await get_tree().process_frame
+	assert_bool(desk.configure(context)).is_true()
+	assert_bool(desk._resolve_marshland_encounter("pay_toll")).is_true()
+	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(
+		expected_silver
+	)
+	var resolved_career: Dictionary = resolver._career_engine.get_career(campaign_id, career_id)
+	var resolved_state: Dictionary = resolved_career.get("career_state", {})
+	assert_bool(
+		ActionValue.to_bool(resolved_state.get("marshland_encounter_resolved", false))
+	).is_true()
+	assert_int(
+		ActionValue.to_int(resolved_state.get("last_marshland_encounter_period", -1))
+	).is_equal(database._get_campaign_period(campaign_id))
+	resolver.dispose()
+	desk.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
+	assert_bool(manager.finalize_new_campaign(campaign_id)).is_true()
+	assert_bool(manager.close_database()).is_true()
+	database = manager.load_campaign(campaign_id)
+	assert_object(database).is_not_null()
+	if database != null:
+		var restored_engine: CareerEngine = CareerEngine.new()
+		assert_bool(restored_engine.configure(database, context["catalog"])).is_true()
+		var restored: Dictionary = restored_engine.get_career(campaign_id, career_id)
+		var restored_state: Dictionary = restored.get("career_state", {})
+		assert_bool(
+			ActionValue.to_bool(restored_state.get("marshland_encounter_resolved", false))
+		).is_true()
+		assert_bool(ActionValue.to_bool(restored_state.get("marshland_humiliated", false))).is_true()
+		assert_int(
+			ActionValue.to_int(restored_state.get("last_marshland_encounter_period", -1))
+		).is_equal(database._get_campaign_period(campaign_id))
+		assert_str(database._get_current_location(campaign_id, str(context["actor_id"]))).is_equal(
+			"outer_village"
+		)
+		var restored_inventory: InventoryService = InventoryService.new()
+		assert_bool(restored_inventory.configure(database, context["catalog"])).is_true()
+		assert_int(
+			restored_inventory.item_count(campaign_id, career_id, &"silver_shekel")
+		).is_equal(expected_silver)
+		assert_int(database.query(
+			"SELECT id FROM work_records WHERE campaign_id = ? AND document_type = 'marshland_encounter';",
+			[campaign_id]
+		).size()).is_equal(1)
+	assert_bool(manager.close_database()).is_true()
+	assert_bool(manager.delete_save(campaign_id)).is_true()
+
+
 func test_nabu_milestones_are_one_shot_and_survive_save_reload() -> void:
 	var manager := SaveManager.new()
 	var database: CampaignDB = manager.prepare_new_campaign()

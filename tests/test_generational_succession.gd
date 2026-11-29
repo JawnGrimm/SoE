@@ -380,6 +380,107 @@ func test_save_reload_mid_succession_and_after_descendant_activation() -> void:
 	assert_bool(manager.delete_save(campaign_id)).is_true()
 
 
+func test_save_manager_round_trips_gen_three_active_and_heirlooms() -> void:
+	var catalog: ContentCatalog = _load_catalog()
+	var campaign_id: String = "succession-gen-three-save"
+	var manager: SaveManager = SaveManager.new()
+	manager.delete_save(campaign_id)
+	var database: CampaignDB = manager.prepare_new_campaign()
+	assert_object(database).is_not_null()
+	if database == null:
+		return
+	var setup: Dictionary = _create_scribe_campaign(database, catalog, campaign_id)
+	var world_engine: WorldEngine = setup["world_engine"]
+	var career_engine: CareerEngine = setup["career_engine"]
+	var inventory: InventoryService = setup["inventory_service"]
+	var gen_one_actor: String = str(setup["actor_id"])
+	var gen_one_career: String = str(setup["career_id"])
+	assert_bool(database._set_campaign_period(campaign_id, 9)).is_true()
+	var rng: SimRng = SimRng.new()
+	rng.seed_rng(811)
+	var clock: SimClock = SimClock.new()
+	clock.tick = 9
+	assert_bool(career_engine.set_status(campaign_id, gen_one_career, "retired")).is_true()
+	var gen_two_actor: String = "scribe_g2_" + campaign_id
+	var gen_two_career: String = _spawn_named_generation(
+		database, world_engine, campaign_id, gen_one_actor, gen_two_actor, "Scribe II"
+	)
+	assert_int(
+		inventory.item_count(campaign_id, gen_two_career, &"official_storehouse_seal")
+	).is_equal(1)
+	assert_bool(career_engine.set_status(campaign_id, gen_two_career, "retired")).is_true()
+	assert_bool(database._set_campaign_period(campaign_id, 13)).is_true()
+	clock.tick = 13
+	var gen_three_actor: String = "scribe_g3_" + campaign_id
+	var gen_three_career: String = _spawn_named_generation(
+		database, world_engine, campaign_id, gen_two_actor, gen_three_actor, "Scribe III"
+	)
+	assert_int(database._get_campaign_period(campaign_id)).is_equal(13)
+	assert_int(
+		inventory.item_count(campaign_id, gen_one_career, &"official_storehouse_seal")
+	).is_equal(0)
+	assert_int(
+		inventory.item_count(campaign_id, gen_two_career, &"official_storehouse_seal")
+	).is_equal(0)
+	assert_int(
+		inventory.item_count(campaign_id, gen_three_career, &"official_storehouse_seal")
+	).is_equal(1)
+	assert_bool(database.save_simulation_state(campaign_id, rng, clock)).is_true()
+	assert_bool(manager.finalize_new_campaign(campaign_id)).is_true()
+	assert_bool(manager.close_database()).is_true()
+
+	database = manager.load_campaign(campaign_id)
+	assert_object(database).is_not_null()
+	if database != null:
+		var active: Dictionary = database.get_active_career(campaign_id)
+		assert_str(str(active.get("actor_id", ""))).is_equal(gen_three_actor)
+		assert_str(str(active.get("career_id", ""))).is_equal(gen_three_career)
+		assert_int(database._get_campaign_period(campaign_id)).is_equal(13)
+		var actor_rows: Array[Dictionary] = database.query(
+			"SELECT actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;",
+			[campaign_id, gen_three_actor]
+		)
+		assert_int(actor_rows.size()).is_equal(1)
+		var actor_payload: Dictionary = JSON.parse_string(
+			str(actor_rows[0].get("actor_payload_json", "{}"))
+		)
+		assert_int(ActionValue.to_int(actor_payload.get("generation_index", 0))).is_equal(3)
+		var lineage_rows: Array[Dictionary] = database.query(
+			"SELECT lineage_payload_json FROM lineages WHERE campaign_id = ? AND id = ?;",
+			[campaign_id, str(setup["lineage_id"])]
+		)
+		assert_int(lineage_rows.size()).is_equal(1)
+		var lineage_payload: Dictionary = JSON.parse_string(
+			str(lineage_rows[0].get("lineage_payload_json", "{}"))
+		)
+		assert_int(ActionValue.to_int(lineage_payload.get("generation_index", 0))).is_equal(3)
+		assert_str(str(lineage_payload.get("last_predecessor_actor_id", ""))).is_equal(
+			gen_two_actor
+		)
+		var restored_inventory: InventoryService = InventoryService.new()
+		assert_bool(restored_inventory.configure(database, catalog)).is_true()
+		assert_int(
+			restored_inventory.item_count(
+				campaign_id, gen_three_career, &"official_storehouse_seal"
+			)
+		).is_equal(1)
+		assert_int(
+			restored_inventory.item_count(
+				campaign_id, gen_two_career, &"official_storehouse_seal"
+			)
+		).is_equal(0)
+		var restored_rng: SimRng = SimRng.new()
+		var restored_clock: SimClock = SimClock.new()
+		assert_bool(
+			database.restore_simulation_state(campaign_id, restored_rng, restored_clock)
+		).is_true()
+		assert_int(restored_clock.tick).is_equal(13)
+	assert_bool(manager.close_database()).is_true()
+	assert_bool(manager.delete_save(campaign_id)).is_true()
+	await get_tree().process_frame
+	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
+
+
 func test_retirement_is_authored_and_desk_reentry_refreshes_generation() -> void:
 	var catalog: ContentCatalog = _load_catalog()
 	var database: CampaignDB = CampaignDB.new()

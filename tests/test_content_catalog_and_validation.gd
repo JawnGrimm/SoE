@@ -128,6 +128,31 @@ func test_empty_non_terminal_epic_advance_expression_is_rejected() -> void:
 	assert_bool(found_error).is_true()
 
 
+func test_assignment_metadata_actor_and_pay_profile_references_are_validated() -> void:
+	var catalog: ContentCatalog = ContentCatalog.new()
+	assert_bool(catalog.load_from_group_path("res://content/content_group.tres")).is_true()
+	assert_int(ContentValidator.new().validate(catalog).size()).is_equal(0)
+	var assignment: AssignmentDef = catalog.assignments[&"onboarding_grain_bay"]
+	assignment.metadata["pay_profile"] = "missing_profile"
+	assignment.metadata["petitioner_id"] = "missing_petitioner"
+	assignment.metadata["beneficiary_actor_id"] = "missing_beneficiary"
+	assignment.metadata["victim_actor_id"] = "missing_victim"
+	var errors: PackedStringArray = ContentValidator.new().validate(catalog)
+	var found_pay_profile_error: bool = false
+	var found_actor_errors: int = 0
+	for error: String in errors:
+		if error.contains("pay_profile"):
+			found_pay_profile_error = true
+		if (
+			error.contains("petitioner_id")
+			or error.contains("beneficiary_actor_id")
+			or error.contains("victim_actor_id")
+		):
+			found_actor_errors += 1
+	assert_bool(found_pay_profile_error).is_true()
+	assert_int(found_actor_errors).is_equal(3)
+
+
 func test_catalog_ignores_non_definition_resources_and_loads_project_group() -> void:
 	var resources: Array[Resource] = _fixture_resources()
 	resources.append(Resource.new())
