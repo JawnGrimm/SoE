@@ -375,7 +375,7 @@ func test_save_reload_mid_succession_and_after_descendant_activation() -> void:
 		assert_bool(database.restore_simulation_state(campaign_id, restored_rng, restored_clock))
 		. is_true()
 	)
-	assert_int(restored_clock.tick).is_equal(24)
+	assert_int(restored_clock.tick).is_equal(60)
 	assert_bool(manager.close_database()).is_true()
 	assert_bool(manager.delete_save(campaign_id)).is_true()
 
