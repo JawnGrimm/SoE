@@ -143,7 +143,10 @@ func _render_preview_context(preview: Dictionary, actions_value: Variant) -> voi
 			str(ability.get("summary", "Effect applies to this resolution.")),
 		]
 	else:
-		_ability_preview.text = "ARMED ABILITY: None armed. An unlocked ability can be armed from Skills & Abilities."
+		_ability_preview.text = (
+			"ARMED ABILITY: None armed. An unlocked ability can be armed from "
+			+ "Skills & Abilities."
+		)
 
 
 func _render_actions(actions_value: Variant) -> void:
