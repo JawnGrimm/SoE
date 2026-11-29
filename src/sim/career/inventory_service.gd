@@ -34,7 +34,9 @@ func get_inventory(campaign_id: String, career_id: String) -> Dictionary:
 	return inventory_value.duplicate(true) if inventory_value is Dictionary else {}
 
 
-func initialize_starter(campaign_id: String, career_id: String, career_def: CareerDef) -> bool:
+func initialize_starter(
+	campaign_id: String, career_id: String, career_def: CareerDef, in_transaction: bool = false
+) -> bool:
 	if career_def == null:
 		return false
 	var starter_value: Variant = career_def.metadata.get("starting_items", [
@@ -57,12 +59,26 @@ func initialize_starter(campaign_id: String, career_id: String, career_def: Care
 		var result: IKResult = bag.add(item_id, amount, false)
 		if not result.ok:
 			return false
+	var equipped: IKContainer = _container_from(inventory.get("equipped", []), &"tool_drawer")
+	for slot_type: StringName in EQUIPMENT_SLOTS:
+		var item_id: StringName = &"official_storehouse_seal"
+		if slot_type == &"stylus":
+			item_id = &"reed_stylus_sharpened"
+		var bag_slots: PackedInt32Array = bag.find_slots(item_id)
+		var target_slot: int = EQUIPMENT_SLOTS.find(slot_type)
+		if not bag_slots.is_empty() and equipped.is_slot_empty(target_slot):
+			var moved: IKResult = IKTransaction.new().move(bag, bag_slots[0], equipped, target_slot).commit()
+			if not moved.ok:
+				return false
 	inventory["bag"] = _serialize_container(bag)
-	return _save_inventory(campaign_id, career_id, inventory)
+	inventory["equipped"] = _serialize_container(equipped)
+	return _save_inventory(campaign_id, career_id, inventory, in_transaction)
 
 
-func inherit_clean_starter(campaign_id: String, career_id: String, career_def: CareerDef) -> bool:
-	return initialize_starter(campaign_id, career_id, career_def)
+func inherit_clean_starter(
+	campaign_id: String, career_id: String, career_def: CareerDef, in_transaction: bool = false
+) -> bool:
+	return initialize_starter(campaign_id, career_id, career_def, in_transaction)
 
 
 func add_item(
