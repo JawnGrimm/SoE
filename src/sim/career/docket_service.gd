@@ -27,7 +27,7 @@ func get_current_docket(
 	if career.is_empty():
 		return []
 	var state: Dictionary = career.get("career_state", {})
-	var period: int = _database.get_campaign_period(campaign_id)
+	var period: int = _database._get_campaign_period(campaign_id)
 	var stored_value: Variant = state.get("current_docket", null)
 	var location_id: String = str(context.get("current_location_id", ""))
 	var context_matches: bool = (
@@ -61,7 +61,7 @@ func mark_resolved(campaign_id: String, career_id: String, assignment_id: String
 	if career.is_empty():
 		return false
 	var state: Dictionary = career.get("career_state", {})
-	var period: int = _database.get_campaign_period(campaign_id)
+	var period: int = _database._get_campaign_period(campaign_id)
 	var history_value: Variant = state.get("docket_history", {})
 	var history: Dictionary = history_value if history_value is Dictionary else {}
 	history[str(assignment_id)] = period
@@ -85,8 +85,8 @@ func advance_period(
 		return false
 	var state: Dictionary = career.get("career_state", {})
 	var advance_amount: int = maxi(1, ActionValue.to_int(context.get("period_advance_amount", 1)))
-	var period: int = _database.get_campaign_period(campaign_id) + advance_amount
-	if not _database.set_campaign_period(campaign_id, period):
+	var period: int = _database._get_campaign_period(campaign_id) + advance_amount
+	if not _database._set_campaign_period(campaign_id, period):
 		return false
 	state["docket_period"] = period
 	state["docket_era_id"] = str(era_id)
@@ -126,7 +126,7 @@ func get_period(campaign_id: String, career_id: String) -> int:
 	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
 	var state_value: Variant = career.get("career_state", {}) if not career.is_empty() else {}
 	var state: Dictionary = state_value if state_value is Dictionary else {}
-	return _database.get_campaign_period(campaign_id)
+	return _database._get_campaign_period(campaign_id)
 
 
 func _draw_docket(
