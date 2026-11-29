@@ -55,6 +55,9 @@ func build_context(
 	if not career.is_empty():
 		context["rank_value"] = _as_int(career["rank_value"])
 		context["career_xp"] = _as_int(career["career_xp"])
+		var career_state_value: Variant = career.get("career_state", {})
+		var career_state: Dictionary = career_state_value if career_state_value is Dictionary else {}
+		context["clock_period"] = maxi(0, ActionValue.to_int(career_state.get("docket_period", 0)))
 		var ability_context: Dictionary = {}
 		if _skill_service != null:
 			ability_context = _skill_service.get_context_modifiers(campaign_id, career_id)
@@ -155,6 +158,7 @@ func build_context(
 		"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ?;", [campaign_id]
 	)
 	_aggregate_work_patterns(campaign_id, context)
+	context["assignment_count"] = ActionValue.to_int(context.get("assignment_count", 0))
 	context["open_challenge_count"] = _count(
 		"SELECT COUNT(*) AS count FROM challenges WHERE campaign_id = ? AND status = 'open';",
 		[campaign_id]
@@ -211,6 +215,7 @@ func _aggregate_work_patterns(campaign_id: String, context: Dictionary) -> void:
 		var payload: Dictionary = payload_value
 		var assignment_id: String = str(payload.get("assignment_id", ""))
 		if not assignment_id.is_empty():
+			context["assignment_count"] = ActionValue.to_int(context.get("assignment_count", 0)) + 1
 			var completed_key: String = "work_completed_%s" % assignment_id
 			context[completed_key] = ActionValue.to_int(context.get(completed_key, 0)) + 1
 		var action_type: String = str(payload.get("action_type", ""))
