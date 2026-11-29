@@ -30,7 +30,8 @@ func complete_current_beat() -> bool:
 	_completion_attempted = true
 	if not _completion_callback.is_valid():
 		return false
-	_completion_result = bool(_completion_callback.call())
+	var callback_result: Variant = _completion_callback.call()
+	_completion_result = ActionValue.to_bool(callback_result)
 	return _completion_result
 
 

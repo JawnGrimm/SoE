@@ -116,9 +116,10 @@ func get_margin_option_button(margin_id: String) -> Button:
 
 func get_selected_margin_id() -> String:
 	for margin_id: Variant in _margin_buttons:
-		var button: Button = _margin_buttons[margin_id] as Button
-		if is_instance_valid(button) and button.button_pressed:
-			return str(margin_id)
+		var button_value: Variant = _margin_buttons[margin_id]
+		if button_value is Button and is_instance_valid(button_value):
+			if button_value.button_pressed:
+				return str(margin_id)
 	return ""
 
 
