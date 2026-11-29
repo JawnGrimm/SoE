@@ -205,7 +205,7 @@ func test_world_engine_builds_a_history_specific_audit_and_heat_changes_its_chec
 	)
 	assert_str(str(encounter.get("event_kind", ""))).is_equal("bribe_accepted")
 	assert_str(str(encounter.get("narrative", "")).contains("Nin-igi")).is_true()
-	assert_int(database.get_cumulative_audit_heat("grudge-live-campaign")).is_equal(15)
+	assert_int(ledger.get_cumulative_audit_heat("grudge-live-campaign")).is_equal(15)
 	var grudge_engine: GrudgeEngine = GrudgeEngine.new()
 	assert_bool(grudge_engine.configure(database, catalog)).is_true()
 	var next_encounter: Dictionary = grudge_engine.prepare_encounter(
