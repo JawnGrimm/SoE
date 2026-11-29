@@ -41,6 +41,7 @@ func _create_inventory_campaign(
 	assert_bool(starter_initialized).is_true()
 	return service
 
+
 func test_inventory_kit_classes_and_starter_tools_work_headlessly() -> void:
 	assert_bool(ClassDB.class_exists("IKInventory")).is_true()
 	assert_bool(ClassDB.class_exists("IKContainer")).is_true()
