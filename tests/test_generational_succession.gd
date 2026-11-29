@@ -313,6 +313,24 @@ func test_save_reload_mid_succession_and_after_descendant_activation() -> void:
 	var gen1_career: String = str(setup["career_id"])
 	assert_bool(database._set_campaign_period(campaign_id, 6)).is_true()
 	assert_bool(career_engine.set_status(campaign_id, gen1_career, "retired")).is_true()
+	var ended_actor_rows: Array[Dictionary] = database.query(
+		"SELECT actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;",
+		[campaign_id, gen1_actor]
+	)
+	var ended_actor_payload: Dictionary = JSON.parse_string(
+		str(ended_actor_rows[0].get("actor_payload_json", "{}"))
+	)
+	var ended_summary: Dictionary = ended_actor_payload.get("career_end_summary", {})
+	assert_str(str(ended_summary.get("status", ""))).is_equal("retired")
+	assert_int(ActionValue.to_int(ended_summary.get("periods_served", -1))).is_equal(6)
+	var ended_lineage_rows: Array[Dictionary] = database.query(
+		"SELECT lineage_payload_json FROM lineages WHERE campaign_id = ? AND id = ?;",
+		[campaign_id, str(setup["lineage_id"])]
+	)
+	var ended_lineage_payload: Dictionary = JSON.parse_string(
+		str(ended_lineage_rows[0].get("lineage_payload_json", "{}"))
+	)
+	assert_int(ActionValue.to_int(ended_lineage_payload.get("generation_index", 0))).is_equal(1)
 	var rng: SimRng = SimRng.new()
 	rng.seed_rng(811)
 	var clock: SimClock = SimClock.new()
