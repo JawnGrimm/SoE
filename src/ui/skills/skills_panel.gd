@@ -8,6 +8,7 @@ const CARD_INK := Color("#1E1610")
 const CARD_CLAY := Color("#D8B98E")
 const BUTTON_INK := Color("#2E2A26")
 const BUTTON_IVORY := Color("#EDE3D0")
+const POINTS_IVORY := Color("#EDE3D0")
 
 var _service: SkillAbilityService
 var _resolver: ActionResolver
@@ -25,6 +26,8 @@ var _skills: TKSkills
 @onready var _status_label: Label = %SkillStatus
 @onready var _skill_points_label: Label = %SkillPointsLabel
 @onready var _reset_tree_button: Button = %ResetTreeButton
+@onready var _sheet_panel: PanelContainer = $Margin/Column/Body/SheetPanel
+@onready var _sheet_heading: Label = $Margin/Column/Body/SheetPanel/SheetMargin/SheetColumn/SheetHeading
 @onready var _sheet_text: RichTextLabel = %SheetText
 
 
@@ -32,7 +35,9 @@ func _ready() -> void:
 	_close_button.pressed.connect(hide)
 	_reset_tree_button.pressed.connect(_on_reset_tree_pressed)
 	_skill_points_label.add_theme_font_size_override("font_size", 19)
-	_skill_points_label.add_theme_color_override("font_color", CARD_INK)
+	_skill_points_label.add_theme_color_override("font_color", POINTS_IVORY)
+	_sheet_panel.add_theme_stylebox_override("panel", _skill_card_style())
+	_sheet_heading.add_theme_color_override("font_color", CARD_INK)
 	_reset_tree_button.add_theme_color_override("font_color", BUTTON_IVORY)
 	_reset_tree_button.add_theme_stylebox_override("normal", _action_button_style(BUTTON_INK))
 	_reset_tree_button.add_theme_stylebox_override("hover", _action_button_style(Color("#514A42")))

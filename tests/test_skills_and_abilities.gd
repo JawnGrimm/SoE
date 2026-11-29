@@ -779,6 +779,17 @@ func test_skills_panel_instantiates_native_tree_and_sheet_without_orphans() -> v
 	assert_bool(tree_canvas.custom_minimum_size.y >= 900.0).is_true()
 	assert_int(tree_canvas.get_child_count()).is_greater(10)
 	var points_label: Label = panel.get_node("%SkillPointsLabel") as Label
+	assert_that(points_label.get_theme_color("font_color")).is_equal(Color("#EDE3D0"))
+	var sheet_panel: PanelContainer = panel.get_node(
+		"Margin/Column/Body/SheetPanel"
+	) as PanelContainer
+	var sheet_panel_style: StyleBoxFlat = sheet_panel.get_theme_stylebox("panel") as StyleBoxFlat
+	assert_object(sheet_panel_style).is_not_null()
+	assert_that(sheet_panel_style.bg_color).is_equal(Color("#D8B98E"))
+	var sheet_heading: Label = panel.get_node(
+		"Margin/Column/Body/SheetPanel/SheetMargin/SheetColumn/SheetHeading"
+	) as Label
+	assert_that(sheet_heading.get_theme_color("font_color")).is_equal(Color("#1E1610"))
 	var reset_button: Button = panel.get_node("%ResetTreeButton") as Button
 	assert_bool(points_label.text.contains("SKILL POINTS: 1 AVAILABLE")).is_true()
 	assert_bool(reset_button.disabled).is_true()

@@ -72,7 +72,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 19
-theme_override_colors/font_color = Color(0.12, 0.086, 0.055, 1)
+theme_override_colors/font_color = Color(0.929, 0.890, 0.816, 1)
 text = "SKILL POINTS: 0 AVAILABLE"
 
 [node name="ResetTreeButton" type="Button" parent="Margin/Column/Body/TreeColumn/TreeToolbar"]
@@ -114,6 +114,7 @@ theme_override_constants/separation = 10
 [node name="SheetHeading" type="Label" parent="Margin/Column/Body/SheetPanel/SheetMargin/SheetColumn"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.12, 0.086, 0.055, 1)
 text = "PC SCRIBE SHEET"
 
 [node name="SheetScroll" type="ScrollContainer" parent="Margin/Column/Body/SheetPanel/SheetMargin/SheetColumn"]
