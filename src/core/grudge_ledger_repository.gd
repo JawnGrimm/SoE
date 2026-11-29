@@ -17,14 +17,17 @@ func get_recent_history(
 	if campaign_id.is_empty() or current_period < 0 or periods < 1:
 		return []
 	var first_period: int = maxi(0, current_period - periods + 1)
-	return _database.query(
-		"""SELECT id AS work_record_id, actor_id, institution_id, petitioner_id,
+	return (
+		_database
+		. query(
+			"""SELECT id AS work_record_id, actor_id, institution_id, petitioner_id,
 		document_type, subject, outcome, consequence, created_tick, created_period,
 		era_id, payload_json
 		FROM work_records
 		WHERE campaign_id = ? AND created_period >= ? AND created_period <= ?
 		ORDER BY created_period DESC, created_tick DESC, id DESC;""",
-		[campaign_id, first_period, current_period]
+			[campaign_id, first_period, current_period]
+		)
 	)
 
 
@@ -44,21 +47,24 @@ func register_grudge(entry: Dictionary) -> bool:
 		or created_period < 0
 	):
 		return false
-	if not _database.execute(
-		"""INSERT OR IGNORE INTO grudge_ledger(
+	if not (
+		_database
+		. execute(
+			"""INSERT OR IGNORE INTO grudge_ledger(
 			id, campaign_id, work_record_id, petitioner_id, institution_id,
 			event_kind, grudge_weight, status, created_period
 		) VALUES (?, ?, ?, ?, ?, ?, ?, 'outstanding', ?);""",
-		[
-			grudge_id,
-			campaign_id,
-			work_record_id,
-			str(entry.get("petitioner_id", "")),
-			str(entry.get("institution_id", "")),
-			event_kind,
-			weight,
-			created_period,
-		]
+			[
+				grudge_id,
+				campaign_id,
+				work_record_id,
+				str(entry.get("petitioner_id", "")),
+				str(entry.get("institution_id", "")),
+				event_kind,
+				weight,
+				created_period,
+			]
+		)
 	):
 		return false
 	var change_rows: Array[Dictionary] = _database.query("SELECT changes() AS inserted;")
@@ -74,8 +80,10 @@ func get_unresolved_grudges(
 ) -> Array[Dictionary]:
 	if campaign_id.is_empty() or limit < 1 or minimum_period < 0:
 		return []
-	return _database.query(
-		"""SELECT g.id AS grudge_id, g.work_record_id, g.petitioner_id,
+	return (
+		_database
+		. query(
+			"""SELECT g.id AS grudge_id, g.work_record_id, g.petitioner_id,
 		g.institution_id, g.event_kind, g.grudge_weight, g.created_period,
 		g.challenged_by_challenge_id, w.actor_id, w.document_type, w.subject,
 		w.outcome, w.consequence, w.created_tick, w.payload_json
@@ -85,38 +93,45 @@ func get_unresolved_grudges(
 		WHERE g.campaign_id = ? AND g.status = 'outstanding' AND g.created_period >= ?
 		ORDER BY g.grudge_weight DESC, g.created_period DESC, g.id
 		LIMIT ?;""",
-		[campaign_id, minimum_period, limit]
+			[campaign_id, minimum_period, limit]
+		)
 	)
 
 
 func get_unresolved_grudge_count(campaign_id: String) -> int:
-	var rows: Array[Dictionary] = _database.query(
-		"""SELECT COUNT(*) AS count FROM grudge_ledger
+	var rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT COUNT(*) AS count FROM grudge_ledger
 		WHERE campaign_id = ? AND status = 'outstanding';""",
-		[campaign_id]
+			[campaign_id]
+		)
 	)
 	return ActionValue.to_int(rows[0].get("count", 0)) if not rows.is_empty() else 0
 
 
-func link_grudge_to_challenge(
-	campaign_id: String, grudge_id: String, challenge_id: String
-) -> bool:
+func link_grudge_to_challenge(campaign_id: String, grudge_id: String, challenge_id: String) -> bool:
 	if campaign_id.is_empty() or grudge_id.is_empty() or challenge_id.is_empty():
 		return false
-	if not _database.execute(
-		"""UPDATE grudge_ledger SET challenged_by_challenge_id = ?
+	if not (
+		_database
+		. execute(
+			"""UPDATE grudge_ledger SET challenged_by_challenge_id = ?
 		WHERE campaign_id = ? AND id = ?;""",
-		[challenge_id, campaign_id, grudge_id]
+			[challenge_id, campaign_id, grudge_id]
+		)
 	):
 		return false
-	var rows: Array[Dictionary] = _database.query(
-		"""SELECT challenged_by_challenge_id FROM grudge_ledger
+	var rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT challenged_by_challenge_id FROM grudge_ledger
 		WHERE campaign_id = ? AND id = ?;""",
-		[campaign_id, grudge_id]
+			[campaign_id, grudge_id]
+		)
 	)
 	return (
-		not rows.is_empty()
-		and str(rows[0].get("challenged_by_challenge_id", "")) == challenge_id
+		not rows.is_empty() and str(rows[0].get("challenged_by_challenge_id", "")) == challenge_id
 	)
 
 
@@ -130,10 +145,13 @@ func mark_grudge_redressed(
 		or resolved_period < 0
 	):
 		return false
-	if not _database.execute(
-		"""UPDATE grudge_ledger SET status = 'redressed', resolution_id = ?,
+	if not (
+		_database
+		. execute(
+			"""UPDATE grudge_ledger SET status = 'redressed', resolution_id = ?,
 		resolved_period = ? WHERE campaign_id = ? AND id = ? AND status = 'outstanding';""",
-		[resolution_id, resolved_period, campaign_id, grudge_id]
+			[resolution_id, resolved_period, campaign_id, grudge_id]
+		)
 	):
 		return false
 	var rows: Array[Dictionary] = _database.query("SELECT changes() AS updated;")
@@ -154,19 +172,25 @@ func add_cumulative_audit_heat(campaign_id: String, amount: int) -> bool:
 	if campaign_id.is_empty() or amount < 0:
 		return false
 	var next_heat: int = get_cumulative_audit_heat(campaign_id) + amount
-	return _database.execute(
-		"""INSERT INTO schema_meta(meta_key, meta_value) VALUES (?, ?)
+	return (
+		_database
+		. execute(
+			"""INSERT INTO schema_meta(meta_key, meta_value) VALUES (?, ?)
 		ON CONFLICT(meta_key) DO UPDATE SET meta_value = excluded.meta_value;""",
-		["campaign:%s:cumulative_audit_heat" % campaign_id, str(next_heat)]
+			["campaign:%s:cumulative_audit_heat" % campaign_id, str(next_heat)]
+		)
 	)
 
 
 func get_actor(campaign_id: String, actor_id: String) -> Dictionary:
 	if campaign_id.is_empty() or actor_id.is_empty():
 		return {}
-	var rows: Array[Dictionary] = _database.query(
-		"""SELECT id, display_name, actor_kind, lineage_id, lineage_role,
+	var rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT id, display_name, actor_kind, lineage_id, lineage_role,
 		actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;""",
-		[campaign_id, actor_id]
+			[campaign_id, actor_id]
+		)
 	)
 	return rows[0] if not rows.is_empty() else {}
