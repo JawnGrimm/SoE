@@ -43,6 +43,7 @@ func _create_campaign(
 	assert_bool(setup.ensure_era_actors(campaign_id, &"uruk")).is_true()
 	var result: Dictionary = options.duplicate(true)
 	result["catalog"] = catalog
+	result["era_def"] = catalog.eras[&"uruk"]
 	result["setup"] = setup
 	result["career_def"] = career
 	result["institution_def"] = institution
@@ -423,7 +424,7 @@ func test_grudge_engine_registers_assignment_beneficiary_and_victim_from_work_re
 		&"missing_witness",
 		&"apprentice_indenture",
 		&"dowry_register",
-		&"muster",
+		&"muster_tablet",
 	]:
 		var assignment: AssignmentDef = catalog.assignments[assignment_id]
 		var beneficiary_id: StringName = StringName(
