@@ -129,7 +129,8 @@ func _draw_docket(
 			if not location_ids_value.has(str(context.get("current_location_id", ""))):
 				continue
 		var last_period: int = ActionValue.to_int(history.get(str(assignment_id), -100000))
-		if ActionValue.to_bool(definition.metadata.get("one_shot", false)) and history.has(str(assignment_id)):
+		var one_shot: bool = ActionValue.to_bool(definition.metadata.get("one_shot", false))
+		if one_shot and history.has(str(assignment_id)):
 			continue
 		var cooldown: int = maxi(0, ActionValue.to_int(definition.metadata.get("cooldown_periods", 0)))
 		if history.has(str(assignment_id)) and period - last_period <= cooldown:
