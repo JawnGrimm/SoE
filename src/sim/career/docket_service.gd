@@ -39,7 +39,8 @@ func get_current_docket(
 	var active_assignments: Dictionary = {}
 	for file_value: Variant in open_files:
 		if file_value is Dictionary:
-			active_assignments[str((file_value as Dictionary).get("assignment_id", ""))] = true
+			var open_file: Dictionary = file_value
+			active_assignments[str(open_file.get("assignment_id", ""))] = true
 	var stored_value: Variant = state.get("current_docket", null)
 	var location_id: String = str(context.get("current_location_id", ""))
 	var context_matches: bool = (
@@ -221,13 +222,11 @@ func _draw_docket(
 		var is_already_open: bool = false
 		if open_files_value is Array:
 			for open_file_value: Variant in open_files_value:
-				if (
-					open_file_value is Dictionary
-					and str((open_file_value as Dictionary).get("assignment_id", ""))
-					== str(assignment_id)
-				):
-					is_already_open = true
-					break
+				if open_file_value is Dictionary:
+					var open_file: Dictionary = open_file_value
+					if str(open_file.get("assignment_id", "")) == str(assignment_id):
+						is_already_open = true
+						break
 		if not is_already_open:
 			candidates.append(assignment_id)
 	candidates.sort()
@@ -248,19 +247,20 @@ func _draw_docket(
 	)
 	var dealt: Array[StringName] = []
 	var mix_value: Variant = era.metadata.get("docket_mix", {}) if era != null else {}
-	if mix_value is Dictionary and not (mix_value as Dictionary).is_empty():
+	if mix_value is Dictionary:
 		var mix: Dictionary = mix_value
-		for size_key: String in ["slip", "errand", "commission"]:
-			var quota: int = maxi(0, ActionValue.to_int(mix.get(size_key, 0)))
-			var selected_for_size: int = 0
-			for candidate_id: StringName in rotated:
-				if dealt.size() >= docket_size or selected_for_size >= quota:
-					break
-				var candidate: AssignmentDef = _catalog.assignments.get(candidate_id)
-				if candidate == null or str(candidate.size) != size_key or dealt.has(candidate_id):
-					continue
-				dealt.append(candidate_id)
-				selected_for_size += 1
+		if not mix.is_empty():
+			for size_key: String in ["slip", "errand", "commission"]:
+				var quota: int = maxi(0, ActionValue.to_int(mix.get(size_key, 0)))
+				var selected_for_size: int = 0
+				for candidate_id: StringName in rotated:
+					if dealt.size() >= docket_size or selected_for_size >= quota:
+						break
+					var candidate: AssignmentDef = _catalog.assignments.get(candidate_id)
+					if candidate == null or str(candidate.size) != size_key or dealt.has(candidate_id):
+						continue
+					dealt.append(candidate_id)
+					selected_for_size += 1
 	for candidate_id: StringName in rotated:
 		if dealt.size() >= docket_size:
 			break
