@@ -136,6 +136,8 @@ func _learn_civil_witness(context: Dictionary) -> bool:
 	var options: Dictionary = context["options"]
 	var campaign_id: String = str(options["campaign_id"])
 	var career_id: String = str(options["career_id"])
+	var career_engine: CareerEngine = context["career_engine"]
+	assert_bool(career_engine.add_xp(campaign_id, career_id, 340)).is_true()
 	for _rank in 3:
 		if not service.learn_skill(campaign_id, career_id, &"civil_accounting"):
 			return false
