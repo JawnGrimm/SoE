@@ -10,5 +10,5 @@ description = "A compact storehouse ration of barley for a scribe's working day.
 item_kind = &"consumable"
 max_stack = 10
 equip_slot = &""
-metadata = {"bazaar_price":2,"supply_type":"barley","consumable_effect":{"buff_id":"well_fed","display_name":"Well Fed","duration_periods":1,"modifiers":{"skill_bonus_accounting":1,"skill_bonus_negotiation":1,"exposure_risk_delta":-0.05}},"consume_button_label":"Eat Ration (+1 Period Buff)"}
+metadata = {"bazaar_price":2,"supply_type":"barley","consumable_effect":{"buff_id":"well_fed","display_name":"Well Fed","duration_periods":1,"modifiers":{"skill_bonus_accounting":1,"skill_bonus_negotiation":1,"exposure_risk_delta":-0.05},"consume_button_label":"Eat Ration (+1 Period Buff)"}},"consume_button_label":"Eat Ration (+1 Period Buff)"}
 passive_modifiers = {}
