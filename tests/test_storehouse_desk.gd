@@ -135,7 +135,7 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 	if not epic_data_value is DocketCardData:
 		return
 	var epic_data: DocketCardData = epic_data_value
-	assert_int(epic_data.progress).is_greater(0)
+	assert_int(epic_data.progress).is_equal(0)
 	var current_period: int = desk._resolver.get_assignment_period(campaign_id, career_id)
 	while current_period < 12:
 		desk._advance_period_button.pressed.emit()
@@ -143,17 +143,19 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 		current_period = desk._resolver.get_assignment_period(campaign_id, career_id)
 	desk._advance_period_button.pressed.emit()
 	await get_tree().process_frame
-	var stage_rows: Array[Dictionary] = database.query(
-		"""SELECT stage_status FROM epic_stages
-		WHERE campaign_id = ? AND epic_id = ? ORDER BY stage_order;""",
-		[campaign_id, epic_id]
+	var stage_rows: Array[Dictionary] = (
+		database
+		. query(
+			"""SELECT stage_status FROM epic_stages
+			WHERE campaign_id = ? AND epic_id = ? ORDER BY stage_order;""",
+			[campaign_id, epic_id]
+		)
 	)
 	assert_int(stage_rows.size()).is_equal(2)
 	assert_str(str(stage_rows[0].get("stage_status", ""))).is_equal("completed")
 	assert_str(str(stage_rows[1].get("stage_status", ""))).is_equal("active")
 	var completed_epics: Array[Dictionary] = database.query(
-		"SELECT id, outcome FROM epics WHERE campaign_id = ? AND id = ?;",
-		[campaign_id, epic_id]
+		"SELECT id, outcome FROM epics WHERE campaign_id = ? AND id = ?;", [campaign_id, epic_id]
 	)
 	assert_int(completed_epics.size()).is_equal(1)
 	assert_str(str(completed_epics[0].get("outcome", ""))).is_equal("active")

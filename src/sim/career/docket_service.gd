@@ -172,9 +172,11 @@ func _draw_docket(
 	var era: EraDef = _catalog.eras.get(era_id)
 	var docket_size: int = maxi(
 		1,
-		ActionValue.to_int(era.metadata.get("assignment_docket_size", candidates.size()))
-		if era != null
-		else candidates.size()
+		(
+			ActionValue.to_int(era.metadata.get("assignment_docket_size", candidates.size()))
+			if era != null
+			else candidates.size()
+		)
 	)
 	var dealt: Array[StringName] = []
 	for index: int in mini(docket_size, rotated.size()):

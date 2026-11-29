@@ -41,12 +41,6 @@ jobs:
           fi
           gdlint "${gd_files[@]}"
 
-      - name: Show GDScript formatter diff (temporary diagnostic)
-        shell: bash
-        run: |
-          mapfile -t gd_files < <(git ls-files '*.gd' | grep -vE '^(vendor|addons)/')
-          gdformat --diff "${gd_files[@]}" || true
-
       - name: Check GDScript formatting
         shell: bash
         run: |

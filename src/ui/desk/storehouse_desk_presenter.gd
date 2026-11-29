@@ -119,7 +119,7 @@ func _ready() -> void:
 	_active_epic_hand.card_move_duration = 0.18
 	_completed_epic_hand.card_move_duration = 0.18
 	_challenge_archive.cards_focusable = false
-	_active_epic_hand.cards_focusable = false
+	_active_epic_hand.cards_focusable = true
 	_completed_epic_hand.cards_focusable = false
 	_assignment_slot.allow_swap = true
 	_assignment_slot.card_move_duration = 0.16

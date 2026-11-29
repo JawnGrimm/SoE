@@ -819,6 +819,20 @@ func advance_period(command: ActionCommand) -> ResolutionResult:
 		var context: Dictionary = _context_builder.build_context(
 			campaign_id, career_id, era_id, command.actor_id, institution_id
 		)
+		var completed_challenge_rows: Array[Dictionary] = _database.query(
+			"""SELECT id FROM challenges
+			WHERE campaign_id = ? AND status = 'completed'
+			ORDER BY created_tick DESC, id DESC LIMIT 1;""",
+			[campaign_id]
+		)
+		var source_challenge_id: String = (
+			str(completed_challenge_rows[0].get("id", ""))
+			if not completed_challenge_rows.is_empty()
+			else ""
+		)
+		var started_epics: Array[String] = _world_engine.evaluate_epic_starts(
+			campaign_id, era_id, context, source_challenge_id
+		)
 		advanced = _world_engine.advance_epics(campaign_id, context)
 		if not _apply_epic_advances(campaign_id, career_id, institution_id, advanced):
 			failure_code = &"epic_effect_failed"
@@ -836,6 +850,9 @@ func advance_period(command: ActionCommand) -> ResolutionResult:
 	result.accepted = true
 	result.result_code = &"period_advanced"
 	result.resolved_tick = _clock.tick
+	result.affected_record_ids.append_array(started_epics)
+	for advanced_epic: Dictionary in advanced:
+		result.affected_record_ids.append(str(advanced_epic.get("epic_id", "")))
 	return result
 
 
