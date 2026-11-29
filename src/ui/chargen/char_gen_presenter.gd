@@ -193,6 +193,22 @@ func _update_preview() -> void:
 	)
 	if institution != null:
 		lines.append("Starting institution: %s" % institution.display_name)
+	var starter_kit: Array[Dictionary] = _setup.preview_starting_items(
+		_era_id, career, origin_id, answers
+	)
+	var kit_lines: PackedStringArray = []
+	for entry: Dictionary in starter_kit:
+		var item: ItemDef = _catalog.items.get(StringName(str(entry.get("id", ""))))
+		if item == null:
+			continue
+		var amount: int = ActionValue.to_int(entry.get("amount", 1))
+		var state: String = (
+			"Equipped" if ActionValue.to_bool(entry.get("equip", false)) else "Satchel"
+		)
+		kit_lines.append("%s ×%d · %s" % [item.display_name, amount, state])
+	lines.append("")
+	lines.append("STARTING KIT")
+	lines.append_array(kit_lines if not kit_lines.is_empty() else PackedStringArray(["No kit authored."]))
 	lines.append("")
 	lines.append("ORIGIN + BACKSTORY EFFECTS")
 	var skill_changes: String = _format_numeric_dictionary(modifiers.get("skill_deltas", {}))
