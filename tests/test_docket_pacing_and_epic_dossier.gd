@@ -168,9 +168,14 @@ func test_one_shot_assignment_never_returns_after_resolution() -> void:
 	assert_bool(first_docket.has(&"grain_reckoning")).is_true()
 	assert_bool(docket_service.mark_resolved(campaign_id, career_id, &"grain_reckoning")).is_true()
 	for period_index: int in range(4):
-		assert_bool(
-			docket_service.advance_period(campaign_id, career_id, &"uruk", institution_id, context)
-		).is_true()
+		(
+			assert_bool(
+				docket_service.advance_period(
+					campaign_id, career_id, &"uruk", institution_id, context
+				)
+			)
+			. is_true()
+		)
 		var next_docket: Array[StringName] = docket_service.get_current_docket(
 			campaign_id, career_id, &"uruk", institution_id, context
 		)
