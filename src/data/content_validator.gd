@@ -108,32 +108,30 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 				_expr(challenge.trigger_expr, "Challenge.trigger_expr", errors)
 			if not challenge.dynamic_narrative_template.strip_edges().is_empty():
 				var ledger_value: Variant = challenge.metadata.get("grudge_ledger", null)
-				var ledger: Dictionary = (
-					ledger_value if ledger_value is Dictionary else {}
-				)
+				var ledger: Dictionary = ledger_value if ledger_value is Dictionary else {}
 				if ledger.is_empty():
 					errors.append(
-						"Challenge %s dynamic narrative requires grudge_ledger configuration."
-						% challenge.id
+						(
+							"Challenge %s dynamic narrative requires grudge_ledger configuration."
+							% challenge.id
+						)
 					)
-				var history_periods: int = ActionValue.to_int(
-					ledger.get("history_periods", 0)
-				)
-				var max_grudges: int = ActionValue.to_int(
-					ledger.get("max_unresolved_grudges", 0)
-				)
-				var auditor_id: StringName = StringName(
-					str(ledger.get("auditor_actor_id", ""))
-				)
+				var history_periods: int = ActionValue.to_int(ledger.get("history_periods", 0))
+				var max_grudges: int = ActionValue.to_int(ledger.get("max_unresolved_grudges", 0))
+				var auditor_id: StringName = StringName(str(ledger.get("auditor_actor_id", "")))
 				if history_periods < 1 or max_grudges < 1:
 					errors.append(
-						"Challenge %s grudge history and query limits must be positive."
-						% challenge.id
+						(
+							"Challenge %s grudge history and query limits must be positive."
+							% challenge.id
+						)
 					)
 				if not catalog.actors.has(auditor_id):
 					errors.append(
-						"Challenge %s references unknown Auditor ActorDef %s."
-						% [challenge.id, auditor_id]
+						(
+							"Challenge %s references unknown Auditor ActorDef %s."
+							% [challenge.id, auditor_id]
+						)
 					)
 				else:
 					var auditor: ActorDef = catalog.actors[auditor_id]
@@ -143,17 +141,19 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 							shared_era = true
 					if not shared_era:
 						errors.append(
-							"Challenge %s Auditor is not authored for any challenge era."
-							% challenge.id
+							(
+								"Challenge %s Auditor is not authored for any challenge era."
+								% challenge.id
+							)
 						)
 				var weights_value: Variant = ledger.get("event_weights", null)
-				var weights: Dictionary = (
-					weights_value if weights_value is Dictionary else {}
-				)
+				var weights: Dictionary = weights_value if weights_value is Dictionary else {}
 				if weights.is_empty():
 					errors.append(
-						"Challenge %s grudge event_weights must be a non-empty Dictionary."
-						% challenge.id
+						(
+							"Challenge %s grudge event_weights must be a non-empty Dictionary."
+							% challenge.id
+						)
 					)
 				else:
 					for event_key: Variant in weights:
@@ -163,9 +163,14 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 							or not weight is int
 							or weight <= 0
 						):
-							errors.append(
-								"Challenge %s grudge weights require non-empty keys and positive integers."
-							% challenge.id
+							(
+								errors
+								. append(
+									(
+										"Challenge %s grudge weights require non-empty keys and positive integers."
+										% challenge.id
+									)
+								)
 							)
 				var relationship_terms_value: Variant = ledger.get("relationship_terms", null)
 				var relationship_terms: Dictionary = (
@@ -177,7 +182,10 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 					)
 				if str(ledger.get("institutional_relationship_label", "")).strip_edges().is_empty():
 					errors.append(
-						"Challenge %s requires an institutional relationship fallback." % challenge.id
+						(
+							"Challenge %s requires an institutional relationship fallback."
+							% challenge.id
+						)
 					)
 			var option_ids: Dictionary[StringName, bool] = {}
 			for option: Dictionary in challenge.resolution_options:
@@ -297,7 +305,9 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 	for actor: ActorDef in catalog.actors.values():
 		_refs(actor.era_ids, eras, "Actor.era_ids", errors)
 		if actor.parent_actor_id != &"" and not actors.has(actor.parent_actor_id):
-			errors.append("Actor %s references unknown parent actor %s." % [actor.id, actor.parent_actor_id])
+			errors.append(
+				"Actor %s references unknown parent actor %s." % [actor.id, actor.parent_actor_id]
+			)
 	for career: CareerDef in catalog.careers.values():
 		_refs(career.available_era_ids, eras, "Career.available_era_ids", errors)
 		var tree_ids_value: Variant = career.metadata.get("skill_tree_ids", [])
