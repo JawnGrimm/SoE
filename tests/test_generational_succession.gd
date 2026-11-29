@@ -141,10 +141,10 @@ func test_three_generation_cascade_preserves_period_world_and_moves_heirlooms() 
 		inventory_service.item_count(campaign_id, gen2_career, &"reed_stylus_sharpened")
 	).is_equal(1)
 	var gen2_state: Dictionary = career_engine.get_career(campaign_id, gen2_career)
-	assert_int(int(gen2_state.get("rank_value", -1))).is_equal(0)
-	assert_int(int(gen2_state.get("career_xp", -1))).is_equal(0)
+	assert_int(ActionValue.to_int(gen2_state.get("rank_value", -1))).is_equal(0)
+	assert_int(ActionValue.to_int(gen2_state.get("career_xp", -1))).is_equal(0)
 	var gen2_career_state: Dictionary = gen2_state.get("career_state", {})
-	assert_int(int(gen2_career_state.get("docket_period", -1))).is_equal(9)
+	assert_int(ActionValue.to_int(gen2_career_state.get("docket_period", -1))).is_equal(9)
 	assert_dict(gen2_career_state.get("docket_history", {})).is_empty()
 	var skill_state: Dictionary = gen2_career_state.get("skill_ability", {})
 	var tree_data: Dictionary = skill_state.get("tree_data", {})
@@ -187,7 +187,7 @@ func test_three_generation_cascade_preserves_period_world_and_moves_heirlooms() 
 	var gen3_payload: Dictionary = JSON.parse_string(
 		str(gen3_actor_rows[0].get("actor_payload_json", "{}"))
 	)
-	assert_int(int(gen3_payload.get("generation_index", 0))).is_equal(3)
+	assert_int(ActionValue.to_int(gen3_payload.get("generation_index", 0))).is_equal(3)
 	assert_int(
 		int(
 			database.query(
@@ -281,9 +281,12 @@ func test_retirement_is_authored_and_desk_reentry_refreshes_generation() -> void
 	var clock: SimClock = SimClock.new()
 	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
 	assert_bool(resolver.retire_succession(campaign_id, gen1_career, gen1_actor)).is_true()
-	assert_str(
-		str(career_engine.get_career(campaign_id, gen1_career).get("career_state", {}).get("status", ""))
-	).is_equal("retired")
+	var retired_career: Dictionary = career_engine.get_career(campaign_id, gen1_career)
+	var retired_state_value: Variant = retired_career.get("career_state", {})
+	var retired_state: Dictionary = (
+		retired_state_value if retired_state_value is Dictionary else {}
+	)
+	assert_str(str(retired_state.get("status", ""))).is_equal("retired")
 
 	var desk_scene: PackedScene = load("res://src/ui/desk/storehouse_desk.tscn") as PackedScene
 	assert_object(desk_scene).is_not_null()
