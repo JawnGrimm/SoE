@@ -243,6 +243,7 @@ func prepare_encounter(
 		}
 		result["eligible"] = true
 		result["encounter"] = encounter
+		break
 
 	return result
 
@@ -342,4 +343,9 @@ func _stable_id(campaign_id: String, work_record_id: String) -> String:
 
 
 func _ready() -> bool:
-	return _database != null and _database.is_open() and _catalog != null
+	return (
+		_database != null
+		and _database.is_open()
+		and _ledger != null
+		and _catalog != null
+	)
