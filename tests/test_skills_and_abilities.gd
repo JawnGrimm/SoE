@@ -455,9 +455,7 @@ func test_save_manager_restores_learned_ranks_and_points() -> void:
 	var loaded_career_engine: CareerEngine = CareerEngine.new()
 	assert_bool(loaded_career_engine.configure(loaded_database, catalog)).is_true()
 	var loaded_service: SkillAbilityService = SkillAbilityService.new()
-	assert_bool(
-		loaded_service.configure(loaded_database, catalog, loaded_career_engine)
-	).is_true()
+	assert_bool(loaded_service.configure(loaded_database, catalog, loaded_career_engine)).is_true()
 	var loaded_skills: TKSkills = loaded_service.get_skills(campaign_id, career_id)
 	add_child(loaded_skills)
 	assert_int(loaded_skills.get_rank(&"civil_accounting")).is_equal(2)
