@@ -346,7 +346,8 @@ func preview_assignment_actions(
 		preview["ability_preview"] = ability_preview
 		var required_tag: String = str(assignment.metadata.get("required_action_tag", ""))
 		if (
-			not required_tag.is_empty()
+			unavailable_reason.is_empty()
+			and not required_tag.is_empty()
 			and not ActionValue.to_bool(context.get("action_tag_%s" % required_tag, false))
 		):
 			unavailable_reason = "Requires action tag: %s." % required_tag.replace("_", " ")
@@ -442,9 +443,13 @@ func _build_skill_checks(required_skills: Dictionary, context: Dictionary) -> Ar
 		var passed: bool = valid_requirement and current >= required
 		var shortfall: int = maxi(0, required - current)
 		var label: String = key.replace("_", " ").capitalize()
-		var status: String = (
-			"✓" if passed else "— Need %d more" % shortfall if valid_requirement else "— Invalid requirement"
-		)
+		var status: String = ""
+		if passed:
+			status = "✓"
+		elif valid_requirement:
+			status = "— Need %d more" % shortfall
+		else:
+			status = "— Invalid requirement"
 		checks.append(
 			{
 				"key": key,
@@ -985,6 +990,28 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 		var context: Dictionary = _context_builder.build_challenge_context(
 			campaign_id, career_id, era_id, command.actor_id, institution_id
 		)
+		var required_skills: Dictionary = ActionValue.to_dictionary(
+			selected_option.get("required_skills", {})
+		)
+		for skill_key: Variant in required_skills:
+			var required_value: Variant = required_skills[skill_key]
+			if not required_value is int or ActionValue.to_int(required_value) < 0:
+				failure_code = &"invalid_skill_requirement"
+				failure_message = "Challenge skill requirement is invalid."
+				break
+			var skill_name: String = str(skill_key)
+			var current_skill: int = ActionValue.to_int(
+				context.get("skill_%s" % skill_name, 0)
+			)
+			if current_skill < ActionValue.to_int(required_value):
+				failure_code = &"skill_check_failed"
+				failure_message = (
+					"Required skill level not met: %s %d."
+					% [skill_name.replace("_", " ").capitalize(), ActionValue.to_int(required_value)]
+				)
+				break
+		if not failure_code.is_empty():
+			break
 		var condition_expr: String = str(selected_option.get("condition_expr", ""))
 		if not condition_expr.is_empty():
 			var condition: Dictionary = _evaluator.evaluate_boolean(condition_expr, context)
