@@ -10,5 +10,5 @@ description = "Forged Gate Pass — an Era I Uruk inventory item."
 item_kind = &"writ"
 max_stack = 1
 equip_slot = &""
-metadata = {"unlocks_route":"city_gate","destination":"outer_village"}
+metadata = {"unlocks_route":"city_gate","route_from":"city_garrison","route_to":"outer_village","bidirectional":true,"destination":"outer_village"}
 passive_modifiers = {}
