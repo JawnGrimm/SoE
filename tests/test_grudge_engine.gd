@@ -7,6 +7,9 @@ func test_recent_grievance_creates_one_personalized_encounter_and_heat_is_idempo
 	var ledger: GrudgeLedgerRepository = (
 		database.get_grudge_ledger_repository() as GrudgeLedgerRepository
 	)
+	var ledger: GrudgeLedgerRepository = (
+		database.get_grudge_ledger_repository() as GrudgeLedgerRepository
+	)
 	var engine: GrudgeEngine = setup["engine"]
 	var challenge: ChallengeDef = setup["challenge"]
 	var first: Dictionary = engine.prepare_encounter(
@@ -26,7 +29,7 @@ func test_recent_grievance_creates_one_personalized_encounter_and_heat_is_idempo
 		"grudge-campaign", &"uruk", challenge, 7
 	)
 	assert_bool(second.get("eligible", false)).is_true()
-	assert_int(database.get_cumulative_audit_heat("grudge-campaign")).is_equal(7)
+	assert_int(ledger.get_cumulative_audit_heat("grudge-campaign")).is_equal(7)
 	assert_int(ledger.get_unresolved_grudge_count("grudge-campaign")).is_equal(1)
 	assert_bool(
 		ledger.link_grudge_to_challenge(
@@ -37,13 +40,16 @@ func test_recent_grievance_creates_one_personalized_encounter_and_heat_is_idempo
 		"grudge-campaign", &"uruk", challenge, 8
 	)
 	assert_bool(challenged.get("eligible", false)).is_false()
-	assert_int(database.get_unresolved_grudge_count("grudge-campaign")).is_equal(1)
+	assert_int(ledger.get_unresolved_grudge_count("grudge-campaign")).is_equal(1)
 	assert_bool(database.close_database()).is_true()
 
 
 func test_authored_family_tree_is_required_for_nephew_relationship() -> void:
 	var setup: Dictionary = _create_fixture(2, true)
 	var database: CampaignDB = setup["database"]
+	var ledger: GrudgeLedgerRepository = (
+		database.get_grudge_ledger_repository() as GrudgeLedgerRepository
+	)
 	var ledger: GrudgeLedgerRepository = (
 		database.get_grudge_ledger_repository() as GrudgeLedgerRepository
 	)
@@ -62,6 +68,9 @@ func test_authored_family_tree_is_required_for_nephew_relationship() -> void:
 func test_history_outside_authored_period_window_does_not_create_grudge() -> void:
 	var setup: Dictionary = _create_fixture(1, false)
 	var database: CampaignDB = setup["database"]
+	var ledger: GrudgeLedgerRepository = (
+		database.get_grudge_ledger_repository() as GrudgeLedgerRepository
+	)
 	var engine: GrudgeEngine = setup["engine"]
 	var challenge: ChallengeDef = setup["challenge"]
 	var result: Dictionary = engine.prepare_encounter(
@@ -76,6 +85,9 @@ func test_history_outside_authored_period_window_does_not_create_grudge() -> voi
 func test_restitution_redresses_grievance_without_erasing_cumulative_heat() -> void:
 	var setup: Dictionary = _create_fixture(2, false)
 	var database: CampaignDB = setup["database"]
+	var ledger: GrudgeLedgerRepository = (
+		database.get_grudge_ledger_repository() as GrudgeLedgerRepository
+	)
 	var engine: GrudgeEngine = setup["engine"]
 	var challenge: ChallengeDef = setup["challenge"]
 	var result: Dictionary = engine.prepare_encounter(
@@ -100,6 +112,9 @@ func test_world_engine_builds_a_history_specific_audit_and_heat_changes_its_chec
 	assert_bool(catalog.load_from_group_path("res://content/content_group.tres")).is_true()
 	var database: CampaignDB = CampaignDB.new()
 	assert_bool(database.open_database()).is_true()
+	var ledger: GrudgeLedgerRepository = (
+		database.get_grudge_ledger_repository() as GrudgeLedgerRepository
+	)
 	var rng: SimRng = SimRng.new()
 	var clock: SimClock = SimClock.new()
 	var setup: CampaignSetup = CampaignSetup.new()
