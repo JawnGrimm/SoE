@@ -82,25 +82,27 @@ func inherit_clean_starter(
 
 
 func add_item(
-	campaign_id: String, career_id: String, item_id: StringName, amount: int, in_transaction: bool = false
+	campaign_id: String,
+	career_id: String,
+	item_id: StringName,
+	amount: int,
+	in_transaction: bool = false
 ) -> bool:
 	if amount <= 0 or not _catalog.items.has(item_id):
 		return false
-	return _mutate_bag(campaign_id, career_id, func(bag: IKContainer) -> bool:
-		return bag.add(item_id, amount, false).ok
-	, in_transaction)
+	return _mutate_bag(campaign_id, career_id, item_id, amount, false, in_transaction)
 
 
 func consume_item(
-	campaign_id: String, career_id: String, item_id: StringName, amount: int, in_transaction: bool = false
+	campaign_id: String,
+	career_id: String,
+	item_id: StringName,
+	amount: int,
+	in_transaction: bool = false
 ) -> bool:
 	if amount <= 0:
 		return false
-	return _mutate_bag(campaign_id, career_id, func(bag: IKContainer) -> bool:
-		return bag.remove(item_id, amount).ok
-	, in_transaction)
-
-
+	return _mutate_bag(campaign_id, career_id, item_id, amount, true, in_transaction)
 
 
 func item_count(campaign_id: String, career_id: String, item_id: StringName) -> int:
@@ -189,11 +191,17 @@ func get_context_flags(campaign_id: String, career_id: String) -> Dictionary:
 
 
 func _mutate_bag(
-	campaign_id: String, career_id: String, operation: Callable, in_transaction: bool = false
+	campaign_id: String,
+	career_id: String,
+	item_id: StringName,
+	amount: int,
+	consume: bool,
+	in_transaction: bool
 ) -> bool:
 	var inventory: Dictionary = get_inventory(campaign_id, career_id)
 	var bag: IKContainer = _container_from(inventory.get("bag", []), &"satchel")
-	if not operation.call(bag):
+	var result: IKResult = bag.remove(item_id, amount) if consume else bag.add(item_id, amount, false)
+	if not result.ok:
 		return false
 	inventory["bag"] = _serialize_container(bag)
 	return _save_inventory(campaign_id, career_id, inventory, in_transaction)
@@ -242,6 +250,8 @@ func _container_from(saved_value: Variant, container_id: StringName) -> IKContai
 	var container := IKContainer.new(container_id, BAG_SIZE, _item_database)
 	if container_id == &"tool_drawer":
 		container = IKContainer.new(container_id, EQUIPMENT_SLOTS.size(), _item_database)
+		for slot_index: int in EQUIPMENT_SLOTS.size():
+			container.set_slot_rule(slot_index, IKEquipSlotRule.new(EQUIPMENT_SLOTS[slot_index]))
 	if not saved_value is Array:
 		return container
 	var saved: Array = saved_value
