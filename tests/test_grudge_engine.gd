@@ -402,7 +402,7 @@ func _create_fixture(created_period: int, authored_kinship: bool) -> Dictionary:
 					[
 						"work-record-grudge",
 						"grudge-campaign",
-						"player",
+						"grudge-campaign::player",
 						"accounts-office",
 						"ration_ledger",
 						"The Grain Reckoning",
