@@ -217,29 +217,32 @@ func _insert_test_record(
 		"action_type": action_type,
 		"record_tags": tags,
 	}
-	var inserted: bool = database.execute(
-		"""INSERT INTO work_records(
-		id, campaign_id, actor_id, institution_id, document_type, subject,
-		outcome, consequence, created_tick, source_work_record_id, era_id,
-		petitioner_id, created_period, is_forged, payload_json
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""",
-		[
-			record_id,
-			campaign_id,
-			actor_id,
-			institution_id,
-			"test_tablet",
-			"Accumulated test record %d" % index,
-			"entered",
-			"The record remains in the archive.",
-			index,
-			null,
-			"uruk",
-			"",
-			created_period,
-			1 if action_type == "forge" else 0,
-			JSON.stringify(payload),
-		]
+	var inserted: bool = (
+		database
+		. execute(
+			"""INSERT INTO work_records(
+			id, campaign_id, actor_id, institution_id, document_type, subject,
+			outcome, consequence, created_tick, source_work_record_id, era_id,
+			petitioner_id, created_period, is_forged, payload_json
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""",
+			[
+				record_id,
+				campaign_id,
+				actor_id,
+				institution_id,
+				"test_tablet",
+				"Accumulated test record %d" % index,
+				"entered",
+				"The record remains in the archive.",
+				index,
+				null,
+				"uruk",
+				"",
+				created_period,
+				1 if action_type == "forge" else 0,
+				JSON.stringify(payload),
+			]
+		)
 	)
 	assert_bool(inserted).is_true()
 	return record_id
@@ -325,9 +328,7 @@ func test_wharf_challenge_requires_sustained_records_and_repeated_heat() -> void
 	var world_engine: WorldEngine = setup["world_engine"]
 	for index: int in range(24):
 		var tags: Array[String] = ["underworld_heat"] if index < 2 else []
-		_insert_test_record(
-			database, campaign_id, actor_id, institution_id, index, "stamp", tags
-		)
+		_insert_test_record(database, campaign_id, actor_id, institution_id, index, "stamp", tags)
 	assert_bool(database._set_campaign_period(campaign_id, 10)).is_true()
 	var builder: ActionContextBuilder = ActionContextBuilder.new()
 	assert_bool(builder.configure(database, catalog, career_engine, SimClock.new())).is_true()
