@@ -285,7 +285,8 @@ func _remove_serialized_item(bag: Array, equipped: Array, item_id: StringName) -
 func _find_empty_serialized_slot(container: Array) -> int:
 	for slot: int in container.size():
 		var value: Variant = container[slot]
-		if value is Dictionary and (value as Dictionary).is_empty():
+		var stack: Dictionary = value if value is Dictionary else {}
+		if stack.is_empty():
 			return slot
 	return -1
 
