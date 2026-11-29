@@ -1,0 +1,9 @@
+~ start
+Kushim: I remember this contract. The petitioner brought it through the temple granary, but the witness line was not sealed in my presence.
+Narrator: Kushim can confirm the route and the incomplete mark. He will not lend his seal to a statement he did not witness.
+if read_context("piece_petition_copy") == true:
+	Kushim: Keep the traveler's copy with my note. That is the trail I can honestly attest.
+if read_context("item_equipped_reed_stylus_sharpened") == true:
+	Kushim: Your stylus is sharp enough to copy the reference number without confusing the wedges.
+do complete_current_beat()
+=> END

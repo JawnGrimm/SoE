@@ -1,0 +1,12 @@
+~ start
+Amar-Sin: The furrow ran straight along the old palm line. My father planted those trees before either of us had gray in our hair.
+Ninkalla: And I paid for the eastern strip when the canal was cleared. I did not move a boundary stone. I moved a ditch that was already there.
+Narrator: Two ordinary people, each certain the record will favor the other. Neither has brought the same version of the deed.
+if read_context("skill_negotiation") >= 2:
+	Amar-Sin: You ask the question neither of us wanted: who saw the boundary before the corner broke?
+else:
+	Narrator: You keep the first statements separate and mark what each person can actually remember.
+if read_context("well_fed") == true:
+	Ninkalla: You have eaten, at least. Perhaps we can finish this without shouting.
+do complete_current_beat()
+=> END
