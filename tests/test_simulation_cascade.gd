@@ -139,6 +139,8 @@ func test_completed_non_repeatable_challenge_does_not_retrigger() -> void:
 	var setup: Dictionary = _setup_campaign()
 	var database: CampaignDB = setup["database"]
 	var resolver: ActionResolver = setup["resolver"]
+	var cascade_epic: EpicDef = resolver._catalog.epics.get(&"cascade-epic")
+	cascade_epic.start_condition_expr = "false"
 	var first_assignment: ResolutionResult = resolver.resolve_assignment(_assignment_command())
 	assert_bool(first_assignment.accepted).is_true()
 	var challenge_rows: Array[Dictionary] = database.query(
