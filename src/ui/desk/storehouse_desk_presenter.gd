@@ -37,6 +37,8 @@ var _era: EraDef
 var _career: CareerDef
 var _institution: InstitutionDef
 var _resolver: ActionResolver
+var _open_files_helper: OpenFilesDrawerHelper
+var _modal_coordinator: DeskModalCoordinator
 var _career_engine: CareerEngine
 var _epic_dossier_panel: EpicDossierPanel
 var _assignment_dialogue_modal: AssignmentDialogueModal
@@ -99,6 +101,10 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
+	_open_files_helper = OpenFilesDrawerHelper.new()
+	_open_files_helper.configure(self)
+	_modal_coordinator = DeskModalCoordinator.new()
+	_modal_coordinator.configure(self)
 	_apply_open_files_theme()
 	_advance_period_button.pressed.connect(_on_advance_period_pressed)
 	_pause_button.pressed.connect(func() -> void: pause_requested.emit())
@@ -907,389 +913,59 @@ func _on_assignment_card_clicked(card: Card) -> void:
 
 
 func _open_assignment_dialogue(assignment: AssignmentDef, open_file: Dictionary = {}) -> void:
-	_close_assignment_dialogue()
-	_selected_assignment_id = assignment.id
-	_selected_open_file_id = str(open_file.get("file_id", ""))
-	var preview: Dictionary = _resolver.preview_assignment_actions(
-		str(_context["campaign_id"]),
-		str(_context["career_id"]),
-		str(_context["actor_id"]),
-		_era.id,
-		str(_context["institution_id"]),
-		assignment.id,
-		_selected_open_file_id
-	)
-	if not _as_bool(preview.get("ok", false)):
-		_status_label.text = str(preview.get("message", "No actions are available."))
-		_selected_assignment_id = &""
-		return
-	var modal_node: Node = ASSIGNMENT_DIALOGUE_SCENE.instantiate()
-	if not modal_node is AssignmentDialogueModal:
-		if modal_node != null:
-			modal_node.free()
-		_status_label.text = "The petitioner record could not be opened."
-		_selected_assignment_id = &""
-		return
-	_assignment_dialogue_modal = modal_node
-	add_child(_assignment_dialogue_modal)
-	if not _assignment_dialogue_modal.configure(assignment, preview, open_file):
-		_close_assignment_dialogue()
-		_status_label.text = "This petition is missing its authored dialogue or tablet record."
-		_selected_assignment_id = &""
-		return
-	_assignment_dialogue_modal.action_selected.connect(_on_assignment_action_pressed)
-	_assignment_dialogue_modal.dismissed.connect(
-		_on_assignment_dialogue_dismissed.bind(_assignment_dialogue_modal)
-	)
+	_modal_coordinator._open_assignment_dialogue(assignment, open_file)
 
 
 func _on_assignment_dialogue_dismissed(modal: AssignmentDialogueModal) -> void:
-	if _assignment_dialogue_modal == modal:
-		_assignment_dialogue_modal = null
-	_selected_assignment_id = &""
-	_selected_open_file_id = ""
-	_stage.focus_overview()
+	_modal_coordinator._on_assignment_dialogue_dismissed(modal)
 
 
 func _close_assignment_dialogue() -> void:
-	if is_instance_valid(_assignment_dialogue_modal):
-		var modal: AssignmentDialogueModal = _assignment_dialogue_modal
-		_assignment_dialogue_modal = null
-		modal.close_dialogue()
+	_modal_coordinator._close_assignment_dialogue()
 
 
 func _on_assignment_action_pressed(action_id: String) -> void:
-	var assignment: AssignmentDef = _catalog.assignments.get(_selected_assignment_id)
-	if assignment == null:
-		return
-	var command: ActionCommand = ActionCommand.new()
-	command.command_id = "desk-work-%s-%d" % [str(_context["campaign_id"]), _clock.tick]
-	command.actor_id = str(_context["actor_id"])
-	command.action_type = &"resolve_assignment"
-	command.issued_tick = _clock.tick
-	command.payload = {
-		"campaign_id": str(_context["campaign_id"]),
-		"career_id": str(_context["career_id"]),
-		"assignment_id": str(assignment.id),
-		"era_id": str(_era.id),
-		"institution_id": str(_context["institution_id"]),
-		"action_type": action_id,
-		"is_forged": action_id == "forge",
-		"has_authority": false,
-		"document_type": str(assignment.metadata.get("document_type", "record")),
-		"subject": assignment.display_name,
-		"margin_id": _assignment_dialogue_modal.get_selected_margin_id(),
-		"open_file_id": _selected_open_file_id,
-	}
-	var result: ResolutionResult = _resolver.resolve_assignment(command)
-	if not result.accepted:
-		if is_instance_valid(_assignment_dialogue_modal):
-			_assignment_dialogue_modal.show_message(result.message)
-		_status_label.text = result.message
-		return
-	_close_assignment_dialogue()
-	_selected_assignment_id = &""
-	_selected_open_file_id = ""
-	_status_label.text = "The record is entered. A receipt is issued to the petitioner."
-	_refresh_all()
-	if _inventory_panel.visible:
-		_inventory_panel.refresh()
-	_maybe_start_pending_nabu_milestone()
-	_stage.focus_challenge()
-	_check_career_end()
+	_modal_coordinator._on_assignment_action_pressed(action_id)
 
 
 func _on_challenge_card_clicked(card: Card) -> void:
-	if not card is DocketCard:
-		return
-	var clicked_card: DocketCard = card
-	var clicked_data_value: Variant = clicked_card.card_data
-	if not clicked_data_value is DocketCardData:
-		return
-	var clicked_data: DocketCardData = clicked_data_value
-	var status_rows: Array[Dictionary] = _database.query(
-		"SELECT status FROM challenges WHERE campaign_id = ? AND id = ?;",
-		[str(_context["campaign_id"]), clicked_data.record_id]
-	)
-	if status_rows.is_empty() or str(status_rows[0].get("status", "")) != "open":
-		_refresh_challenges()
-		return
-	var docket_card: DocketCard = card
-	var data_value: Variant = docket_card.card_data
-	if not data_value is DocketCardData:
-		return
-	var data: DocketCardData = data_value
-	if data.record_id.is_empty():
-		return
-	if _challenge_slot.get_card() != docket_card:
-		_challenge_slot.show()
-		_set_child_control_visible(_challenge_column, "ChallengeReviewHeading", true)
-		var previous: Card = _challenge_slot.get_card()
-		if previous != null:
-			_move_card(previous, _challenge_hand, 0.0)
-		_move_card(docket_card, _challenge_slot, 0.0)
-	_stage.focus_challenge()
+	_modal_coordinator._on_challenge_card_clicked(card)
 
 
-func _on_challenge_slot_card_added(card: Card, _index: int) -> void:
-	var data_value: Variant = card.card_data
-	if not data_value is DocketCardData:
-		return
-	var data: DocketCardData = data_value
-	_selected_challenge_id = data.record_id
-	_challenge_slot.show()
-	_set_child_control_visible(_challenge_column, "ChallengeReviewHeading", true)
-	_render_challenge_options()
-	_stage.focus_challenge()
+func _on_challenge_slot_card_added(card: Card, index: int) -> void:
+	_modal_coordinator._on_challenge_slot_card_added(card, index)
 
 
-func _on_challenge_slot_card_removed(card: Card, _index: int) -> void:
-	var data_value: Variant = card.card_data
-	if data_value is DocketCardData:
-		var data: DocketCardData = data_value
-		if data.record_id == _selected_challenge_id:
-			_selected_challenge_id = ""
-			_challenge_slot.hide()
-			_set_child_control_visible(_challenge_column, "ChallengeReviewHeading", false)
-			_close_challenge_dialogue()
-			_clear_buttons(_challenge_buttons)
+func _on_challenge_slot_card_removed(card: Card, index: int) -> void:
+	_modal_coordinator._on_challenge_slot_card_removed(card, index)
 
 
 func _render_challenge_options() -> void:
-	_clear_buttons(_challenge_buttons)
-	_close_challenge_dialogue()
-	var preview: Dictionary = _resolver.preview_challenge_options(
-		str(_context["campaign_id"]),
-		_selected_challenge_id,
-		str(_context["career_id"]),
-		str(_context["actor_id"]),
-		_era.id
-	)
-	if not _as_bool(preview.get("ok", false)):
-		_status_label.text = str(preview.get("message", "No resolutions are available."))
-		return
-	var encounter: Dictionary = _resolver.get_challenge_encounter(
-		str(_context["campaign_id"]), _selected_challenge_id
-	)
-	if not encounter.is_empty():
-		var definition_id: StringName = StringName(
-			str(encounter.get("challenge_definition_id", ""))
-		)
-		var definition: ChallengeDef = _catalog.challenges.get(definition_id)
-		if definition == null:
-			_status_label.text = "The authored challenge definition could not be loaded."
-			return
-		var modal_node: Node = ASSIGNMENT_DIALOGUE_SCENE.instantiate()
-		if not modal_node is AssignmentDialogueModal:
-			if modal_node != null:
-				modal_node.free()
-			_status_label.text = "The audit dialogue could not be opened."
-			return
-		_challenge_dialogue_modal = modal_node
-		add_child(_challenge_dialogue_modal)
-		if not _challenge_dialogue_modal.configure_challenge(definition, encounter, preview):
-			_close_challenge_dialogue()
-			_status_label.text = "The personalized audit encounter is incomplete."
-			return
-		_challenge_dialogue_modal.action_selected.connect(_on_challenge_option_pressed)
-		_challenge_dialogue_modal.dismissed.connect(
-			_on_challenge_dialogue_dismissed.bind(_challenge_dialogue_modal)
-		)
-		return
-	var options_value: Variant = preview.get("options", [])
-	if not options_value is Array:
-		return
-	for option_value: Variant in options_value:
-		if not option_value is Dictionary:
-			continue
-		var option: Dictionary = option_value
-		var option_id: String = str(option.get("id", ""))
-		var option_button: Button = Button.new()
-		option_button.name = "ChallengeOption_%s" % option_id
-		option_button.text = str(option.get("label", option_id))
-		option_button.tooltip_text = str(option.get("consequence", option.get("reason", "")))
-		option_button.disabled = not _as_bool(option.get("available", false))
-		option_button.pressed.connect(_on_challenge_option_pressed.bind(option_id))
-		_challenge_buttons.add_child(option_button)
+	_modal_coordinator._render_challenge_options()
 
 
 func _on_challenge_dialogue_dismissed(modal: AssignmentDialogueModal) -> void:
-	if _challenge_dialogue_modal == modal:
-		_challenge_dialogue_modal = null
-	_stage.focus_challenge()
+	_modal_coordinator._on_challenge_dialogue_dismissed(modal)
 
 
 func _close_challenge_dialogue() -> void:
-	if is_instance_valid(_challenge_dialogue_modal):
-		var modal: AssignmentDialogueModal = _challenge_dialogue_modal
-		_challenge_dialogue_modal = null
-		modal.close_dialogue()
+	_modal_coordinator._close_challenge_dialogue()
 
 
 func _on_challenge_option_pressed(option_id: String) -> void:
-	var command: ActionCommand = ActionCommand.new()
-	command.command_id = "desk-challenge-%s-%d" % [_selected_challenge_id, _clock.tick]
-	command.actor_id = str(_context["actor_id"])
-	command.action_type = &"resolve_challenge"
-	command.issued_tick = _clock.tick
-	command.payload = {
-		"campaign_id": str(_context["campaign_id"]),
-		"career_id": str(_context["career_id"]),
-		"challenge_id": _selected_challenge_id,
-		"option_id": option_id,
-		"era_id": str(_era.id),
-	}
-	var result: ResolutionResult = _resolver.resolve_challenge(command)
-	if not result.accepted:
-		_status_label.text = result.message
-		if is_instance_valid(_challenge_dialogue_modal):
-			_challenge_dialogue_modal.show_message(result.message)
-		return
-	_close_challenge_dialogue()
-	var challenge_card: Card = _challenge_slot.get_card()
-	if challenge_card != null:
-		_move_card(challenge_card, _challenge_archive, 0.0)
-	_selected_challenge_id = ""
-	_clear_buttons(_challenge_buttons)
-	_status_label.text = "The dispute is resolved. Its longer consequences are now recorded."
-	_refresh_all()
-	_maybe_start_pending_nabu_milestone()
-	_stage.focus_epic()
-	_check_career_end()
+	_modal_coordinator._on_challenge_option_pressed(option_id)
 
 
 func _on_epic_card_clicked(card: Card) -> void:
-	if not card is DocketCard:
-		return
-	var data_value: Variant = card.card_data
-	if not data_value is DocketCardData:
-		return
-	var data: DocketCardData = data_value
-	if data.record_id.is_empty():
-		return
-	_open_epic_dossier(data.record_id)
+	_modal_coordinator._on_epic_card_clicked(card)
 
 
 func _open_epic_dossier(epic_id: String) -> void:
-	var campaign_id: String = str(_context["campaign_id"])
-	var epic_rows: Array[Dictionary] = _database.query(
-		"SELECT title, state_json FROM epics WHERE campaign_id = ? AND id = ?;",
-		[campaign_id, epic_id]
-	)
-	if epic_rows.is_empty() or _epic_dossier_panel == null:
-		return
-	var state_value: Variant = JSON.parse_string(str(epic_rows[0].get("state_json", "{}")))
-	var state: Dictionary = state_value if state_value is Dictionary else {}
-	var definition_id: StringName = StringName(str(state.get("definition_id", "")))
-	var definition: EpicDef = _catalog.epics.get(definition_id)
-	if definition == null:
-		return
-	var stage_rows: Array[Dictionary] = (
-		_database
-		. query(
-			"""SELECT stage_key, stage_order, stage_status, stage_payload_json
-		FROM epic_stages WHERE campaign_id = ? AND epic_id = ? ORDER BY stage_order;""",
-			[campaign_id, epic_id]
-		)
-	)
-	var active_stage: Dictionary = {}
-	var history: Array[String] = []
-	for stage_row: Dictionary in stage_rows:
-		var stage_value: Variant = JSON.parse_string(str(stage_row.get("stage_payload_json", "{}")))
-		if not stage_value is Dictionary:
-			continue
-		var stage_data: Dictionary = stage_value
-		var stage_status: String = str(stage_row.get("stage_status", ""))
-		var stage_name: String = str(stage_data.get("title", stage_row.get("stage_key", "Stage")))
-		if stage_status == "active":
-			active_stage = stage_data
-		elif stage_status == "completed":
-			(
-				history
-				. append(
-					(
-						"Period %s · %s\n%s — %s"
-						% [
-							str(
-								stage_data.get(
-									"completed_period", stage_data.get("completed_tick", "unknown")
-								)
-							),
-							stage_name,
-							str(stage_data.get("recorded_outcome", "completed")),
-							str(stage_data.get("recorded_consequence", "")),
-						]
-					)
-				)
-			)
-	if active_stage.is_empty() and not stage_rows.is_empty():
-		var last_value: Variant = JSON.parse_string(
-			str(stage_rows[stage_rows.size() - 1].get("stage_payload_json", "{}"))
-		)
-		if last_value is Dictionary:
-			active_stage = last_value
-	var pressures: Array[String] = []
-	var authored_pressures: Variant = active_stage.get("pressure_conditions", [])
-	if authored_pressures is Array:
-		for pressure: Variant in authored_pressures:
-			pressures.append(str(pressure))
-	var grain_rows: Array[Dictionary] = (
-		_database
-		. query(
-			"""SELECT quantity FROM institutional_resources
-		WHERE campaign_id = ? AND institution_id = ? AND resource_key = 'grain';""",
-			[campaign_id, str(_context["institution_id"])]
-		)
-	)
-	var grain_quantity: float = (
-		_as_float(grain_rows[0].get("quantity", 0.0)) if not grain_rows.is_empty() else 0.0
-	)
-	var count_rows: Array[Dictionary] = _database.query(
-		"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ?;", [campaign_id]
-	)
-	var record_count: int = (
-		_as_int(count_rows[0].get("count", 0)) if not count_rows.is_empty() else 0
-	)
-	pressures.append(
-		(
-			"Current period: %d"
-			% _resolver.get_assignment_period(campaign_id, str(_context["career_id"]))
-		)
-	)
-	pressures.append("Current grain reserves: %s" % _format_quantity(grain_quantity))
-	pressures.append("Accumulated work records: %d" % record_count)
-	if history.is_empty():
-		history.append(
-			"No stage has yet been completed. The institution's history is still being written."
-		)
-	(
-		_epic_dossier_panel
-		. configure(
-			{
-				"title": str(epic_rows[0].get("title", definition.display_name)),
-				"background":
-				str(
-					definition.metadata.get(
-						"historical_background", definition.metadata.get("theme", "")
-					)
-				),
-				"stage_title": str(active_stage.get("title", "No active stage")),
-				"stage_narrative":
-				str(active_stage.get("narrative", active_stage.get("consequence", ""))),
-				"pressures": pressures,
-				"history": history,
-			}
-		)
-	)
-	_stage.focus_epic()
-	_epic_dossier_panel.show()
+	_modal_coordinator._open_epic_dossier(epic_id)
 
 
 func _on_epic_dossier_return() -> void:
-	if _epic_dossier_panel != null:
-		_epic_dossier_panel.hide()
-	_stage.focus_overview()
-
+	_modal_coordinator._on_epic_dossier_return()
 
 func _on_advance_period_pressed() -> void:
 	var command: ActionCommand = ActionCommand.new()
@@ -1693,582 +1369,64 @@ func _as_bool(value: Variant) -> bool:
 	return normalized == "true" or normalized == "1"
 
 
+
 func _apply_open_files_theme() -> void:
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color("#1E1610")
-	panel_style.border_color = Color("#D8B98E")
-	panel_style.set_border_width_all(2)
-	panel_style.set_corner_radius_all(8)
-	panel_style.content_margin_left = 10.0
-	panel_style.content_margin_top = 8.0
-	panel_style.content_margin_right = 10.0
-	panel_style.content_margin_bottom = 8.0
-	_open_files_panel.add_theme_stylebox_override("panel", panel_style)
-	var heading: Label = (
-		_open_files_panel.get_node("OpenFilesMargin/OpenFilesContent/OpenFilesHeading") as Label
-	)
-	heading.add_theme_color_override("font_color", Color("#D8B98E"))
+	_open_files_helper._apply_open_files_theme()
 
 
 func _clear_open_file_rows() -> void:
-	_open_file_beat_buttons.clear()
-	_open_file_final_buttons.clear()
-	if _open_files_list == null:
-		return
-	for child: Node in _open_files_list.get_children():
-		_open_files_list.remove_child(child)
-		child.queue_free()
+	_open_files_helper._clear_open_file_rows()
 
 
 func _refresh_open_files() -> void:
-	if _resolver == null or _open_files_list == null:
-		return
-	_clear_open_file_rows()
-	var service: OpenFileService = _resolver.get_open_file_service()
-	var campaign_id: String = str(_context.get("campaign_id", ""))
-	var career_id: String = str(_context.get("career_id", ""))
-	var open_files: Array[Dictionary] = service.get_open_files(campaign_id, career_id)
-	if open_files.is_empty():
-		var empty_label := Label.new()
-		empty_label.name = "NoOpenFiles"
-		empty_label.text = "No active Errands or Commissions."
-		empty_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_open_files_list.add_child(empty_label)
-		return
-	for open_file: Dictionary in open_files:
-		var assignment_id: StringName = StringName(str(open_file.get("assignment_id", "")))
-		var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
-		if assignment == null:
-			continue
-		var file_id: String = str(open_file.get("file_id", ""))
-		var file_panel := PanelContainer.new()
-		file_panel.name = "OpenFile_%s" % str(assignment_id)
-		var file_style := StyleBoxFlat.new()
-		file_style.bg_color = Color("#D8B98E")
-		file_style.border_color = Color("#5B3B25")
-		file_style.set_border_width_all(1)
-		file_style.set_corner_radius_all(6)
-		file_style.content_margin_left = 8.0
-		file_style.content_margin_top = 6.0
-		file_style.content_margin_right = 8.0
-		file_style.content_margin_bottom = 6.0
-		file_panel.add_theme_stylebox_override("panel", file_style)
-		var file_content := VBoxContainer.new()
-		file_content.add_theme_constant_override("separation", 5)
-		file_panel.add_child(file_content)
-		var file_heading := Label.new()
-		file_heading.text = (
-			"%s · %s · Periods left: %d"
-			% [
-				assignment.display_name,
-				str(assignment.size).capitalize(),
-				ActionValue.to_int(open_file.get("remaining_periods", 0)),
-			]
-		)
-		file_heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		file_heading.add_theme_color_override("font_color", Color("#1E1610"))
-		file_content.add_child(file_heading)
-		var completed_value: Variant = open_file.get("completed_beats", [])
-		var completed_beats: Array = completed_value if completed_value is Array else []
-		for beat_value: Variant in assignment.beats:
-			if not beat_value is Dictionary:
-				continue
-			var beat: Dictionary = beat_value
-			var beat_id: String = str(beat.get("id", ""))
-			var beat_label: String = str(beat.get("label", beat_id))
-			var beat_row := HBoxContainer.new()
-			beat_row.add_theme_constant_override("separation", 6)
-			var status_label := Label.new()
-			status_label.custom_minimum_size = Vector2(125.0, 0.0)
-			status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			status_label.add_theme_color_override("font_color", Color("#1E1610"))
-			status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var work_button := Button.new()
-			work_button.text = "Work Beat"
-			work_button.custom_minimum_size = Vector2(108.0, 0.0)
-			work_button.size_flags_horizontal = Control.SIZE_SHRINK_END
-			var completed: bool = completed_beats.has(beat_id)
-			if completed:
-				status_label.text = "Completed · " + beat_label
-				work_button.text = "Completed"
-				work_button.disabled = true
-			else:
-				var context: Dictionary = _resolver._context_builder.build_context(
-					campaign_id,
-					career_id,
-					_era.id,
-					str(_context["actor_id"]),
-					str(_context["institution_id"])
-				)
-				var gate: Dictionary = service.can_complete_beat(
-					campaign_id, career_id, assignment_id, beat_id, context, file_id
-				)
-				var can_work: bool = ActionValue.to_bool(gate.get("ok", false))
-				var reason: String = str(gate.get("reason", ""))
-				if can_work:
-					status_label.text = "Ready · " + beat_label
-				elif reason.begins_with("Travel to "):
-					status_label.text = reason
-				else:
-					status_label.text = "Locked · " + beat_label
-				work_button.disabled = (
-					not can_work or is_instance_valid(_open_file_dialogue_balloon)
-				)
-				work_button.tooltip_text = reason
-				work_button.pressed.connect(
-					_on_open_file_work_beat_pressed.bind(file_id, assignment_id, beat_id)
-				)
-				_open_file_beat_buttons["%s::%s" % [file_id, beat_id]] = work_button
-			beat_row.add_child(status_label)
-			beat_row.add_child(work_button)
-			file_content.add_child(beat_row)
-		var final_button := Button.new()
-		final_button.name = "FileFinalRuling"
-		final_button.text = "File Final Ruling"
-		final_button.disabled = not service.is_ready_to_resolve(
-			campaign_id, career_id, assignment_id, file_id
-		)
-		final_button.pressed.connect(_open_open_file_final_ruling.bind(file_id, assignment_id))
-		file_content.add_child(final_button)
-		_open_file_final_buttons[file_id] = final_button
-		_open_files_list.add_child(file_panel)
+	_open_files_helper._refresh_open_files()
 
 
-# gdlint: disable=max-returns
-func _on_open_file_work_beat_pressed(
-	file_id: String, assignment_id: StringName, beat_id: String
-) -> void:
-	if is_instance_valid(_open_file_dialogue_balloon):
-		_status_label.text = "Finish the current conversation before starting another beat."
-		return
-	var service: OpenFileService = _resolver.get_open_file_service()
-	var open_file: Dictionary = service.get_open_file(
-		str(_context["campaign_id"]), str(_context["career_id"]), assignment_id, file_id
-	)
-	var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
-	if open_file.is_empty() or assignment == null:
-		_status_label.text = "That Open File is no longer active."
-		_refresh_open_files()
-		return
-	var beat: Dictionary = {}
-	for beat_value: Variant in assignment.beats:
-		if not beat_value is Dictionary:
-			continue
-		var beat_data: Dictionary = beat_value
-		if str(beat_data.get("id", "")) == beat_id:
-			beat = beat_data
-			break
-	if beat.is_empty():
-		return
-	var context: Dictionary = _resolver._context_builder.build_context(
-		str(_context["campaign_id"]),
-		str(_context["career_id"]),
-		_era.id,
-		str(_context["actor_id"]),
-		str(_context["institution_id"])
-	)
-	if (
-		str(context.get("current_location_id", "")) in ["outer_village", "marsh_reed_post"]
-		and not is_instance_valid(_open_file_dialogue_balloon)
-	):
-		_maybe_start_marshland_encounter()
-		if is_instance_valid(_open_file_dialogue_balloon):
-			return
-	var gate: Dictionary = service.can_complete_beat(
-		str(_context["campaign_id"]),
-		str(_context["career_id"]),
-		assignment_id,
-		beat_id,
-		context,
-		file_id
-	)
-	if not ActionValue.to_bool(gate.get("ok", false)):
-		_status_label.text = str(gate.get("reason", "This beat is locked."))
-		_refresh_open_files()
-		return
-	if str(beat.get("beat_kind", "inspect")) == "dialogue":
-		_start_open_file_dialogue(file_id, assignment, beat, open_file, context)
-		return
-	if not service.complete_beat(
-		str(_context["campaign_id"]),
-		str(_context["career_id"]),
-		assignment_id,
-		beat_id,
-		context,
-		file_id
-	):
-		_status_label.text = "The inspection could not be recorded."
-		return
-	_status_label.text = "Beat completed: %s." % str(beat.get("label", beat_id))
-	_refresh_open_files()
+func _on_open_file_work_beat_pressed(file_id: String, assignment_id: StringName, beat_id: String) -> void:
+	_open_files_helper._on_open_file_work_beat_pressed(file_id, assignment_id, beat_id)
 
 
-func _start_open_file_dialogue(
-	file_id: String,
-	assignment: AssignmentDef,
-	beat: Dictionary,
-	open_file: Dictionary,
-	context: Dictionary
-) -> void:
-	var dialogue_path: String = str(beat.get("dialogue_path", ""))
-	var dialogue_resource: DialogueResource = load(dialogue_path) as DialogueResource
-	if dialogue_resource == null:
-		_status_label.text = "The authored dialogue beat could not be loaded: %s" % dialogue_path
-		return
-	context = _resolver.get_open_file_service().add_context_fields(context, open_file)
-	var state := OpenFileDialogueState.new()
-	state.configure(
-		context,
-		Callable(self, "_complete_open_file_dialogue_beat").bind(
-			file_id, assignment.id, str(beat.get("id", ""))
-		)
-	)
-	var balloon_node: Node = DialogueManager.show_dialogue_balloon_scene(
-		OPEN_FILE_DIALOGUE_BALLOON_SCENE, dialogue_resource, str(beat.get("cue", "start")), [state]
-	)
-	if not balloon_node is SoeDialogueBalloon:
-		if balloon_node != null:
-			balloon_node.queue_free()
-		_status_label.text = "Dialogue Manager could not create the SoE balloon."
-		return
-	_open_file_dialogue_state = state
-	_open_file_dialogue_balloon = balloon_node
-	_open_file_dialogue_balloon.finished.connect(
-		_on_open_file_dialogue_finished.bind(_open_file_dialogue_balloon)
-	)
-	_status_label.text = "Working beat: %s." % str(beat.get("label", ""))
+func _start_open_file_dialogue(file_id: String, assignment: AssignmentDef, beat: Dictionary, open_file: Dictionary, context: Dictionary) -> void:
+	_open_files_helper._start_open_file_dialogue(file_id, assignment, beat, open_file, context)
 
 
-func _complete_open_file_dialogue_beat(
-	file_id: String, assignment_id: StringName, beat_id: String
-) -> bool:
-	if not is_inside_tree() or _resolver == null:
-		return false
-	var context: Dictionary = _resolver._context_builder.build_context(
-		str(_context["campaign_id"]),
-		str(_context["career_id"]),
-		_era.id,
-		str(_context["actor_id"]),
-		str(_context["institution_id"])
-	)
-	return _resolver.get_open_file_service().complete_beat(
-		str(_context["campaign_id"]),
-		str(_context["career_id"]),
-		assignment_id,
-		beat_id,
-		context,
-		file_id
-	)
+func _complete_open_file_dialogue_beat(file_id: String, assignment_id: StringName, beat_id: String) -> bool:
+	return _open_files_helper._complete_open_file_dialogue_beat(file_id, assignment_id, beat_id)
 
 
-func _show_narrative_dialogue(
-	dialogue_path: String, context: Dictionary, callback: Callable, status_message: String
-) -> bool:
-	if is_instance_valid(_open_file_dialogue_balloon):
-		return false
-	var dialogue_resource: DialogueResource = load(dialogue_path) as DialogueResource
-	if dialogue_resource == null:
-		_status_label.text = "The authored conversation could not be loaded: %s" % dialogue_path
-		return false
-	var state := OpenFileDialogueState.new()
-	state.configure(context, callback)
-	var balloon_node: Node = DialogueManager.show_dialogue_balloon_scene(
-		OPEN_FILE_DIALOGUE_BALLOON_SCENE, dialogue_resource, "start", [state]
-	)
-	if not balloon_node is SoeDialogueBalloon:
-		if balloon_node != null:
-			balloon_node.queue_free()
-		_status_label.text = "Dialogue Manager could not create the SoE balloon."
-		return false
-	var typed_balloon: SoeDialogueBalloon = balloon_node as SoeDialogueBalloon
-	_open_file_dialogue_state = state
-	_open_file_dialogue_balloon = typed_balloon
-	typed_balloon.finished.connect(_on_open_file_dialogue_finished.bind(typed_balloon))
-	_status_label.text = status_message
-	return true
+func _show_narrative_dialogue(dialogue_path: String, context: Dictionary, callback: Callable, status_message: String) -> bool:
+	return _open_files_helper._show_narrative_dialogue(dialogue_path, context, callback, status_message)
 
 
 func _maybe_start_nabu_onboarding() -> void:
-	if _resolver == null or _era == null or is_instance_valid(_open_file_dialogue_balloon):
-		return
-	var assignment_id: StringName = StringName(
-		str(_era.metadata.get("onboarding_assignment_id", ""))
-	)
-	if assignment_id.is_empty():
-		return
-	var career: Dictionary = _career_engine.get_career(
-		str(_context["campaign_id"]), str(_context["career_id"])
-	)
-	var career_state: Dictionary = ActionValue.to_dictionary(career.get("career_state", {}))
-	if (
-		ActionValue.to_bool(career_state.get("nabu_onboarding_seen", false))
-		or ActionValue.to_bool(career_state.get("nabu_onboarding_completed", false))
-	):
-		return
-	var service: OpenFileService = _resolver.get_open_file_service()
-	var open_file: Dictionary = service.get_open_file(
-		str(_context["campaign_id"]), str(_context["career_id"]), assignment_id
-	)
-	if open_file.is_empty():
-		return
-	_on_open_file_work_beat_pressed(str(open_file.get("file_id", "")), assignment_id, "arrival")
+	_open_files_helper._maybe_start_nabu_onboarding()
 
 
 func _maybe_start_pending_nabu_milestone() -> void:
-	if _resolver == null or _era == null or is_instance_valid(_open_file_dialogue_balloon):
-		return
-	var campaign_id: String = str(_context["campaign_id"])
-	var career_id: String = str(_context["career_id"])
-	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
-	var career_state: Dictionary = ActionValue.to_dictionary(career.get("career_state", {}))
-	var milestone_id: String = str(career_state.get("pending_nabu_milestone", ""))
-	if milestone_id.is_empty():
-		var queued_value: Variant = career_state.get("pending_nabu_milestones", [])
-		var queued: Array = queued_value if queued_value is Array else []
-		if queued.is_empty():
-			return
-		milestone_id = str(queued[0])
-		if not _career_engine.set_career_state_value(
-			campaign_id, career_id, "pending_nabu_milestone", milestone_id
-		):
-			return
-	var dialogue_path: String = str(_era.metadata.get("mentor_milestone_dialogue_path", ""))
-	if dialogue_path.is_empty():
-		return
-	var context: Dictionary = _build_travel_context()
-	context["mentor_milestone_kind"] = milestone_id
-	_show_narrative_dialogue(
-		dialogue_path,
-		context,
-		Callable(self, "_acknowledge_nabu_milestone").bind(milestone_id),
-		"Nabu has come to speak with you about a career milestone."
-	)
+	_open_files_helper._maybe_start_pending_nabu_milestone()
 
 
 func _acknowledge_nabu_milestone(milestone_id: String) -> bool:
-	var campaign_id: String = str(_context["campaign_id"])
-	var career_id: String = str(_context["career_id"])
-	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
-	if career.is_empty():
-		return false
-	var career_state: Dictionary = (
-		ActionValue.to_dictionary(career.get("career_state", {})).duplicate(true)
-	)
-	var queued_value: Variant = career_state.get("pending_nabu_milestones", [])
-	var queued: Array = []
-	if queued_value is Array:
-		var stored_queue: Array = queued_value
-		queued = stored_queue.duplicate()
-	queued.erase(milestone_id)
-	career_state["pending_nabu_milestones"] = queued
-	career_state["pending_nabu_milestone"] = str(queued[0]) if not queued.is_empty() else ""
-	return _database.execute(
-		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
-		[JSON.stringify(career_state), campaign_id, career_id]
+	return _career_engine.acknowledge_nabu_milestone(
+		str(_context["campaign_id"]), str(_context["career_id"]), milestone_id
 	)
 
 
 func _maybe_start_marshland_encounter() -> void:
-	if _resolver == null or _era == null or is_instance_valid(_open_file_dialogue_balloon):
-		return
-	var campaign_id: String = str(_context["campaign_id"])
-	var career_id: String = str(_context["career_id"])
-	var actor_id: String = str(_context["actor_id"])
-	var location_id: String = _database._get_current_location(campaign_id, actor_id)
-	if location_id not in ["outer_village", "marsh_reed_post"]:
-		return
-	var period: int = _database._get_campaign_period(campaign_id)
-	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
-	var career_state: Dictionary = ActionValue.to_dictionary(career.get("career_state", {}))
-	if ActionValue.to_int(career_state.get("last_marshland_encounter_period", -1)) == period:
-		return
-	var dialogue_path: String = str(_era.metadata.get("marshland_encounter_dialogue_path", ""))
-	if dialogue_path.is_empty():
-		return
-	var context: Dictionary = _build_travel_context()
-	context["marshland_authority"] = (
-		ActionValue.to_bool(context.get("has_equipped_footwear", false))
-		or ActionValue.to_int(context.get("rank_value", 0)) >= 1
-		or ActionValue.to_int(context.get("skill_negotiation", 0)) >= 3
-		or ActionValue.to_int(context.get("skill_logistics", 0)) >= 3
-		or ActionValue.to_bool(context.get("watch_backing", false))
-	)
-	_show_narrative_dialogue(
-		dialogue_path,
-		context,
-		Callable(self, "_resolve_marshland_encounter"),
-		"Iddin-Sin and his brothers have noticed your arrival."
-	)
+	_open_files_helper._maybe_start_marshland_encounter()
 
 
-# gdlint: disable=max-returns
 func _resolve_marshland_encounter(choice_id: String) -> bool:
-	var campaign_id: String = str(_context["campaign_id"])
-	var career_id: String = str(_context["career_id"])
-	var actor_id: String = str(_context["actor_id"])
-	var institution_id: String = str(_context["institution_id"])
-	var era_id: StringName = _era.id
-	var period: int = _database._get_campaign_period(campaign_id)
-	var context: Dictionary = _build_travel_context()
-	var authority: bool = (
-		ActionValue.to_bool(context.get("has_equipped_footwear", false))
-		or ActionValue.to_int(context.get("rank_value", 0)) >= 1
-		or ActionValue.to_int(context.get("skill_negotiation", 0)) >= 3
-		or ActionValue.to_int(context.get("skill_logistics", 0)) >= 3
-		or ActionValue.to_bool(context.get("watch_backing", false))
-	)
-	if choice_id == "authority" and not authority:
-		return false
-	if (
-		choice_id == "pay_toll"
-		and (authority or ActionValue.to_int(context.get("item_count_silver_shekel", 0)) < 1)
-	):
-		return false
-	if (
-		choice_id == "surrender_ration"
-		and (authority or ActionValue.to_int(context.get("item_count_barley_rations", 0)) < 1)
-	):
-		return false
-	if choice_id not in ["authority", "pay_toll", "surrender_ration", "retreat"]:
-		return false
-	if not _database.begin_transaction():
-		return false
-	var outcome: String = "held the crossing by authority"
-	var action_type: String = "authority"
-	var consequence: String = (
-		"Iddin-Sin and his brothers accepted the scribe's standing " + "and cleared the crossing."
-	)
-	var record_tags: Array[String] = ["marshland_authority_shown"]
-	var beneficiary_id: String = ""
-	var victim_id: String = ""
-	var retreat: bool = false
-	var inventory: InventoryService = _resolver.get_inventory_service()
-	if choice_id == "pay_toll":
-		if not inventory.consume_item(campaign_id, career_id, &"silver_shekel", 1, true):
-			_database.rollback_transaction()
-			return false
-		outcome = "paid a marshland toll"
-		action_type = "pay_toll"
-		consequence = "The barefoot junior clerk surrendered a silver shekel to cross the marsh path."
-		record_tags = ["marshland_toll_paid", "underworld_heat"]
-		beneficiary_id = "iddin_sin"
-		victim_id = actor_id
-	elif choice_id == "surrender_ration":
-		if not inventory.consume_item(campaign_id, career_id, &"barley_rations", 1, true):
-			_database.rollback_transaction()
-			return false
-		outcome = "surrendered a ration"
-		action_type = "surrender_ration"
-		consequence = "The scribe surrendered a ration rather than risk a fight on the muddy path."
-		record_tags = ["marshland_toll_paid", "rations_lost", "underworld_heat"]
-		beneficiary_id = "iddin_sin"
-		victim_id = actor_id
-	elif choice_id == "retreat":
-		outcome = "retreated to the city gate"
-		action_type = "retreat"
-		consequence = (
-			"The scribe left the marsh crossing without paying or trying to "
-			+ "intimidate the brothers."
-		)
-		record_tags = ["marshland_retreat"]
-		victim_id = actor_id
-		retreat = true
-	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
-	if career.is_empty():
-		_database.rollback_transaction()
-		return false
-	var career_state: Dictionary = (
-		ActionValue.to_dictionary(career.get("career_state", {})).duplicate(true)
-	)
-	career_state["last_marshland_encounter_period"] = period
-	career_state["marshland_encounter_resolved"] = true
-	career_state["marshland_humiliated"] = (
-		not authority and choice_id in ["pay_toll", "surrender_ration", "retreat"]
-	)
-	if not _database.execute(
-		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
-		[JSON.stringify(career_state), campaign_id, career_id]
-	):
-		_database.rollback_transaction()
-		return false
-	if retreat and not _database._set_current_location(campaign_id, actor_id, "city_garrison"):
-		_database.rollback_transaction()
-		return false
-	var record_id: String = "marshland-encounter-%s-%d" % [campaign_id, period]
-	var record: Dictionary = {
-		"campaign_id": campaign_id,
-		"actor_id": actor_id,
-		"institution_id": institution_id,
-		"document_type": "marshland_encounter",
-		"subject": "Iddin-Sin's marshland toll",
-		"outcome": outcome,
-		"consequence": consequence,
-		"created_tick": _clock.tick,
-		"source_work_record_id": "",
-		"is_forged": false,
-		"action_type": action_type,
-		"payload":
-		{
-			"record_tags": record_tags,
-			"beneficiary_actor_id": beneficiary_id,
-			"victim_actor_id": victim_id,
-			"location_id": "outer_village",
-		},
-		"consequences": {"record_tags": record_tags},
-		"record_id": record_id,
-		"era_id": str(era_id),
-		"petitioner_id": "iddin_sin",
-		"created_period": period,
-	}
-	if not _career_engine.append_work_record(record):
-		_database.rollback_transaction()
-		return false
-	if not _database.commit_transaction():
-		_database.rollback_transaction()
-		return false
-	if retreat:
-		_map_view.set_current_location(
-			"city_garrison", _route_overrides_with_inventory(campaign_id), _build_travel_context()
-		)
-	_refresh_all()
-	return true
+	return _open_files_helper._resolve_marshland_encounter(choice_id)
 
 
 func _on_open_file_dialogue_finished(balloon: SoeDialogueBalloon) -> void:
-	if _open_file_dialogue_balloon != balloon:
-		return
-	_open_file_dialogue_balloon = null
-	_open_file_dialogue_state = null
-	_refresh_all()
-	_status_label.text = "The dialogue beat is recorded in the file."
-	_maybe_start_pending_nabu_milestone()
+	_open_files_helper._on_open_file_dialogue_finished(balloon)
 
 
 func _close_open_file_dialogue() -> void:
-	var balloon: SoeDialogueBalloon = _open_file_dialogue_balloon
-	_open_file_dialogue_balloon = null
-	_open_file_dialogue_state = null
-	if is_instance_valid(balloon) and not balloon.is_queued_for_deletion():
-		balloon.queue_free()
+	_open_files_helper._close_open_file_dialogue()
 
 
 func _open_open_file_final_ruling(file_id: String, assignment_id: StringName) -> void:
-	var service: OpenFileService = _resolver.get_open_file_service()
-	var open_file: Dictionary = service.get_open_file(
-		str(_context["campaign_id"]), str(_context["career_id"]), assignment_id, file_id
-	)
-	if (
-		open_file.is_empty()
-		or not service.is_ready_to_resolve(
-			str(_context["campaign_id"]), str(_context["career_id"]), assignment_id, file_id
-		)
-	):
-		_status_label.text = "The file still has required beats to complete."
-		_refresh_open_files()
-		return
-	var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
-	if assignment == null:
-		return
-	_selected_open_file_id = file_id
-	_selected_assignment_id = assignment_id
-	_open_assignment_dialogue(assignment, open_file)
+	_open_files_helper._open_open_file_final_ruling(file_id, assignment_id)
