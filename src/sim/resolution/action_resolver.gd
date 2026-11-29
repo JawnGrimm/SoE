@@ -20,6 +20,7 @@ var _skill_service: SkillAbilityService
 var _inventory_service: InventoryService
 var _challenge_preview: ChallengePreviewService
 var _docket_service: DocketService
+var _open_file_service: OpenFileService
 var _evaluator: ConditionEvaluator = ConditionEvaluator.new()
 
 
@@ -64,6 +65,7 @@ func _configure_docket_services() -> bool:
 	_docket_service = DocketService.new()
 	if not _docket_service.configure(_database, _catalog, _career_engine):
 		return false
+	_open_file_service = _docket_service.get_open_file_service()
 	_context_builder = ActionContextBuilder.new()
 	if not _context_builder.configure(
 		_database, _catalog, _career_engine, _clock, _skill_service, _inventory_service
@@ -235,6 +237,10 @@ func get_inventory_service() -> InventoryService:
 	return _inventory_service
 
 
+func get_open_file_service() -> OpenFileService:
+	return _open_file_service
+
+
 func get_assignment_period(campaign_id: String, career_id: String) -> int:
 	return _docket_service.get_period(campaign_id, career_id) if _docket_service != null else 0
 
@@ -344,6 +350,7 @@ func preview_assignment_actions(
 		var ability_preview: Dictionary = _ability_preview(context)
 		preview["skill_checks"] = skill_checks
 		preview["ability_preview"] = ability_preview
+		preview["margin_options"] = _preview_margin_options(assignment, context)
 		var required_tag: String = str(assignment.metadata.get("required_action_tag", ""))
 		if (
 			unavailable_reason.is_empty()
@@ -471,6 +478,85 @@ func _build_skill_checks(required_skills: Dictionary, context: Dictionary) -> Ar
 		)
 	return checks
 
+
+
+
+func _preview_margin_options(
+	assignment: AssignmentDef, context: Dictionary
+) -> Array[Dictionary]:
+	var previews: Array[Dictionary] = []
+	for margin: Dictionary in assignment.margin_options:
+		var condition: Dictionary = _evaluate_margin(margin, context)
+		var available: bool = (
+			ActionValue.to_bool(condition.get("ok", false))
+			and ActionValue.to_bool(condition.get("value", false))
+		)
+		previews.append(
+			{
+				"id": str(margin.get("id", "")),
+				"label": str(margin.get("label", margin.get("id", "Margin"))),
+				"available": available,
+				"reason": "" if available else "Requires a skill, tool, or circumstance you lack.",
+			}
+		)
+	return previews
+
+
+func _find_margin_option(assignment: AssignmentDef, margin_id: String) -> Dictionary:
+	for margin: Dictionary in assignment.margin_options:
+		if str(margin.get("id", "")) == margin_id:
+			return margin
+	return {}
+
+
+func _evaluate_margin(margin: Dictionary, context: Dictionary) -> Dictionary:
+	var expression: String = str(margin.get("requires_expr", ""))
+	if expression.is_empty():
+		return {"ok": true, "value": true, "error": ""}
+	return _evaluator.evaluate_boolean(expression, context)
+
+
+func _merge_margin_effects(base_effects: Dictionary, margin: Dictionary) -> Dictionary:
+	var result: Dictionary = base_effects.duplicate(true)
+	var margin_effects: Dictionary = ActionValue.to_dictionary(margin.get("effects", {}))
+	for numeric_key: String in ["xp_delta", "exposure_risk_delta"]:
+		var margin_value: Variant = margin_effects.get(numeric_key, margin.get(numeric_key, 0))
+		if margin_value is int or margin_value is float:
+			result[numeric_key] = (
+				ActionValue.to_float(result.get(numeric_key, 0.0))
+				+ ActionValue.to_float(margin_value)
+			)
+	for delta_key: String in ["skill_deltas", "resource_deltas", "actor_attribute_deltas"]:
+		var merged: Dictionary = ActionValue.to_dictionary(result.get(delta_key, {})).duplicate(true)
+		var additions: Dictionary = ActionValue.to_dictionary(margin_effects.get(delta_key, {}))
+		for key: Variant in additions:
+			merged[str(key)] = (
+				ActionValue.to_float(merged.get(str(key), 0.0))
+				+ ActionValue.to_float(additions[key])
+			)
+		if not merged.is_empty():
+			result[delta_key] = merged
+	var record_tags: Array = []
+	var base_tags_value: Variant = result.get("record_tags", [])
+	if base_tags_value is Array:
+		record_tags.append_array(base_tags_value)
+	var margin_tags_value: Variant = margin_effects.get(
+		"record_tags", margin.get("record_tags", [])
+	)
+	if margin_tags_value is Array:
+		for tag_value: Variant in margin_tags_value:
+			if not record_tags.has(tag_value):
+				record_tags.append(tag_value)
+	if not record_tags.is_empty():
+		result["record_tags"] = record_tags
+	for key: Variant in margin_effects:
+		if str(key) in [
+			"xp_delta", "exposure_risk_delta", "skill_deltas",
+			"resource_deltas", "actor_attribute_deltas", "record_tags"
+		]:
+			continue
+		result[key] = margin_effects[key]
+	return result
 
 func _ability_preview(context: Dictionary) -> Dictionary:
 	var ability_id: StringName = StringName(str(context.get("armed_ability_id", "")))
