@@ -11,5 +11,5 @@ actor_kind = "person"
 lineage_id = &"ur_ningirsu_household"
 lineage_name = "Ur-Ningirsu's Household"
 lineage_type = "household"
-role_keys = Array[StringName]([&"npc"])
-metadata = {"personality":"Militia commander; practical, disciplined, and under constant pressure to meet quotas.","source_note":"Character concept supplied by the game director; names are used in a representational Mesopotamian setting, not as a strict single-date cast.","relationships":[]}
+role_keys = Array[StringName]([&"npc", &"career_supervisor", &"militia_commander"])
+metadata = {"personality":"Militia commander; practical, disciplined, and under constant pressure to meet quotas.","source_note":"Character concept supplied by the game director; names are used in a representational Mesopotamian setting, not as a strict single-date cast.","relationships":[],"supervises_career":"martial"}
