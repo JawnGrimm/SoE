@@ -29,7 +29,13 @@ func get_current_docket(
 	var state: Dictionary = career.get("career_state", {})
 	var period: int = maxi(0, ActionValue.to_int(state.get("docket_period", 0)))
 	var stored_value: Variant = state.get("current_docket", null)
-	if stored_value is Array:
+	var location_id: String = str(context.get("current_location_id", ""))
+	var context_matches: bool = (
+		str(state.get("docket_era_id", "")) == str(era_id)
+		and str(state.get("docket_institution_id", "")) == institution_id
+		and str(state.get("docket_location_id", "")) == location_id
+	)
+	if stored_value is Array and context_matches:
 		var stored: Array[StringName] = []
 		for item: Variant in stored_value:
 			var assignment_id: StringName = StringName(str(item))
@@ -42,6 +48,9 @@ func get_current_docket(
 		career, period, era_id, institution_id, draw_context
 	)
 	state["docket_period"] = period
+	state["docket_era_id"] = str(era_id)
+	state["docket_institution_id"] = institution_id
+	state["docket_location_id"] = location_id
 	state["current_docket"] = _to_strings(drawn)
 	return drawn if _save_state(campaign_id, career_id, state) else []
 
@@ -76,6 +85,9 @@ func advance_period(
 	var state: Dictionary = career.get("career_state", {})
 	var period: int = maxi(0, ActionValue.to_int(state.get("docket_period", 0))) + 1
 	state["docket_period"] = period
+	state["docket_era_id"] = str(era_id)
+	state["docket_institution_id"] = institution_id
+	state["docket_location_id"] = str(context.get("current_location_id", ""))
 	var draw_context: Dictionary = context.duplicate(true)
 	draw_context["clock_period"] = period
 	state["current_docket"] = _to_strings(
