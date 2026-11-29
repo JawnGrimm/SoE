@@ -219,6 +219,9 @@ func test_passive_bonuses_and_rank_up_points_enter_action_context() -> void:
 	var campaign_id: String = str(options["campaign_id"])
 	var resolver: ActionResolver = context["resolver"]
 	var skills: TKSkills = context["skills"]
+	var career_engine: CareerEngine = context["career_engine"]
+	assert_bool(career_engine.add_xp(campaign_id, career_id, 340)).is_true()
+	skills = service.get_skills(campaign_id, career_id)
 	assert_int(skills.points).is_equal(5)
 	var catalog: ContentCatalog = context["catalog"]
 	var assignment: AssignmentDef = catalog.assignments[&"grain_reckoning"]
@@ -245,8 +248,7 @@ func test_passive_bonuses_and_rank_up_points_enter_action_context() -> void:
 		&"grain_reckoning"
 	)
 	assert_bool(ActionValue.to_bool(after_preview["actions"][0]["available"])).is_true()
-	var career_engine: CareerEngine = context["career_engine"]
-	assert_bool(career_engine.add_xp(campaign_id, career_id, 40)).is_true()
+	assert_bool(career_engine.add_xp(campaign_id, career_id, 360)).is_true()
 	skills = service.get_skills(campaign_id, career_id)
 	assert_int(skills.points).is_equal(5)
 	var clock: SimClock = context["clock"]
