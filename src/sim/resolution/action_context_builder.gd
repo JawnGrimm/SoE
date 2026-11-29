@@ -237,6 +237,29 @@ func _audit_heat_difficulty_modifier(era: EraDef, audit_heat: int) -> int:
 	return maxi(0, modifier)
 
 
+func build_challenge_context(
+	campaign_id: String,
+	career_id: String,
+	era_id: StringName,
+	actor_id: String,
+	institution_id: String
+) -> Dictionary:
+	var context: Dictionary = build_context(
+		campaign_id, career_id, era_id, actor_id, institution_id
+	)
+	var difficulty_modifier: int = ActionValue.to_int(
+		context.get("challenge_difficulty_modifier", 0)
+	)
+	if difficulty_modifier > 0:
+		for context_key: Variant in context.keys():
+			var key: String = str(context_key)
+			if key.begins_with("skill_"):
+				context[key] = maxi(
+					0, ActionValue.to_int(context[key]) - difficulty_modifier
+				)
+	return context
+
+
 func _aggregate_work_patterns(campaign_id: String, context: Dictionary) -> void:
 	var rows: Array[Dictionary] = _database.query(
 		"SELECT payload_json FROM work_records WHERE campaign_id = ? ORDER BY created_tick, id;",
