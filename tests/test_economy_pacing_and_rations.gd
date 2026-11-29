@@ -113,6 +113,203 @@ func test_calendar_career_curve_and_grace_metadata() -> void:
 	assert_str(str(muster.metadata.get("document_type", ""))).is_equal("clay_muster_bulla")
 
 
+func _append_honest_record(
+	career_engine: CareerEngine,
+	campaign_id: String,
+	actor_id: String,
+	institution_id: String,
+	index: int,
+	period: int
+) -> bool:
+	return career_engine.append_work_record(
+		{
+			"campaign_id": campaign_id,
+			"actor_id": actor_id,
+			"institution_id": institution_id,
+			"document_type": "grain_ledger",
+			"subject": "Honest period record %d" % index,
+			"outcome": "entered",
+			"consequence": "The measure is entered without alteration.",
+			"created_tick": index,
+			"source_work_record_id": "",
+			"is_forged": false,
+			"action_type": "stamp",
+			"payload": {"assignment_id": "grain_reckoning", "action_type": "stamp"},
+			"consequences": {"record_tags": []},
+			"record_id": "honest-epic-record-%d" % index,
+			"era_id": "uruk",
+			"created_period": period,
+		}
+	)
+
+
+func test_pay_profiles_and_ration_appeal_resolve_end_to_end() -> void:
+	var catalog: ContentCatalog = _catalog()
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database()).is_true()
+	var campaign_id: String = "pay-profile-test"
+	var setup: Dictionary = _setup_campaign(database, catalog, campaign_id)
+	var career_id: String = str(setup["career_id"])
+	var actor_id: String = str(setup["actor_id"])
+	var institution_id: String = str(setup["institution_id"])
+	var inventory: InventoryService = setup["inventory"]
+	var era: EraDef = catalog.eras[&"uruk"]
+	var silver_before: int = inventory.item_count(campaign_id, career_id, &"silver_shekel")
+	var rations_before: int = inventory.item_count(campaign_id, career_id, &"barley_rations")
+	var storehouse: AssignmentDef = catalog.assignments[&"grain_reckoning"]
+	assert_bool(
+		PayProfileHelper.apply(era, storehouse, &"stamp", inventory, campaign_id, career_id)
+	).is_true()
+	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(
+		silver_before
+	)
+	assert_int(inventory.item_count(campaign_id, career_id, &"barley_rations")).is_equal(
+		rations_before + 1
+	)
+	var merchant: AssignmentDef = catalog.assignments[&"market_stall_charter"]
+	assert_bool(
+		PayProfileHelper.apply(era, merchant, &"stamp", inventory, campaign_id, career_id)
+	).is_true()
+	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(
+		silver_before + 2
+	)
+	assert_int(inventory.item_count(campaign_id, career_id, &"barley_rations")).is_equal(
+		rations_before + 1
+	)
+	var civic: AssignmentDef = catalog.assignments[&"canal_levy"]
+	civic.metadata["silver_delta"] = 1
+	assert_bool(
+		PayProfileHelper.apply(era, civic, &"stamp", inventory, campaign_id, career_id)
+	).is_true()
+	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(
+		silver_before + 4
+	)
+	civic.metadata.erase("silver_delta")
+	var world_engine: WorldEngine = setup["world_engine"]
+	assert_bool(
+		world_engine.apply_resource_deltas(campaign_id, institution_id, {"grain": 5})
+	).is_true()
+	assert_bool(inventory.add_item(campaign_id, career_id, &"barley_rations", 1)).is_true()
+	var rng: SimRng = SimRng.new()
+	rng.seed_rng(41)
+	var clock: SimClock = SimClock.new()
+	var resolver: ActionResolver = ActionResolver.new()
+	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
+	var context_builder: ActionContextBuilder = ActionContextBuilder.new()
+	var career_engine: CareerEngine = setup["career_engine"]
+	assert_bool(
+		context_builder.configure(
+			database, catalog, career_engine, clock, resolver.get_skill_ability_service(),
+			resolver.get_inventory_service()
+		)
+	).is_true()
+	var context: Dictionary = context_builder.build_context(
+		campaign_id, career_id, &"uruk", actor_id, institution_id
+	)
+	assert_bool(ActionValue.to_bool(context.get("has_item_barley_rations", false))).is_true()
+	assert_int(ActionValue.to_int(context.get("item_count_barley_rations", 0))).is_equal(2)
+	var appeal: AssignmentDef = catalog.assignments[&"ration_appeal"]
+	var condition: Dictionary = ConditionEvaluator.new().evaluate_boolean(
+		appeal.precondition_expr, context
+	)
+	assert_bool(ActionValue.to_bool(condition.get("ok", false))).is_true()
+	assert_bool(ActionValue.to_bool(condition.get("value", false))).is_true()
+	assert_bool(
+		resolver.get_assignment_docket(
+			campaign_id, career_id, &"uruk", actor_id, institution_id
+		).has(&"ration_appeal")
+	).is_true()
+	var ration_count_before: int = inventory.item_count(
+		campaign_id, career_id, &"barley_rations"
+	)
+	var silver_count_before: int = inventory.item_count(
+		campaign_id, career_id, &"silver_shekel"
+	)
+	var command: ActionCommand = ActionCommand.new()
+	command.command_id = "resolve-ration-appeal"
+	command.actor_id = actor_id
+	command.action_type = &"resolve_assignment"
+	command.issued_tick = clock.tick
+	command.payload = {
+		"campaign_id": campaign_id,
+		"career_id": career_id,
+		"assignment_id": "ration_appeal",
+		"era_id": "uruk",
+		"institution_id": institution_id,
+		"action_type": "stamp",
+		"is_forged": false,
+		"document_type": "ration_petition",
+		"subject": "Ration appeal",
+	}
+	assert_bool(resolver.resolve_assignment(command).accepted).is_true()
+	assert_int(inventory.item_count(campaign_id, career_id, &"barley_rations")).is_equal(
+		ration_count_before - 1
+	)
+	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(
+		silver_count_before + 1
+	)
+	resolver.dispose()
+	assert_bool(database.close_database()).is_true()
+
+
+func test_honest_final_rank_scribe_starts_and_advances_storehouse_epic() -> void:
+	var catalog: ContentCatalog = _catalog()
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database()).is_true()
+	var campaign_id: String = "honest-storehouse-epic"
+	var setup: Dictionary = _setup_campaign(database, catalog, campaign_id)
+	var actor_id: String = str(setup["actor_id"])
+	var career_id: String = str(setup["career_id"])
+	var institution_id: String = str(setup["institution_id"])
+	var career_engine: CareerEngine = setup["career_engine"]
+	assert_bool(career_engine.add_xp(campaign_id, career_id, 1200)).is_true()
+	for index: int in range(24):
+		assert_bool(
+			_append_honest_record(
+				career_engine, campaign_id, actor_id, institution_id, index, 24
+			)
+		).is_true()
+	assert_bool(database._set_campaign_period(campaign_id, 24)).is_true()
+	var clock: SimClock = SimClock.new()
+	var builder: ActionContextBuilder = ActionContextBuilder.new()
+	assert_bool(builder.configure(database, catalog, career_engine, clock)).is_true()
+	var world_engine: WorldEngine = setup["world_engine"]
+	var context: Dictionary = builder.build_context(
+		campaign_id, career_id, &"uruk", actor_id, institution_id
+	)
+	assert_int(ActionValue.to_int(context.get("rank_value", 0))).is_equal(4)
+	assert_int(ActionValue.to_int(context.get("forged_count", -1))).is_equal(0)
+	assert_int(ActionValue.to_int(context.get("outstanding_grudge_count", -1))).is_equal(0)
+	var started: Array[String] = world_engine.evaluate_epic_starts(
+		campaign_id, &"uruk", context, ""
+	)
+	assert_int(started.size()).is_equal(1)
+	for index: int in range(24, 30):
+		assert_bool(
+			_append_honest_record(
+				career_engine, campaign_id, actor_id, institution_id, index, 32
+			)
+		).is_true()
+	assert_bool(database._set_campaign_period(campaign_id, 32)).is_true()
+	context = builder.build_context(campaign_id, career_id, &"uruk", actor_id, institution_id)
+	assert_int(world_engine.advance_epics(campaign_id, context).size()).is_equal(1)
+	for index: int in range(30, 36):
+		assert_bool(
+			_append_honest_record(
+				career_engine, campaign_id, actor_id, institution_id, index, 40
+			)
+		).is_true()
+	assert_bool(database._set_campaign_period(campaign_id, 40)).is_true()
+	context = builder.build_context(campaign_id, career_id, &"uruk", actor_id, institution_id)
+	assert_int(world_engine.advance_epics(campaign_id, context).size()).is_equal(1)
+	var epic_rows: Array[Dictionary] = database.query(
+		"SELECT outcome FROM epics WHERE campaign_id = ?;", [campaign_id]
+	)
+	assert_int(epic_rows.size()).is_equal(1)
+	assert_str(str(epic_rows[0].get("outcome", ""))).is_equal("completed")
+	assert_bool(database.close_database()).is_true()
+
+
 func test_ration_buff_survives_save_and_clears_on_advance() -> void:
 	var catalog: ContentCatalog = _catalog()
 	var campaign_id: String = "rations-persist"
