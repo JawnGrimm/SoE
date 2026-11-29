@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ActorDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/actor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ninsun"
+display_name = "Ninsun"
+era_ids = Array[StringName]([&"uruk"])
+actor_kind = "person"
+lineage_id = &"ninsun_household"
+lineage_name = "Ninsun's Household"
+lineage_type = "household"
+role_keys = Array[StringName]([&"petitioner", &"family_advocate"])
+metadata = {"personality":"A bride's aunt, careful with household property and unwilling to let a missing vessel become a false payment.","relationships":[{"kind":"aunt_of","actor_id":["ninsun_niece"]}]}
