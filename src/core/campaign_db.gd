@@ -5,7 +5,7 @@ const SCHEMA_VERSION: int = 2
 
 var _connection: SQLite
 var _is_open: bool = false
-var _grudge_ledger_repository: RefCounted
+var _grudge_ledger_repository: GrudgeLedgerRepository
 
 
 func open_database(database_path: String = ":memory:") -> bool:
@@ -371,7 +371,7 @@ func restore_simulation_state(campaign_id: String, rng: SimRng, clock: SimClock)
 	return rng.load_state(rng_snapshot) and clock.load_state(clock_snapshot)
 
 
-func get_grudge_ledger_repository() -> RefCounted:
+func get_grudge_ledger_repository() -> GrudgeLedgerRepository:
 	if not is_open():
 		return null
 	if _grudge_ledger_repository == null:
