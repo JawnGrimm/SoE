@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ActorDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/actor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"geme_inanna"
+display_name = "Geme-Inanna"
+era_ids = Array[StringName]([&"uruk"])
+actor_kind = "person"
+lineage_id = &"geme_suen_household"
+lineage_name = "Geme-Suen Household"
+lineage_type = "household"
+role_keys = Array[StringName]([&"npc"])
+metadata = {"personality":"Geme-Suen's daughter; curious, quick-witted, and eager to make her own place in the city.","source_note":"Character concept supplied by the game director; names are used in a representational Mesopotamian setting, not as a strict single-date cast.","relationships":[{"kind":"daughter_of","actor_id":"geme_suen"}]}
