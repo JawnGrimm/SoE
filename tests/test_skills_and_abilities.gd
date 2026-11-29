@@ -273,8 +273,36 @@ func test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks() -> void:
 	var actor_id: String = str(options["actor_id"])
 	var institution_id: String = str(options["institution_id"])
 	assert_bool(resolver.resolve_assignment(_assignment_command(context)).accepted).is_true()
-	for _assignment_index in 7:
-		assert_bool(resolver.resolve_assignment(_assignment_command(context)).accepted).is_true()
+	var career_engine: CareerEngine = context["career_engine"]
+	var empty_tags: Array[String] = []
+	for index: int in range(7):
+		var record_id: String = "skill-challenge-record-%d" % index
+		var record: Dictionary = {
+			"campaign_id": campaign_id,
+			"actor_id": actor_id,
+			"institution_id": institution_id,
+			"document_type": "ration_ledger",
+			"subject": "Accumulated ration record %d" % index,
+			"outcome": "entered",
+			"consequence": "The record remains in the storehouse archive.",
+			"created_tick": index + 1,
+			"source_work_record_id": "",
+			"is_forged": false,
+			"action_type": "stamp",
+			"payload": {"assignment_id": "grain_reckoning", "action_type": "stamp"},
+			"consequences": {"record_tags": empty_tags},
+			"record_id": record_id,
+			"era_id": "uruk",
+		}
+		assert_bool(career_engine.append_work_record(record)).is_true()
+	var pattern_context: Dictionary = resolver._context_builder.build_context(
+		campaign_id, career_id, &"uruk", actor_id, institution_id
+	)
+	pattern_context["source_work_record_id"] = "skill-challenge-record-6"
+	var generated: Array[String] = resolver._world_engine.evaluate_challenge_triggers(
+		campaign_id, &"uruk", pattern_context
+	)
+	assert_int(generated.size()).is_equal(1)
 	var rows: Array[Dictionary] = database.query(
 		"SELECT id FROM challenges WHERE campaign_id = ?;", [campaign_id]
 	)
