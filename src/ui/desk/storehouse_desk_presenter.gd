@@ -756,6 +756,7 @@ func _refresh_epics() -> void:
 	_completed_epic_hand.visible = completed_epic_count > 0
 	_set_child_control_visible(_epic_column, "CompletedEpicHeading", completed_epic_count > 0)
 
+
 func _create_card(data: DocketCardData, card_name: String) -> DocketCard:
 	var card_node: Node = DOCKET_CARD_SCENE.instantiate()
 	if not card_node is DocketCard:
