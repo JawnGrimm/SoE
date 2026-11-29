@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"counterfeit_bronze_seal"
+display_name = "Counterfeit Bronze Seal"
+description = "Counterfeit Bronze Seal — an Era I Uruk inventory item."
+item_kind = &"seal"
+max_stack = 1
+equip_slot = &"seal"
+metadata = {"forgery_actions":true}
+passive_modifiers = {"forgery_risk_delta":-0.18}
