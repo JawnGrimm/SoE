@@ -746,7 +746,7 @@ func _open_epic_dossier(epic_id: String) -> void:
 		elif stage_status == "completed":
 			history.append(
 				"Period %s · %s\n%s — %s" % [
-					str(stage_data.get("completed_tick", "unknown")),
+					str(stage_data.get("completed_period", stage_data.get("completed_tick", "unknown"))),
 					stage_name,
 					str(stage_data.get("recorded_outcome", "completed")),
 					str(stage_data.get("recorded_consequence", "")),
