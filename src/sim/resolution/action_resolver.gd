@@ -732,7 +732,7 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 			failure_code = &"option_missing"
 			failure_message = "Resolution option is not defined."
 			break
-		var context: Dictionary = _context_builder.build_context(
+		var context: Dictionary = _context_builder.build_challenge_context(
 			campaign_id, career_id, era_id, command.actor_id, institution_id
 		)
 		var condition_expr: String = str(selected_option.get("condition_expr", ""))
