@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AssignmentDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://src/data/assignment_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"ration_appeal"
+display_name = "The Ration Appeal"
+era_ids = Array[StringName]([&"uruk"])
+career_ids = Array[StringName]([&"civil"])
+institution_ids = Array[StringName]([&"storehouse"])
+required_skills = {}
+allowed_actions = Array[StringName]([&"stamp", &"forge"])
+forgery_allowed = true
+base_exposure_risk = 0.25
+precondition_expr = "res_grain >= 1"
+action_outcomes = {
+"stamp": {"official": {"xp_delta": 9, "skill_deltas": {"administration": 1}, "outcome": "petition entered", "consequence": "The household's ration appeal is entered beside the storehouse allocation."}, "hidden": {}},
+"forge": {"official": {"xp_delta": 6, "outcome": "appeal amended", "consequence": "A revised household claim is entered without a supporting witness."}, "hidden": {"record_tags": ["cooked_books", "altered_measure"]}}
+}
+metadata = {"document_type":"ration_petition", "theme":"scarcity and public obligation", "cooldown_periods":2}
