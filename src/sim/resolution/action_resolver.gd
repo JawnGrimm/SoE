@@ -94,7 +94,7 @@ func retire_succession(campaign_id: String, career_id: String, actor_id: String)
 	var minimum_periods: int = ActionValue.to_int(
 		career_definition.metadata.get("retirement_min_periods", -1)
 	)
-	if minimum_periods < 0 or _database.get_campaign_period(campaign_id) < minimum_periods:
+	if minimum_periods < 0 or _database._get_campaign_period(campaign_id) < minimum_periods:
 		return false
 	if not _database.begin_transaction():
 		return false
@@ -981,8 +981,8 @@ func advance_period(command: ActionCommand) -> ResolutionResult:
 				failure_message = "The next assignment docket could not be dealt."
 				break
 		else:
-			var next_period: int = _database.get_campaign_period(campaign_id) + amount
-			if not _database.set_campaign_period(campaign_id, next_period):
+			var next_period: int = _database._get_campaign_period(campaign_id) + amount
+			if not _database._set_campaign_period(campaign_id, next_period):
 				failure_code = &"campaign_period_advance_failed"
 				failure_message = "The campaign period could not be advanced."
 				break
