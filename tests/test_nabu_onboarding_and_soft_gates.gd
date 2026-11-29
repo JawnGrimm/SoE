@@ -457,6 +457,7 @@ func test_marshland_dialogue_ui_dispatches_to_resolver_command() -> void:
 	assert_bool(desk.configure(context)).is_true()
 	var inventory: InventoryService = desk._resolver.get_inventory_service()
 	assert_bool(inventory.add_item(campaign_id, career_id, &"silver_shekel", 1, true)).is_true()
+	var silver_before_toll: int = inventory.item_count(campaign_id, career_id, &"silver_shekel")
 	desk._maybe_start_marshland_encounter()
 	assert_bool(is_instance_valid(desk._open_file_dialogue_balloon)).is_true()
 	(
@@ -466,7 +467,9 @@ func test_marshland_dialogue_ui_dispatches_to_resolver_command() -> void:
 		. is_false()
 	)
 	assert_bool(desk._resolve_marshland_encounter("pay_toll")).is_true()
-	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(0)
+	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(
+		silver_before_toll - 1
+	)
 	var records: Array[Dictionary] = (
 		database
 		. query(
