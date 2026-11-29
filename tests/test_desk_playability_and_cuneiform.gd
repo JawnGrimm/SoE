@@ -160,7 +160,11 @@ func test_assignment_card_opens_cuneiform_dialogue_and_stamp_grants_shekel() -> 
 	assert_bool(selected_id != &"").is_true()
 	var card: DocketCard = desk.get_assignment_card(selected_id)
 	assert_object(card).is_not_null()
-	var card_data: DocketCardData = card.card_data
+	var card_data_value: Variant = card.card_data
+	assert_bool(card_data_value is DocketCardData).is_true()
+	if not card_data_value is DocketCardData:
+		return
+	var card_data: DocketCardData = card_data_value
 	assert_bool(card_data.subtitle.contains("Pay:")).is_true()
 	card.card_clicked.emit(card)
 	await get_tree().process_frame
