@@ -340,7 +340,8 @@ func build_character_sheet(
 				"unlocks_action_tag": str(ability.unlocks_action_tag),
 				"skill_bonus": ability_skill_bonus.duplicate(true),
 				"exposure_risk_delta": ability_exposure_delta,
-				"description": ability.description,
+				"effects": ability.effects.duplicate(true),
+				"modifiers": ability.modifiers.duplicate(true),
 			}
 	var equipment_sources: Array[Dictionary] = []
 	var equipment_skill_sources: Dictionary = {}
