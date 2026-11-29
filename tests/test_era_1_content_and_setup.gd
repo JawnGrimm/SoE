@@ -166,6 +166,11 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
 	var career_engine: CareerEngine = CareerEngine.new()
 	assert_bool(career_engine.configure(database, catalog)).is_true()
+	assert_bool(
+		career_engine.apply_skill_deltas(
+			"uruk-content-campaign", "uruk-content-career", {"logistics": 2}
+		)
+	).is_true()
 	_append_history_records(
 		career_engine, "uruk-content-campaign", "uruk-content-scribe", "uruk-content-storehouse", 23
 	)
