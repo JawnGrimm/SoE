@@ -272,7 +272,7 @@ func open_lineage_ledger() -> void:
 		return
 	if is_instance_valid(_lineage_ledger_window):
 		_lineage_ledger_window.position = Vector2i(24, 24)
-	_lineage_ledger_window.popup()
+		_lineage_ledger_window.popup()
 		return
 	var campaign_id: String = str(_context.get("campaign_id", ""))
 	var actor_id: String = str(_context.get("actor_id", ""))
