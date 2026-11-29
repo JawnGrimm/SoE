@@ -713,6 +713,13 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			failure_code = &"effect_failed"
 			failure_message = "Assignment effects could not be applied."
 			break
+		var era: EraDef = _catalog.eras.get(era_id)
+		if not PayProfileHelper.apply(
+			era, assignment, action_type, _inventory_service, campaign_id, career_id
+		):
+			failure_code = &"pay_profile_failed"
+			failure_message = "The authored employer compensation could not be issued."
+			break
 		var ability_effects: Dictionary = _skill_service.get_armed_effects(campaign_id, career_id)
 		if (
 			not ability_effects.is_empty()
