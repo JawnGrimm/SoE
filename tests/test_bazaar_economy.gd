@@ -179,6 +179,15 @@ func test_purchased_gear_equips_and_passive_modifiers_persist_in_sqlite() -> voi
 		&"bleached_temple_linen_tunic",
 		&"reinforced_reed_sandals",
 	]:
+		var debug_inventory: Dictionary = service.get_inventory(campaign_id, career_id)
+		print(
+			"BAZAAR EQUIP TRACE ",
+			str(item_id),
+			" count=",
+			service.item_count(campaign_id, career_id, item_id),
+			" bag=",
+			JSON.stringify(debug_inventory.get("bag", []))
+		)
 		var bag_slot: int = _find_bag_slot(service, campaign_id, career_id, item_id)
 		assert_bool(bag_slot >= 0).is_true()
 		if bag_slot >= 0:
