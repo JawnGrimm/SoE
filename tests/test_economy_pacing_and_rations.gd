@@ -419,7 +419,8 @@ func test_ration_buff_survives_save_and_clears_on_advance() -> void:
 	for button: Button in panel.find_children("*", "Button", true, false):
 		eat_button_found = eat_button_found or button.text == "Eat Ration (+1 Period Buff)"
 	assert_bool(eat_button_found).is_true()
-	panel.free()
+	panel.queue_free()
+	await get_tree().process_frame
 	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
 	assert_bool(database.save_simulation_state(campaign_id, rng, clock)).is_true()
 	assert_bool(manager.finalize_new_campaign(campaign_id)).is_true()
