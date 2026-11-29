@@ -360,7 +360,7 @@ func test_save_reload_mid_succession_and_after_descendant_activation() -> void:
 	active = database.get_active_career(campaign_id)
 	assert_str(str(active.get("actor_id", ""))).is_equal(gen2_actor)
 	assert_str(str(active.get("career_id", ""))).is_equal(gen2_career)
-	assert_int(database._get_campaign_period(campaign_id)).is_equal(24)
+	assert_int(database._get_campaign_period(campaign_id)).is_equal(60)
 	var reloaded_inventory: InventoryService = InventoryService.new()
 	assert_bool(reloaded_inventory.configure(database, catalog)).is_true()
 	(
@@ -585,7 +585,7 @@ func test_app_root_dossier_continues_as_named_heir_into_fresh_desk() -> void:
 		)
 		. is_equal("Scribe II")
 	)
-	assert_int(database._get_campaign_period(campaign_id)).is_equal(24)
+	assert_int(database._get_campaign_period(campaign_id)).is_equal(60)
 	(
 		assert_bool(
 			(app._desk.get_node("Scroll/Margin/Page/Hud/CareerLabel") as Label).text.contains(
