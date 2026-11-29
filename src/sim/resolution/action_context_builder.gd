@@ -273,13 +273,9 @@ func build_character_sheet(
 		if payload_value is Dictionary:
 			actor_payload = payload_value
 	var origin_id: String = str(actor_payload.get("origin_id", ""))
-	var answers: Dictionary = ActionValue.to_dictionary(
-		actor_payload.get("backstory_answers", {})
-	)
+	var answers: Dictionary = ActionValue.to_dictionary(actor_payload.get("backstory_answers", {}))
 	var origin_data: Dictionary = _find_origin(era, origin_id)
-	var origin_modifiers: Dictionary = ActionValue.to_dictionary(
-		origin_data.get("modifiers", {})
-	)
+	var origin_modifiers: Dictionary = ActionValue.to_dictionary(origin_data.get("modifiers", {}))
 	var origin_skill_deltas: Dictionary = ActionValue.to_dictionary(
 		origin_modifiers.get("skill_deltas", {})
 	)
@@ -288,9 +284,7 @@ func build_character_sheet(
 	var tree_skill_sources: Dictionary = {}
 	var tree_exposure_sources: Array[Dictionary] = []
 	var tree_object: TKSkills = (
-		_skill_service.get_skills(campaign_id, career_id)
-		if _skill_service != null
-		else null
+		_skill_service.get_skills(campaign_id, career_id) if _skill_service != null else null
 	)
 	if tree_object != null:
 		for tree: TKSkillTree in tree_object.trees:
@@ -306,9 +300,7 @@ func build_character_sheet(
 					if effect_name.begins_with("skill_"):
 						var skill_name: String = effect_name.trim_prefix("skill_")
 						var sources: Array = tree_skill_sources.get(skill_name, [])
-						sources.append(
-							{"label": "Tree · %s" % node.title, "amount": effect_amount}
-						)
+						sources.append({"label": "Tree · %s" % node.title, "amount": effect_amount})
 						tree_skill_sources[skill_name] = sources
 					elif effect_name == "exposure_risk_reduction":
 						tree_exposure_sources.append(
@@ -370,8 +362,7 @@ func build_character_sheet(
 				for modifier_key: Variant in item.passive_modifiers:
 					var modifier_name: String = str(modifier_key)
 					var modifier_amount: float = (
-						ActionValue.to_float(item.passive_modifiers[modifier_key])
-						* float(amount)
+						ActionValue.to_float(item.passive_modifiers[modifier_key]) * float(amount)
 					)
 					if modifier_name.begins_with("skill_bonus_"):
 						var skill_name: String = modifier_name.trim_prefix("skill_bonus_")
@@ -401,12 +392,15 @@ func build_character_sheet(
 					)
 					if bag_item == null:
 						continue
-					equipment_sources.append(
-						{
-							"name": bag_item.display_name,
-							"amount": ActionValue.to_int(bag_stack.get("amount", 1)),
-							"status": "Satchel",
-						}
+					(
+						equipment_sources
+						. append(
+							{
+								"name": bag_item.display_name,
+								"amount": ActionValue.to_int(bag_stack.get("amount", 1)),
+								"status": "Satchel",
+							}
+						)
 					)
 			active_buffs = _inventory_service._get_active_period_buffs(campaign_id, career_id)
 	var buff_skill_sources: Dictionary = {}
@@ -421,14 +415,10 @@ func build_character_sheet(
 			if modifier_name.begins_with("skill_bonus_"):
 				var skill_name: String = modifier_name.trim_prefix("skill_bonus_")
 				var sources: Array = buff_skill_sources.get(skill_name, [])
-				sources.append(
-					{"label": buff_name, "amount": modifier_amount}
-				)
+				sources.append({"label": buff_name, "amount": modifier_amount})
 				buff_skill_sources[skill_name] = sources
 			elif modifier_name == "exposure_risk_delta":
-				buff_exposure_sources.append(
-					{"label": buff_name, "amount": modifier_amount}
-				)
+				buff_exposure_sources.append({"label": buff_name, "amount": modifier_amount})
 	var skill_rows: Array[Dictionary] = []
 	var core_skills: Array[Dictionary] = [
 		{"id": "accounting", "label": "Accounting"},
@@ -447,11 +437,14 @@ func build_character_sheet(
 		)
 		var sources: Array[Dictionary] = []
 		if origin_amount != 0:
-			sources.append(
-				{
-					"label": "Origin · %s" % str(origin_data.get("display_name", origin_id)),
-					"amount": origin_amount,
-				}
+			(
+				sources
+				. append(
+					{
+						"label": "Origin · %s" % str(origin_data.get("display_name", origin_id)),
+						"amount": origin_amount,
+					}
+				)
 			)
 		if background_amount != 0:
 			sources.append({"label": "Apprenticeship", "amount": background_amount})
@@ -461,27 +454,34 @@ func build_character_sheet(
 			sources.append(source)
 		if ability_skill_bonus.has(key):
 			sources.append(
-				{"label": "Ability · %s" % str(armed_ability.get("name", "Armed Ability")),
-				"amount": ActionValue.to_float(ability_skill_bonus[key])}
+				{
+					"label": "Ability · %s" % str(armed_ability.get("name", "Armed Ability")),
+					"amount": ActionValue.to_float(ability_skill_bonus[key])
+				}
 			)
 		for source: Dictionary in equipment_skill_sources.get(key, []):
 			sources.append(source)
 		for source: Dictionary in buff_skill_sources.get(key, []):
 			sources.append(source)
-		skill_rows.append(
-			{
-				"id": key,
-				"label": str(skill_data["label"]),
-				"value": ActionValue.to_int(context.get("skill_%s" % key, 0)),
-				"sources": sources,
-			}
+		(
+			skill_rows
+			. append(
+				{
+					"id": key,
+					"label": str(skill_data["label"]),
+					"value": ActionValue.to_int(context.get("skill_%s" % key, 0)),
+					"sources": sources,
+				}
+			)
 		)
 	var exposure_sources: Array[Dictionary] = []
 	exposure_sources.append_array(tree_exposure_sources)
 	if not armed_ability.is_empty() and ability_exposure_delta != 0.0:
 		exposure_sources.append(
-			{"label": "Ability · %s" % str(armed_ability.get("name", "")),
-			"amount": ability_exposure_delta}
+			{
+				"label": "Ability · %s" % str(armed_ability.get("name", "")),
+				"amount": ability_exposure_delta
+			}
 		)
 	exposure_sources.append_array(equipment_exposure_sources)
 	exposure_sources.append_array(buff_exposure_sources)
@@ -492,9 +492,7 @@ func build_character_sheet(
 		if amount == 0.0:
 			continue
 		var prefix: String = "+" if amount > 0.0 else ""
-		traits.append(
-			"%s %s%s" % [str(key).replace("_", " ").capitalize(), prefix, str(amount)]
-		)
+		traits.append("%s %s%s" % [str(key).replace("_", " ").capitalize(), prefix, str(amount)])
 	var backgrounds: Array[String] = _background_labels(era, answers)
 	return {
 		"origin_name": str(origin_data.get("display_name", origin_id)),
