@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1")
 base_folder = "res://tests/fixtures"
-includes = Array[String](["era_fixture.tres", "career_fixture.tres", "institution_fixture.tres", "assignment_fixture.tres", "challenge_fixture.tres", "epic_fixture.tres"])
+includes = Array[String](["era.tres", "career.tres", "institution.tres", "assignment.tres", "challenge.tres", "epic.tres"])
 excludes = Array[String](["fixture_group.tres"])
