@@ -171,8 +171,19 @@ func _ensure_grain(database: CampaignDB, campaign_id: String, institution_id: St
 
 func test_docket_mix_deals_two_slips_one_errand_and_one_commission() -> void:
 	var catalog: ContentCatalog = _load_catalog()
-	catalog.assignments[&"boundary_stone"].size = &"commission"
-	catalog.assignments[&"missing_witness"].size = &"errand"
+	var commission: AssignmentDef = catalog.assignments[&"boundary_stone"]
+	_make_boundary_commission(commission)
+	var errand: AssignmentDef = catalog.assignments[&"missing_witness"]
+	errand.size = &"errand"
+	errand.deadline_periods = 2
+	errand.beats = [
+		{
+			"id": "hear_petitioner",
+			"label": "Hear the petitioner",
+			"beat_kind": "dialogue",
+			"grants_pieces": ["petition_copy"],
+		}
+	]
 	var database: CampaignDB = CampaignDB.new()
 	assert_bool(database.open_database()).is_true()
 	var options: Dictionary = _create_campaign(database, catalog, "open-file-mix")
