@@ -419,7 +419,9 @@ func _validate_assignment_details(
 		if assignment.deadline_periods < 1:
 			errors.append("Assignment %s non-Slip deadline_periods must be > 0." % assignment.id)
 		if assignment.beats.is_empty():
-			errors.append("Assignment %s non-Slip definitions require at least one beat." % assignment.id)
+			errors.append(
+				"Assignment %s non-Slip definitions require at least one beat." % assignment.id
+			)
 
 	var beat_ids: Dictionary[String, bool] = {}
 	for beat_index: int in range(assignment.beats.size()):
@@ -436,13 +438,15 @@ func _validate_assignment_details(
 		if beat_kind not in ["dialogue", "travel", "inspect", "check"]:
 			errors.append("%s beat_kind must be dialogue, travel, inspect, or check." % prefix)
 		var location_id: String = str(beat.get("location_id", "")).strip_edges()
-		if not location_id.is_empty() and not _assignment_has_location(
-			assignment, catalog, location_id
+		if (
+			not location_id.is_empty()
+			and not _assignment_has_location(assignment, catalog, location_id)
 		):
 			errors.append("%s references unknown location_id %s." % [prefix, location_id])
 		var dialogue_path: String = str(beat.get("dialogue_path", "")).strip_edges()
-		if not dialogue_path.is_empty() and not (
-			ResourceLoader.exists(dialogue_path) or FileAccess.file_exists(dialogue_path)
+		if (
+			not dialogue_path.is_empty()
+			and not (ResourceLoader.exists(dialogue_path) or FileAccess.file_exists(dialogue_path))
 		):
 			errors.append("%s dialogue_path does not exist: %s." % [prefix, dialogue_path])
 		var requires_value: Variant = beat.get("requires_expr", "")

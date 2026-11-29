@@ -479,11 +479,7 @@ func _build_skill_checks(required_skills: Dictionary, context: Dictionary) -> Ar
 	return checks
 
 
-
-
-func _preview_margin_options(
-	assignment: AssignmentDef, context: Dictionary
-) -> Array[Dictionary]:
+func _preview_margin_options(assignment: AssignmentDef, context: Dictionary) -> Array[Dictionary]:
 	var previews: Array[Dictionary] = []
 	for margin: Dictionary in assignment.margin_options:
 		var condition: Dictionary = _evaluate_margin(margin, context)
@@ -491,13 +487,17 @@ func _preview_margin_options(
 			ActionValue.to_bool(condition.get("ok", false))
 			and ActionValue.to_bool(condition.get("value", false))
 		)
-		previews.append(
-			{
-				"id": str(margin.get("id", "")),
-				"label": str(margin.get("label", margin.get("id", "Margin"))),
-				"available": available,
-				"reason": "" if available else "Requires a skill, tool, or circumstance you lack.",
-			}
+		(
+			previews
+			. append(
+				{
+					"id": str(margin.get("id", "")),
+					"label": str(margin.get("label", margin.get("id", "Margin"))),
+					"available": available,
+					"reason":
+					"" if available else "Requires a skill, tool, or circumstance you lack.",
+				}
+			)
 		)
 	return previews
 
@@ -527,7 +527,9 @@ func _merge_margin_effects(base_effects: Dictionary, margin: Dictionary) -> Dict
 				+ ActionValue.to_float(margin_value)
 			)
 	for delta_key: String in ["skill_deltas", "resource_deltas", "actor_attribute_deltas"]:
-		var merged: Dictionary = ActionValue.to_dictionary(result.get(delta_key, {})).duplicate(true)
+		var merged: Dictionary = ActionValue.to_dictionary(result.get(delta_key, {})).duplicate(
+			true
+		)
 		var additions: Dictionary = ActionValue.to_dictionary(margin_effects.get(delta_key, {}))
 		for key: Variant in additions:
 			merged[str(key)] = (
@@ -551,13 +553,21 @@ func _merge_margin_effects(base_effects: Dictionary, margin: Dictionary) -> Dict
 	if not record_tags.is_empty():
 		result["record_tags"] = record_tags
 	for key: Variant in margin_effects:
-		if str(key) in [
-			"xp_delta", "exposure_risk_delta", "skill_deltas",
-			"resource_deltas", "actor_attribute_deltas", "record_tags"
-		]:
+		if (
+			str(key)
+			in [
+				"xp_delta",
+				"exposure_risk_delta",
+				"skill_deltas",
+				"resource_deltas",
+				"actor_attribute_deltas",
+				"record_tags"
+			]
+		):
 			continue
 		result[key] = margin_effects[key]
 	return result
+
 
 func _ability_preview(context: Dictionary) -> Dictionary:
 	var ability_id: StringName = StringName(str(context.get("armed_ability_id", "")))
@@ -1021,8 +1031,11 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			failure_code = &"docket_update_failed"
 			failure_message = "Could not update the current assignment docket."
 			break
-		if assignment.size != &"slip" and not _open_file_service.close_open_file(
-			campaign_id, career_id, assignment_id, open_file_id
+		if (
+			assignment.size != &"slip"
+			and not _open_file_service.close_open_file(
+				campaign_id, career_id, assignment_id, open_file_id
+			)
 		):
 			failure_code = &"open_file_close_failed"
 			failure_message = "The resolved Open File could not be closed."

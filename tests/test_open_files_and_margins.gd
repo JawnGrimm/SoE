@@ -65,9 +65,7 @@ func _make_boundary_commission(assignment: AssignmentDef, deadline: int = 3) -> 
 			"label": "Find the second witness",
 			"beat_kind": "dialogue",
 			"location_id": "outer_village",
-			"requires_expr": (
-				"piece_petition_copy == true && file_flag_petitioner_spoken == true"
-			),
+			"requires_expr": "piece_petition_copy == true && file_flag_petitioner_spoken == true",
 			"grants_pieces": ["witness_mark"],
 			"grants_flags": {"witness_located": true},
 		},
@@ -89,12 +87,15 @@ func _set_current_docket(
 	state["docket_era_id"] = "uruk"
 	state["docket_institution_id"] = institution_id
 	state["docket_location_id"] = "storehouse"
-	assert_bool(
-		database.execute(
-			"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
-			[JSON.stringify(state), campaign_id, career_id]
+	(
+		assert_bool(
+			database.execute(
+				"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+				[JSON.stringify(state), campaign_id, career_id]
+			)
 		)
-	).is_true()
+		. is_true()
+	)
 
 
 func _advance_period(
@@ -128,31 +129,44 @@ func _margin_option(preview: Dictionary, margin_id: String) -> Dictionary:
 	return {}
 
 
-func _ensure_grain(
-	database: CampaignDB, campaign_id: String, institution_id: String
-) -> void:
-	var rows: Array[Dictionary] = database.query(
-		"""SELECT id FROM institutional_resources
+func _ensure_grain(database: CampaignDB, campaign_id: String, institution_id: String) -> void:
+	var rows: Array[Dictionary] = (
+		database
+		. query(
+			"""SELECT id FROM institutional_resources
 		WHERE campaign_id = ? AND institution_id = ? AND resource_key = 'grain';""",
-		[campaign_id, institution_id]
+			[campaign_id, institution_id]
+		)
 	)
 	if rows.is_empty():
-		assert_bool(
-			database.execute(
-				"""INSERT INTO institutional_resources(
+		(
+			assert_bool(
+				(
+					database
+					. execute(
+						"""INSERT INTO institutional_resources(
 				id, campaign_id, institution_id, resource_key, quantity, resource_payload_json
 				) VALUES (?, ?, ?, 'grain', 20, '{}');""",
-				[campaign_id + "-grain", campaign_id, institution_id]
+						[campaign_id + "-grain", campaign_id, institution_id]
+					)
+				)
 			)
-		).is_true()
+			. is_true()
+		)
 	else:
-		assert_bool(
-			database.execute(
-				"""UPDATE institutional_resources SET quantity = 20
+		(
+			assert_bool(
+				(
+					database
+					. execute(
+						"""UPDATE institutional_resources SET quantity = 20
 				WHERE campaign_id = ? AND institution_id = ? AND resource_key = 'grain';""",
-				[campaign_id, institution_id]
+						[campaign_id, institution_id]
+					)
+				)
 			)
-		).is_true()
+			. is_true()
+		)
 
 
 func test_docket_mix_deals_two_slips_one_errand_and_one_commission() -> void:
@@ -177,9 +191,9 @@ func test_docket_mix_deals_two_slips_one_errand_and_one_commission() -> void:
 	var size_counts: Dictionary = {"slip": 0, "errand": 0, "commission": 0}
 	for assignment_id: StringName in docket:
 		var assignment: AssignmentDef = catalog.assignments[assignment_id]
-		size_counts[str(assignment.size)] = ActionValue.to_int(
-			size_counts.get(str(assignment.size), 0)
-		) + 1
+		size_counts[str(assignment.size)] = (
+			ActionValue.to_int(size_counts.get(str(assignment.size), 0)) + 1
+		)
 	assert_int(size_counts["slip"]).is_equal(2)
 	assert_int(size_counts["errand"]).is_equal(1)
 	assert_int(size_counts["commission"]).is_equal(1)
@@ -212,17 +226,32 @@ func test_open_file_beats_are_location_and_piece_gated_and_survive_period_advanc
 	var storehouse_context: Dictionary = resolver._context_builder.build_context(
 		campaign_id, career_id, &"uruk", str(options["actor_id"]), institution_id
 	)
-	assert_bool(service.complete_beat(
-		campaign_id, career_id, assignment.id, "find_witness", storehouse_context
-	)).is_false()
-	assert_bool(service.complete_beat(
-		campaign_id, career_id, assignment.id, "hear_petitioner", storehouse_context
-	)).is_true()
+	(
+		assert_bool(
+			service.complete_beat(
+				campaign_id, career_id, assignment.id, "find_witness", storehouse_context
+			)
+		)
+		. is_false()
+	)
+	(
+		assert_bool(
+			service.complete_beat(
+				campaign_id, career_id, assignment.id, "hear_petitioner", storehouse_context
+			)
+		)
+		. is_true()
+	)
 	var premature_context: Dictionary = storehouse_context.duplicate(true)
 	premature_context["current_location_id"] = "outer_village"
-	assert_bool(service.complete_beat(
-		campaign_id, career_id, assignment.id, "find_witness", premature_context
-	)).is_false()
+	(
+		assert_bool(
+			service.complete_beat(
+				campaign_id, career_id, assignment.id, "find_witness", premature_context
+			)
+		)
+		. is_false()
+	)
 
 	var advanced: ResolutionResult = _advance_period(resolver, options)
 	assert_bool(advanced.accepted).is_true()
@@ -235,9 +264,12 @@ func test_open_file_beats_are_location_and_piece_gated_and_survive_period_advanc
 	assert_bool(ActionValue.to_bool(injected.get("file_flag_petitioner_spoken", false))).is_true()
 	assert_bool(ActionValue.to_bool(injected.get("beat_complete_hear_petitioner", false))).is_true()
 	injected["current_location_id"] = "outer_village"
-	assert_bool(service.complete_beat(
-		campaign_id, career_id, assignment.id, "find_witness", injected
-	)).is_true()
+	(
+		assert_bool(
+			service.complete_beat(campaign_id, career_id, assignment.id, "find_witness", injected)
+		)
+		. is_true()
+	)
 	assert_bool(service.is_ready_to_resolve(campaign_id, career_id, assignment.id)).is_true()
 	assert_bool(database.close_database()).is_true()
 
@@ -261,16 +293,20 @@ func test_expired_open_file_creates_negligence_record_and_grudge() -> void:
 	var resolver: ActionResolver = ActionResolver.new()
 	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
 	var service: OpenFileService = resolver.get_open_file_service()
-	assert_bool(
-		service.accept_open_file(campaign_id, career_id, assignment.id).is_empty()
-	).is_false()
+	(
+		assert_bool(service.accept_open_file(campaign_id, career_id, assignment.id).is_empty())
+		. is_false()
+	)
 	var advanced: ResolutionResult = _advance_period(resolver, options)
 	assert_bool(advanced.accepted).is_true()
 	assert_int(service.get_open_files(campaign_id, career_id).size()).is_equal(0)
-	var records: Array[Dictionary] = database.query(
-		"""SELECT outcome, document_type, payload_json FROM work_records
+	var records: Array[Dictionary] = (
+		database
+		. query(
+			"""SELECT outcome, document_type, payload_json FROM work_records
 		WHERE campaign_id = ? AND document_type = 'negligence_notice';""",
-		[campaign_id]
+			[campaign_id]
+		)
 	)
 	assert_int(records.size()).is_equal(1)
 	assert_str(str(records[0].get("outcome", ""))).is_equal("expired")
@@ -281,7 +317,10 @@ func test_expired_open_file_creates_negligence_record_and_grudge() -> void:
 	assert_int(ledger_rows.size()).is_equal(1)
 	assert_str(str(ledger_rows[0].get("event_kind", ""))).is_equal("open_file_negligence")
 	assert_int(ActionValue.to_int(ledger_rows[0].get("grudge_weight", 0))).is_equal(1)
-	assert_int(database.get_grudge_ledger_repository().get_cumulative_audit_heat(campaign_id)).is_equal(1)
+	(
+		assert_int(database.get_grudge_ledger_repository().get_cumulative_audit_heat(campaign_id))
+		. is_equal(1)
+	)
 	assert_bool(database.close_database()).is_true()
 
 
@@ -310,7 +349,9 @@ func test_save_manager_round_trips_mid_commission_open_file() -> void:
 	)
 	var service: OpenFileService = OpenFileService.new()
 	assert_bool(service.configure(database, catalog, career_engine)).is_true()
-	var opened: Dictionary = service.accept_open_file(campaign_id, str(options["career_id"]), assignment.id)
+	var opened: Dictionary = service.accept_open_file(
+		campaign_id, str(options["career_id"]), assignment.id
+	)
 	assert_bool(opened.is_empty()).is_false()
 	var actor_context: Dictionary = {
 		"current_location_id": "storehouse",
@@ -318,11 +359,18 @@ func test_save_manager_round_trips_mid_commission_open_file() -> void:
 		"institution_id": str(options["institution_id"]),
 		"clock_tick": 0,
 	}
-	assert_bool(
-		service.complete_beat(
-			campaign_id, str(options["career_id"]), assignment.id, "hear_petitioner", actor_context
+	(
+		assert_bool(
+			service.complete_beat(
+				campaign_id,
+				str(options["career_id"]),
+				assignment.id,
+				"hear_petitioner",
+				actor_context
+			)
 		)
-	).is_true()
+		. is_true()
+	)
 	assert_bool(manager.finalize_new_campaign(campaign_id)).is_true()
 	assert_bool(manager.close_database()).is_true()
 	database = manager.load_campaign(campaign_id)
@@ -360,21 +408,29 @@ func test_slip_margin_requires_skill_and_equipped_stylus_and_records_effects() -
 	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
 	var career_engine: CareerEngine = CareerEngine.new()
 	assert_bool(career_engine.configure(database, catalog)).is_true()
-	assert_bool(career_engine.apply_skill_deltas(campaign_id, career_id, {"accounting": -20})).is_true()
+	(
+		assert_bool(career_engine.apply_skill_deltas(campaign_id, career_id, {"accounting": -20}))
+		. is_true()
+	)
 	var inventory: InventoryService = resolver.get_inventory_service()
 	if inventory.is_equipped(campaign_id, career_id, &"reed_stylus_sharpened"):
 		assert_bool(inventory.unequip(campaign_id, career_id, &"stylus")).is_true()
 	assert_bool(inventory.has_item(campaign_id, career_id, &"reed_stylus_sharpened")).is_true()
-	assert_bool(career_engine.apply_skill_deltas(campaign_id, career_id, {"accounting": 5})).is_true()
-	var gear_locked_preview: Dictionary = resolver.preview_assignment_actions(
-		campaign_id,
-		career_id,
-		str(options["actor_id"]),
-		&"uruk",
-		institution_id,
-		assignment.id
+	(
+		assert_bool(career_engine.apply_skill_deltas(campaign_id, career_id, {"accounting": 5}))
+		. is_true()
 	)
-	assert_bool(ActionValue.to_bool(_margin_option(gear_locked_preview, "quiet_recount").get("available", false))).is_false()
+	var gear_locked_preview: Dictionary = resolver.preview_assignment_actions(
+		campaign_id, career_id, str(options["actor_id"]), &"uruk", institution_id, assignment.id
+	)
+	(
+		assert_bool(
+			ActionValue.to_bool(
+				_margin_option(gear_locked_preview, "quiet_recount").get("available", false)
+			)
+		)
+		. is_false()
+	)
 	var inventory_state: Dictionary = inventory.get_inventory(campaign_id, career_id)
 	var bag_value: Variant = inventory_state.get("bag", [])
 	var bag: Array = bag_value if bag_value is Array else []
@@ -389,14 +445,16 @@ func test_slip_margin_requires_skill_and_equipped_stylus_and_records_effects() -
 	assert_int(stylus_slot).is_greater_equal(0)
 	assert_bool(inventory.equip(campaign_id, career_id, stylus_slot)).is_true()
 	var available_preview: Dictionary = resolver.preview_assignment_actions(
-		campaign_id,
-		career_id,
-		str(options["actor_id"]),
-		&"uruk",
-		institution_id,
-		assignment.id
+		campaign_id, career_id, str(options["actor_id"]), &"uruk", institution_id, assignment.id
 	)
-	assert_bool(ActionValue.to_bool(_margin_option(available_preview, "quiet_recount").get("available", false))).is_true()
+	(
+		assert_bool(
+			ActionValue.to_bool(
+				_margin_option(available_preview, "quiet_recount").get("available", false)
+			)
+		)
+		. is_true()
+	)
 	_set_current_docket(
 		database, career_engine, campaign_id, career_id, institution_id, assignment.id
 	)
@@ -430,9 +488,7 @@ func test_slip_margin_requires_skill_and_equipped_stylus_and_records_effects() -
 	var record_payload: Dictionary = payload_value if payload_value is Dictionary else {}
 	assert_str(str(record_payload.get("margin_id", ""))).is_equal("quiet_recount")
 	var consequence_tags_value: Variant = record_payload.get("record_tags", [])
-	var consequence_tags: Array = (
-		consequence_tags_value if consequence_tags_value is Array else []
-	)
+	var consequence_tags: Array = consequence_tags_value if consequence_tags_value is Array else []
 	assert_bool(consequence_tags.has("margin:quiet_recount")).is_true()
 	var consequences: Dictionary = ActionValue.to_dictionary(record_payload.get("consequences", {}))
 	assert_float(ActionValue.to_float(consequences.get("exposure_risk_delta", 0.0))).is_equal(-0.10)

@@ -53,8 +53,9 @@ func get_current_docket(
 		var stored: Array[StringName] = []
 		for item: Variant in stored_value:
 			var assignment_id: StringName = StringName(str(item))
-			if _catalog.assignments.has(assignment_id) and not active_assignments.has(
-				str(assignment_id)
+			if (
+				_catalog.assignments.has(assignment_id)
+				and not active_assignments.has(str(assignment_id))
 			):
 				stored.append(assignment_id)
 		return stored
@@ -111,9 +112,7 @@ func advance_period(
 	file_context["era_id"] = str(era_id)
 	file_context["institution_id"] = institution_id
 	file_context["clock_tick"] = ActionValue.to_int(context.get("clock_tick", 0))
-	if not _open_file_service.tick_open_files(
-		campaign_id, career_id, advance_amount, file_context
-	):
+	if not _open_file_service.tick_open_files(campaign_id, career_id, advance_amount, file_context):
 		return false
 	career = _career_engine.get_career(campaign_id, career_id)
 	if career.is_empty():
@@ -257,7 +256,11 @@ func _draw_docket(
 					if dealt.size() >= docket_size or selected_for_size >= quota:
 						break
 					var candidate: AssignmentDef = _catalog.assignments.get(candidate_id)
-					if candidate == null or str(candidate.size) != size_key or dealt.has(candidate_id):
+					if (
+						candidate == null
+						or str(candidate.size) != size_key
+						or dealt.has(candidate_id)
+					):
 						continue
 					dealt.append(candidate_id)
 					selected_for_size += 1

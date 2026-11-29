@@ -121,7 +121,9 @@ func can_complete_beat(
 		var required_location: String = str(beat.get("location_id", ""))
 		var current_location: String = str(context.get("current_location_id", ""))
 		if not required_location.is_empty() and required_location != current_location:
-			result["reason"] = "Travel to %s to work this beat." % required_location.replace("_", " ")
+			result["reason"] = (
+				"Travel to %s to work this beat." % required_location.replace("_", " ")
+			)
 			return result
 		var expression: String = str(beat.get("requires_expr", ""))
 		if not expression.is_empty():
@@ -140,6 +142,8 @@ func can_complete_beat(
 		return result
 	result["reason"] = "The requested beat is not part of this assignment."
 	return result
+
+
 # gdlint: enable=max-returns
 
 
@@ -183,7 +187,9 @@ func complete_beat(
 				if not piece_id.is_empty() and not pieces.has(piece_id):
 					pieces.append(piece_id)
 		file["collected_pieces"] = pieces
-		var flags: Dictionary = ActionValue.to_dictionary(file.get("file_flags", {})).duplicate(true)
+		var flags: Dictionary = ActionValue.to_dictionary(file.get("file_flags", {})).duplicate(
+			true
+		)
 		var grants_flags: Dictionary = ActionValue.to_dictionary(beat.get("grants_flags", {}))
 		for flag_key: Variant in grants_flags:
 			flags[str(flag_key)] = grants_flags[flag_key]
@@ -269,8 +275,8 @@ func tick_open_files(
 		var assignment_id: StringName = StringName(str(file.get("assignment_id", "")))
 		var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
 		var subject: String = assignment.display_name if assignment != null else str(assignment_id)
-		var record_id: String = "neglect-%s" % str(file.get("file_id", assignment_id)).replace(
-			":", "-"
+		var record_id: String = (
+			"neglect-%s" % str(file.get("file_id", assignment_id)).replace(":", "-")
 		)
 		var petitioner_id: String = (
 			str(assignment.metadata.get("petitioner_id", "")) if assignment != null else ""
@@ -292,7 +298,8 @@ func tick_open_files(
 			"source_work_record_id": "",
 			"is_forged": false,
 			"action_type": "neglect",
-			"payload": {
+			"payload":
+			{
 				"assignment_id": str(assignment_id),
 				"open_file_id": str(file.get("file_id", "")),
 				"opened_period": ActionValue.to_int(file.get("opened_period", period)),
@@ -309,17 +316,20 @@ func tick_open_files(
 			if own_transaction:
 				_database.rollback_transaction()
 			return false
-		if not _grudge_ledger.register_grudge(
-			{
-				"id": "grudge-%s" % record_id,
-				"campaign_id": campaign_id,
-				"work_record_id": record_id,
-				"petitioner_id": petitioner_id,
-				"institution_id": str(context.get("institution_id", "")),
-				"event_kind": "open_file_negligence",
-				"grudge_weight": 1,
-				"created_period": period,
-			}
+		if not (
+			_grudge_ledger
+			. register_grudge(
+				{
+					"id": "grudge-%s" % record_id,
+					"campaign_id": campaign_id,
+					"work_record_id": record_id,
+					"petitioner_id": petitioner_id,
+					"institution_id": str(context.get("institution_id", "")),
+					"event_kind": "open_file_negligence",
+					"grudge_weight": 1,
+					"created_period": period,
+				}
+			)
 		):
 			if own_transaction:
 				_database.rollback_transaction()
