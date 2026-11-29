@@ -171,6 +171,12 @@ func test_campaign_start_opens_nabu_errand_and_supervisor_lifts_curfew_after_thr
 		campaign_id, career_id, &"onboarding_grain_bay"
 	)
 	assert_bool(open_file.is_empty()).is_false()
+	var docket: DocketService = resolver.get_docket_service()
+	var daily_docket: Array[StringName] = docket.get_current_docket(
+		campaign_id, career_id, &"uruk", str(context["institution_id"]),
+		_build_context(context, resolver)
+	)
+	assert_bool(daily_docket.has(&"onboarding_grain_bay")).is_false()
 	assert_bool(service.is_ready_to_resolve(
 		campaign_id, career_id, &"onboarding_grain_bay", str(open_file.get("file_id", ""))
 	)).is_false()
