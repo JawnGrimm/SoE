@@ -92,15 +92,20 @@ func preview_options(
 								for check: Dictionary in skill_checks:
 									if not ActionValue.to_bool(check.get("passed", false)):
 										available = false
-										reason = str(check.get("text", "A required skill is missing."))
+										reason = str(
+											check.get("text", "A required skill is missing.")
+										)
 										break
 								if not condition_expr.is_empty():
 									var condition: Dictionary = _evaluator.evaluate_boolean(
 										condition_expr, context
 									)
-									available = available and (
-										ActionValue.to_bool(condition.get("ok", false))
-										and ActionValue.to_bool(condition.get("value", false))
+									available = (
+										available
+										and (
+											ActionValue.to_bool(condition.get("ok", false))
+											and ActionValue.to_bool(condition.get("value", false))
+										)
 									)
 								if not available and reason.is_empty():
 									reason = "The conditions for this resolution are not met."
@@ -150,16 +155,19 @@ func _build_skill_checks(required_skills: Dictionary, context: Dictionary) -> Ar
 			status = "— Need %d more" % shortfall
 		else:
 			status = "— Invalid requirement"
-		checks.append(
-			{
-				"key": key,
-				"label": label,
-				"current": current,
-				"required": required,
-				"passed": passed,
-				"shortfall": shortfall,
-				"text": "[%s %d %s]" % [label, required, status],
-			}
+		(
+			checks
+			. append(
+				{
+					"key": key,
+					"label": label,
+					"current": current,
+					"required": required,
+					"passed": passed,
+					"shortfall": shortfall,
+					"text": "[%s %d %s]" % [label, required, status],
+				}
+			)
 		)
 	return checks
 
@@ -183,13 +191,18 @@ func _ability_preview(context: Dictionary) -> Dictionary:
 	for key: Variant in skill_bonus:
 		var amount: int = ActionValue.to_int(skill_bonus[key])
 		if amount != 0:
-			effects.append(
-				"%s%s %s"
-				% [
-					"+" if amount > 0 else "",
-					str(amount),
-					str(key).replace("_", " ").capitalize(),
-				]
+			(
+				effects
+				. append(
+					(
+						"%s%s %s"
+						% [
+							"+" if amount > 0 else "",
+							str(amount),
+							str(key).replace("_", " ").capitalize(),
+						]
+					)
+				)
 			)
 	var exposure: float = (
 		ability.exposure_risk_delta
@@ -197,19 +210,18 @@ func _ability_preview(context: Dictionary) -> Dictionary:
 	)
 	if exposure != 0.0:
 		effects.append(
-			"%s%d%% Exposure Risk"
-			% ["−" if exposure < 0.0 else "+", roundi(absf(exposure) * 100.0)]
+			(
+				"%s%d%% Exposure Risk"
+				% ["−" if exposure < 0.0 else "+", roundi(absf(exposure) * 100.0)]
+			)
 		)
 	if not ability.unlocks_action_tag.is_empty():
 		effects.append("Enables %s action" % str(ability.unlocks_action_tag).replace("_", " "))
 	return {
 		"id": str(ability.id),
 		"name": ability.display_name,
-		"summary": (
-			" · ".join(effects)
-			if not effects.is_empty()
-			else str(ability.effect_kind).capitalize()
-		),
+		"summary":
+		" · ".join(effects) if not effects.is_empty() else str(ability.effect_kind).capitalize(),
 		"effect_kind": str(ability.effect_kind),
 	}
 
