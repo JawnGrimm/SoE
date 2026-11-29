@@ -1,0 +1,13 @@
+~ start
+if read_context("marshland_authority") == true:
+	Iddin-Sin: That is a proper pair of sandals, or a proper seal, or a proper reason to be here. Which is it?
+	Warad-Sin: He has someone behind him. Best ask what he needs before we name a price.
+	Rim-Sin: Hah. At least this clerk knows where the mud ends.
+	Narrator: Iddin-Sin and his brothers weigh your footing, standing, and backing. They decide that this visit will not be an easy toll.
+else:
+	Iddin-Sin: Look at this. A barefoot tablet-carrier with a city seal and no sense about where to put his feet.
+	Warad-Sin: Rank zero, no sandals, no watch at his back. The marsh has its own measure.
+	Rim-Sin: Pay the crossing toll or turn around before the reeds take your sandals—which you do not have.
+	Narrator: Their intimidation is not a command you can answer. You can lose a ration, pay a toll, or retreat to the city gate.
+do complete_current_beat()
+=> END
