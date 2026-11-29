@@ -5,10 +5,10 @@ signal pause_requested
 signal career_end_requested(dossier: Dictionary)
 
 const DOCKET_CARD_SCENE: PackedScene = preload("res://src/ui/desk/docket_card.tscn")
+const ASSIGNMENT_DIALOGUE_SCENE: PackedScene = preload("res://src/ui/desk/assignment_dialogue_modal.tscn")
 const EPIC_DOSSIER_SCENE: PackedScene = preload("res://src/ui/desk/epic_dossier_panel.tscn")
 const DESK_STAGE_PATH: NodePath = ^"Scroll/Margin/Page/StageContainer/SubViewport/DeskStage"
 const ASSIGNMENT_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/AssignmentColumn/AssignmentHand"
-const ASSIGNMENT_SLOT_PATH: NodePath = ^"Scroll/Margin/Page/Columns/AssignmentColumn/AssignmentSlot"
 const CHALLENGE_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeHand"
 const CHALLENGE_SLOT_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeSlot"
 const ACTIVE_EPIC_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHand"
@@ -17,7 +17,6 @@ const CAREER_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/Hud/CareerLabel"
 const RESOURCE_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/Hud/ResourceLabel"
 const WORK_LOG_PATH: NodePath = ^"Scroll/Margin/Page/WorkLog"
 const ADVANCE_PERIOD_PATH: NodePath = ^"Scroll/Margin/Page/Header/AdvancePeriod"
-const ASSIGNMENT_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/AssignmentColumn"
 const CHALLENGE_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn"
 const EPIC_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/EpicColumn"
 const MAP_VIEW_PATH: NodePath = ^"Scroll/Margin/Page/MapView"
@@ -36,6 +35,7 @@ var _institution: InstitutionDef
 var _resolver: ActionResolver
 var _career_engine: CareerEngine
 var _epic_dossier_panel: EpicDossierPanel
+var _assignment_dialogue_modal: AssignmentDialogueModal
 
 var _assignment_cards: Dictionary = {}
 var _challenge_cards: Dictionary = {}
@@ -45,10 +45,6 @@ var _selected_challenge_id: String = ""
 
 @onready var _stage: DeskStageController = get_node(DESK_STAGE_PATH) as DeskStageController
 @onready var _assignment_hand: CardHand = get_node(ASSIGNMENT_HAND_PATH) as CardHand
-@onready var _assignment_slot: DocketCardSlot = get_node(ASSIGNMENT_SLOT_PATH) as DocketCardSlot
-@onready var _assignment_empty_label: Label = (
-	get_node(ASSIGNMENT_SLOT_PATH).get_node("AssignmentEmptyLabel") as Label
-)
 @onready var _challenge_hand: CardHand = get_node(CHALLENGE_HAND_PATH) as CardHand
 @onready var _challenge_slot: DocketCardSlot = get_node(CHALLENGE_SLOT_PATH) as DocketCardSlot
 @onready var _challenge_empty_label: Label = (
@@ -60,9 +56,6 @@ var _selected_challenge_id: String = ""
 @onready var _active_epic_hand: CardHand = get_node(ACTIVE_EPIC_HAND_PATH) as CardHand
 @onready var _completed_epic_hand: CardHand = (
 	get_node(EPIC_COLUMN_PATH).get_node("CompletedEpicHand") as CardHand
-)
-@onready var _action_buttons: VBoxContainer = (
-	get_node(ASSIGNMENT_COLUMN_PATH).get_node("AssignmentActions") as VBoxContainer
 )
 @onready var _challenge_buttons: VBoxContainer = (
 	get_node(CHALLENGE_COLUMN_PATH).get_node("ChallengeOptions") as VBoxContainer
@@ -88,16 +81,6 @@ func _ready() -> void:
 	_skills_toggle_button.pressed.connect(_on_skills_toggle_pressed)
 	_inventory_toggle_button.pressed.connect(_on_inventory_toggle_pressed)
 	_map_view.travel_requested.connect(_on_travel_requested)
-	_assignment_slot.card_added.connect(_on_assignment_slot_card_added)
-	_assignment_slot.card_removed.connect(_on_assignment_slot_card_removed)
-	_assignment_slot.card_added.connect(
-		func(_card: Card, _index: int) -> void: _assignment_empty_label.hide()
-	)
-	_assignment_slot.card_removed.connect(
-		func(_card: Card, _index: int) -> void:
-			if _assignment_slot.is_empty():
-				_assignment_empty_label.show()
-	)
 	_challenge_slot.card_added.connect(_on_challenge_slot_card_added)
 	_challenge_slot.card_removed.connect(_on_challenge_slot_card_removed)
 	_challenge_slot.card_added.connect(
@@ -121,8 +104,6 @@ func _ready() -> void:
 	_challenge_archive.cards_focusable = false
 	_active_epic_hand.cards_focusable = true
 	_completed_epic_hand.cards_focusable = false
-	_assignment_slot.allow_swap = true
-	_assignment_slot.card_move_duration = 0.16
 	_challenge_slot.allow_swap = true
 	_challenge_slot.card_move_duration = 0.16
 
@@ -201,6 +182,7 @@ func configure(context: Dictionary) -> bool:
 		_era, current_location_id, _route_overrides_with_inventory(campaign_id)
 	):
 		return false
+	_close_assignment_dialogue()
 	_assignment_cards.clear()
 	_challenge_cards.clear()
 	_epic_cards.clear()
@@ -234,7 +216,7 @@ func get_epic_card(epic_id: String) -> DocketCard:
 
 
 func get_assignment_action_button(action_id: String) -> Button:
-	return _find_button(_action_buttons, "AssignmentAction_%s" % action_id)
+	return _assignment_dialogue_modal.get_action_button(action_id) if is_instance_valid(_assignment_dialogue_modal) else null
 
 
 func get_challenge_option_button(option_id: String) -> Button:
@@ -371,15 +353,13 @@ func _refresh_assignments() -> void:
 
 
 func _refresh_challenges() -> void:
-	var rows: Array[Dictionary] = (
-		_database
-		. query(
-			"""SELECT id, status, created_tick, payload_json, resolution
+	var rows: Array[Dictionary] = _database.query(
+		"""SELECT id, status, created_tick, payload_json, resolution
 		FROM challenges WHERE campaign_id = ? AND actor_id = ?
 		ORDER BY created_tick, id;""",
-			[str(_context["campaign_id"]), str(_context["actor_id"])]
-		)
+		[str(_context["campaign_id"]), str(_context["actor_id"])]
 	)
+	var seen_ids: Dictionary = {}
 	for row: Dictionary in rows:
 		var challenge_id: String = str(row.get("id", ""))
 		var payload_value: Variant = JSON.parse_string(str(row.get("payload_json", "{}")))
@@ -390,6 +370,7 @@ func _refresh_challenges() -> void:
 		var definition: ChallengeDef = _catalog.challenges.get(definition_id)
 		if definition == null:
 			continue
+		seen_ids[challenge_id] = true
 		var status: String = str(row.get("status", "open"))
 		var data: DocketCardData = DocketCardData.new()
 		data.kind = &"challenge"
@@ -415,11 +396,26 @@ func _refresh_challenges() -> void:
 		if status == "open":
 			card.undraggable = false
 			if card.get_parent() != _challenge_hand and card.get_parent() != _challenge_slot:
-				_move_card(card, _challenge_hand, 0.0)
+				_move_card(card, _challenge_hand, 0.18)
 		else:
 			card.undraggable = true
+			if _selected_challenge_id == challenge_id:
+				_selected_challenge_id = ""
+				_clear_buttons(_challenge_buttons)
 			if card.get_parent() != _challenge_archive:
-				_move_card(card, _challenge_archive, 0.0)
+				_move_card(card, _challenge_archive, 0.18)
+	for existing_id: Variant in _challenge_cards.keys():
+		if seen_ids.has(str(existing_id)):
+			continue
+		var stale_value: Variant = _challenge_cards[existing_id]
+		if _selected_challenge_id == str(existing_id):
+			_selected_challenge_id = ""
+			_clear_buttons(_challenge_buttons)
+		if stale_value is DocketCard:
+			var stale_card: DocketCard = stale_value
+			if is_instance_valid(stale_card):
+				stale_card.queue_free()
+		_challenge_cards.erase(existing_id)
 
 
 func _refresh_epics() -> void:
@@ -509,69 +505,64 @@ func _on_assignment_card_clicked(card: Card) -> void:
 	if not card is DocketCard:
 		return
 	var docket_card: DocketCard = card
-	if _assignment_slot.get_card() != docket_card:
-		var previous: Card = _assignment_slot.get_card()
-		if previous != null:
-			_move_card(previous, _assignment_hand, 0.0)
-		_move_card(docket_card, _assignment_slot, 0.0)
-	_stage.focus_assignment()
-
-
-func _on_assignment_slot_card_added(card: Card, _index: int) -> void:
-	if not card is DocketCard:
-		return
-	var docket_card: DocketCard = card
 	var data_value: Variant = docket_card.card_data
 	if not data_value is DocketCardData:
 		return
 	var data: DocketCardData = data_value
-	_selected_assignment_id = data.definition_id
-	_render_assignment_actions()
+	var assignment: AssignmentDef = _catalog.assignments.get(data.definition_id)
+	if assignment == null:
+		return
+	_selected_assignment_id = assignment.id
 	_stage.focus_assignment()
+	_open_assignment_dialogue(assignment)
 
 
-func _on_assignment_slot_card_removed(card: Card, _index: int) -> void:
-	var data_value: Variant = card.card_data
-	if data_value is DocketCardData:
-		var data: DocketCardData = data_value
-		if data.definition_id == _selected_assignment_id:
-			_selected_assignment_id = &""
-			_clear_buttons(_action_buttons)
-
-
-func _render_assignment_actions() -> void:
-	_clear_buttons(_action_buttons)
+func _open_assignment_dialogue(assignment: AssignmentDef) -> void:
+	_close_assignment_dialogue()
 	var preview: Dictionary = _resolver.preview_assignment_actions(
 		str(_context["campaign_id"]),
 		str(_context["career_id"]),
 		str(_context["actor_id"]),
 		_era.id,
 		str(_context["institution_id"]),
-		_selected_assignment_id
+		assignment.id
 	)
 	if not _as_bool(preview.get("ok", false)):
 		_status_label.text = str(preview.get("message", "No actions are available."))
+		_selected_assignment_id = &""
 		return
-	var actions_value: Variant = preview.get("actions", [])
-	if not actions_value is Array:
+	var modal_node: Node = ASSIGNMENT_DIALOGUE_SCENE.instantiate()
+	if not modal_node is AssignmentDialogueModal:
+		if modal_node != null:
+			modal_node.free()
+		_status_label.text = "The petitioner record could not be opened."
+		_selected_assignment_id = &""
 		return
-	for action_value: Variant in actions_value:
-		if not action_value is Dictionary:
-			continue
-		var action: Dictionary = action_value
-		var action_id: String = str(action.get("id", ""))
-		var action_button: Button = Button.new()
-		action_button.name = "AssignmentAction_%s" % action_id
-		action_button.text = (
-			"%s (+%s XP)" % [str(action.get("label", action_id)), str(action.get("xp_delta", 0))]
-		)
-		action_button.tooltip_text = str(action.get("consequence", action.get("reason", "")))
-		if _as_bool(action.get("is_forged", false)):
-			var exposure_risk: float = _as_float(action.get("exposure_risk", 0.0))
-			action_button.tooltip_text += " Exposure risk: %d%%." % roundi(exposure_risk * 100.0)
-		action_button.disabled = not _as_bool(action.get("available", false))
-		action_button.pressed.connect(_on_assignment_action_pressed.bind(action_id))
-		_action_buttons.add_child(action_button)
+	_assignment_dialogue_modal = modal_node
+	add_child(_assignment_dialogue_modal)
+	if not _assignment_dialogue_modal.configure(assignment, preview):
+		_close_assignment_dialogue()
+		_status_label.text = "This petition is missing its authored dialogue or tablet record."
+		_selected_assignment_id = &""
+		return
+	_assignment_dialogue_modal.action_selected.connect(_on_assignment_action_pressed)
+	_assignment_dialogue_modal.dismissed.connect(
+		_on_assignment_dialogue_dismissed.bind(_assignment_dialogue_modal)
+	)
+
+
+func _on_assignment_dialogue_dismissed(modal: AssignmentDialogueModal) -> void:
+	if _assignment_dialogue_modal == modal:
+		_assignment_dialogue_modal = null
+	_selected_assignment_id = &""
+	_stage.focus_overview()
+
+
+func _close_assignment_dialogue() -> void:
+	if is_instance_valid(_assignment_dialogue_modal):
+		var modal: AssignmentDialogueModal = _assignment_dialogue_modal
+		_assignment_dialogue_modal = null
+		modal.close_dialogue()
 
 
 func _on_assignment_action_pressed(action_id: String) -> void:
@@ -597,23 +588,34 @@ func _on_assignment_action_pressed(action_id: String) -> void:
 	}
 	var result: ResolutionResult = _resolver.resolve_assignment(command)
 	if not result.accepted:
+		if is_instance_valid(_assignment_dialogue_modal):
+			_assignment_dialogue_modal.show_message(result.message)
 		_status_label.text = result.message
 		return
-	var resolved_assignment_id: StringName = _selected_assignment_id
-	var assignment_card: Card = _assignment_slot.get_card()
-	if assignment_card != null:
-		assignment_card.queue_free()
-	_assignment_cards.erase(resolved_assignment_id)
+	_close_assignment_dialogue()
 	_selected_assignment_id = &""
-	_clear_buttons(_action_buttons)
-	_status_label.text = "The record is entered. Any resulting dispute is now on the docket."
+	_status_label.text = "The record is entered. The petitioner leaves with a receipt and a place in the work record."
 	_refresh_all()
+	if _inventory_panel.visible:
+		_inventory_panel.refresh()
 	_stage.focus_challenge()
 	_check_career_end()
 
 
 func _on_challenge_card_clicked(card: Card) -> void:
 	if not card is DocketCard:
+		return
+	var clicked_card: DocketCard = card
+	var clicked_data_value: Variant = clicked_card.card_data
+	if not clicked_data_value is DocketCardData:
+		return
+	var clicked_data: DocketCardData = clicked_data_value
+	var status_rows: Array[Dictionary] = _database.query(
+		"SELECT status FROM challenges WHERE campaign_id = ? AND id = ?;",
+		[str(_context["campaign_id"]), clicked_data.record_id]
+	)
+	if status_rows.is_empty() or str(status_rows[0].get("status", "")) != "open":
+		_refresh_challenges()
 		return
 	var docket_card: DocketCard = card
 	var data_value: Variant = docket_card.card_data
@@ -857,10 +859,6 @@ func _on_advance_period_pressed() -> void:
 		_status_label.text = result.message
 		return
 	_selected_assignment_id = &""
-	_clear_buttons(_action_buttons)
-	var reviewed_card: Card = _assignment_slot.get_card()
-	if reviewed_card != null:
-		reviewed_card.queue_free()
 	_status_label.text = "The period closes. A fresh assignment docket has been dealt."
 	_refresh_all()
 	_stage.focus_overview()

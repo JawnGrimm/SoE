@@ -1,0 +1,110 @@
+class_name AssignmentDialogueModal
+extends Control
+signal action_selected(action_id: String)
+signal dismissed
+const ACTION_MARKERS: Dictionary = {"stamp":"𒁹","forge":"𒈫","silence":"𒐈","ally":"𒐉"}
+const PETITIONER_FONT: FontFile = preload("res://assets/fonts/AtkinsonHyperlegible-Regular.ttf")
+const CUNEIFORM_FONT: FontFile = preload("res://assets/fonts/NotoSansCuneiform-Regular.ttf")
+@onready var _dialog_title: Label = %DialogTitle
+@onready var _petitioner_name: Label = %PetitionerName
+@onready var _petitioner_speech: Label = %PetitionerSpeech
+@onready var _document_type: Label = %DocumentType
+@onready var _tablet_body: Label = %TabletBody
+@onready var _action_options: VBoxContainer = %ActionOptions
+@onready var _message_label: Label = %MessageLabel
+@onready var _close_button: Button = %CloseButton
+var _action_buttons: Dictionary = {}
+
+
+func _ready() -> void:
+	_close_button.pressed.connect(_on_close_pressed)
+	_petitioner_name.add_theme_font_override("font", PETITIONER_FONT)
+	_petitioner_speech.add_theme_font_override("font", PETITIONER_FONT)
+	_dialog_title.add_theme_font_override("font", PETITIONER_FONT)
+	_document_type.add_theme_font_override("font", PETITIONER_FONT)
+	_message_label.add_theme_font_override("font", PETITIONER_FONT)
+
+
+func configure(assignment: AssignmentDef, preview: Dictionary) -> bool:
+	if assignment == null or not ActionValue.to_bool(preview.get("ok", false)):
+		return false
+	var petitioner_name: String = str(assignment.metadata.get("petitioner_name", "")).strip_edges()
+	var petitioner_speech: String = str(assignment.metadata.get("petitioner_speech", "")).strip_edges()
+	var tablet_text: String = str(assignment.metadata.get("tablet_text", "")).strip_edges()
+	if petitioner_name.is_empty() or petitioner_speech.is_empty() or tablet_text.is_empty():
+		return false
+	_dialog_title.text = assignment.display_name
+	_petitioner_name.text = petitioner_name
+	_petitioner_speech.text = petitioner_speech
+	_document_type.text = str(assignment.metadata.get("document_type", "record")).replace("_", " ").capitalize()
+	_tablet_body.text = tablet_text
+	_tablet_body.add_theme_font_override("font", CUNEIFORM_FONT)
+	_render_actions(preview.get("actions", []))
+	return not _action_buttons.is_empty()
+
+
+func get_action_button(action_id: String) -> Button:
+	var value: Variant = _action_buttons.get(action_id)
+	return value as Button if value is Button else null
+
+
+func show_message(message: String) -> void:
+	_message_label.text = message
+	_message_label.show()
+
+
+func close_dialogue() -> void:
+	if not is_queued_for_deletion():
+		queue_free()
+
+
+func _render_actions(actions_value: Variant) -> void:
+	for child: Node in _action_options.get_children():
+		_action_options.remove_child(child)
+		child.queue_free()
+	_action_buttons.clear()
+	if not actions_value is Array:
+		return
+	for action_value: Variant in actions_value:
+		if not action_value is Dictionary:
+			continue
+		var action: Dictionary = action_value
+		var action_id: String = str(action.get("id", ""))
+		if not ACTION_MARKERS.has(action_id):
+			continue
+		var button := Button.new()
+		button.name = "AssignmentAction_%s" % action_id
+		button.custom_minimum_size = Vector2(0.0, 44.0)
+		button.disabled = not ActionValue.to_bool(action.get("available", false))
+		button.tooltip_text = str(action.get("consequence", action.get("reason", "")))
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var marker := Label.new()
+		marker.text = str(ACTION_MARKERS[action_id])
+		marker.custom_minimum_size = Vector2(38.0, 0.0)
+		marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		marker.add_theme_font_override("font", CUNEIFORM_FONT)
+		marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var description := Label.new()
+		description.text = str(action.get("label", action_id))
+		var xp_delta: int = ActionValue.to_int(action.get("xp_delta", 0))
+		if xp_delta > 0:
+			description.text += "  ·  +%d XP" % xp_delta
+		description.add_theme_font_override("font", PETITIONER_FONT)
+		description.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(marker)
+		row.add_child(description)
+		button.add_child(row)
+		row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_action_options.add_child(button)
+		button.pressed.connect(_on_action_button_pressed.bind(action_id))
+		_action_buttons[action_id] = button
+
+
+func _on_action_button_pressed(action_id: String) -> void:
+	action_selected.emit(action_id)
+
+
+func _on_close_pressed() -> void:
+	dismissed.emit()
+	close_dialogue()

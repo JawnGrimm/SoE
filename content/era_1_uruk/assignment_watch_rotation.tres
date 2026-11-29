@@ -13,7 +13,7 @@ forgery_allowed = false
 base_exposure_risk = 0.0
 precondition_expr = "res_beer >= 1"
 action_outcomes = {
-"stamp": {"official": {"xp_delta": 9, "skill_deltas": {"logistics": 1}, "resource_deltas": {"beer": -1}, "outcome": "rotation posted", "consequence": "The watch is reassigned and the gate receives a complete rotation."}, "hidden": {}},
-"silence": {"official": {"xp_delta": 5, "outcome": "watcher omitted", "consequence": "One watcher's absence is left out of the rotation tablet.", "record_tags": ["underworld_heat", "unrecorded_service"]}, "hidden": {}}
+"stamp": {"official": {"grant_item": {"id":"silver_shekel","amount":1}, "xp_delta": 9, "skill_deltas": {"logistics": 1}, "resource_deltas": {"beer": -1}, "outcome": "rotation posted", "consequence": "The watch is reassigned and the gate receives a complete rotation."}, "hidden": {}},
+"silence": {"official": {"grant_item": {"id":"silver_shekel","amount":1}, "xp_delta": 5, "outcome": "watcher omitted", "consequence": "One watcher's absence is left out of the rotation tablet.", "record_tags": ["underworld_heat", "unrecorded_service"]}, "hidden": {}}
 }
-metadata = {"document_type":"watch_rotation", "theme":"protection and unrecorded service", "cooldown_periods":2}
+metadata = {"document_type":"watch_rotation", "theme":"protection and unrecorded service", "cooldown_periods":2, "petitioner_name":"Ur-saga, gate watchman", "petitioner_speech":"The night list leaves my partner off again. He is sick, not absent by choice. I need the gate record to show who actually stood watch.", "tablet_text":"𒂗 𒆳 𒌑𒌌\n𒁹 𒈨𒌍 𒐈\n𒈫 𒄑 𒐉"}

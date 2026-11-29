@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AssignmentDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://src/data/assignment_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"household_registry"
+display_name = "The Household Census Register"
+era_ids = Array[StringName]([&"uruk"])
+allowed_actions = Array[StringName]([&"stamp", &"ally", &"silence"])
+forgery_allowed = false
+base_exposure_risk = 0.00
+precondition_expr = "res_grain >= 1"
+action_outcomes = {
+"stamp":{"official":{"xp_delta":14,"grant_item":{"id":"silver_shekel","amount":1},"outcome":"entered","consequence":"The clerk's seal makes the entry part of the civic record.","skill_deltas":{"administration":1}},"hidden":{}},
+"ally":{"official":{"xp_delta":11,"grant_item":{"id":"silver_shekel","amount":1},"outcome":"witnessed","consequence":"A second party stands beside the petition and shares its risk.","skill_deltas":{"negotiation":1},"actor_attribute_deltas":{"patronage":1}},"hidden":{}},
+"silence":{"official":{"xp_delta":5,"grant_item":{"id":"silver_shekel","amount":1},"outcome":"omitted","consequence":"The petitioner leaves without a public entry.","record_tags":["omission"]},"hidden":{}}
+}
+metadata = {"document_type":"household_register","theme":"belonging, dependents, and the obligations recorded by a name","cooldown_periods":2,"petitioner_name":"Ama-sig, household elder","petitioner_speech":"My daughter and her children have returned to our roof. The old register still lists them with her husband's family, but that household has turned them away. I need their names recorded where they now live.","tablet_text":"𒂍 𒊩 𒌉\n𒁹 𒈨𒌍 𒐈\n𒈫 𒊕 𒐉"}

@@ -43,7 +43,7 @@ func test_real_era_1_content_group_loads_and_validates_completely() -> void:
 	assert_int(catalog.eras.size()).is_equal(1)
 	assert_int(catalog.careers.size()).is_equal(4)
 	assert_int(catalog.institutions.size()).is_equal(4)
-	assert_int(catalog.assignments.size()).is_equal(8)
+	assert_int(catalog.assignments.size()).is_equal(16)
 	assert_int(catalog.challenges.size()).is_equal(3)
 	assert_int(catalog.epics.size()).is_equal(1)
 	var era: EraDef = catalog.eras[&"uruk"]
