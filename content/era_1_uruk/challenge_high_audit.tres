@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ChallengeDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://src/data/challenge_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"high_audit"
+display_name = "The High Audit"
+era_ids = Array[StringName]([&"uruk"])
+trigger_expr = "record_count >= 8 and assignment_count >= 7 and (series_tag_cooked_books >= 3 or action_count_forge >= 2)"
+severity = 4
+resolution_options = Array[Dictionary]([
+{"id":"burn_silver","label":"Pay the auditors in silver","condition_expr":"res_silver >= 2","effects":{"resource_deltas":{"silver":-2},"outcome":"silver surrendered","consequence":"The auditors take their fee and preserve the names behind the account."}},
+{"id":"burn_perk","label":"Spend an accounting advantage","condition_expr":"skill_accounting >= 1","effects":{"skill_deltas":{"accounting":-1},"outcome":"expertise sacrificed","consequence":"You surrender hard-won accounting knowledge to make the discrepancy defensible."}},
+{"id":"blame_clerk","label":"Blame a junior clerk","condition_expr":"true","effects":{"actor_attribute_deltas":{"standing":-2},"outcome":"clerk blamed","consequence":"A junior clerk bears the public disgrace; the paper trail remains."}},
+{"id":"confess_demotion","label":"Confess and accept demotion","condition_expr":"true","effects":{"career_status":"demoted","actor_attribute_deltas":{"standing":-3},"outcome":"confession recorded","consequence":"You confess to the alterations and lose your post."}}
+])
+metadata = {"repeatable":false,"theme":"A sustained pattern of cooked accounts has reached the auditors. They have compared records across offices and now demand an answer."}
