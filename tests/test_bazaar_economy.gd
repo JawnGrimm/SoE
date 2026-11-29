@@ -131,11 +131,11 @@ func test_bazaar_purchase_deducts_silver_and_persists_satchel_in_sqlite() -> voi
 			var bag: Array = inventory.get("bag", [])
 			var clay_saved: int = 0
 			for stack_value: Variant in bag:
-				if (
-					stack_value is Dictionary
-					and str(stack_value.get("id", "")) == "clay_tablet_blank"
-				):
-					clay_saved = ActionValue.to_int(stack_value.get("amount", 0))
+				if not stack_value is Dictionary:
+					continue
+				var stack: Dictionary = stack_value
+				if str(stack.get("id", "")) == "clay_tablet_blank":
+					clay_saved = ActionValue.to_int(stack.get("amount", 0))
 			assert_int(clay_saved).is_equal(2)
 	var expensive_purchase: bool = service.purchase_item(
 		campaign_id, career_id, &"lapis_lazuli_seal"

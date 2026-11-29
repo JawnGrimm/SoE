@@ -45,14 +45,15 @@ func configure(assignment: AssignmentDef, preview: Dictionary) -> bool:
 	_tablet_body.add_theme_font_override("font", CUNEIFORM_FONT)
 	var actions_value: Variant = preview.get("actions", [])
 	var labels_value: Variant = assignment.metadata.get("action_labels", {})
-	if actions_value is Array and labels_value is Dictionary:
+	var action_labels: Dictionary = labels_value if labels_value is Dictionary else {}
+	if actions_value is Array:
 		for action_value: Variant in actions_value:
 			if not action_value is Dictionary:
 				continue
 			var action: Dictionary = action_value
 			var action_id: String = str(action.get("id", ""))
-			if labels_value.has(action_id):
-				action["label"] = str(labels_value[action_id])
+			if action_labels.has(action_id):
+				action["label"] = str(action_labels[action_id])
 	_render_actions(actions_value)
 	return not _action_buttons.is_empty()
 
