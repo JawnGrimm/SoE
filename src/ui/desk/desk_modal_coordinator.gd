@@ -81,7 +81,7 @@ func _open_assignment_dialogue(assignment: AssignmentDef, open_file: Dictionary 
 		assignment.id,
 		str(_desk.get("_selected_open_file_id"))
 	)
-	if not ActionValue.to_ActionValue.to_bool(_desk.call("_as_bool", preview.get("ok", false))):
+	if not ActionValue.to_bool(_desk.call("_as_bool", preview.get("ok", false))):
 		_status_label.text = str(preview.get("message", "No actions are available."))
 		_desk.set("_selected_assignment_id", &"")
 		return
