@@ -45,7 +45,7 @@ jobs:
         shell: bash
         run: |
           mapfile -t gd_files < <(git ls-files '*.gd' | grep -vE '^(vendor|addons)/')
-          gdformat --diff "${gd_files[@]}"
+          gdformat --check "${gd_files[@]}"
 
   godot-and-tests:
     name: Godot import, script check, and gdUnit4
@@ -76,4 +76,4 @@ jobs:
         run: godot --headless --editor --path . --quit
 
       - name: Headless gdUnit4 tests
-        run: godot --headless --verbose --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests --ignoreHeadlessMode
+        run: godot --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests --ignoreHeadlessMode
