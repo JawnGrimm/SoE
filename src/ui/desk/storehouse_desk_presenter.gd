@@ -576,6 +576,7 @@ func _on_travel_requested(destination_location_id: String) -> void:
 		"era_id": str(_era.id),
 		"institution_id": str(_context["institution_id"]),
 		"destination_location_id": destination_location_id,
+		"bribe_gate_watch": _map_view.requires_gate_bribe(),
 	}
 	var result: ResolutionResult = _resolver.resolve_travel(command)
 	if not result.accepted:
