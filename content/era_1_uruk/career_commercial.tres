@@ -5,6 +5,6 @@ script = ExtResource("1")
 id = &"commercial"
 display_name = "Commercial Scribe"
 available_era_ids = Array[StringName]([&"uruk"])
-ranks = Array[Dictionary]([{"id":"counter_clerk","display_name":"Counter Clerk","min_xp":0},{"id":"trusted_agent","display_name":"Trusted Agent","min_xp":150},{"id":"trade_factor","display_name":"Trade Factor","min_xp":420},{"id":"senior_scribe","display_name":"Senior Scribe","min_xp":850},{"id":"master_scribe","display_name":"Master Scribe","min_xp":1450}])
+ranks = Array[Dictionary]([{"id":"counter_clerk","display_name":"Counter Clerk","min_xp":0},{"id":"trusted_agent","display_name":"Trusted Agent","min_xp":120},{"id":"trade_factor","display_name":"Trade Factor","min_xp":340},{"id":"senior_scribe","display_name":"Senior Scribe","min_xp":700},{"id":"master_scribe","display_name":"Master Scribe","min_xp":1200}])
 primary_skill_keys = Array[StringName]([&"accounting", &"negotiation"])
 metadata = {"profession":"trade and exchange", "starting_institution_id":"trade_house", "skill_tree_ids": ["tree_commercial"], "starting_skill_points": 1, "skill_points_per_rank": 2, "retirement_enabled": true, "retirement_min_periods": 60}
