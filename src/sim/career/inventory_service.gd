@@ -218,7 +218,7 @@ func get_passive_modifiers(campaign_id: String, career_id: String) -> Dictionary
 			if modifier_value is int or modifier_value is float:
 				modifiers[modifier_key] = (
 					ActionValue.to_float(modifiers.get(modifier_key, 0.0))
-					+ float(modifier_value) * carried_amount
+					+ ActionValue.to_float(modifier_value) * carried_amount
 				)
 	return modifiers
 
