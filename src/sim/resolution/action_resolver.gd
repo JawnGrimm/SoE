@@ -895,7 +895,10 @@ func _queue_nabu_milestone(
 	milestones[milestone_id] = true
 	career_state["nabu_milestones"] = milestones
 	var pending_value: Variant = career_state.get("pending_nabu_milestones", [])
-	var pending: Array = pending_value.duplicate() if pending_value is Array else []
+	var pending: Array = []
+	if pending_value is Array:
+		var stored_pending: Array = pending_value
+		pending = stored_pending.duplicate()
 	if not pending.has(milestone_id):
 		pending.append(milestone_id)
 	career_state["pending_nabu_milestones"] = pending
