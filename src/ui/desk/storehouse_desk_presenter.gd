@@ -189,7 +189,7 @@ func configure(context: Dictionary) -> bool:
 	var actor_id: String = str(_context["actor_id"])
 	var current_location_id: String = _database._get_current_location(campaign_id, actor_id)
 	if not _map_view.configure(
-		_era, current_location_id, _database._get_route_overrides(campaign_id)
+		_era, current_location_id, _route_overrides_with_inventory(campaign_id)
 	):
 		return false
 	_assignment_cards.clear()
@@ -230,6 +230,16 @@ func get_assignment_action_button(action_id: String) -> Button:
 
 func get_challenge_option_button(option_id: String) -> Button:
 	return _find_button(_challenge_buttons, "ChallengeOption_%s" % option_id)
+
+
+func _route_overrides_with_inventory(campaign_id: String) -> Dictionary:
+	var overrides: Dictionary = _database._get_route_overrides(campaign_id)
+	if _resolver.get_inventory_service().has_item(
+		campaign_id, str(_context["career_id"]), &"forged_gate_pass"
+	):
+		overrides["city_garrison|outer_village"] = false
+		overrides["outer_village|city_garrison"] = false
+	return overrides
 
 
 func _on_map_toggle_pressed() -> void:
