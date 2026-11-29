@@ -191,9 +191,23 @@ func test_purchased_gear_equips_and_passive_modifiers_persist_in_sqlite() -> voi
 		var bag_slot: int = _find_bag_slot(service, campaign_id, career_id, item_id)
 		assert_bool(bag_slot >= 0).is_true()
 		if bag_slot >= 0:
-			assert_bool(service.equip(campaign_id, career_id, bag_slot)).is_true()
+			var equip_result: bool = service.equip(campaign_id, career_id, bag_slot)
+			print(
+				"BAZAAR EQUIP RESULT ",
+				str(item_id),
+				" slot=",
+				bag_slot,
+				" result=",
+				equip_result,
+				" is_equipped=",
+				service.is_equipped(campaign_id, career_id, item_id),
+				" equipment=",
+				JSON.stringify(service.get_inventory(campaign_id, career_id).get("equipped", []))
+			)
+			assert_bool(equip_result).is_true()
 		assert_bool(service.is_equipped(campaign_id, career_id, item_id)).is_true()
 	var modifiers: Dictionary = service.get_passive_modifiers(campaign_id, career_id)
+	print("BAZAAR PASSIVES ", JSON.stringify(modifiers))
 	assert_float(ActionValue.to_float(modifiers.get("exposure_risk_delta", 0.0))).is_equal(-0.23)
 	assert_int(ActionValue.to_int(modifiers.get("skill_bonus_accounting", 0))).is_equal(2)
 	assert_int(ActionValue.to_int(modifiers.get("skill_bonus_administration", 0))).is_equal(1)
