@@ -166,20 +166,21 @@ func configure(context: Dictionary) -> bool:
 		or not _career_engine.configure(_database, _catalog)
 	):
 		return false
-	if not _skills_panel.configure(
-		_resolver.get_skill_ability_service(),
-		_resolver,
-		str(_context["campaign_id"]),
-		str(_context["career_id"]),
-		str(_context["actor_id"]),
-		StringName(str(_era.id)),
-		str(_context["institution_id"])
-	):
-		return false
-	if not _inventory_panel.configure(
-		_resolver.get_inventory_service(),
-		str(_context["campaign_id"]),
-		str(_context["career_id"])
+	if (
+		not _skills_panel.configure(
+			_resolver.get_skill_ability_service(),
+			_resolver,
+			str(_context["campaign_id"]),
+			str(_context["career_id"]),
+			str(_context["actor_id"]),
+			StringName(str(_era.id)),
+			str(_context["institution_id"])
+		)
+		or not _inventory_panel.configure(
+			_resolver.get_inventory_service(),
+			str(_context["campaign_id"]),
+			str(_context["career_id"])
+		)
 	):
 		return false
 	var skill_service: SkillAbilityService = _resolver.get_skill_ability_service()
