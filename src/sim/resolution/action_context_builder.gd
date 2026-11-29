@@ -63,7 +63,7 @@ func build_context(
 		var career_state: Dictionary = (
 			career_state_value if career_state_value is Dictionary else {}
 		)
-		context["clock_period"] = _database.get_campaign_period(campaign_id)
+		context["clock_period"] = _database._get_campaign_period(campaign_id)
 		var ability_context: Dictionary = {}
 		if _skill_service != null:
 			ability_context = _skill_service.get_context_modifiers(campaign_id, career_id)
