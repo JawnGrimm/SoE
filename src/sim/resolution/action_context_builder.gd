@@ -247,6 +247,344 @@ func build_context(
 	return context
 
 
+func build_character_sheet(
+	campaign_id: String,
+	career_id: String,
+	era_id: StringName,
+	actor_id: String,
+	institution_id: String
+) -> Dictionary:
+	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
+	if career.is_empty():
+		return {}
+	var context: Dictionary = build_context(
+		campaign_id, career_id, era_id, actor_id, institution_id
+	)
+	var era: EraDef = _catalog.eras.get(era_id)
+	var actor_rows: Array[Dictionary] = _database.query(
+		"SELECT actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;",
+		[campaign_id, actor_id]
+	)
+	var actor_payload: Dictionary = {}
+	if not actor_rows.is_empty():
+		var payload_value: Variant = JSON.parse_string(
+			str(actor_rows[0].get("actor_payload_json", "{}"))
+		)
+		if payload_value is Dictionary:
+			actor_payload = payload_value
+	var origin_id: String = str(actor_payload.get("origin_id", ""))
+	var answers: Dictionary = ActionValue.to_dictionary(
+		actor_payload.get("backstory_answers", {})
+	)
+	var origin_data: Dictionary = _find_origin(era, origin_id)
+	var origin_modifiers: Dictionary = ActionValue.to_dictionary(
+		origin_data.get("modifiers", {})
+	)
+	var origin_skill_deltas: Dictionary = ActionValue.to_dictionary(
+		origin_modifiers.get("skill_deltas", {})
+	)
+	var background_skill_deltas: Dictionary = _background_skill_deltas(era, answers)
+	var career_skills: Dictionary = ActionValue.to_dictionary(career.get("skills", {}))
+	var tree_skill_sources: Dictionary = {}
+	var tree_exposure_sources: Array[Dictionary] = []
+	var tree_object: TKSkills = (
+		_skill_service.get_skills(campaign_id, career_id)
+		if _skill_service != null
+		else null
+	)
+	if tree_object != null:
+		for tree: TKSkillTree in tree_object.trees:
+			for node: TKSkill in tree.skills:
+				var rank: int = tree_object.get_rank(node.id)
+				if rank <= 0:
+					continue
+			for effect_key: Variant in node.effects:
+				var effect_amount: float = (
+					ActionValue.to_float(node.effects[effect_key]) * float(rank)
+				)
+				var effect_name: String = str(effect_key)
+				if effect_name.begins_with("skill_"):
+					var skill_name: String = effect_name.trim_prefix("skill_")
+					var sources: Array = tree_skill_sources.get(skill_name, [])
+					sources.append(
+						{"label": "Tree · %s" % node.title, "amount": effect_amount}
+					)
+					tree_skill_sources[skill_name] = sources
+				elif effect_name == "exposure_risk_reduction":
+					tree_exposure_sources.append(
+						{"label": "Tree · %s" % node.title, "amount": -effect_amount}
+					)
+	var ability_skill_bonus: Dictionary = {}
+	var ability_exposure_delta: float = 0.0
+	var armed_ability: Dictionary = {}
+	var armed_id: StringName = StringName(str(context.get("armed_ability_id", "")))
+	if not armed_id.is_empty() and _skill_service != null:
+		var ability: AbilityDef = _skill_service.get_ability_definition(armed_id)
+		if ability != null:
+			ability_skill_bonus = ability.skill_bonus.duplicate(true)
+			var extra_bonus: Variant = ability.modifiers.get("skill_bonus", {})
+			if extra_bonus is Dictionary:
+				for key: Variant in extra_bonus:
+					ability_skill_bonus[str(key)] = (
+						ActionValue.to_float(ability_skill_bonus.get(str(key), 0.0))
+						+ ActionValue.to_float(extra_bonus[key])
+					)
+			ability_exposure_delta = (
+				ability.exposure_risk_delta
+				+ ActionValue.to_float(ability.modifiers.get("exposure_risk_delta", 0.0))
+			)
+			armed_ability = {
+				"id": str(ability.id),
+				"name": ability.display_name,
+				"effect_kind": str(ability.effect_kind),
+				"unlocks_action_tag": str(ability.unlocks_action_tag),
+				"skill_bonus": ability_skill_bonus.duplicate(true),
+				"exposure_risk_delta": ability_exposure_delta,
+				"description": ability.description,
+			}
+	var equipment_sources: Array[Dictionary] = []
+	var equipment_skill_sources: Dictionary = {}
+	var equipment_exposure_sources: Array[Dictionary] = []
+	var travel_sources: Array[Dictionary] = []
+	var active_buffs: Dictionary = {}
+	if _inventory_service != null:
+		var inventory: Dictionary = _inventory_service.get_inventory(campaign_id, career_id)
+		var equipped_value: Variant = inventory.get("equipped", [])
+		if equipped_value is Array:
+			for stack_value: Variant in equipped_value:
+				if not stack_value is Dictionary:
+					continue
+				var stack: Dictionary = stack_value
+				if stack.is_empty():
+					continue
+				var item: ItemDef = _inventory_service.get_item_definition(
+					StringName(str(stack.get("id", "")))
+				)
+				if item == null:
+					continue
+				var amount: int = ActionValue.to_int(stack.get("amount", 1))
+				equipment_sources.append(
+					{"name": item.display_name, "amount": amount, "status": "Equipped"}
+				)
+				for modifier_key: Variant in item.passive_modifiers:
+					var modifier_name: String = str(modifier_key)
+					var modifier_amount: float = (
+						ActionValue.to_float(item.passive_modifiers[modifier_key])
+						* float(amount)
+					)
+					if modifier_name.begins_with("skill_bonus_"):
+						var skill_name: String = modifier_name.trim_prefix("skill_bonus_")
+						var sources: Array = equipment_skill_sources.get(skill_name, [])
+						sources.append(
+							{"label": "Gear · %s" % item.display_name, "amount": modifier_amount}
+						)
+						equipment_skill_sources[skill_name] = sources
+					elif modifier_name == "exposure_risk_delta":
+						equipment_exposure_sources.append(
+							{"label": "Gear · %s" % item.display_name, "amount": modifier_amount}
+						)
+					elif modifier_name == "travel_cost_delta":
+						travel_sources.append(
+							{"label": "Gear · %s" % item.display_name, "amount": modifier_amount}
+						)
+			var bag_value: Variant = inventory.get("bag", [])
+			if bag_value is Array:
+				for stack_value: Variant in bag_value:
+					if not stack_value is Dictionary:
+						continue
+					var stack: Dictionary = stack_value
+					if stack.is_empty():
+						continue
+					var item: ItemDef = _inventory_service.get_item_definition(
+						StringName(str(stack.get("id", "")))
+					)
+				if item != null:
+					equipment_sources.append(
+						{
+							"name": item.display_name,
+							"amount": ActionValue.to_int(stack.get("amount", 1)),
+							"status": "Satchel",
+						}
+					)
+			active_buffs = _inventory_service._get_active_period_buffs(campaign_id, career_id)
+	var buff_skill_sources: Dictionary = {}
+	var buff_exposure_sources: Array[Dictionary] = []
+	for buff_id: Variant in active_buffs:
+		var buff: Dictionary = ActionValue.to_dictionary(active_buffs[buff_id])
+		var buff_name: String = str(buff.get("display_name", str(buff_id).capitalize()))
+		var modifiers: Dictionary = ActionValue.to_dictionary(buff.get("modifiers", {}))
+		for modifier_key: Variant in modifiers:
+			var modifier_name: String = str(modifier_key)
+			var modifier_amount: float = ActionValue.to_float(modifiers[modifier_key])
+			if modifier_name.begins_with("skill_bonus_"):
+				var skill_name: String = modifier_name.trim_prefix("skill_bonus_")
+				var sources: Array = buff_skill_sources.get(skill_name, [])
+				sources.append(
+					{"label": buff_name, "amount": modifier_amount}
+				)
+				buff_skill_sources[skill_name] = sources
+			elif modifier_name == "exposure_risk_delta":
+				buff_exposure_sources.append(
+					{"label": buff_name, "amount": modifier_amount}
+				)
+	var skill_rows: Array[Dictionary] = []
+	var core_skills: Array[Dictionary] = [
+		{"id": "accounting", "label": "Accounting"},
+		{"id": "administration", "label": "Administration"},
+		{"id": "logistics", "label": "Logistics"},
+		{"id": "negotiation", "label": "Negotiation"},
+		{"id": "literacy", "label": "Literacy"},
+		{"id": "ritual_knowledge", "label": "Ritual Knowledge"},
+	]
+	for skill_data: Dictionary in core_skills:
+		var key: String = str(skill_data["id"])
+		var origin_amount: int = ActionValue.to_int(origin_skill_deltas.get(key, 0))
+		var background_amount: int = ActionValue.to_int(background_skill_deltas.get(key, 0))
+		var career_amount: int = (
+			ActionValue.to_int(career_skills.get(key, 0)) - origin_amount - background_amount
+		)
+		var sources: Array[Dictionary] = []
+		if origin_amount != 0:
+			sources.append(
+				{
+					"label": "Origin · %s" % str(origin_data.get("display_name", origin_id)),
+					"amount": origin_amount,
+				}
+			)
+		if background_amount != 0:
+			sources.append({"label": "Apprenticeship", "amount": background_amount})
+		if career_amount != 0:
+			sources.append({"label": "Career history", "amount": career_amount})
+		for source: Dictionary in tree_skill_sources.get(key, []):
+			sources.append(source)
+		if ability_skill_bonus.has(key):
+			sources.append(
+				{"label": "Ability · %s" % str(armed_ability.get("name", "Armed Ability")),
+				"amount": ActionValue.to_float(ability_skill_bonus[key])}
+			)
+		for source: Dictionary in equipment_skill_sources.get(key, []):
+			sources.append(source)
+		for source: Dictionary in buff_skill_sources.get(key, []):
+			sources.append(source)
+		skill_rows.append(
+			{
+				"id": key,
+				"label": str(skill_data["label"]),
+				"value": ActionValue.to_int(context.get("skill_%s" % key, 0)),
+				"sources": sources,
+			}
+		)
+	var exposure_sources: Array[Dictionary] = []
+	exposure_sources.append_array(tree_exposure_sources)
+	if not armed_ability.is_empty() and ability_exposure_delta != 0.0:
+		exposure_sources.append(
+			{"label": "Ability · %s" % str(armed_ability.get("name", "")),
+			"amount": ability_exposure_delta}
+		)
+	exposure_sources.append_array(equipment_exposure_sources)
+	exposure_sources.append_array(buff_exposure_sources)
+	var traits: Array[String] = []
+	var attributes: Dictionary = ActionValue.to_dictionary(actor_payload.get("attributes", {}))
+	for key: Variant in attributes:
+		var amount: float = ActionValue.to_float(attributes[key])
+		if amount == 0.0:
+			continue
+		var prefix: String = "+" if amount > 0.0 else ""
+		traits.append(
+			"%s %s%s" % [str(key).replace("_", " ").capitalize(), prefix, str(amount)]
+		)
+	var backgrounds: Array[String] = _background_labels(era, answers)
+	return {
+		"origin_name": str(origin_data.get("display_name", origin_id)),
+		"origin_description": str(origin_data.get("description", "")),
+		"backgrounds": backgrounds,
+		"traits": traits,
+		"skills": skill_rows,
+		"exposure_risk_delta": ActionValue.to_float(context.get("exposure_risk_delta", 0.0)),
+		"exposure_sources": exposure_sources,
+		"travel_cost_delta": ActionValue.to_float(context.get("travel_cost_delta", 0.0)),
+		"travel_sources": travel_sources,
+		"gear": equipment_sources,
+		"armed_ability": armed_ability,
+		"well_fed": ActionValue.to_bool(context.get("well_fed", false)),
+	}
+
+
+func _find_origin(era: EraDef, origin_id: String) -> Dictionary:
+	if era == null:
+		return {}
+	var origins_value: Variant = era.metadata.get("origins", [])
+	if not origins_value is Array:
+		return {}
+	for origin_value: Variant in origins_value:
+		if not origin_value is Dictionary:
+			continue
+		var origin: Dictionary = origin_value
+		if str(origin.get("id", "")) == origin_id:
+			return origin
+	return {}
+
+
+func _background_skill_deltas(era: EraDef, answers: Dictionary) -> Dictionary:
+	var result: Dictionary = {}
+	if era == null:
+		return result
+	var questions_value: Variant = era.metadata.get("backstory_questions", [])
+	if not questions_value is Array:
+		return result
+	for question_value: Variant in questions_value:
+		if not question_value is Dictionary:
+			continue
+		var question: Dictionary = question_value
+		var question_id: String = str(question.get("id", ""))
+		if not answers.has(question_id):
+			continue
+		var options_value: Variant = question.get("options", [])
+		if not options_value is Array:
+			continue
+		for option_value: Variant in options_value:
+			if not option_value is Dictionary:
+				continue
+			var option: Dictionary = option_value
+			if str(option.get("id", "")) != str(answers[question_id]):
+				continue
+			var modifiers: Dictionary = ActionValue.to_dictionary(option.get("modifiers", {}))
+			var deltas: Dictionary = ActionValue.to_dictionary(modifiers.get("skill_deltas", {}))
+			for key: Variant in deltas:
+				result[str(key)] = (
+					ActionValue.to_int(result.get(str(key), 0)) + ActionValue.to_int(deltas[key])
+				)
+			break
+	return result
+
+
+func _background_labels(era: EraDef, answers: Dictionary) -> Array[String]:
+	var result: Array[String] = []
+	if era == null:
+		return result
+	var questions_value: Variant = era.metadata.get("backstory_questions", [])
+	if not questions_value is Array:
+		return result
+	for question_value: Variant in questions_value:
+		if not question_value is Dictionary:
+			continue
+		var question: Dictionary = question_value
+		var question_id: String = str(question.get("id", ""))
+		if not answers.has(question_id):
+			continue
+		var options_value: Variant = question.get("options", [])
+		if not options_value is Array:
+			continue
+		for option_value: Variant in options_value:
+			if not option_value is Dictionary:
+				continue
+			var option: Dictionary = option_value
+			if str(option.get("id", "")) == str(answers[question_id]):
+				result.append(str(option.get("label", option.get("id", ""))))
+				break
+	return result
+
+
 func _audit_heat_difficulty_modifier(era: EraDef, audit_heat: int) -> int:
 	if era == null:
 		return 0
