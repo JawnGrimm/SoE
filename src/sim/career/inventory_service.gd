@@ -205,6 +205,20 @@ func get_passive_modifiers(campaign_id: String, career_id: String) -> Dictionary
 			var value: Variant = item.passive_modifiers[key]
 			if value is int or value is float:
 				modifiers[key] = ActionValue.to_float(modifiers.get(key, 0.0)) + float(value)
+	for item_id: StringName in _catalog.items:
+		var carried_item: ItemDef = _catalog.items[item_id]
+		if carried_item.item_kind != &"contraband":
+			continue
+		var carried_amount: int = item_count(campaign_id, career_id, item_id)
+		if carried_amount <= 0:
+			continue
+		for modifier_key: Variant in carried_item.passive_modifiers:
+			var modifier_value: Variant = carried_item.passive_modifiers[modifier_key]
+			if modifier_value is int or modifier_value is float:
+				modifiers[modifier_key] = (
+					ActionValue.to_float(modifiers.get(modifier_key, 0.0))
+					+ float(modifier_value) * carried_amount
+				)
 	return modifiers
 
 
@@ -231,11 +245,17 @@ func get_route_unlocks(campaign_id: String, career_id: String) -> Array[Dictiona
 
 func get_context_flags(campaign_id: String, career_id: String) -> Dictionary:
 	var result: Dictionary = {}
+	var contraband_heat: int = 0
 	for item_id: StringName in _catalog.items:
 		var key: String = str(item_id)
-		result["has_item_%s" % key] = has_item(campaign_id, career_id, item_id)
-		result["item_count_%s" % key] = item_count(campaign_id, career_id, item_id)
+		var amount: int = item_count(campaign_id, career_id, item_id)
+		result["has_item_%s" % key] = amount > 0
+		result["item_count_%s" % key] = amount
 		result["item_equipped_%s" % key] = is_equipped(campaign_id, career_id, item_id)
+		var item: ItemDef = _catalog.items[item_id]
+		if item.item_kind == &"contraband":
+			contraband_heat += ActionValue.to_int(item.metadata.get("heat", 0)) * amount
+	result["contraband_heat"] = contraband_heat
 	return result
 
 
