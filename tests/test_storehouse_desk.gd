@@ -68,6 +68,11 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 	await get_tree().process_frame
 	assert_bool(desk.configure(context)).is_true()
 	var catalog: ContentCatalog = context["catalog"]
+	var database_value: Variant = context.get("database")
+	assert_bool(database_value is CampaignDB).is_true()
+	if not database_value is CampaignDB:
+		return
+	var database: CampaignDB = database_value
 	var campaign_id: String = str(context["campaign_id"])
 	var career_id: String = str(context["career_id"])
 	var record_count: int = 0
