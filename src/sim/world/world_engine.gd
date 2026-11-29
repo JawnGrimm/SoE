@@ -105,6 +105,7 @@ func spawn_descendant_career(
 	return true
 
 
+# gdlint: disable=max-returns
 func _spawn_descendant_career_in_transaction(
 	campaign_id: String, parent_actor_id: String, spec: Dictionary
 ) -> bool:
@@ -319,6 +320,7 @@ func _spawn_descendant_career_in_transaction(
 	return true
 
 
+# gdlint: enable=max-returns
 func create_lineage(
 	campaign_id: String,
 	lineage_id: String,
