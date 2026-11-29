@@ -346,7 +346,11 @@ func _maybe_start_nabu_onboarding() -> void:
 
 @warning_ignore("unsafe_method_access")
 func _maybe_start_pending_nabu_milestone() -> void:
-	if _desk._resolver == null or _desk._era == null or is_instance_valid(_desk._open_file_dialogue_balloon):
+	if (
+		_desk._resolver == null
+		or _desk._era == null
+		or is_instance_valid(_desk._open_file_dialogue_balloon)
+	):
 		return
 	var campaign_id: String = str(_desk._context["campaign_id"])
 	var career_id: String = str(_desk._context["career_id"])
@@ -383,7 +387,11 @@ func _acknowledge_nabu_milestone(milestone_id: String) -> bool:
 
 @warning_ignore("unsafe_method_access")
 func _maybe_start_marshland_encounter() -> void:
-	if _desk._resolver == null or _desk._era == null or is_instance_valid(_desk._open_file_dialogue_balloon):
+	if (
+		_desk._resolver == null
+		or _desk._era == null
+		or is_instance_valid(_desk._open_file_dialogue_balloon)
+	):
 		return
 	var campaign_id: String = str(_desk._context["campaign_id"])
 	var career_id: String = str(_desk._context["career_id"])
