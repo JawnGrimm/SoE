@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - pr-26-pc-rpg-core
   pull_request:
 
 permissions:
