@@ -174,29 +174,32 @@ func test_world_engine_builds_a_history_specific_audit_and_heat_changes_its_chec
 			"action_type": "stamp",
 			"record_tags": [],
 		}
-		var inserted: bool = database.execute(
-			"""INSERT INTO work_records(
-			id, campaign_id, actor_id, institution_id, document_type, subject,
-			outcome, consequence, created_tick, source_work_record_id, era_id,
-			petitioner_id, created_period, is_forged, payload_json
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""",
-			[
-				"grudge-live-extra-%d" % index,
-				"grudge-live-campaign",
-				"grudge-live-scribe",
-				"grudge-live-storehouse",
-				"test_tablet",
-				"Extra paper trail %d" % index,
-				"entered",
-				"The record remains in the archive.",
-				index,
-				null,
-				"uruk",
-				"",
-				10,
-				0,
-				JSON.stringify(extra_payload),
-			]
+		var inserted: bool = (
+			database
+			. execute(
+				"""INSERT INTO work_records(
+				id, campaign_id, actor_id, institution_id, document_type, subject,
+				outcome, consequence, created_tick, source_work_record_id, era_id,
+				petitioner_id, created_period, is_forged, payload_json
+				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""",
+				[
+					"grudge-live-extra-%d" % index,
+					"grudge-live-campaign",
+					"grudge-live-scribe",
+					"grudge-live-storehouse",
+					"test_tablet",
+					"Extra paper trail %d" % index,
+					"entered",
+					"The record remains in the archive.",
+					index,
+					null,
+					"uruk",
+					"",
+					10,
+					0,
+					JSON.stringify(extra_payload),
+				]
+			)
 		)
 		assert_bool(inserted).is_true()
 	(
