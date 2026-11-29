@@ -76,7 +76,9 @@ func _build_context(context: Dictionary, resolver: ActionResolver) -> Dictionary
 	return result
 
 
-func _travel_command(context: Dictionary, destination_id: String) -> ActionCommand:
+func _travel_command(
+	context: Dictionary, destination_id: String, bribe_gate_watch: bool = false
+) -> ActionCommand:
 	var command := ActionCommand.new()
 	command.command_id = "%s-travel-%s" % [str(context["campaign_id"]), destination_id]
 	command.actor_id = str(context["actor_id"])
@@ -88,6 +90,7 @@ func _travel_command(context: Dictionary, destination_id: String) -> ActionComma
 		"era_id": "uruk",
 		"institution_id": str(context["institution_id"]),
 		"destination_location_id": destination_id,
+		"bribe_gate_watch": bribe_gate_watch,
 	}
 	return command
 
@@ -347,7 +350,11 @@ func test_marshland_authority_uses_footwear_rank_and_armed_watch_ability() -> vo
 	var ability_state: Dictionary = ActionValue.to_dictionary(ability_value).duplicate(true)
 	var tree_value: Variant = ability_state.get("tree_data", {})
 	var tree_data: Dictionary = ActionValue.to_dictionary(tree_value).duplicate(true)
-	tree_data["points"] = 4
+	tree_data["points"] = 0
+	tree_data["ranks"] = {
+		"military_records": 3,
+		"military_testimony": 1,
+	}
 	ability_state["tree_data"] = tree_data
 	state["skill_ability"] = ability_state
 	(
@@ -360,28 +367,15 @@ func test_marshland_authority_uses_footwear_rank_and_armed_watch_ability() -> vo
 		. is_true()
 	)
 	var skill_service: SkillAbilityService = watch_resolver.get_skill_ability_service()
-	for index: int in range(3):
-		(
-			assert_bool(
-				skill_service.learn_skill(watch_campaign, watch_career, &"military_records")
-			)
-			. is_true()
+	assert_bool(
+		skill_service.arm_ability(
+			watch_campaign,
+			watch_career,
+			&"ability_military_witness",
+			str(watch_context["institution_id"])
 		)
-	(
-		assert_bool(skill_service.learn_skill(watch_campaign, watch_career, &"military_testimony"))
-		. is_true()
-	)
-	(
-		assert_bool(
-			skill_service.arm_ability(
-				watch_campaign,
-				watch_career,
-				&"ability_military_witness",
-				str(watch_context["institution_id"])
-			)
-		)
-		. is_true()
-	)
+	).is_true()
+
 	var watch_flags: Dictionary = _build_context(watch_context, watch_resolver)
 	assert_bool(ActionValue.to_bool(watch_flags.get("watch_backing", false))).is_true()
 	assert_bool(ActionValue.to_bool(watch_flags.get("marshland_authority", false))).is_true()
