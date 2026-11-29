@@ -365,6 +365,9 @@ func test_travel_map_preview_requires_explicit_two_shekel_bribe() -> void:
 	var career_id: String = str(context["career_id"])
 	var inventory: InventoryService = resolver.get_inventory_service()
 	assert_bool(inventory.add_item(campaign_id, career_id, &"silver_shekel", 2, true)).is_true()
+	var silver_before_preview: int = inventory.item_count(
+		campaign_id, career_id, &"silver_shekel"
+	)
 	var travel_map: TravelMapView = TRAVEL_MAP_SCENE.instantiate() as TravelMapView
 	assert_object(travel_map).is_not_null()
 	add_child(travel_map)
@@ -396,7 +399,9 @@ func test_travel_map_preview_requires_explicit_two_shekel_bribe() -> void:
 	assert_bool(travel_map._bribe_toggle.visible).is_true()
 	assert_bool(travel_map._travel_button.disabled).is_true()
 	assert_bool(travel_map._selected_label.text.contains("Bribe required")).is_true()
-	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(2)
+	assert_int(
+		inventory.item_count(campaign_id, career_id, &"silver_shekel")
+	).is_equal(silver_before_preview)
 	travel_map._on_bribe_toggled(true)
 	assert_bool(travel_map.requires_gate_bribe()).is_true()
 	assert_bool(travel_map._travel_button.disabled).is_false()
