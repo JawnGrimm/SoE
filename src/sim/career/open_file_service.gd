@@ -246,106 +246,109 @@ func close_open_file(
 	return _save_state(campaign_id, career_id, state)
 
 
-# gdlint: disable=max-returns
 func tick_open_files(
 	campaign_id: String, career_id: String, advance_amount: int, context: Dictionary = {}
 ) -> bool:
 	if not _ready() or advance_amount < 1:
 		return false
 	var own_transaction: bool = not _database._is_transaction_active()
-	if own_transaction and not _database.begin_transaction():
-		return false
-	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
-	if career.is_empty():
-		if own_transaction:
+	var success: bool = not own_transaction or _database.begin_transaction()
+	if success:
+		var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
+		success = not career.is_empty()
+		if success:
+			var state: Dictionary = ActionValue.to_dictionary(career.get("career_state", {}))
+			var files: Array[Dictionary] = get_open_files(campaign_id, career_id)
+			var next_files: Array[Dictionary] = []
+			var period: int = _database._get_campaign_period(campaign_id)
+			var actor_id: String = str(career.get("actor_id", ""))
+			var created_tick: int = ActionValue.to_int(context.get("clock_tick", 0))
+			for file: Dictionary in files:
+				var remaining: int = (
+					ActionValue.to_int(file.get("remaining_periods", 0)) - advance_amount
+				)
+				file["remaining_periods"] = remaining
+				if remaining > 0:
+					next_files.append(file)
+					continue
+				if not _record_expired_file(
+					file, campaign_id, actor_id, period, created_tick, context
+				):
+					success = false
+					break
+			if success:
+				state["open_files"] = next_files
+				success = _save_state(campaign_id, career_id, state)
+	if own_transaction:
+		if success:
+			success = _database.commit_transaction()
+		if not success and _database._is_transaction_active():
 			_database.rollback_transaction()
+	return success
+
+
+func _record_expired_file(
+	file: Dictionary,
+	campaign_id: String,
+	actor_id: String,
+	period: int,
+	created_tick: int,
+	context: Dictionary
+) -> bool:
+	var assignment_id: StringName = StringName(str(file.get("assignment_id", "")))
+	var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
+	var subject: String = assignment.display_name if assignment != null else str(assignment_id)
+	var record_id: String = (
+		"neglect-%s" % str(file.get("file_id", assignment_id)).replace(":", "-")
+	)
+	var petitioner_id: String = (
+		str(assignment.metadata.get("petitioner_id", "")) if assignment != null else ""
+	)
+	var tags: Array[String] = ["open_file_expired", "negligence"]
+	var consequence: String = (
+		"The file expired without a ruling. The office records the missed obligation; "
+		+ "the petitioner has reason to remember who left it unanswered."
+	)
+	var record: Dictionary = {
+		"campaign_id": campaign_id,
+		"actor_id": actor_id,
+		"institution_id": str(context.get("institution_id", "")),
+		"document_type": "negligence_notice",
+		"subject": subject,
+		"outcome": "expired",
+		"consequence": consequence,
+		"created_tick": created_tick,
+		"source_work_record_id": "",
+		"is_forged": false,
+		"action_type": "neglect",
+		"payload":
+		{
+			"assignment_id": str(assignment_id),
+			"open_file_id": str(file.get("file_id", "")),
+			"opened_period": ActionValue.to_int(file.get("opened_period", period)),
+			"deadline_periods": assignment.deadline_periods if assignment != null else 0,
+			"record_tags": tags,
+		},
+		"consequences": {"record_tags": tags, "grudge_weight": 1},
+		"record_id": record_id,
+		"era_id": str(context.get("era_id", "")),
+		"petitioner_id": petitioner_id,
+		"created_period": period,
+	}
+	if not _career_engine.append_work_record(record):
 		return false
-	var state: Dictionary = ActionValue.to_dictionary(career.get("career_state", {}))
-	var files: Array[Dictionary] = get_open_files(campaign_id, career_id)
-	var next_files: Array[Dictionary] = []
-	var period: int = _database._get_campaign_period(campaign_id)
-	var actor_id: String = str(career.get("actor_id", ""))
-	var created_tick: int = ActionValue.to_int(context.get("clock_tick", 0))
-	for file: Dictionary in files:
-		var remaining: int = ActionValue.to_int(file.get("remaining_periods", 0)) - advance_amount
-		file["remaining_periods"] = remaining
-		if remaining > 0:
-			next_files.append(file)
-			continue
-		var assignment_id: StringName = StringName(str(file.get("assignment_id", "")))
-		var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
-		var subject: String = assignment.display_name if assignment != null else str(assignment_id)
-		var record_id: String = (
-			"neglect-%s" % str(file.get("file_id", assignment_id)).replace(":", "-")
-		)
-		var petitioner_id: String = (
-			str(assignment.metadata.get("petitioner_id", "")) if assignment != null else ""
-		)
-		var consequence: String = (
-			"The file expired without a ruling. The office records the missed obligation; "
-			+ "the petitioner has reason to remember who left it unanswered."
-		)
-		var tags: Array[String] = ["open_file_expired", "negligence"]
-		var record: Dictionary = {
+	return _grudge_ledger.register_grudge(
+		{
+			"id": "grudge-%s" % record_id,
 			"campaign_id": campaign_id,
-			"actor_id": actor_id,
-			"institution_id": str(context.get("institution_id", "")),
-			"document_type": "negligence_notice",
-			"subject": subject,
-			"outcome": "expired",
-			"consequence": consequence,
-			"created_tick": created_tick,
-			"source_work_record_id": "",
-			"is_forged": false,
-			"action_type": "neglect",
-			"payload":
-			{
-				"assignment_id": str(assignment_id),
-				"open_file_id": str(file.get("file_id", "")),
-				"opened_period": ActionValue.to_int(file.get("opened_period", period)),
-				"deadline_periods": assignment.deadline_periods if assignment != null else 0,
-				"record_tags": tags,
-			},
-			"consequences": {"record_tags": tags, "grudge_weight": 1},
-			"record_id": record_id,
-			"era_id": str(context.get("era_id", "")),
+			"work_record_id": record_id,
 			"petitioner_id": petitioner_id,
+			"institution_id": str(context.get("institution_id", "")),
+			"event_kind": "open_file_negligence",
+			"grudge_weight": 1,
 			"created_period": period,
 		}
-		if not _career_engine.append_work_record(record):
-			if own_transaction:
-				_database.rollback_transaction()
-			return false
-		if not (
-			_grudge_ledger
-			. register_grudge(
-				{
-					"id": "grudge-%s" % record_id,
-					"campaign_id": campaign_id,
-					"work_record_id": record_id,
-					"petitioner_id": petitioner_id,
-					"institution_id": str(context.get("institution_id", "")),
-					"event_kind": "open_file_negligence",
-					"grudge_weight": 1,
-					"created_period": period,
-				}
-			)
-		):
-			if own_transaction:
-				_database.rollback_transaction()
-			return false
-	state["open_files"] = next_files
-	if not _save_state(campaign_id, career_id, state):
-		if own_transaction:
-			_database.rollback_transaction()
-		return false
-	if own_transaction and not _database.commit_transaction():
-		_database.rollback_transaction()
-		return false
-	return true
-
-
-# gdlint: enable=max-returns
+	)
 
 
 func add_context_fields(context: Dictionary, open_file: Dictionary) -> Dictionary:
