@@ -334,22 +334,22 @@ func preview_assignment_actions(
 		var context: Dictionary = _context_builder.build_context(
 			campaign_id, career_id, era_id, actor_id, institution_id
 		)
+		var skill_checks: Array[Dictionary] = _build_skill_checks(
+			assignment.required_skills, context
+		)
+		for check: Dictionary in skill_checks:
+			if not ActionValue.to_bool(check.get("passed", false)):
+				unavailable_reason = str(check.get("text", "A required skill is missing."))
+				break
+		var ability_preview: Dictionary = _ability_preview(context)
+		preview["skill_checks"] = skill_checks
+		preview["ability_preview"] = ability_preview
 		var required_tag: String = str(assignment.metadata.get("required_action_tag", ""))
 		if (
 			not required_tag.is_empty()
 			and not ActionValue.to_bool(context.get("action_tag_%s" % required_tag, false))
 		):
 			unavailable_reason = "Requires action tag: %s." % required_tag.replace("_", " ")
-		for skill_key: Variant in assignment.required_skills:
-			var required: Variant = assignment.required_skills[skill_key]
-			if not required is int:
-				unavailable_reason = "The assignment has an invalid skill requirement."
-				break
-			if ActionValue.to_int(context.get("skill_%s" % str(skill_key), 0)) < int(str(required)):
-				unavailable_reason = (
-					"Required skill: %s %s." % [str(skill_key).replace("_", " "), str(required)]
-				)
-				break
 		if unavailable_reason.is_empty() and not assignment.precondition_expr.is_empty():
 			var precondition: Dictionary = _evaluator.evaluate_boolean(
 				assignment.precondition_expr, context
@@ -391,6 +391,8 @@ func preview_assignment_actions(
 						"xp_delta":
 						ActionValue.to_int(official.get("xp_delta", outcome.get("xp_delta", 0))),
 						"is_forged": is_forged,
+						"skill_checks": skill_checks.duplicate(true),
+						"ability_preview": ability_preview.duplicate(true),
 						"exposure_risk":
 						(
 							clampf(
@@ -413,6 +415,91 @@ func preview_assignment_actions(
 			failure_message = "No valid actions are authored for this assignment."
 	preview["message"] = failure_message
 	return preview
+
+
+func build_character_sheet(
+	campaign_id: String,
+	career_id: String,
+	era_id: StringName,
+	actor_id: String,
+	institution_id: String
+) -> Dictionary:
+	if not _ready():
+		return {}
+	return _context_builder.build_character_sheet(
+		campaign_id, career_id, era_id, actor_id, institution_id
+	)
+
+
+func _build_skill_checks(required_skills: Dictionary, context: Dictionary) -> Array[Dictionary]:
+	var checks: Array[Dictionary] = []
+	for skill_key: Variant in required_skills:
+		var key: String = str(skill_key)
+		var required_value: Variant = required_skills[skill_key]
+		var current: int = ActionValue.to_int(context.get("skill_%s" % key, 0))
+		var required: int = ActionValue.to_int(required_value)
+		var valid_requirement: bool = required_value is int and required >= 0
+		var passed: bool = valid_requirement and current >= required
+		var shortfall: int = maxi(0, required - current)
+		var label: String = key.replace("_", " ").capitalize()
+		var status: String = (
+			"✓" if passed else "— Need %d more" % shortfall if valid_requirement else "— Invalid requirement"
+		)
+		checks.append(
+			{
+				"key": key,
+				"label": label,
+				"current": current,
+				"required": required,
+				"passed": passed,
+				"shortfall": shortfall,
+				"text": "[%s %d %s]" % [label, required, status],
+			}
+		)
+	return checks
+
+
+func _ability_preview(context: Dictionary) -> Dictionary:
+	var ability_id: StringName = StringName(str(context.get("armed_ability_id", "")))
+	if ability_id.is_empty():
+		return {}
+	var ability: AbilityDef = _catalog.abilities.get(ability_id)
+	if ability == null:
+		return {}
+	var effects: PackedStringArray = []
+	var skill_bonus: Dictionary = ability.skill_bonus.duplicate(true)
+	var extra_bonus: Variant = ability.modifiers.get("skill_bonus", {})
+	if extra_bonus is Dictionary:
+		for key: Variant in extra_bonus:
+			skill_bonus[str(key)] = (
+				ActionValue.to_int(skill_bonus.get(str(key), 0))
+				+ ActionValue.to_int(extra_bonus[key])
+			)
+	for key: Variant in skill_bonus:
+		var amount: int = ActionValue.to_int(skill_bonus[key])
+		if amount != 0:
+			effects.append(
+				"%s%s %s"
+				% [
+					"+" if amount > 0 else "",
+					str(amount),
+					str(key).replace("_", " ").capitalize(),
+				]
+			)
+	var exposure: float = (
+		ability.exposure_risk_delta
+		+ ActionValue.to_float(ability.modifiers.get("exposure_risk_delta", 0.0))
+	)
+	if exposure != 0.0:
+		effects.append("%s%d%% Exposure Risk" % ["−" if exposure < 0.0 else "+", roundi(absf(exposure) * 100.0)])
+	if not ability.unlocks_action_tag.is_empty():
+		effects.append("Enables %s action" % str(ability.unlocks_action_tag).replace("_", " "))
+	return {
+		"id": str(ability.id),
+		"name": ability.display_name,
+		"summary": " · ".join(effects) if not effects.is_empty() else str(ability.effect_kind).capitalize(),
+		"effect_kind": str(ability.effect_kind),
+	}
 
 
 func preview_challenge_options(
