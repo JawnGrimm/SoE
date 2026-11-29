@@ -165,6 +165,7 @@ func inherit_clean_starter(
 
 
 
+# gdlint: disable=max-returns
 func transfer_heirlooms(
 	campaign_id: String,
 	predecessor_career_id: String,
@@ -269,6 +270,7 @@ func transfer_heirlooms(
 	return true
 
 
+# gdlint: enable=max-returns
 func _item_is_heirloom(item_id: StringName) -> bool:
 	var definition: ItemDef = get_item_definition(item_id)
 	return definition != null and ActionValue.to_bool(definition.metadata.get("heirloom", false))
