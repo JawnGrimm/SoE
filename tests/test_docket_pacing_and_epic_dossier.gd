@@ -92,6 +92,7 @@ func _append_record(
 		"consequences": {"record_tags": tags},
 		"record_id": record_id,
 		"era_id": "uruk",
+		"created_period": 0,
 	}
 	assert_bool(career_engine.append_work_record(record)).is_true()
 	return record_id
