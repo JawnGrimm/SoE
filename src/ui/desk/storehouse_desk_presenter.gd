@@ -1331,10 +1331,12 @@ func _refresh_hud() -> void:
 		var actor_payload_value: Variant = JSON.parse_string(
 			str(actor_rows[0].get("actor_payload_json", "{}"))
 		)
-		if actor_payload_value is Dictionary:
-			generation_index = maxi(
-				1, ActionValue.to_int(actor_payload_value.get("generation_index", 1))
-			)
+		var actor_payload: Dictionary = (
+			actor_payload_value if actor_payload_value is Dictionary else {}
+		)
+		generation_index = maxi(
+			1, ActionValue.to_int(actor_payload.get("generation_index", 1))
+		)
 	var rank_index: int = _as_int(career.get("rank_value", 0))
 	var rank_name: String = "Unranked"
 	if rank_index >= 0 and rank_index < _career.ranks.size():
