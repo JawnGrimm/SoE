@@ -390,6 +390,7 @@ func _container_from(saved_value: Variant, container_id: StringName) -> IKContai
 	var restored_slots: Array = []
 	restored_slots.resize(container.size())
 	restored_slots.fill(null)
+	var restore_transaction := IKTransaction.new()
 	for index: int in mini(saved.size(), container.size()):
 		if not saved[index] is Dictionary:
 			continue
@@ -404,10 +405,12 @@ func _container_from(saved_value: Variant, container_id: StringName) -> IKContai
 		var stack := IKItemStack.new(
 			item_id, amount, "", ActionValue.to_dictionary(stack_data.get("data", {}))
 		)
-		if container.can_accept(index, stack):
-			restored_slots[index] = stack
+		if not container.can_accept(index, stack):
+			continue
+		restored_slots[index] = stack
+		restore_transaction.add(container, item_id, amount, false, stack.data)
 	var restore_result: IKResult = (
-		IKTransaction.new().rearrange(container, restored_slots).commit()
+		restore_transaction.rearrange(container, restored_slots).commit()
 	)
 	if not restore_result.ok:
 		push_warning(
