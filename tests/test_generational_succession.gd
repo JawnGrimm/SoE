@@ -263,9 +263,7 @@ func test_three_generation_cascade_preserves_period_world_and_moves_heirlooms() 
 		str(lineage_rows[0].get("lineage_payload_json", "{}"))
 	)
 	assert_int(ActionValue.to_int(lineage_payload.get("generation_index", 0))).is_equal(3)
-	assert_str(
-		str(lineage_payload.get("last_predecessor_actor_id", ""))
-	).is_equal(gen2_actor)
+	assert_str(str(lineage_payload.get("last_predecessor_actor_id", ""))).is_equal(gen2_actor)
 
 	(
 		assert_int(
@@ -290,13 +288,11 @@ func test_three_generation_cascade_preserves_period_world_and_moves_heirlooms() 
 	)
 	assert_bool(failed_spawn).is_false()
 	var failed_actor_rows: Array[Dictionary] = database.query(
-		"SELECT id FROM actors WHERE campaign_id = ? AND id = ?;",
-		[campaign_id, failed_actor_id]
+		"SELECT id FROM actors WHERE campaign_id = ? AND id = ?;", [campaign_id, failed_actor_id]
 	)
 	assert_int(failed_actor_rows.size()).is_equal(0)
 	var career_count_rows: Array[Dictionary] = database.query(
-		"SELECT COUNT(*) AS count FROM careers WHERE campaign_id = ?;",
-		[campaign_id]
+		"SELECT COUNT(*) AS count FROM careers WHERE campaign_id = ?;", [campaign_id]
 	)
 	assert_int(ActionValue.to_int(career_count_rows[0].get("count", 0))).is_equal(3)
 	assert_int(database._get_campaign_period(campaign_id)).is_equal(13)
