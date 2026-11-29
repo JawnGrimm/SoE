@@ -11,5 +11,5 @@ actor_kind = "person"
 lineage_id = &"kushim_household"
 lineage_name = "Kushim's Household"
 lineage_type = "household"
-role_keys = Array[StringName]([&"npc"])
-metadata = {"personality":"Early administrative clerk; meticulous, terse, and convinced that a well-kept tablet can outlive any ruler.","source_note":"Character concept supplied by the game director; names are used in a representational Mesopotamian setting, not as a strict single-date cast.","relationships":[]}
+role_keys = Array[StringName]([&"npc", &"career_supervisor"])
+metadata = {"personality":"Early administrative clerk; meticulous, terse, and convinced that a well-kept tablet can outlive any ruler.","source_note":"Character concept supplied by the game director; names are used in a representational Mesopotamian setting, not as a strict single-date cast.","relationships":[],"supervises_career":"civil"}
