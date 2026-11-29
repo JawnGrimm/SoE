@@ -647,11 +647,27 @@ func test_character_creation_kit_gear_ration_and_skill_check_stack_live() -> voi
 			source_labels.append(str(source_value.get("label", "")))
 	assert_bool(source_labels.has("Gear · Ox-Bone Stylus")).is_true()
 	assert_bool(source_labels.has("Well Fed")).is_true()
+	var live_context: Dictionary = resolver._context_builder.build_context(
+		campaign_id, career_id, &"uruk", actor_id, institution_id
+	)
+	assert_bool(
+		ActionValue.to_bool(live_context.get("item_equipped_ox_bone_stylus", false))
+	).is_true()
 	assert_bool(profile.get("origin_name", "") != "").is_true()
 	var background_labels: Array = profile.get("backgrounds", [])
 	assert_int(background_labels.size()).is_equal(2)
 	var trait_labels: Array = profile.get("traits", [])
 	assert_bool(str(trait_labels).contains("Trade connections")).is_true()
+	var modal_scene: PackedScene = load(
+		"res://src/ui/desk/assignment_dialogue_modal.tscn"
+	) as PackedScene
+	var modal: AssignmentDialogueModal = modal_scene.instantiate() as AssignmentDialogueModal
+	add_child(modal)
+	assert_bool(modal.configure(assignment, after)).is_true()
+	var check_label: Label = modal.get_node("%SkillCheckSummary")
+	assert_bool(check_label.text.contains("[Accounting 4 ✓]")).is_true()
+	modal.queue_free()
+	await get_tree().process_frame
 	assert_bool(database.close_database()).is_true()
 
 
