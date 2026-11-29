@@ -195,9 +195,12 @@ func initialize_schema() -> bool:
 			FOREIGN KEY(work_record_id, campaign_id)
 				REFERENCES work_records(id, campaign_id) ON DELETE CASCADE
 		);""",
-		"CREATE INDEX IF NOT EXISTS idx_grudge_ledger_status_weight ON grudge_ledger(campaign_id, status, grudge_weight DESC);",
-		"CREATE INDEX IF NOT EXISTS idx_grudge_ledger_petitioner ON grudge_ledger(campaign_id, petitioner_id, status);",
-		"CREATE INDEX IF NOT EXISTS idx_grudge_ledger_institution ON grudge_ledger(campaign_id, institution_id, status);",
+		"""CREATE INDEX IF NOT EXISTS idx_grudge_ledger_status_weight
+			ON grudge_ledger(campaign_id, status, grudge_weight DESC);""",
+		"""CREATE INDEX IF NOT EXISTS idx_grudge_ledger_petitioner
+			ON grudge_ledger(campaign_id, petitioner_id, status);""",
+		"""CREATE INDEX IF NOT EXISTS idx_grudge_ledger_institution
+			ON grudge_ledger(campaign_id, institution_id, status);""",
 		"""CREATE TABLE IF NOT EXISTS challenges (
 			id TEXT PRIMARY KEY NOT NULL,
 			campaign_id TEXT NOT NULL,
