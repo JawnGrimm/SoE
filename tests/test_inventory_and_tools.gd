@@ -43,9 +43,19 @@ func _create_inventory_campaign(
 
 
 func test_inventory_kit_classes_and_starter_tools_work_headlessly() -> void:
-	assert_bool(ClassDB.class_exists("IKInventory")).is_true()
-	assert_bool(ClassDB.class_exists("IKContainer")).is_true()
-	assert_bool(ClassDB.class_exists("IKItemDefinition")).is_true()
+	var kit_script_paths: Array[String] = [
+		"res://addons/inventory_kit/nodes/inventory.gd",
+		"res://addons/inventory_kit/core/container.gd",
+		"res://addons/inventory_kit/core/item_definition.gd",
+	]
+	for script_path: String in kit_script_paths:
+		var kit_script: Script = load(script_path) as Script
+		assert_object(kit_script).is_not_null()
+		assert_bool(kit_script.can_instantiate()).is_true()
+	var inventory_node: IKInventory = IKInventory.new()
+	add_child(inventory_node)
+	inventory_node.queue_free()
+	await get_tree().process_frame
 	var catalog: ContentCatalog = _load_catalog()
 	assert_int(catalog.items.size()).is_equal(6)
 	var database: CampaignDB = CampaignDB.new()
