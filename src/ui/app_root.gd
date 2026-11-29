@@ -13,6 +13,7 @@ var _clock: SimClock
 var _era: EraDef
 var _pause_menu: PopupWindowPanel
 var _dossier: Control
+var _dossier_name_input: LineEdit
 var _selected_save_id: String = ""
 var _options_window: PopupWindowPanel
 
@@ -388,6 +389,7 @@ func _open_database_campaign(database: CampaignDB, metadata: Dictionary) -> void
 			"actor_id": actor_id,
 			"career_id": career_id,
 			"career_def_id": str(career_def_id),
+			"career_path": str(career_def_id),
 			"institution_id": str(institution_row.get("id", "")),
 			"institution_def_id": str(institution_def_id),
 			"database": database,
@@ -496,8 +498,8 @@ func _show_career_dossier(dossier: Dictionary) -> void:
 	_dossier.add_child(backdrop)
 	var panel: PanelContainer = PanelContainer.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	panel.custom_minimum_size = Vector2(720, 500)
-	panel.position = Vector2(-360, -250)
+	panel.custom_minimum_size = Vector2(760, 560)
+	panel.position = Vector2(-380, -280)
 	_dossier.add_child(panel)
 	get_tree().paused = true
 	var layout: VBoxContainer = VBoxContainer.new()
@@ -510,24 +512,87 @@ func _show_career_dossier(dossier: Dictionary) -> void:
 	var status: Label = Label.new()
 	status.text = "Status: %s" % str(dossier.get("status", "ended")).capitalize()
 	layout.add_child(status)
+	var identity: Label = Label.new()
+	identity.text = (
+		"%s · Generation %s · %s · Final Rank %s"
+		% [
+			str(dossier.get("scribe_name", "Scribe")),
+			_generation_roman(ActionValue.to_int(dossier.get("generation_index", 1))),
+			str(dossier.get("career_path", "Career")),
+			str(dossier.get("final_rank", 0)),
+		]
+	)
+	layout.add_child(identity)
 	var legacy: RichTextLabel = RichTextLabel.new()
-	legacy.fit_content = true
+	legacy.fit_content = false
 	legacy.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	legacy.text = str(dossier.get("legacy", "No work records were preserved."))
 	layout.add_child(legacy)
+	var transition_note: Label = Label.new()
+	transition_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	transition_note.text = (
+		"New career: Rank 0, 0 Career XP, and a fresh skill tree. "
+		+ "Campaign world, institutions, work records, epics, campaign period, "
+		+ "lineage, and carried heirlooms persist."
+	)
+	layout.add_child(transition_note)
 	var successor_id: String = str(dossier.get("successor_actor_id", ""))
 	var successor_career_id: String = str(dossier.get("successor_career_id", ""))
-	if not successor_id.is_empty() and not successor_career_id.is_empty():
+	var parent_actor_id: String = str(dossier.get("parent_actor_id", ""))
+	var name_label: Label = Label.new()
+	name_label.text = "Name the incoming scribe (or accept the suggested name):"
+	layout.add_child(name_label)
+	_dossier_name_input = LineEdit.new()
+	_dossier_name_input.name = "DescendantNameInput"
+	var suggested_name: String = str(dossier.get("successor_name", ""))
+	if suggested_name.is_empty():
+		suggested_name = "Heir of %s" % str(dossier.get("scribe_name", "the previous scribe"))
+	_dossier_name_input.text = suggested_name
+	_dossier_name_input.placeholder_text = "Incoming scribe's name"
+	layout.add_child(_dossier_name_input)
+	if str(dossier.get("status", "")).to_lower() in ["ended", "exiled", "executed", "retired"]:
 		var continue_button: Button = _make_button(
 			"Continue as Descendant",
-			_continue_as_descendant.bind(successor_id, successor_career_id)
+			_continue_as_descendant.bind(successor_id, successor_career_id, parent_actor_id)
 		)
 		layout.add_child(continue_button)
 	layout.add_child(_make_button("Return to Title", _save_return_to_title))
 
 
-func _continue_as_descendant(actor_id: String, career_id: String) -> void:
+func _generation_roman(generation: int) -> String:
+	var numerals: Array[String] = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
+	if generation >= 1 and generation <= numerals.size():
+		return numerals[generation - 1]
+	return str(generation)
+
+
+# gdlint: disable=max-returns
+func _continue_as_descendant(actor_id: String, career_id: String, parent_actor_id: String) -> void:
 	var campaign_id: String = str(active_campaign_context.get("campaign_id", ""))
+	var requested_name: String = (
+		_dossier_name_input.text.strip_edges() if is_instance_valid(_dossier_name_input) else ""
+	)
+	if actor_id.is_empty() or career_id.is_empty():
+		var resolver: ActionResolver = ActionResolver.new()
+		if not resolver.configure(_database, _catalog, _rng, _clock):
+			return
+		var successor: Dictionary = resolver.spawn_successor(
+			campaign_id,
+			parent_actor_id,
+			requested_name,
+			str(active_campaign_context.get("career_path", ""))
+		)
+		if successor.is_empty():
+			return
+		actor_id = str(successor.get("actor_id", ""))
+		career_id = str(successor.get("career_id", ""))
+	else:
+		if not requested_name.is_empty():
+			if not _database.execute(
+				"UPDATE actors SET display_name = ? WHERE campaign_id = ? AND id = ?;",
+				[requested_name, campaign_id, actor_id]
+			):
+				return
 	if not _database.set_active_career(campaign_id, actor_id, career_id):
 		return
 	active_campaign_context["actor_id"] = actor_id
@@ -543,14 +608,21 @@ func _continue_as_descendant(actor_id: String, career_id: String) -> void:
 	if career == null:
 		return
 	active_campaign_context["career_def"] = career
+	active_campaign_context["career_path"] = str(career_path)
 	active_campaign_context["career_name"] = career.display_name
-	_dossier.hide()
+	if _dossier != null:
+		_dossier.hide()
 	get_tree().paused = false
 	_desk.show()
 	if not _desk.configure(active_campaign_context):
 		return
+	if _dossier != null:
+		_dossier.queue_free()
+		_dossier = null
+	_dossier_name_input = null
 
 
+# gdlint: enable=max-returns
 func _refresh_title_save_controls() -> void:
 	var continue_button: Button = null
 	for child: Node in _title_layout.get_children():

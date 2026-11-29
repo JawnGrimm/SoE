@@ -10,5 +10,5 @@ description = "Official Storehouse Cylinder Seal — an Era I Uruk inventory ite
 item_kind = &"seal"
 max_stack = 1
 equip_slot = &"seal"
-metadata = {"institution":"storehouse","official":true}
+metadata = {"institution":"storehouse","official":true,"heirloom":true}
 passive_modifiers = {"exposure_risk_delta":-0.12}

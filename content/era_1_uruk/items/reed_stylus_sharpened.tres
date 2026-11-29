@@ -10,5 +10,5 @@ description = "Sharpened River Reed Stylus — an Era I Uruk inventory item."
 item_kind = &"stylus"
 max_stack = 1
 equip_slot = &"stylus"
-metadata = {"material":"river_reed"}
+metadata = {"material":"river_reed","heirloom":true}
 passive_modifiers = {"skill_bonus_accounting":1}
