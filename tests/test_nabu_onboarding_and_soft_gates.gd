@@ -293,6 +293,39 @@ func test_curfew_blocks_routine_travel_and_counterfeit_bypass_is_logged() -> voi
 	assert_bool(database.close_database()).is_true()
 
 
+func test_gate_bribe_requires_explicit_choice_and_costs_two_shekels() -> void:
+	var database := CampaignDB.new()
+	assert_bool(database.open_database(":memory:")).is_true()
+	var context: Dictionary = _create_campaign(database, "nabu-curfew-bribe")
+	var resolver: ActionResolver = _create_resolver(context)
+	var campaign_id: String = str(context["campaign_id"])
+	var career_id: String = str(context["career_id"])
+	var inventory: InventoryService = resolver.get_inventory_service()
+	assert_bool(
+		inventory.add_item(campaign_id, career_id, &"silver_shekel", 2, true)
+	).is_true()
+	var before: int = inventory.item_count(campaign_id, career_id, &"silver_shekel")
+	var unchosen: ResolutionResult = resolver.resolve_travel(
+		_travel_command(context, "outer_village")
+	)
+	assert_bool(unchosen.accepted).is_false()
+	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(
+		before
+	)
+	var chosen: ResolutionResult = resolver.resolve_travel(
+		_travel_command(context, "outer_village", true)
+	)
+	assert_bool(chosen.accepted).is_true()
+	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(
+		before - 2
+	)
+	var career: Dictionary = resolver._career_engine.get_career(campaign_id, career_id)
+	var career_state: Dictionary = career.get("career_state", {})
+	assert_bool(ActionValue.to_bool(career_state.get("broken_curfew", false))).is_true()
+	assert_int(ActionValue.to_int(career_state.get("nabu_attitude", 0))).is_equal(-1)
+	assert_bool(database.close_database()).is_true()
+
+
 func test_marshland_authority_uses_footwear_rank_and_armed_watch_ability() -> void:
 	var database := CampaignDB.new()
 	assert_bool(database.open_database(":memory:")).is_true()
