@@ -369,7 +369,7 @@ func test_epic_dossier_focus_return_and_teardown_leave_no_orphans() -> void:
 		"clock_tick": 23,
 		"clock_period": 23,
 		"challenge_resolved": true,
-		"rank_value": 2,
+		"rank_value": 4,
 		"record_count": 24,
 		"completed_challenge_count": 2,
 		"res_grain": 20,
@@ -390,8 +390,8 @@ func test_epic_dossier_focus_return_and_teardown_leave_no_orphans() -> void:
 	var stage_context: Dictionary = {
 		"clock_tick": 32,
 		"clock_period": 32,
-		"record_count": 32,
-		"completed_challenge_count": 3,
+		"record_count": 30,
+		"completed_challenge_count": 0,
 	}
 	assert_int(world_engine.advance_epics(campaign_id, stage_context).size()).is_equal(1)
 	var stage_rows: Array[Dictionary] = (
