@@ -22,9 +22,7 @@ var _evaluator: ConditionEvaluator = ConditionEvaluator.new()
 
 
 func configure(database: CampaignDB, catalog: ContentCatalog, rng: SimRng, clock: SimClock) -> bool:
-	if database == null or not database.is_open() or catalog == null:
-		return false
-	if rng == null or clock == null:
+	if database == null or not database.is_open() or catalog == null or rng == null or clock == null:
 		return false
 	_database = database
 	_catalog = catalog
@@ -37,10 +35,11 @@ func configure(database: CampaignDB, catalog: ContentCatalog, rng: SimRng, clock
 	):
 		return false
 	_skill_service = SkillAbilityService.new()
-	if not _skill_service.configure(database, catalog, _career_engine):
-		return false
 	_inventory_service = InventoryService.new()
-	if not _inventory_service.configure(database, catalog):
+	if not (
+		_skill_service.configure(database, catalog, _career_engine)
+		and _inventory_service.configure(database, catalog)
+	):
 		return false
 	_context_builder = ActionContextBuilder.new()
 	if not _context_builder.configure(
