@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ActorDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/actor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"baranamtarra"
+display_name = "Baranamtarra"
+era_ids = Array[StringName]([&"uruk"])
+actor_kind = "person"
+lineage_id = &"baranamtarra_household"
+lineage_name = "Baranamtarra's Household"
+lineage_type = "household"
+role_keys = Array[StringName]([&"npc"])
+metadata = {"personality":"Prominent and decisive; values loyalty and remembers every promise made in her name.","source_note":"Character concept supplied by the game director; names are used in a representational Mesopotamian setting, not as a strict single-date cast.","relationships":[]}
