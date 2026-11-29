@@ -89,7 +89,7 @@ func create_actor(
 func spawn_descendant_career(
 	campaign_id: String, parent_actor_id: String, spec: Dictionary
 ) -> bool:
-	var owns_transaction: bool = not _database.is_transaction_active()
+	var owns_transaction: bool = not _database._is_transaction_active()
 	if owns_transaction and not _database.begin_transaction():
 		return false
 	var succeeded: bool = _spawn_descendant_career_in_transaction(
@@ -144,7 +144,7 @@ func _spawn_descendant_career_in_transaction(
 	var descendant_payload: Dictionary = {
 		"generation_index": generation_index + 1,
 		"parent_actor_id": parent_actor_id,
-		"career_start_period": _database.get_campaign_period(campaign_id),
+		"career_start_period": _database._get_campaign_period(campaign_id),
 	}
 	if not create_actor(
 		campaign_id,
@@ -208,7 +208,7 @@ func _spawn_descendant_career_in_transaction(
 		"forgeries": ActionValue.to_int(record_summary.get("forgeries", 0)),
 		"active_epics": active_epics,
 		"completed_epics": completed_epics,
-		"end_period": _database.get_campaign_period(campaign_id),
+		"end_period": _database._get_campaign_period(campaign_id),
 	}
 	var predecessor_payload_value: Variant = JSON.parse_string(
 		str(parent_rows[0].get("actor_payload_json", "{}"))
@@ -298,14 +298,14 @@ func _spawn_descendant_career_in_transaction(
 		return false
 	var descendant_career: Dictionary = career_engine.get_career(campaign_id, career_id)
 	var descendant_state: Dictionary = descendant_career.get("career_state", {})
-	descendant_state["docket_period"] = _database.get_campaign_period(campaign_id)
+	descendant_state["docket_period"] = _database._get_campaign_period(campaign_id)
 	descendant_state["docket_history"] = {}
 	descendant_state["current_docket"] = []
 	descendant_state["docket_era_id"] = ""
 	descendant_state["docket_institution_id"] = ""
 	descendant_state["docket_location_id"] = ""
 	if not career_engine.set_career_state_value(
-		campaign_id, career_id, "docket_period", _database.get_campaign_period(campaign_id)
+		campaign_id, career_id, "docket_period", _database._get_campaign_period(campaign_id)
 	):
 		return false
 	if not career_engine.set_career_state_value(campaign_id, career_id, "docket_history", {}):
