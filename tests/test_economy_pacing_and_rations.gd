@@ -189,6 +189,7 @@ func test_pay_profiles_and_ration_appeal_resolve_end_to_end() -> void:
 	var civic: AssignmentDef = catalog.assignments[&"canal_levy"]
 	assert_str(PayProfileHelper.compensation_label(era, civic)).is_equal("Pay: Mixed")
 	civic.metadata["silver_delta"] = 1
+	civic.metadata["ration_delta"] = 1
 	(
 		assert_bool(
 			PayProfileHelper.apply(era, civic, &"stamp", inventory, campaign_id, career_id)
@@ -234,7 +235,7 @@ func test_pay_profiles_and_ration_appeal_resolve_end_to_end() -> void:
 		campaign_id, career_id, &"uruk", actor_id, institution_id
 	)
 	assert_bool(ActionValue.to_bool(context.get("has_item_barley_rations", false))).is_true()
-	assert_int(ActionValue.to_int(context.get("item_count_barley_rations", 0))).is_equal(2)
+	assert_int(ActionValue.to_int(context.get("item_count_barley_rations", 0))).is_equal(3)
 	var appeal: AssignmentDef = catalog.assignments[&"ration_appeal"]
 	var condition: Dictionary = ConditionEvaluator.new().evaluate_boolean(
 		appeal.precondition_expr, context
