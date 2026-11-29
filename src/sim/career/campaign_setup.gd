@@ -146,6 +146,7 @@ func initialize_campaign(rng: SimRng, clock: SimClock, options: Dictionary) -> b
 				"first_challenge_warning": false,
 			}
 			career_state["pending_nabu_milestone"] = ""
+			career_state["pending_nabu_milestones"] = []
 			career_state["last_marshland_encounter_period"] = -1
 			success = _database.execute(
 				"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
