@@ -11,8 +11,8 @@ function Copy-Addon($source, $destination) {
 function Download-Zip($url, $name) {
     $archive = Join-Path $temp ($name + ".zip")
     $extract = Join-Path $temp $name
-    Invoke-WebRequest -Uri $url -OutFile $archive
-    Expand-Archive -Path $archive -DestinationPath $extract -Force
+    Invoke-WebRequest -Uri $url -OutFile $archive | Out-Null
+    Expand-Archive -Path $archive -DestinationPath $extract -Force | Out-Null
     return $extract
 }
 function Find-Addon($folder, $relativePlugin) {
