@@ -169,17 +169,20 @@ func test_world_engine_builds_a_history_specific_audit_and_heat_changes_its_chec
 		. is_true()
 	)
 	for index: int in range(9, 24):
-		assert_bool(
-			_append_campaign_record(
-				career_engine,
-				options,
-				"grudge-live-extra-%d" % index,
-				index,
-				"grain_reckoning",
-				"",
-				[]
+		(
+			assert_bool(
+				_append_campaign_record(
+					career_engine,
+					options,
+					"grudge-live-extra-%d" % index,
+					index,
+					"grain_reckoning",
+					"",
+					[]
+				)
 			)
-		).is_true()
+			. is_true()
+		)
 	(
 		assert_bool(
 			database.execute(
