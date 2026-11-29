@@ -387,6 +387,9 @@ func _container_from(saved_value: Variant, container_id: StringName) -> IKContai
 	if not saved_value is Array:
 		return container
 	var saved: Array = saved_value
+	var restored_slots: Array = []
+	restored_slots.resize(container.size())
+	restored_slots.fill(null)
 	for index: int in mini(saved.size(), container.size()):
 		if not saved[index] is Dictionary:
 			continue
@@ -395,7 +398,22 @@ func _container_from(saved_value: Variant, container_id: StringName) -> IKContai
 		var amount: int = ActionValue.to_int(stack_data.get("amount", 0))
 		if item_id == &"" or amount <= 0 or not _item_database.has_item(item_id):
 			continue
-		container.add(item_id, amount, false, ActionValue.to_dictionary(stack_data.get("data", {})))
+		var item_definition: IKItemDefinition = _item_database.get_item(item_id)
+		if amount > item_definition.get_effective_max_stack():
+			continue
+		var stack := IKItemStack.new(
+			item_id, amount, "", ActionValue.to_dictionary(stack_data.get("data", {}))
+		)
+		if container.can_accept(index, stack):
+			restored_slots[index] = stack
+	var restore_result: IKResult = (
+		IKTransaction.new().rearrange(container, restored_slots).commit()
+	)
+	if not restore_result.ok:
+		push_warning(
+			"Inventory %s could not restore saved slots: %s"
+			% [container_id, restore_result.message]
+		)
 	return container
 
 

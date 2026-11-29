@@ -179,32 +179,10 @@ func test_purchased_gear_equips_and_passive_modifiers_persist_in_sqlite() -> voi
 		&"bleached_temple_linen_tunic",
 		&"reinforced_reed_sandals",
 	]:
-		var debug_inventory: Dictionary = service.get_inventory(campaign_id, career_id)
-		print(
-			"BAZAAR EQUIP TRACE ",
-			str(item_id),
-			" count=",
-			service.item_count(campaign_id, career_id, item_id),
-			" bag=",
-			JSON.stringify(debug_inventory.get("bag", []))
-		)
 		var bag_slot: int = _find_bag_slot(service, campaign_id, career_id, item_id)
 		assert_bool(bag_slot >= 0).is_true()
 		if bag_slot >= 0:
-			var equip_result: bool = service.equip(campaign_id, career_id, bag_slot)
-			print(
-				"BAZAAR EQUIP RESULT ",
-				str(item_id),
-				" slot=",
-				bag_slot,
-				" result=",
-				equip_result,
-				" is_equipped=",
-				service.is_equipped(campaign_id, career_id, item_id),
-				" equipment=",
-				JSON.stringify(service.get_inventory(campaign_id, career_id).get("equipped", []))
-			)
-			assert_bool(equip_result).is_true()
+			assert_bool(service.equip(campaign_id, career_id, bag_slot)).is_true()
 		assert_bool(service.is_equipped(campaign_id, career_id, item_id)).is_true()
 	var modifiers: Dictionary = service.get_passive_modifiers(campaign_id, career_id)
 	print("BAZAAR PASSIVES ", JSON.stringify(modifiers))
