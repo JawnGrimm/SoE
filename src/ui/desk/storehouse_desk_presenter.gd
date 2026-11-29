@@ -635,8 +635,9 @@ func _refresh_epics() -> void:
 		_database
 		. query(
 			"""SELECT id, title, outcome, created_tick, state_json
-		FROM epics WHERE campaign_id = ? AND actor_id = ?
-		ORDER BY created_tick, id;""",
+			FROM epics WHERE campaign_id = ?
+			AND (actor_id = ? OR outcome = 'active')
+			ORDER BY created_tick, id;""",
 			[str(_context["campaign_id"]), str(_context["actor_id"])]
 		)
 	)
