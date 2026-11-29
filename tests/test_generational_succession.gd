@@ -402,16 +402,8 @@ func test_retirement_is_authored_and_desk_reentry_refreshes_generation() -> void
 		. is_true()
 	)
 	assert_bool(database._set_campaign_period(campaign_id, 24)).is_true()
-	var resolver: ActionResolver = ActionResolver.new()
 	var rng: SimRng = SimRng.new()
 	var clock: SimClock = SimClock.new()
-	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
-	assert_bool(resolver.retire_succession(campaign_id, gen1_career, gen1_actor)).is_true()
-	var retired_career: Dictionary = career_engine.get_career(campaign_id, gen1_career)
-	var retired_state_value: Variant = retired_career.get("career_state", {})
-	var retired_state: Dictionary = retired_state_value if retired_state_value is Dictionary else {}
-	assert_str(str(retired_state.get("status", ""))).is_equal("retired")
-
 	var desk_scene: PackedScene = load("res://src/ui/desk/storehouse_desk.tscn") as PackedScene
 	assert_object(desk_scene).is_not_null()
 	var desk: StorehouseDeskPresenter = desk_scene.instantiate() as StorehouseDeskPresenter
@@ -430,6 +422,26 @@ func test_retirement_is_authored_and_desk_reentry_refreshes_generation() -> void
 		"institution_def": catalog.institutions[&"storehouse"],
 	}
 	assert_bool(desk.configure(context)).is_true()
+	var retire_button: Button = desk.find_child(
+		"RetireSuccessionButton", true, false
+	) as Button
+	assert_object(retire_button).is_not_null()
+	assert_bool(retire_button.disabled).is_false()
+	retire_button.pressed.emit()
+	var retired_career: Dictionary = career_engine.get_career(campaign_id, gen1_career)
+	var retired_state_value: Variant = retired_career.get("career_state", {})
+	var retired_state: Dictionary = retired_state_value if retired_state_value is Dictionary else {}
+	assert_str(str(retired_state.get("status", ""))).is_equal("retired")
+	var retired_actor_rows: Array[Dictionary] = database.query(
+		"SELECT actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;",
+		[campaign_id, gen1_actor]
+	)
+	var retired_actor_payload: Dictionary = JSON.parse_string(
+		str(retired_actor_rows[0].get("actor_payload_json", "{}"))
+	)
+	assert_str(
+		str(retired_actor_payload.get("career_end_summary", {}).get("status", ""))
+	).is_equal("retired")
 	(desk.get_node("Scroll/Margin/Page/SkillsPanel") as Control).show()
 	(desk.get_node("Scroll/Margin/Page/InventoryPanel") as Control).show()
 	(desk.get_node("Scroll/Margin/Page/BazaarPanel") as Control).show()
