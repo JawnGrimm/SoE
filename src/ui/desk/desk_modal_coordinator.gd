@@ -123,7 +123,10 @@ func _close_assignment_dialogue() -> void:
 
 
 func _on_assignment_action_pressed(action_id: String) -> void:
-	var assignment: AssignmentDef = _catalog.assignments.get(StringName(str(_desk.get("_selected_assignment_id"))))
+	var selected_assignment_id: StringName = StringName(
+		str(_desk.get("_selected_assignment_id"))
+	)
+	var assignment: AssignmentDef = _catalog.assignments.get(selected_assignment_id)
 	if assignment == null:
 		return
 	var command: ActionCommand = ActionCommand.new()
@@ -272,7 +275,9 @@ func _render_challenge_options() -> void:
 		option_button.name = "ChallengeOption_%s" % option_id
 		option_button.text = str(option.get("label", option_id))
 		option_button.tooltip_text = str(option.get("consequence", option.get("reason", "")))
-		option_button.disabled = not ActionValue.to_bool(_desk.call("_as_bool", option.get("available", false)))
+		option_button.disabled = not ActionValue.to_bool(
+			_desk.call("_as_bool", option.get("available", false))
+		)
 		option_button.pressed.connect(_on_challenge_option_pressed.bind(option_id))
 		_challenge_buttons.add_child(option_button)
 
