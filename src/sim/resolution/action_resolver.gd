@@ -766,7 +766,8 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 				or ActionValue.to_bool(travel_context.get("watch_backing", false))
 			)
 			var can_bribe: bool = (
-				ActionValue.to_int(travel_context.get("item_count_silver_shekel", 0)) >= 2
+				ActionValue.to_bool(command.payload.get("bribe_gate_watch", false))
+				and ActionValue.to_int(travel_context.get("item_count_silver_shekel", 0)) >= 2
 			)
 			var bypass_forbidden: bool = (
 				not carries_counterfeit_seal
