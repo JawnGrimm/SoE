@@ -68,6 +68,10 @@ func get_inventory_service() -> InventoryService:
 	return _inventory_service
 
 
+func get_assignment_period(campaign_id: String, career_id: String) -> int:
+	return _docket_service.get_period(campaign_id, career_id) if _docket_service != null else 0
+
+
 func get_assignment_docket(
 	campaign_id: String, career_id: String, era_id: StringName, actor_id: String, institution_id: String
 ) -> Array[StringName]:
