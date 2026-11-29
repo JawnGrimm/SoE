@@ -77,44 +77,51 @@ func test_docket_removes_resolved_work_and_obeys_two_period_cooldown() -> void:
 	assert_bool(database.open_database()).is_true()
 	var campaign_id: String = "docket-cooldown"
 	var setup: Dictionary = _create_campaign(database, catalog, campaign_id)
+	var career_engine: CareerEngine = setup["career_engine"]
+	var career_id: String = str(setup["career_id"])
+	var institution_id: String = str(setup["institution_id"])
 	var docket_service: DocketService = DocketService.new()
-	assert_bool(docket_service.configure(database, catalog, setup["career_engine"])).is_true()
+	assert_bool(docket_service.configure(database, catalog, career_engine)).is_true()
 	var context: Dictionary = {
 		"campaign_id": campaign_id,
 		"current_location_id": "",
 		"res_grain": 20,
 	}
 	var first_docket: Array[StringName] = docket_service.get_current_docket(
-		campaign_id, setup["career_id"], &"uruk", setup["institution_id"], context
+		campaign_id, career_id, &"uruk", institution_id, context
 	)
-	assert_array(first_docket).contains(&"grain_reckoning")
+	assert_bool(first_docket.has(&"grain_reckoning")).is_true()
 	assert_bool(
-		docket_service.mark_resolved(
-			campaign_id, setup["career_id"], &"grain_reckoning"
-		)
+		docket_service.mark_resolved(campaign_id, career_id, &"grain_reckoning")
 	).is_true()
-	assert_int(docket_service.get_current_docket(
-		campaign_id, setup["career_id"], &"uruk", setup["institution_id"], context
-	).size()).is_equal(0)
-	assert_bool(docket_service.advance_period(
-		campaign_id, setup["career_id"], &"uruk", setup["institution_id"], context
-	)).is_true()
-	assert_int(docket_service.get_current_docket(
-		campaign_id, setup["career_id"], &"uruk", setup["institution_id"], context
-	).size()).is_equal(0)
-	assert_bool(docket_service.advance_period(
-		campaign_id, setup["career_id"], &"uruk", setup["institution_id"], context
-	)).is_true()
-	assert_int(docket_service.get_current_docket(
-		campaign_id, setup["career_id"], &"uruk", setup["institution_id"], context
-	).size()).is_equal(0)
-	assert_bool(docket_service.advance_period(
-		campaign_id, setup["career_id"], &"uruk", setup["institution_id"], context
-	)).is_true()
+	assert_int(
+		docket_service.get_current_docket(
+			campaign_id, career_id, &"uruk", institution_id, context
+		).size()
+	).is_equal(0)
+	assert_bool(
+		docket_service.advance_period(campaign_id, career_id, &"uruk", institution_id, context)
+	).is_true()
+	assert_int(
+		docket_service.get_current_docket(
+			campaign_id, career_id, &"uruk", institution_id, context
+		).size()
+	).is_equal(0)
+	assert_bool(
+		docket_service.advance_period(campaign_id, career_id, &"uruk", institution_id, context)
+	).is_true()
+	assert_int(
+		docket_service.get_current_docket(
+			campaign_id, career_id, &"uruk", institution_id, context
+		).size()
+	).is_equal(0)
+	assert_bool(
+		docket_service.advance_period(campaign_id, career_id, &"uruk", institution_id, context)
+	).is_true()
 	var renewed_docket: Array[StringName] = docket_service.get_current_docket(
-		campaign_id, setup["career_id"], &"uruk", setup["institution_id"], context
+		campaign_id, career_id, &"uruk", institution_id, context
 	)
-	assert_array(renewed_docket).contains(&"grain_reckoning")
+	assert_bool(renewed_docket.has(&"grain_reckoning")).is_true()
 	assert_bool(database.close_database()).is_true()
 
 
@@ -125,7 +132,9 @@ func test_challenges_wait_for_sustained_paper_trails_and_pattern_counts() -> voi
 	var campaign_id: String = "pattern-audit"
 	var setup: Dictionary = _create_campaign(database, catalog, campaign_id)
 	var career_engine: CareerEngine = setup["career_engine"]
-	var actor_id: String = setup["actor_id"]
+	var actor_id: String = str(setup["actor_id"])
+	var career_id: String = str(setup["career_id"])
+	var institution_id: String = str(setup["institution_id"])
 	for index: int in range(6):
 		var tags: Array[String] = ["cooked_books"] if index < 3 else []
 		var action_type: String = "forge" if index < 2 else "stamp"
@@ -134,7 +143,7 @@ func test_challenges_wait_for_sustained_paper_trails_and_pattern_counts() -> voi
 	var builder: ActionContextBuilder = ActionContextBuilder.new()
 	assert_bool(builder.configure(database, catalog, career_engine, clock)).is_true()
 	var context: Dictionary = builder.build_context(
-		campaign_id, setup["career_id"], &"uruk", actor_id, setup["institution_id"]
+		campaign_id, career_id, &"uruk", actor_id, institution_id
 	)
 	assert_int(context.get("record_count", 0)).is_equal(6)
 	assert_int(context.get("assignment_count", 0)).is_equal(6)
@@ -142,11 +151,13 @@ func test_challenges_wait_for_sustained_paper_trails_and_pattern_counts() -> voi
 	assert_int(context.get("action_count_forge", 0)).is_equal(2)
 	var world_engine: WorldEngine = setup["world_engine"]
 	context["source_work_record_id"] = "record-%s-5" % campaign_id
-	assert_array(world_engine.evaluate_challenge_triggers(campaign_id, &"uruk", context)).is_empty()
+	assert_bool(
+		world_engine.evaluate_challenge_triggers(campaign_id, &"uruk", context).is_empty()
+	).is_true()
 	for index: int in range(6, 8):
 		_append_record(career_engine, campaign_id, actor_id, index, "stamp", [])
 	context = builder.build_context(
-		campaign_id, setup["career_id"], &"uruk", actor_id, setup["institution_id"]
+		campaign_id, career_id, &"uruk", actor_id, institution_id
 	)
 	context["source_work_record_id"] = "record-%s-7" % campaign_id
 	var created: Array[String] = world_engine.evaluate_challenge_triggers(
@@ -158,7 +169,9 @@ func test_challenges_wait_for_sustained_paper_trails_and_pattern_counts() -> voi
 	for challenge_row: Dictionary in database.query(
 		"SELECT payload_json FROM challenges WHERE campaign_id = ?;", [campaign_id]
 	):
-		var payload_value: Variant = JSON.parse_string(str(challenge_row.get("payload_json", "{}")))
+		var payload_value: Variant = JSON.parse_string(
+			str(challenge_row.get("payload_json", "{}"))
+		)
 		if not payload_value is Dictionary:
 			continue
 		var definition_id: String = str(payload_value.get("definition_id", ""))
@@ -175,26 +188,32 @@ func test_wharf_challenge_requires_seven_assignments_and_repeated_heat() -> void
 	assert_bool(database.open_database()).is_true()
 	var campaign_id: String = "pattern-wharf"
 	var setup: Dictionary = _create_campaign(database, catalog, campaign_id)
+	var career_engine: CareerEngine = setup["career_engine"]
+	var actor_id: String = str(setup["actor_id"])
+	var career_id: String = str(setup["career_id"])
+	var institution_id: String = str(setup["institution_id"])
+	var world_engine: WorldEngine = setup["world_engine"]
 	for index: int in range(7):
 		var tags: Array[String] = ["underworld_heat"] if index < 2 else []
-		_append_record(setup["career_engine"], campaign_id, setup["actor_id"], index, "stamp", tags)
+		_append_record(career_engine, campaign_id, actor_id, index, "stamp", tags)
 	var builder: ActionContextBuilder = ActionContextBuilder.new()
-	assert_bool(builder.configure(database, catalog, setup["career_engine"], SimClock.new())).is_true()
+	assert_bool(builder.configure(database, catalog, career_engine, SimClock.new())).is_true()
 	var context: Dictionary = builder.build_context(
-		campaign_id, setup["career_id"], &"uruk", setup["actor_id"], setup["institution_id"]
+		campaign_id, career_id, &"uruk", actor_id, institution_id
 	)
 	assert_int(context.get("record_count", 0)).is_equal(7)
 	assert_int(context.get("series_tag_underworld_heat", 0)).is_equal(2)
 	context["source_work_record_id"] = "record-%s-6" % campaign_id
-	var created: Array[String] = setup["world_engine"].evaluate_challenge_triggers(
+	var created: Array[String] = world_engine.evaluate_challenge_triggers(
 		campaign_id, &"uruk", context
 	)
 	assert_int(created.size()).is_equal(1)
-	var payload_value: Variant = JSON.parse_string(str(database.query(
+	var payload_rows: Array[Dictionary] = database.query(
 		"SELECT payload_json FROM challenges WHERE campaign_id = ?;", [campaign_id]
-	)[0].get("payload_json", "{}")))
-	assert_object(payload_value).is_instance_of(TYPE_DICTIONARY)
-	assert_str(str(payload_value.get("definition_id", ""))).is_equal("wharf_shakedown")
+	)
+	var payload_value: Variant = JSON.parse_string(str(payload_rows[0].get("payload_json", "{}")))
+	var payload: Dictionary = payload_value if payload_value is Dictionary else {}
+	assert_str(str(payload.get("definition_id", ""))).is_equal("wharf_shakedown")
 	assert_bool(database.close_database()).is_true()
 
 
