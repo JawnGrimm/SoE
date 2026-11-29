@@ -50,6 +50,23 @@ func get_open_file(
 func accept_open_file(
 	campaign_id: String, career_id: String, assignment_id: StringName
 ) -> Dictionary:
+	return _accept_open_file(campaign_id, career_id, assignment_id, false)
+
+
+func accept_system_open_file(
+	campaign_id: String, career_id: String, assignment_id: StringName
+) -> Dictionary:
+	var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
+	if assignment == null or not ActionValue.to_bool(
+		assignment.metadata.get("system_open_file", false)
+	):
+		return {}
+	return _accept_open_file(campaign_id, career_id, assignment_id, true)
+
+
+func _accept_open_file(
+	campaign_id: String, career_id: String, assignment_id: StringName, system_file: bool
+) -> Dictionary:
 	if not _ready() or campaign_id.is_empty() or career_id.is_empty():
 		return {}
 	var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
@@ -64,9 +81,11 @@ func accept_open_file(
 	var docket_value: Variant = state.get("current_docket", [])
 	if not docket_value is Array:
 		return {}
-	var stored_docket: Array = docket_value
-	var docket: Array = stored_docket.duplicate()
-	if not docket.has(str(assignment_id)):
+	var docket: Array = docket_value.duplicate()
+	if system_file:
+		if not ActionValue.to_bool(assignment.metadata.get("system_open_file", false)):
+			return {}
+	elif not docket.has(str(assignment_id)):
 		return {}
 	if not get_open_file(campaign_id, career_id, assignment_id).is_empty():
 		return {}
@@ -85,7 +104,8 @@ func accept_open_file(
 	var files: Array[Dictionary] = get_open_files(campaign_id, career_id)
 	files.append(open_file)
 	state["open_files"] = files
-	docket.erase(str(assignment_id))
+	if not system_file:
+		docket.erase(str(assignment_id))
 	state["current_docket"] = docket
 	if not _save_state(campaign_id, career_id, state):
 		return {}
@@ -197,6 +217,11 @@ func complete_beat(
 			flags[str(flag_key)] = grants_flags[flag_key]
 		flags["beat_complete_%s" % beat_id] = true
 		file["file_flags"] = flags
+		var career_flags: Dictionary = ActionValue.to_dictionary(
+			beat.get("grants_career_flags", {})
+		)
+		for career_flag: Variant in career_flags:
+			state[str(career_flag)] = career_flags[career_flag]
 		updated = true
 		break
 	if not updated:
