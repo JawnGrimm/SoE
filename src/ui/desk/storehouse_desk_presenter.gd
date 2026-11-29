@@ -230,6 +230,9 @@ func _reset_desk_for_context() -> void:
 	_close_challenge_dialogue()
 	if is_instance_valid(_epic_dossier_panel):
 		_epic_dossier_panel.hide()
+	if is_instance_valid(_lineage_ledger_window):
+		_lineage_ledger_window.queue_free()
+		_lineage_ledger_window = null
 	for container: Node in [
 		_assignment_hand,
 		_challenge_hand,
