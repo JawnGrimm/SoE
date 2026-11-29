@@ -315,7 +315,11 @@ func _show_narrative_dialogue(
 
 @warning_ignore("unsafe_method_access")
 func _maybe_start_nabu_onboarding() -> void:
-	if _desk._resolver == null or _desk._era == null or is_instance_valid(_desk._open_file_dialogue_balloon):
+	if (
+		_desk._resolver == null
+		or _desk._era == null
+		or is_instance_valid(_desk._open_file_dialogue_balloon)
+	):
 		return
 	var assignment_id: StringName = StringName(
 		str(_desk._era.metadata.get("onboarding_assignment_id", ""))
@@ -355,7 +359,9 @@ func _maybe_start_pending_nabu_milestone() -> void:
 		if queued.is_empty():
 			return
 		milestone_id = str(queued[0])
-	var dialogue_path: String = str(_desk._era.metadata.get("mentor_milestone_dialogue_path", ""))
+	var dialogue_path: String = str(
+		_desk._era.metadata.get("mentor_milestone_dialogue_path", "")
+	)
 	if dialogue_path.is_empty():
 		return
 	var context: Dictionary = _desk._build_travel_context()
@@ -390,7 +396,9 @@ func _maybe_start_marshland_encounter() -> void:
 	var career_state: Dictionary = ActionValue.to_dictionary(career.get("career_state", {}))
 	if ActionValue.to_int(career_state.get("last_marshland_encounter_period", -1)) == period:
 		return
-	var dialogue_path: String = str(_desk._era.metadata.get("marshland_encounter_dialogue_path", ""))
+	var dialogue_path: String = str(
+		_desk._era.metadata.get("marshland_encounter_dialogue_path", "")
+	)
 	if dialogue_path.is_empty():
 		return
 	var context: Dictionary = _desk._build_travel_context()

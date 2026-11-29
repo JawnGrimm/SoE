@@ -56,7 +56,7 @@ func _create_campaign(
 
 func _create_resolver(context: Dictionary) -> ActionResolver:
 	var database: CampaignDB = context["database"]
-	var catalog: ContentCatalog = context["catalog"]
+	var catalog: ContentCatalog = context["catalog"] as ContentCatalog
 	var rng: SimRng = context["rng"]
 	var clock: SimClock = context["clock"]
 	var resolver := ActionResolver.new()
@@ -350,12 +350,16 @@ func test_travel_map_preview_requires_explicit_two_shekel_bribe() -> void:
 	var actor_id: String = str(context["actor_id"])
 	var era_id: StringName = &"uruk"
 	var institution_id: String = str(context["institution_id"])
-	var preview_callable: Callable = func(destination_id: String, bribe_gate_watch: bool) -> Dictionary:
+	var preview_callable: Callable = func(
+		destination_id: String, bribe_gate_watch: bool
+	) -> Dictionary:
 		return resolver.preview_travel(
 			campaign_id, career_id, actor_id, era_id, institution_id, destination_id, bribe_gate_watch
 		)
 	assert_bool(
-		travel_map.configure(context["era_def"], "city_garrison", {}, {}, preview_callable)
+		travel_map.configure(
+		context["era_def"] as EraDef, "city_garrison", {}, {}, preview_callable
+	)
 	).is_true()
 	travel_map._on_location_selected("outer_village")
 	assert_bool(travel_map._bribe_toggle.visible).is_true()
@@ -382,10 +386,23 @@ func test_marshland_dialogue_ui_dispatches_to_resolver_command() -> void:
 	var career_id: String = str(context["career_id"])
 	var actor_id: String = str(context["actor_id"])
 	var career_engine := CareerEngine.new()
-	assert_bool(career_engine.configure(database, context["catalog"])).is_true()
-	assert_bool(career_engine.set_career_state_value(campaign_id, career_id, "gate_curfew_active", false)).is_true()
-	assert_bool(career_engine.set_career_state_value(campaign_id, career_id, "nabu_onboarding_seen", true)).is_true()
-	assert_bool(career_engine.set_career_state_value(campaign_id, career_id, "nabu_onboarding_completed", true)).is_true()
+	var content_catalog: ContentCatalog = context["catalog"] as ContentCatalog
+	assert_bool(career_engine.configure(database, content_catalog)).is_true()
+	assert_bool(
+		career_engine.set_career_state_value(
+			campaign_id, career_id, "gate_curfew_active", false
+		)
+	).is_true()
+	assert_bool(
+		career_engine.set_career_state_value(
+			campaign_id, career_id, "nabu_onboarding_seen", true
+		)
+	).is_true()
+	assert_bool(
+		career_engine.set_career_state_value(
+			campaign_id, career_id, "nabu_onboarding_completed", true
+		)
+	).is_true()
 	assert_bool(database._set_current_location(campaign_id, actor_id, "outer_village")).is_true()
 	var desk: StorehouseDeskPresenter = DESK_SCENE.instantiate() as StorehouseDeskPresenter
 	assert_object(desk).is_not_null()
