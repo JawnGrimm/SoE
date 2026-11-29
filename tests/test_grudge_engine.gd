@@ -181,7 +181,10 @@ func test_world_engine_builds_a_history_specific_audit_and_heat_changes_its_chec
 		var generated_payload: Variant = JSON.parse_string(
 			str(generated_payload_rows[0].get("payload_json", "{}"))
 		)
-		if generated_payload is Dictionary and str(generated_payload.get("definition_id", "")) == "high_audit":
+		if (
+			generated_payload is Dictionary
+			and str(generated_payload.get("definition_id", "")) == "high_audit"
+		):
 			challenge_id = generated_id
 			break
 	assert_bool(not challenge_id.is_empty()).is_true()
@@ -283,7 +286,9 @@ func _create_fixture(created_period: int, authored_kinship: bool) -> Dictionary:
 		)
 	).is_true()
 	var lineage_ids: Array[String] = (
-		["family-lineage"] if authored_kinship else ["player-lineage", "merchant-lineage", "auditor-lineage"]
+		["family-lineage"]
+		if authored_kinship
+		else ["player-lineage", "merchant-lineage", "auditor-lineage"]
 	)
 	for lineage_id: String in lineage_ids:
 		assert_bool(
@@ -436,7 +441,11 @@ func _create_fixture(created_period: int, authored_kinship: bool) -> Dictionary:
 
 
 func _insert_actor(
-	database: CampaignDB, actor_id: String, display_name: String, lineage_id: String, payload: Dictionary
+	database: CampaignDB,
+	actor_id: String,
+	display_name: String,
+	lineage_id: String,
+	payload: Dictionary
 ) -> bool:
 	return database.execute(
 		"""INSERT INTO actors(
