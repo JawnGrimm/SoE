@@ -74,6 +74,7 @@ func _configure_docket_services() -> bool:
 
 
 
+# gdlint: disable=max-returns
 func retire_succession(campaign_id: String, career_id: String, actor_id: String) -> bool:
 	if not _ready() or campaign_id.is_empty() or career_id.is_empty() or actor_id.is_empty():
 		return false
@@ -110,6 +111,8 @@ func retire_succession(campaign_id: String, career_id: String, actor_id: String)
 	return true
 
 
+# gdlint: enable=max-returns
+# gdlint: disable=max-returns
 func spawn_successor(
 	campaign_id: String, parent_actor_id: String, display_name: String, career_path: String = ""
 ) -> Dictionary:
@@ -194,6 +197,7 @@ func spawn_successor(
 	}
 
 
+# gdlint: enable=max-returns
 func get_skill_ability_service() -> SkillAbilityService:
 	return _skill_service
 
