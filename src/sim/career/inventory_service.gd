@@ -35,11 +35,13 @@ func get_inventory(campaign_id: String, career_id: String) -> Dictionary:
 
 
 func initialize_starter(
-	campaign_id: String, career_id: String, career_def: CareerDef, in_transaction: bool = false
+	campaign_id: String, career_id: String, career_def: CareerDef,
+	in_transaction: bool = false,
+	starting_items_value: Variant = null
 ) -> bool:
 	if career_def == null:
 		return false
-	var starter_value: Variant = career_def.metadata.get("starting_items", [
+	var starter_value: Variant = starting_items_value if starting_items_value is Array else career_def.metadata.get("starting_items", [
 		{"id": "reed_stylus_sharpened", "amount": 1},
 		{"id": "official_storehouse_seal", "amount": 1},
 		{"id": "silver_shekel", "amount": 3},
@@ -76,9 +78,11 @@ func initialize_starter(
 
 
 func inherit_clean_starter(
-	campaign_id: String, career_id: String, career_def: CareerDef, in_transaction: bool = false
+	campaign_id: String, career_id: String, career_def: CareerDef,
+	in_transaction: bool = false,
+	starting_items_value: Variant = null
 ) -> bool:
-	return initialize_starter(campaign_id, career_id, career_def, in_transaction)
+	return initialize_starter(campaign_id, career_id, career_def, in_transaction, starting_items_value)
 
 
 func add_item(
