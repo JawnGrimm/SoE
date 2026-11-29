@@ -56,7 +56,16 @@ func _is_supported_definition(resource: Resource) -> bool:
 
 func get_definition(id: StringName) -> Resource:
 	for index: Dictionary in [
-		eras, actors, careers, institutions, assignments, challenges, epics, abilities, items, skill_trees
+		eras,
+		actors,
+		careers,
+		institutions,
+		assignments,
+		challenges,
+		epics,
+		abilities,
+		items,
+		skill_trees
 	]:
 		if index.has(id):
 			var candidate: Variant = index[id]
