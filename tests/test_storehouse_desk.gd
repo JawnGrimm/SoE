@@ -130,6 +130,20 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 	var epic_id: String = str(epics[0]["id"])
 	var epic_card: DocketCard = desk.get_epic_card(epic_id)
 	assert_object(epic_card).is_not_null()
+	epic_card.card_clicked.emit(epic_card)
+	await get_tree().process_frame
+	assert_bool(desk._epic_dossier_panel.visible).is_true()
+	assert_str((desk._epic_dossier_panel.get_node("%EpicTitle") as Label).text).is_equal(
+		"The Storehouse Reckoning"
+	)
+	assert_str((desk._epic_dossier_panel.get_node("%StageTitle") as Label).text).is_equal(
+		"A Ledger Reopened"
+	)
+	assert_int((desk._stage.get_node("EpicCamera") as PhantomCamera2D).priority).is_equal(1)
+	(desk._epic_dossier_panel.get_node("%ReturnButton") as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_bool(desk._epic_dossier_panel.visible).is_false()
+	assert_int((desk._stage.get_node("OverviewCamera") as PhantomCamera2D).priority).is_equal(1)
 	var epic_data_value: Variant = epic_card.card_data
 	assert_bool(epic_data_value is DocketCardData).is_true()
 	if not epic_data_value is DocketCardData:

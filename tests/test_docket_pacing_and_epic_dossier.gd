@@ -144,6 +144,40 @@ func test_docket_removes_resolved_work_and_obeys_two_period_cooldown() -> void:
 	assert_bool(database.close_database()).is_true()
 
 
+func test_one_shot_assignment_never_returns_after_resolution() -> void:
+	var catalog: ContentCatalog = _load_catalog()
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database()).is_true()
+	var campaign_id: String = "docket-one-shot"
+	var setup: Dictionary = _create_campaign(database, catalog, campaign_id)
+	var career_engine: CareerEngine = setup["career_engine"]
+	var assignment: AssignmentDef = catalog.assignments[&"grain_reckoning"]
+	assignment.metadata["one_shot"] = true
+	var career_id: String = str(setup["career_id"])
+	var institution_id: String = str(setup["institution_id"])
+	var docket_service: DocketService = DocketService.new()
+	assert_bool(docket_service.configure(database, catalog, career_engine)).is_true()
+	var context: Dictionary = {
+		"campaign_id": campaign_id,
+		"current_location_id": "",
+		"res_grain": 20,
+	}
+	var first_docket: Array[StringName] = docket_service.get_current_docket(
+		campaign_id, career_id, &"uruk", institution_id, context
+	)
+	assert_bool(first_docket.has(&"grain_reckoning")).is_true()
+	assert_bool(docket_service.mark_resolved(campaign_id, career_id, &"grain_reckoning")).is_true()
+	for period_index: int in range(4):
+		assert_bool(
+			docket_service.advance_period(campaign_id, career_id, &"uruk", institution_id, context)
+		).is_true()
+		var next_docket: Array[StringName] = docket_service.get_current_docket(
+			campaign_id, career_id, &"uruk", institution_id, context
+		)
+		assert_bool(next_docket.has(&"grain_reckoning")).is_false()
+	assert_bool(database.close_database()).is_true()
+
+
 func test_challenges_wait_for_sustained_paper_trails_and_pattern_counts() -> void:
 	var catalog: ContentCatalog = _load_catalog()
 	var database: CampaignDB = CampaignDB.new()
