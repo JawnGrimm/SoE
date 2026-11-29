@@ -356,7 +356,10 @@ func _seed_era_actors(campaign_id: String, era_id: StringName) -> bool:
 		var made_progress: bool = false
 		for actor_definition: ActorDef in pending.duplicate():
 			var parent_definition_id: String = str(actor_definition.parent_actor_id)
-			if not parent_definition_id.is_empty() and not created_actor_ids.has(parent_definition_id):
+			if (
+				not parent_definition_id.is_empty()
+				and not created_actor_ids.has(parent_definition_id)
+			):
 				continue
 			var actor_id: String = campaign_id + "::" + str(actor_definition.id)
 			var lineage_id: String = campaign_id + "::" + str(actor_definition.lineage_id)
@@ -364,7 +367,9 @@ func _seed_era_actors(campaign_id: String, era_id: StringName) -> bool:
 			if actor_definition.parent_lineage_id != &"":
 				parent_lineage_id = campaign_id + "::" + str(actor_definition.parent_lineage_id)
 			elif not parent_definition_id.is_empty():
-				var parent_definition: ActorDef = _catalog.actors.get(actor_definition.parent_actor_id)
+				var parent_definition: ActorDef = _catalog.actors.get(
+					actor_definition.parent_actor_id
+				)
 				if parent_definition != null:
 					parent_lineage_id = campaign_id + "::" + str(parent_definition.lineage_id)
 			var lineage_rows: Array[Dictionary] = _database.query(
@@ -392,8 +397,7 @@ func _seed_era_actors(campaign_id: String, era_id: StringName) -> bool:
 				else ""
 			)
 			var existing_actor_rows: Array[Dictionary] = _database.query(
-				"SELECT id FROM actors WHERE campaign_id = ? AND id = ?;",
-				[campaign_id, actor_id]
+				"SELECT id FROM actors WHERE campaign_id = ? AND id = ?;", [campaign_id, actor_id]
 			)
 			if not existing_actor_rows.is_empty():
 				created_actor_ids[str(actor_definition.id)] = actor_id
@@ -417,7 +421,6 @@ func _seed_era_actors(campaign_id: String, era_id: StringName) -> bool:
 		if not made_progress:
 			return false
 	return true
-
 
 
 func ensure_era_actors(campaign_id: String, era_id: StringName) -> bool:
