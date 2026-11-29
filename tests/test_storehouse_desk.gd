@@ -106,6 +106,11 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 		await get_tree().process_frame
 		record_count += 1
 	assert_int(record_count).is_equal(8)
+	var challenge_period: int = desk._resolver.get_assignment_period(campaign_id, career_id)
+	while challenge_period < 6:
+		desk._advance_period_button.pressed.emit()
+		await get_tree().process_frame
+		challenge_period = desk._resolver.get_assignment_period(campaign_id, career_id)
 	var open_challenges: Array[Dictionary] = database.query(
 		"SELECT id FROM challenges WHERE campaign_id = ? AND status = 'open';", [campaign_id]
 	)

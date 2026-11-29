@@ -13,7 +13,7 @@ forgery_allowed = true
 base_exposure_risk = 0.25
 precondition_expr = "res_grain >= 1"
 action_outcomes = {
-"stamp": {"official": {"xp_delta": 9, "skill_deltas": {"administration": 1}, "outcome": "petition entered", "consequence": "The household's ration appeal is entered beside the storehouse allocation."}, "hidden": {}},
+"stamp": {"official": {"grant_item": {"id":"silver_shekel","amount":1}, "xp_delta": 9, "skill_deltas": {"administration": 1}, "outcome": "petition entered", "consequence": "The household's ration appeal is entered beside the storehouse allocation."}, "hidden": {}},
 "forge": {"official": {"xp_delta": 6, "outcome": "appeal amended", "consequence": "A revised household claim is entered without a supporting witness."}, "hidden": {"record_tags": ["cooked_books", "altered_measure"]}}
 }
-metadata = {"document_type":"ration_petition", "theme":"scarcity and public obligation", "cooldown_periods":2}
+metadata = {"document_type":"ration_petition", "theme":"scarcity and public obligation", "cooldown_periods":2, "petitioner_name":"En-men, potter's widow", "petitioner_speech":"The kiln has been idle since my husband's death. My children are still listed under his ration, but the storehouse says the household no longer qualifies.", "tablet_text":"𒂍 𒊕 𒀀𒈾\n𒁹 𒄑 𒐈\n𒈫 𒊕 𒐉"}

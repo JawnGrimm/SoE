@@ -1,5 +1,16 @@
 extends GdUnitTestSuite
 
+const SHARED_CIVIC_ASSIGNMENT_IDS: Array[StringName] = [
+	&"apprentice_indenture",
+	&"boundary_stone",
+	&"canal_levy",
+	&"debt_settlement",
+	&"dowry_register",
+	&"household_registry",
+	&"market_stall_charter",
+	&"witness_deposition",
+]
+
 
 func _create_campaign(
 	database: CampaignDB,
@@ -9,6 +20,9 @@ func _create_campaign(
 ) -> Dictionary:
 	var catalog: ContentCatalog = ContentCatalog.new()
 	assert_bool(catalog.load_from_group_path("res://content/content_group.tres")).is_true()
+	# Skill tests target the established grain_reckoning workflow, not random docket selection.
+	for assignment_id: StringName in SHARED_CIVIC_ASSIGNMENT_IDS:
+		catalog.assignments.erase(assignment_id)
 	var setup: CampaignSetup = CampaignSetup.new()
 	assert_bool(setup.configure(database, catalog)).is_true()
 	var career_def: CareerDef = catalog.careers[StringName(career_def_id)]

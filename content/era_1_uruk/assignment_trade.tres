@@ -16,4 +16,4 @@ action_outcomes = {
 "forge": {"official": {"xp_delta": 10, "outcome": "adjusted", "consequence": "A disputed exchange receives a new total."}, "hidden": {"actor_attribute_deltas": {"trade_connections": 1}, "record_tags": ["altered_exchange", "underworld_heat"]}},
 "ally": {"official": {"xp_delta": 12, "skill_deltas": {"negotiation": 1}, "resource_deltas": {"silver": -1}, "outcome": "witnessed", "consequence": "A trading partner stands beside the account."}, "hidden": {"actor_attribute_deltas": {"patronage": 1}}}
 }
-metadata = {"document_type":"exchange_account", "theme":"trust and exchange", "cooldown_periods":2}
+metadata = {"document_type":"exchange_account", "theme":"trust and exchange", "cooldown_periods":2, "petitioner_name":"Ama-ili, river trader", "petitioner_speech":"My boatmen delivered the silver. The receiving mark is missing, and without it the lender says the cargo was never paid for.", "tablet_text":"𒀀𒈾 𒆳 𒅗\n𒁹 𒊕 𒐈\n𒈫 𒀀𒈾 𒐉"}

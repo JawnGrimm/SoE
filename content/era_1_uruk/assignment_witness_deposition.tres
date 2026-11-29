@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AssignmentDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://src/data/assignment_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"witness_deposition"
+display_name = "The Witness Deposition"
+era_ids = Array[StringName]([&"uruk"])
+allowed_actions = Array[StringName]([&"stamp", &"ally"])
+forgery_allowed = false
+base_exposure_risk = 0.10
+precondition_expr = "res_silver >= 1"
+action_outcomes = {
+"stamp":{"official":{"xp_delta":14,"grant_item":{"id":"silver_shekel","amount":1},"outcome":"entered","consequence":"The clerk's seal makes the entry part of the civic record.","skill_deltas":{"literacy":1}},"hidden":{}},
+"ally":{"official":{"xp_delta":11,"outcome":"witnessed","consequence":"A second party stands beside the petition and shares its risk.","skill_deltas":{"negotiation":1},"actor_attribute_deltas":{"patronage":1}},"hidden":{}}
+}
+metadata = {"document_type":"witness_statement","theme":"testimony, reputation, and what a neighbor saw","cooldown_periods":2,"petitioner_name":"Enhedu, workshop neighbor","petitioner_speech":"I saw the kiln wall fall after the foreman ordered the workers back inside. The foreman says no one witnessed it. I am willing to speak, but I need the statement kept faithfully.","tablet_text":"𒅗 𒉡 𒄑𒈪\n𒁹 𒈨𒌍 𒐈\n𒈫 𒊕 𒐉"}
