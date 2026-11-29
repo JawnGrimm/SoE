@@ -1,10 +1,11 @@
 class_name CampaignDB
 extends RefCounted
 
-const SCHEMA_VERSION: int = 2
+const SCHEMA_VERSION: int = 3
 
 var _connection: SQLite
 var _is_open: bool = false
+var _transaction_active: bool = false
 var _grudge_ledger_repository: GrudgeLedgerRepository
 
 
@@ -33,6 +34,7 @@ func close_database() -> bool:
 	if not _is_open:
 		return true
 	var close_succeeded: bool = _connection.close_db()
+	_transaction_active = false
 	_connection = null
 	_is_open = false
 	return close_succeeded
@@ -43,15 +45,55 @@ func is_open() -> bool:
 
 
 func begin_transaction() -> bool:
-	return execute("BEGIN TRANSACTION;")
+	if not _is_open or _transaction_active or not execute("BEGIN TRANSACTION;"):
+		return false
+	_transaction_active = true
+	return true
 
 
 func commit_transaction() -> bool:
-	return execute("COMMIT;")
+	if not _transaction_active or not execute("COMMIT;"):
+		return false
+	_transaction_active = false
+	return true
 
 
 func rollback_transaction() -> bool:
-	return execute("ROLLBACK;")
+	if not _transaction_active:
+		return false
+	var rolled_back: bool = execute("ROLLBACK;")
+	_transaction_active = false
+	return rolled_back
+
+
+func is_transaction_active() -> bool:
+	return _transaction_active
+
+
+func get_campaign_period(campaign_id: String) -> int:
+	if not _is_open or campaign_id.is_empty():
+		return 0
+	var stored: String = _get_campaign_meta(campaign_id, "clock_period")
+	if not stored.is_empty():
+		return maxi(0, stored.to_int())
+	var period: int = 0
+	var rows: Array[Dictionary] = query(
+		"SELECT career_state_json FROM careers WHERE campaign_id = ?;", [campaign_id]
+	)
+	for row: Dictionary in rows:
+		var parsed: Variant = JSON.parse_string(str(row.get("career_state_json", "{}")))
+		if parsed is Dictionary:
+			period = maxi(period, ActionValue.to_int(parsed.get("docket_period", 0)))
+	_set_campaign_meta(campaign_id, "clock_period", str(period))
+	return period
+
+
+func set_campaign_period(campaign_id: String, period: int) -> bool:
+	if not _is_open or campaign_id.is_empty() or period < 0:
+		return false
+	if period < get_campaign_period(campaign_id):
+		return false
+	return _set_campaign_meta(campaign_id, "clock_period", str(period))
 
 
 func initialize_schema() -> bool:
