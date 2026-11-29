@@ -124,6 +124,34 @@ func set_career_state_value(
 	)
 
 
+func acknowledge_nabu_milestone(
+	campaign_id: String, career_id: String, milestone_id: String
+) -> bool:
+	if not _ready() or campaign_id.is_empty() or career_id.is_empty() or milestone_id.is_empty():
+		return false
+	var career: Dictionary = get_career(campaign_id, career_id)
+	if career.is_empty():
+		return false
+	var career_state: Dictionary = (
+		ActionValue.to_dictionary(career.get("career_state", {})).duplicate(true)
+	)
+	var pending_value: Variant = career_state.get("pending_nabu_milestones", [])
+	var pending: Array = []
+	if pending_value is Array:
+		var stored_pending: Array = pending_value
+		pending = stored_pending.duplicate()
+	var active_milestone: String = str(career_state.get("pending_nabu_milestone", ""))
+	if not pending.has(milestone_id) and active_milestone != milestone_id:
+		return false
+	pending.erase(milestone_id)
+	career_state["pending_nabu_milestones"] = pending
+	career_state["pending_nabu_milestone"] = str(pending[0]) if not pending.is_empty() else ""
+	return _database.execute(
+		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+		[JSON.stringify(career_state), campaign_id, career_id]
+	)
+
+
 func apply_skill_deltas(campaign_id: String, career_id: String, deltas: Dictionary) -> bool:
 	var state: Dictionary = get_career(campaign_id, career_id)
 	if state.is_empty():

@@ -663,6 +663,205 @@ func get_challenge_encounter(campaign_id: String, challenge_id: String) -> Dicti
 	return _docket_service.get_challenge_encounter(campaign_id, challenge_id) if _ready() else {}
 
 
+func preview_travel(
+	campaign_id: String,
+	career_id: String,
+	actor_id: String,
+	era_id: StringName,
+	institution_id: String,
+	destination_id: String,
+	bribe_gate_watch: bool = false
+) -> Dictionary:
+	if not _ready():
+		return {
+			"reachable": false,
+			"status": "Unavailable",
+			"message": "Travel services are unavailable."
+		}
+	return _preview_travel_route(
+		campaign_id, career_id, actor_id, era_id, institution_id, destination_id, bribe_gate_watch
+	)
+
+
+# gdlint: disable=max-returns
+func _preview_travel_route(
+	campaign_id: String,
+	career_id: String,
+	actor_id: String,
+	era_id: StringName,
+	institution_id: String,
+	destination_id: String,
+	bribe_gate_watch: bool
+) -> Dictionary:
+	var failure_code: StringName = &""
+	var failure_message: String = ""
+	var current_id: String = ""
+	var initialize_current_location: bool = false
+	var bypass_method: String = ""
+	var bribe_available: bool = false
+	var path: Array[String] = []
+	var route_overrides: Dictionary = {}
+	var runtime: LocationGraphRuntime = null
+	var needs_bribe_selection: bool = false
+	while true:
+		if (
+			campaign_id.is_empty()
+			or career_id.is_empty()
+			or actor_id.is_empty()
+			or destination_id.is_empty()
+		):
+			failure_code = &"invalid_travel"
+			failure_message = "Travel preview is missing campaign, career, actor, or destination."
+			break
+		if not _campaign_era_matches(campaign_id, era_id):
+			failure_code = &"wrong_campaign_era"
+			failure_message = "Travel era does not match the active campaign."
+			break
+		var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
+		if career.is_empty() or str(career.get("actor_id", "")) != actor_id:
+			failure_code = &"career_missing"
+			failure_message = "Travel career does not belong to the actor."
+			break
+		var era: EraDef = _catalog.eras.get(era_id)
+		var graph_path: String = str(era.metadata.get("location_graph_path", "")) if era != null else ""
+		if graph_path.is_empty():
+			failure_code = &"travel_graph_missing"
+			failure_message = "The current era has no location graph."
+			break
+		runtime = LocationGraphRuntime.new()
+		runtime.load_graph_instanced(graph_path)
+		if runtime.location_graph == null:
+			failure_code = &"travel_graph_invalid"
+			failure_message = "The era location graph could not be loaded."
+			break
+		route_overrides = _database._get_route_overrides(campaign_id)
+		LocationGraphState.apply_overrides(runtime, route_overrides)
+		for route_unlock: Dictionary in _inventory_service.get_route_unlocks(campaign_id, career_id):
+			var route_from: String = str(route_unlock.get("from_id", ""))
+			var route_to: String = str(route_unlock.get("to_id", ""))
+			if route_from.is_empty() or route_to.is_empty():
+				continue
+			route_overrides[route_from + "|" + route_to] = false
+			runtime.unlock_edge(route_from, route_to)
+			if ActionValue.to_bool(route_unlock.get("bidirectional", false)):
+				route_overrides[route_to + "|" + route_from] = false
+				runtime.unlock_edge(route_to, route_from)
+		current_id = _database._get_current_location(campaign_id, actor_id)
+		if current_id.is_empty():
+			current_id = str(era.metadata.get("starting_location_id", runtime.get_start_or_first_id()))
+			initialize_current_location = not current_id.is_empty()
+		if current_id.is_empty():
+			failure_code = &"travel_start_missing"
+			failure_message = "The actor has no valid current location."
+			break
+		if destination_id == current_id:
+			failure_code = &"already_at_destination"
+			failure_message = "The actor is already at this location."
+			break
+		if (
+			runtime.get_location_node(current_id) == null
+			or runtime.get_location_node(destination_id) == null
+		):
+			failure_code = &"travel_location_missing"
+			failure_message = "The current location or destination is not in this era's graph."
+			break
+		var context: Dictionary = _context_builder.build_context(
+			campaign_id, career_id, era_id, actor_id, institution_id
+		)
+		if (
+			destination_id in ["outer_village", "marsh_reed_post"]
+			and ActionValue.to_bool(context.get("gate_curfew_active", false))
+		):
+			var carries_counterfeit_seal: bool = (
+				ActionValue.to_bool(context.get("has_item_counterfeit_bronze_seal", false))
+				or ActionValue.to_bool(context.get("item_equipped_counterfeit_bronze_seal", false))
+			)
+			var carries_forged_pass: bool = ActionValue.to_bool(
+				context.get("has_item_forged_gate_pass", false)
+			)
+			var has_authority: bool = (
+				ActionValue.to_int(context.get("skill_negotiation", 0)) >= 3
+				or ActionValue.to_int(context.get("skill_logistics", 0)) >= 3
+				or ActionValue.to_bool(context.get("watch_backing", false))
+			)
+			if carries_counterfeit_seal:
+				bypass_method = "counterfeit_bronze_seal"
+			elif carries_forged_pass:
+				bypass_method = "forged_gate_pass"
+			elif has_authority:
+				bypass_method = "authority"
+			else:
+				var silver_count: int = ActionValue.to_int(
+					context.get("item_count_silver_shekel", 0)
+				)
+				bribe_available = silver_count >= 2
+				if bribe_gate_watch and bribe_available:
+					bypass_method = "bribe"
+				elif bribe_available:
+					needs_bribe_selection = true
+				else:
+					failure_code = &"gate_curfew_active"
+					failure_message = (
+						"Nabu's curfew is still in force. The city gate watch will not let you pass."
+					)
+			if failure_code.is_empty() and not bypass_method.is_empty():
+				_unlock_gate_route(runtime, route_overrides, destination_id)
+			elif failure_code.is_empty() and needs_bribe_selection:
+				_unlock_gate_route(runtime, {}, destination_id)
+		if failure_code.is_empty():
+			path = runtime.find_path_bfs(current_id, destination_id)
+			if path.is_empty():
+				failure_code = &"route_locked_or_unreachable"
+				failure_message = "No unlocked route reaches the selected destination."
+		break
+	if runtime != null:
+		runtime.free()
+	var bribe_selection_required: bool = needs_bribe_selection and not path.is_empty()
+	if not bribe_selection_required:
+		bribe_available = false
+	var reachable: bool = failure_code.is_empty() and not bribe_selection_required
+	var status: String = "Reachable" if reachable else "Locked or unreachable"
+	if failure_code == &"gate_curfew_active":
+		status = "Curfew active"
+	elif bribe_selection_required:
+		status = "Bribe required"
+		failure_code = &"gate_bribe_selection_required"
+		failure_message = "Select the two-shekel gate bribe to authorize this passage."
+	elif failure_code == &"already_at_destination":
+		status = "Current location"
+	elif failure_code == &"travel_graph_missing" or failure_code == &"travel_graph_invalid":
+		status = "Unavailable"
+	return {
+		"reachable": reachable,
+		"status": status,
+		"result_code": str(failure_code),
+		"message": failure_message,
+		"path": path,
+		"current_location_id": current_id,
+		"initialize_current_location": initialize_current_location,
+		"bypass_method": bypass_method,
+		"bribe_available": bribe_available,
+		"route_overrides": route_overrides,
+	}
+
+
+func _unlock_gate_route(
+	runtime: LocationGraphRuntime, overrides: Dictionary, destination_id: String
+) -> void:
+	runtime.unlock_edge("city_garrison", "outer_village")
+	runtime.unlock_edge("outer_village", "city_garrison")
+	if not overrides.is_empty():
+		overrides["city_garrison|outer_village"] = false
+		overrides["outer_village|city_garrison"] = false
+	if destination_id == "marsh_reed_post":
+		runtime.unlock_edge("outer_village", "marsh_reed_post")
+		runtime.unlock_edge("marsh_reed_post", "outer_village")
+		if not overrides.is_empty():
+			overrides["outer_village|marsh_reed_post"] = false
+			overrides["marsh_reed_post|outer_village"] = false
+
+
+# gdlint: disable=max-returns
 func resolve_travel(command: ActionCommand) -> ResolutionResult:
 	var result: ResolutionResult = _new_result()
 	if not ActionCommandValidator.is_valid(command, &"travel", _clock, _ready()):
@@ -681,160 +880,54 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 	var created_challenges: Array[String] = []
 	var created_epics: Array[String] = []
 	var advanced_epics: Array[Dictionary] = []
-	var runtime: LocationGraphRuntime = null
 	while true:
-		if campaign_id.is_empty() or career_id.is_empty() or destination_id.is_empty():
-			failure_code = &"invalid_travel"
-			failure_message = "Travel command is missing campaign, career, or destination."
-			break
-		if not _campaign_era_matches(campaign_id, era_id):
-			failure_code = &"wrong_campaign_era"
-			failure_message = "Travel era does not match the active campaign."
-			break
-		var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
-		if career.is_empty() or str(career.get("actor_id", "")) != command.actor_id:
-			failure_code = &"career_missing"
-			failure_message = "Travel career does not belong to the actor."
-			break
-		var era: EraDef = _catalog.eras.get(era_id)
-		var graph_path: String = (
-			str(era.metadata.get("location_graph_path", "")) if era != null else ""
+		var preview: Dictionary = _preview_travel_route(
+			campaign_id, career_id, command.actor_id, era_id, institution_id, destination_id,
+			ActionValue.to_bool(payload.get("bribe_gate_watch", false))
 		)
-		if graph_path.is_empty():
-			failure_code = &"travel_graph_missing"
-			failure_message = "The current era has no location graph."
-			break
-		runtime = LocationGraphRuntime.new()
-		runtime.load_graph_instanced(graph_path)
-		if runtime.location_graph == null:
-			failure_code = &"travel_graph_invalid"
-			failure_message = "The era location graph could not be loaded."
-			break
-		LocationGraphState.apply_overrides(runtime, _database._get_route_overrides(campaign_id))
-		for route_unlock: Dictionary in _inventory_service.get_route_unlocks(
-			campaign_id, career_id
-		):
-			var route_from: String = str(route_unlock.get("from_id", ""))
-			var route_to: String = str(route_unlock.get("to_id", ""))
-			if not route_from.is_empty() and not route_to.is_empty():
-				runtime.unlock_edge(route_from, route_to)
-				if ActionValue.to_bool(route_unlock.get("bidirectional", false)):
-					runtime.unlock_edge(route_to, route_from)
-		var current_id: String = _database._get_current_location(campaign_id, command.actor_id)
-		if current_id.is_empty():
-			current_id = str(
-				era.metadata.get("starting_location_id", runtime.get_start_or_first_id())
+		if not ActionValue.to_bool(preview.get("reachable", false)):
+			failure_code = StringName(str(preview.get("result_code", "route_locked_or_unreachable")))
+			failure_message = str(
+				preview.get("message", "No unlocked route reaches the selected destination.")
 			)
-			if (
-				current_id.is_empty()
-				or not _database._set_current_location(campaign_id, command.actor_id, current_id)
-			):
+			break
+		var current_id: String = str(preview.get("current_location_id", ""))
+		if ActionValue.to_bool(preview.get("initialize_current_location", false)):
+			if not _database._set_current_location(campaign_id, command.actor_id, current_id):
 				failure_code = &"travel_start_missing"
-				failure_message = "The actor has no valid current location."
+				failure_message = "The actor's starting location could not be initialized."
 				break
-		if destination_id == current_id:
-			failure_code = &"already_at_destination"
-			failure_message = "The actor is already at this location."
-			break
-		if (
-			runtime.get_location_node(current_id) == null
-			or runtime.get_location_node(destination_id) == null
+		var bypass_method: String = str(preview.get("bypass_method", ""))
+		if bypass_method == "bribe" and not _inventory_service.consume_item(
+			campaign_id, career_id, &"silver_shekel", 2, true
 		):
-			failure_code = &"travel_location_missing"
-			failure_message = "The current location or destination is not in this era's graph."
+			failure_code = &"gate_bribe_failed"
+			failure_message = "The gate watch's two-shekel price could not be paid."
 			break
-		var travel_context: Dictionary = _context_builder.build_context(
-			campaign_id, career_id, era_id, command.actor_id, institution_id
-		)
-		var is_outer_destination: bool = destination_id in ["outer_village", "marsh_reed_post"]
-		if (
-			is_outer_destination
-			and ActionValue.to_bool(travel_context.get("gate_curfew_active", false))
+		if not bypass_method.is_empty() and not _record_broken_curfew(
+			campaign_id, career_id, command.actor_id, era_id, institution_id, destination_id, bypass_method
 		):
-			var carries_counterfeit_seal: bool = (
-				ActionValue.to_bool(travel_context.get("has_item_counterfeit_bronze_seal", false))
-				or ActionValue.to_bool(
-					travel_context.get("item_equipped_counterfeit_bronze_seal", false)
-				)
-			)
-			var carries_forged_pass: bool = ActionValue.to_bool(
-				travel_context.get("has_item_forged_gate_pass", false)
-			)
-			var has_authority: bool = (
-				ActionValue.to_int(travel_context.get("skill_negotiation", 0)) >= 3
-				or ActionValue.to_int(travel_context.get("skill_logistics", 0)) >= 3
-				or ActionValue.to_bool(travel_context.get("watch_backing", false))
-			)
-			var can_bribe: bool = (
-				ActionValue.to_bool(command.payload.get("bribe_gate_watch", false))
-				and ActionValue.to_int(travel_context.get("item_count_silver_shekel", 0)) >= 2
-			)
-			var bypass_forbidden: bool = (
-				not carries_counterfeit_seal
-				and not carries_forged_pass
-				and not has_authority
-				and not can_bribe
-			)
-			if bypass_forbidden:
-				failure_code = &"gate_curfew_active"
-				failure_message = "Nabu's curfew is still in force. The city gate watch will not let you pass."
-				break
-			var bypass_method: String = "authority"
-			if carries_counterfeit_seal:
-				bypass_method = "counterfeit_bronze_seal"
-			elif carries_forged_pass:
-				bypass_method = "forged_gate_pass"
-			elif not has_authority:
-				bypass_method = "bribe"
-				if not _inventory_service.consume_item(
-					campaign_id, career_id, &"silver_shekel", 2, true
-				):
-					failure_code = &"gate_bribe_failed"
-					failure_message = "The gate watch's two-shekel price could not be paid."
-					break
-			if not _record_broken_curfew(
-				campaign_id,
-				career_id,
-				command.actor_id,
-				era_id,
-				institution_id,
-				destination_id,
-				bypass_method
-			):
-				failure_code = &"curfew_record_failed"
-				failure_message = "The gate passage could not be entered in the work record."
-				break
-			runtime.unlock_edge("city_garrison", "outer_village")
-			runtime.unlock_edge("outer_village", "city_garrison")
-			if destination_id == "marsh_reed_post":
-				runtime.unlock_edge("outer_village", "marsh_reed_post")
-				runtime.unlock_edge("marsh_reed_post", "outer_village")
-		var path: Array[String] = runtime.find_path_bfs(current_id, destination_id)
-		if path.is_empty():
-			failure_code = &"route_locked_or_unreachable"
-			failure_message = "No unlocked route reaches the selected destination."
+			failure_code = &"curfew_record_failed"
+			failure_message = "The gate passage could not be entered in the work record."
 			break
-		var travel_costs: Dictionary = ActionValue.to_dictionary(
-			era.metadata.get("travel_costs", {})
-		)
+		var path_value: Variant = preview.get("path", [])
+		var path: Array = path_value if path_value is Array else []
+		var era: EraDef = _catalog.eras.get(era_id)
+		var travel_costs: Dictionary = ActionValue.to_dictionary(era.metadata.get("travel_costs", {}))
 		var default_cost: int = maxi(1, ActionValue.to_int(travel_costs.get("default", 1)))
 		var total_travel_cost: int = 0
 		for hop_index: int in range(1, path.size()):
-			var route_key: String = path[hop_index - 1] + "|" + path[hop_index]
-			var reverse_key: String = path[hop_index] + "|" + path[hop_index - 1]
+			var route_key: String = str(path[hop_index - 1]) + "|" + str(path[hop_index])
+			var reverse_key: String = str(path[hop_index]) + "|" + str(path[hop_index - 1])
 			var hop_cost: int = maxi(
 				1,
-				ActionValue.to_int(
-					travel_costs.get(route_key, travel_costs.get(reverse_key, default_cost))
-				)
+				ActionValue.to_int(travel_costs.get(route_key, travel_costs.get(reverse_key, default_cost)))
 			)
 			total_travel_cost += hop_cost
 		var equipment_modifiers: Dictionary = _inventory_service.get_passive_modifiers(
 			campaign_id, career_id
 		)
-		var travel_cost_delta: int = ActionValue.to_int(
-			equipment_modifiers.get("travel_cost_delta", 0)
-		)
+		var travel_cost_delta: int = ActionValue.to_int(equipment_modifiers.get("travel_cost_delta", 0))
 		_clock.advance(maxi(1, total_travel_cost + travel_cost_delta))
 		if not _database._set_current_location(campaign_id, command.actor_id, destination_id):
 			failure_code = &"location_save_failed"
@@ -847,15 +940,14 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 		context["travel_destination_location_id"] = destination_id
 		context["travel_hops"] = maxi(0, path.size() - 1)
 		created_challenges = _world_engine.evaluate_challenge_triggers(campaign_id, era_id, context)
-		if not created_challenges.is_empty():
-			if not _queue_nabu_milestone(campaign_id, career_id, "first_challenge_warning"):
-				failure_code = &"mentor_milestone_failed"
-				failure_message = "The first challenge warning could not be recorded."
-				break
+		if not created_challenges.is_empty() and not _queue_nabu_milestone(
+			campaign_id, career_id, "first_challenge_warning"
+		):
+			failure_code = &"mentor_milestone_failed"
+			failure_message = "The first challenge warning could not be recorded."
+			break
 		created_epics = _world_engine.evaluate_epic_starts(
-			campaign_id,
-			era_id,
-			context,
+			campaign_id, era_id, context,
 			created_challenges[0] if not created_challenges.is_empty() else ""
 		)
 		context = _context_builder.build_context(
@@ -868,19 +960,11 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 			break
 		break
 	if not failure_code.is_empty():
-		if runtime != null:
-			runtime.free()
 		return _fail(result, snapshot, failure_code, failure_message)
 	if not _database.save_simulation_state(campaign_id, _rng, _clock):
-		if runtime != null:
-			runtime.free()
 		return _fail(result, snapshot, &"state_save_failed", "Could not save travel state.")
 	if not _database.commit_transaction():
-		if runtime != null:
-			runtime.free()
 		return _fail(result, snapshot, &"commit_failed", "Could not commit travel.")
-	if runtime != null:
-		runtime.free()
 	result.accepted = true
 	result.result_code = &"travel_resolved"
 	result.resolved_tick = _clock.tick
@@ -889,6 +973,8 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 	for advanced: Dictionary in advanced_epics:
 		result.affected_record_ids.append(str(advanced.get("epic_id", "")))
 	return result
+# gdlint: enable=max-returns
+
 
 
 func _queue_nabu_milestone(campaign_id: String, career_id: String, milestone_id: String) -> bool:
@@ -978,6 +1064,153 @@ func _record_broken_curfew(
 		"created_period": period,
 	}
 	return _career_engine.append_work_record(record)
+
+
+# gdlint: disable=max-returns
+func resolve_marshland_encounter(
+	campaign_id: String,
+	career_id: String,
+	actor_id: String,
+	era_id: StringName,
+	institution_id: String,
+	choice_id: String
+) -> bool:
+	if not _ready() or campaign_id.is_empty() or career_id.is_empty() or actor_id.is_empty():
+		return false
+	if not _campaign_era_matches(campaign_id, era_id):
+		return false
+	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
+	if career.is_empty() or str(career.get("actor_id", "")) != actor_id:
+		return false
+	var current_location: String = _database._get_current_location(campaign_id, actor_id)
+	if current_location not in ["outer_village", "marsh_reed_post"]:
+		return false
+	var period: int = _database._get_campaign_period(campaign_id)
+	var career_state: Dictionary = ActionValue.to_dictionary(career.get("career_state", {}))
+	if ActionValue.to_int(career_state.get("last_marshland_encounter_period", -1)) == period:
+		return false
+	if choice_id not in ["authority", "pay_toll", "surrender_ration", "retreat"]:
+		return false
+	var context: Dictionary = _context_builder.build_context(
+		campaign_id, career_id, era_id, actor_id, institution_id
+	)
+	var authority: bool = _context_builder.has_marshland_authority(context)
+	if choice_id == "authority" and not authority:
+		return false
+	if choice_id == "pay_toll" and (
+		authority or _inventory_service.item_count(campaign_id, career_id, &"silver_shekel") < 1
+	):
+		return false
+	if choice_id == "surrender_ration" and (
+		authority or _inventory_service.item_count(campaign_id, career_id, &"barley_rations") < 1
+	):
+		return false
+	var snapshot: Dictionary = _snapshot()
+	if not _database.begin_transaction():
+		return false
+	var outcome: String = "held the crossing by authority"
+	var action_type: String = "authority"
+	var consequence: String = (
+		"Iddin-Sin and his brothers accepted the scribe's standing and cleared the crossing."
+	)
+	var record_tags: Array[String] = ["marshland_authority_shown"]
+	var beneficiary_id: String = ""
+	var victim_id: String = ""
+	var retreat: bool = false
+	if choice_id == "pay_toll":
+		if not _inventory_service.consume_item(
+			campaign_id, career_id, &"silver_shekel", 1, true
+		):
+			_database.rollback_transaction()
+			_restore(snapshot)
+			return false
+		outcome = "paid a marshland toll"
+		action_type = "pay_toll"
+		consequence = "The barefoot junior clerk surrendered a silver shekel to cross the marsh path."
+		record_tags = ["marshland_toll_paid", "underworld_heat"]
+		beneficiary_id = "iddin_sin"
+		victim_id = actor_id
+	elif choice_id == "surrender_ration":
+		if not _inventory_service.consume_item(
+			campaign_id, career_id, &"barley_rations", 1, true
+		):
+			_database.rollback_transaction()
+			_restore(snapshot)
+			return false
+		outcome = "surrendered a ration"
+		action_type = "surrender_ration"
+		consequence = "The scribe surrendered a ration rather than risk a fight on the muddy path."
+		record_tags = ["marshland_toll_paid", "rations_lost", "underworld_heat"]
+		beneficiary_id = "iddin_sin"
+		victim_id = actor_id
+	elif choice_id == "retreat":
+		outcome = "retreated to the city gate"
+		action_type = "retreat"
+		consequence = (
+			"The scribe left the marsh crossing without paying or trying to "
+			+ "intimidate the brothers."
+		)
+		record_tags = ["marshland_retreat"]
+		victim_id = actor_id
+		retreat = true
+	career = _career_engine.get_career(campaign_id, career_id)
+	if career.is_empty():
+		_database.rollback_transaction()
+		_restore(snapshot)
+		return false
+	career_state = ActionValue.to_dictionary(career.get("career_state", {})).duplicate(true)
+	career_state["last_marshland_encounter_period"] = period
+	career_state["marshland_encounter_resolved"] = true
+	career_state["marshland_humiliated"] = (
+		not authority and choice_id in ["pay_toll", "surrender_ration", "retreat"]
+	)
+	if not _database.execute(
+		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+		[JSON.stringify(career_state), campaign_id, career_id]
+	):
+		_database.rollback_transaction()
+		_restore(snapshot)
+		return false
+	if retreat and not _database._set_current_location(campaign_id, actor_id, "city_garrison"):
+		_database.rollback_transaction()
+		_restore(snapshot)
+		return false
+	var record_id: String = "marshland-encounter-%s-%d" % [campaign_id, period]
+	var record: Dictionary = {
+		"campaign_id": campaign_id,
+		"actor_id": actor_id,
+		"institution_id": institution_id,
+		"document_type": "marshland_encounter",
+		"subject": "Iddin-Sin's marshland toll",
+		"outcome": outcome,
+		"consequence": consequence,
+		"created_tick": _clock.tick,
+		"source_work_record_id": "",
+		"is_forged": false,
+		"action_type": action_type,
+		"payload": {
+			"record_tags": record_tags,
+			"beneficiary_actor_id": beneficiary_id,
+			"victim_actor_id": victim_id,
+			"location_id": "outer_village",
+		},
+		"consequences": {"record_tags": record_tags},
+		"record_id": record_id,
+		"era_id": str(era_id),
+		"petitioner_id": "iddin_sin",
+		"created_period": period,
+	}
+	if not _career_engine.append_work_record(record):
+		_database.rollback_transaction()
+		_restore(snapshot)
+		return false
+	if not _database.commit_transaction():
+		_database.rollback_transaction()
+		_restore(snapshot)
+		return false
+	return true
+# gdlint: enable=max-returns
+
 
 
 func resolve_assignment(command: ActionCommand) -> ResolutionResult:

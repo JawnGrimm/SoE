@@ -165,13 +165,6 @@ func build_context(
 		)
 		context["active_period_buffs"] = active_buffs.keys()
 		context["well_fed"] = active_buffs.has("well_fed")
-		context["marshland_authority"] = (
-			ActionValue.to_bool(context.get("has_equipped_footwear", false))
-			or ActionValue.to_int(context.get("rank_value", 0)) >= 1
-			or ActionValue.to_int(context.get("skill_negotiation", 0)) >= 3
-			or ActionValue.to_int(context.get("skill_logistics", 0)) >= 3
-			or ActionValue.to_bool(context.get("watch_backing", false))
-		)
 		var buff_modifiers: Dictionary = _inventory_service._get_period_buff_modifiers(
 			campaign_id, career_id
 		)
@@ -189,6 +182,8 @@ func build_context(
 				context[modifier_name] = (
 					ActionValue.to_float(context.get(modifier_name, 0.0)) + modifier_amount
 				)
+
+	context["marshland_authority"] = has_marshland_authority(context)
 
 	if not institution_id.is_empty():
 		var institution_rows: Array[Dictionary] = _database.query(
@@ -307,6 +302,16 @@ func build_context(
 	context["recent_grudge_weight"] = 0
 	context["grudge_eligible"] = false
 	return context
+
+
+func has_marshland_authority(context: Dictionary) -> bool:
+	return (
+		ActionValue.to_bool(context.get("has_equipped_footwear", false))
+		or ActionValue.to_int(context.get("rank_value", 0)) >= 1
+		or ActionValue.to_int(context.get("skill_negotiation", 0)) >= 3
+		or ActionValue.to_int(context.get("skill_logistics", 0)) >= 3
+		or ActionValue.to_bool(context.get("watch_backing", false))
+	)
 
 
 func build_character_sheet(
