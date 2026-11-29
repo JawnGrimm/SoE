@@ -65,7 +65,9 @@ func inherit_clean_starter(campaign_id: String, career_id: String, career_def: C
 	return initialize_starter(campaign_id, career_id, career_def)
 
 
-func add_item(campaign_id: String, career_id: String, item_id: StringName, amount: int) -> bool:
+func add_item(
+	campaign_id: String, career_id: String, item_id: StringName, amount: int, in_transaction: bool = false
+) -> bool:
 	if amount <= 0 or not _catalog.items.has(item_id):
 		return false
 	return _mutate_bag(campaign_id, career_id, func(bag: IKContainer) -> bool:
@@ -126,7 +128,7 @@ func unequip(campaign_id: String, career_id: String, slot_type: StringName) -> b
 	if equipped.is_slot_empty(target_slot):
 		return false
 	var destination: Dictionary = bag.find_place(equipped.get_stack(target_slot))
-	if not destination.get("ok", false):
+	if destination.is_empty():
 		return false
 	var result: IKResult = IKTransaction.new().move(
 		equipped, target_slot, bag, int(destination.get("slot", -1))
@@ -166,7 +168,9 @@ func get_context_flags(campaign_id: String, career_id: String) -> Dictionary:
 	return result
 
 
-func _mutate_bag(campaign_id: String, career_id: String, operation: Callable) -> bool:
+func _mutate_bag(
+	campaign_id: String, career_id: String, operation: Callable, in_transaction: bool = false
+) -> bool:
 	var inventory: Dictionary = get_inventory(campaign_id, career_id)
 	var bag: IKContainer = _container_from(inventory.get("bag", []), &"satchel")
 	if not operation.call(bag):
@@ -188,9 +192,10 @@ func _save_inventory(campaign_id: String, career_id: String, inventory: Dictiona
 		[JSON.stringify(state), campaign_id, career_id]
 	)
 	if not ok:
-		_database.rollback_transaction()
+		if not in_transaction:
+			_database.rollback_transaction()
 		return false
-	return _database.commit_transaction()
+	return true if in_transaction else _database.commit_transaction()
 
 
 func _career_state(campaign_id: String, career_id: String) -> Dictionary:
