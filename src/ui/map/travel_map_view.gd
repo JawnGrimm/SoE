@@ -132,7 +132,8 @@ func _refresh_selected_location() -> void:
 		route_status = str(preview.get("status", route_status))
 		var overrides_value: Variant = preview.get("route_overrides", {})
 		if overrides_value is Dictionary:
-			_apply_preview_overrides(overrides_value)
+			var preview_overrides: Dictionary = overrides_value
+			_apply_preview_overrides(preview_overrides)
 	var bribe_available: bool = ActionValue.to_bool(preview.get("bribe_available", false))
 	_bribe_toggle.visible = bribe_available
 	_bribe_toggle.disabled = not bribe_available

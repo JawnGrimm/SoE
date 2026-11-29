@@ -1,3 +1,4 @@
+# gdlint: disable=max-public-methods
 class_name ActionResolver
 extends RefCounted
 
@@ -817,8 +818,9 @@ func _preview_travel_route(
 	if runtime != null:
 		runtime.free()
 	var bribe_selection_required: bool = needs_bribe_selection and not path.is_empty()
-	if not bribe_selection_required:
-		bribe_available = false
+	bribe_available = (
+		(needs_bribe_selection or bypass_method == "bribe") and not path.is_empty()
+	)
 	var reachable: bool = failure_code.is_empty() and not bribe_selection_required
 	var status: String = "Reachable" if reachable else "Locked or unreachable"
 	if failure_code == &"gate_curfew_active":
@@ -1065,6 +1067,7 @@ func _record_broken_curfew(
 
 
 # gdlint: disable=max-returns
+# gdlint: disable=max-returns
 func resolve_marshland_encounter(
 	campaign_id: String,
 	career_id: String,
@@ -1210,6 +1213,7 @@ func resolve_marshland_encounter(
 # gdlint: enable=max-returns
 
 
+# gdlint: enable=max-returns
 
 func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 	var result: ResolutionResult = _new_result()
