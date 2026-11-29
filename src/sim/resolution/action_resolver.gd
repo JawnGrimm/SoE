@@ -747,12 +747,15 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 			campaign_id, career_id, era_id, command.actor_id, institution_id
 		)
 		var is_outer_destination: bool = destination_id in ["outer_village", "marsh_reed_post"]
-		if is_outer_destination and ActionValue.to_bool(
-			travel_context.get("gate_curfew_active", false)
+		if (
+			is_outer_destination
+			and ActionValue.to_bool(travel_context.get("gate_curfew_active", false))
 		):
 			var carries_counterfeit_seal: bool = (
 				ActionValue.to_bool(travel_context.get("has_item_counterfeit_bronze_seal", false))
-				or ActionValue.to_bool(travel_context.get("item_equipped_counterfeit_bronze_seal", false))
+				or ActionValue.to_bool(
+					travel_context.get("item_equipped_counterfeit_bronze_seal", false)
+				)
 			)
 			var carries_forged_pass: bool = ActionValue.to_bool(
 				travel_context.get("has_item_forged_gate_pass", false)
@@ -789,8 +792,13 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 					failure_message = "The gate watch's two-shekel price could not be paid."
 					break
 			if not _record_broken_curfew(
-				campaign_id, career_id, command.actor_id, era_id, institution_id,
-				destination_id, bypass_method
+				campaign_id,
+				career_id,
+				command.actor_id,
+				era_id,
+				institution_id,
+				destination_id,
+				bypass_method
 			):
 				failure_code = &"curfew_record_failed"
 				failure_message = "The gate passage could not be entered in the work record."
@@ -882,16 +890,13 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 	return result
 
 
-
-func _queue_nabu_milestone(
-	campaign_id: String, career_id: String, milestone_id: String
-) -> bool:
+func _queue_nabu_milestone(campaign_id: String, career_id: String, milestone_id: String) -> bool:
 	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
 	if career.is_empty() or milestone_id.is_empty():
 		return false
-	var career_state: Dictionary = ActionValue.to_dictionary(
-		career.get("career_state", {})
-	).duplicate(true)
+	var career_state: Dictionary = (
+		ActionValue.to_dictionary(career.get("career_state", {})).duplicate(true)
+	)
 	if not career_state.has("nabu_milestones"):
 		return true
 	var milestone_value: Variant = career_state.get("nabu_milestones", {})
@@ -928,9 +933,9 @@ func _record_broken_curfew(
 	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
 	if career.is_empty():
 		return false
-	var career_state: Dictionary = ActionValue.to_dictionary(
-		career.get("career_state", {})
-	).duplicate(true)
+	var career_state: Dictionary = (
+		ActionValue.to_dictionary(career.get("career_state", {})).duplicate(true)
+	)
 	career_state["broken_curfew"] = true
 	career_state["nabu_attitude"] = mini(
 		-1, ActionValue.to_int(career_state.get("nabu_attitude", 0)) - 1
@@ -950,7 +955,8 @@ func _record_broken_curfew(
 		"document_type": "gate_watch_notice",
 		"subject": "Passage beyond the city gate during curfew",
 		"outcome": "passed without permission",
-		"consequence": (
+		"consequence":
+		(
 			"The scribe crossed the gate while Nabu's restriction was active. "
 			+ "The watch recorded the bypass method: %s." % bypass_method
 		),
@@ -958,7 +964,8 @@ func _record_broken_curfew(
 		"source_work_record_id": "",
 		"is_forged": bypass_method in ["counterfeit_bronze_seal", "forged_gate_pass"],
 		"action_type": bypass_method,
-		"payload": {
+		"payload":
+		{
 			"destination_location_id": destination_id,
 			"bypass_method": bypass_method,
 			"record_tags": record_tags,
@@ -1653,9 +1660,7 @@ func _apply_effects(
 		if success:
 			var career_after_xp: Dictionary = _career_engine.get_career(campaign_id, career_id)
 			if ActionValue.to_int(career_after_xp.get("rank_value", 0)) > rank_before_xp:
-				success = _queue_nabu_milestone(
-					campaign_id, career_id, "first_rank_promotion"
-				)
+				success = _queue_nabu_milestone(campaign_id, career_id, "first_rank_promotion")
 	var skill_deltas: Variant = effects.get("skill_deltas", {})
 	if success and skill_deltas is Dictionary:
 		var skill_dictionary: Dictionary = skill_deltas

@@ -511,10 +511,7 @@ func _route_overrides_with_inventory(campaign_id: String) -> Dictionary:
 		or ActionValue.to_bool(travel_context.get("watch_backing", false))
 		or ActionValue.to_int(travel_context.get("item_count_silver_shekel", 0)) >= 2
 	)
-	if (
-		ActionValue.to_bool(travel_context.get("gate_curfew_active", false))
-		and can_bypass_curfew
-	):
+	if ActionValue.to_bool(travel_context.get("gate_curfew_active", false)) and can_bypass_curfew:
 		overrides["city_garrison|outer_village"] = false
 		overrides["outer_village|city_garrison"] = false
 		overrides["outer_village|marsh_reed_post"] = false
@@ -1963,7 +1960,6 @@ func _complete_open_file_dialogue_beat(
 	)
 
 
-
 func _show_narrative_dialogue(
 	dialogue_path: String, context: Dictionary, callback: Callable, status_message: String
 ) -> bool:
@@ -2014,9 +2010,7 @@ func _maybe_start_nabu_onboarding() -> void:
 	)
 	if open_file.is_empty():
 		return
-	_on_open_file_work_beat_pressed(
-		str(open_file.get("file_id", "")), assignment_id, "arrival"
-	)
+	_on_open_file_work_beat_pressed(str(open_file.get("file_id", "")), assignment_id, "arrival")
 
 
 func _maybe_start_pending_nabu_milestone() -> void:
@@ -2037,9 +2031,7 @@ func _maybe_start_pending_nabu_milestone() -> void:
 			campaign_id, career_id, "pending_nabu_milestone", milestone_id
 		):
 			return
-	var dialogue_path: String = str(
-		_era.metadata.get("mentor_milestone_dialogue_path", "")
-	)
+	var dialogue_path: String = str(_era.metadata.get("mentor_milestone_dialogue_path", ""))
 	if dialogue_path.is_empty():
 		return
 	var context: Dictionary = _build_travel_context()
@@ -2058,9 +2050,9 @@ func _acknowledge_nabu_milestone(milestone_id: String) -> bool:
 	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
 	if career.is_empty():
 		return false
-	var career_state: Dictionary = ActionValue.to_dictionary(
-		career.get("career_state", {})
-	).duplicate(true)
+	var career_state: Dictionary = (
+		ActionValue.to_dictionary(career.get("career_state", {})).duplicate(true)
+	)
 	var queued_value: Variant = career_state.get("pending_nabu_milestones", [])
 	var queued: Array = []
 	if queued_value is Array:
@@ -2089,9 +2081,7 @@ func _maybe_start_marshland_encounter() -> void:
 	var career_state: Dictionary = ActionValue.to_dictionary(career.get("career_state", {}))
 	if ActionValue.to_int(career_state.get("last_marshland_encounter_period", -1)) == period:
 		return
-	var dialogue_path: String = str(
-		_era.metadata.get("marshland_encounter_dialogue_path", "")
-	)
+	var dialogue_path: String = str(_era.metadata.get("marshland_encounter_dialogue_path", ""))
 	if dialogue_path.is_empty():
 		return
 	var context: Dictionary = _build_travel_context()
@@ -2128,12 +2118,14 @@ func _resolve_marshland_encounter(choice_id: String) -> bool:
 	)
 	if choice_id == "authority" and not authority:
 		return false
-	if choice_id == "pay_toll" and (
-		authority or ActionValue.to_int(context.get("item_count_silver_shekel", 0)) < 1
+	if (
+		choice_id == "pay_toll"
+		and (authority or ActionValue.to_int(context.get("item_count_silver_shekel", 0)) < 1)
 	):
 		return false
-	if choice_id == "surrender_ration" and (
-		authority or ActionValue.to_int(context.get("item_count_barley_rations", 0)) < 1
+	if (
+		choice_id == "surrender_ration"
+		and (authority or ActionValue.to_int(context.get("item_count_barley_rations", 0)) < 1)
 	):
 		return false
 	if choice_id not in ["authority", "pay_toll", "surrender_ration", "retreat"]:
@@ -2143,8 +2135,7 @@ func _resolve_marshland_encounter(choice_id: String) -> bool:
 	var outcome: String = "held the crossing by authority"
 	var action_type: String = "authority"
 	var consequence: String = (
-		"Iddin-Sin and his brothers accepted the scribe's standing "
-		+ "and cleared the crossing."
+		"Iddin-Sin and his brothers accepted the scribe's standing " + "and cleared the crossing."
 	)
 	var record_tags: Array[String] = ["marshland_authority_shown"]
 	var beneficiary_id: String = ""
@@ -2152,9 +2143,7 @@ func _resolve_marshland_encounter(choice_id: String) -> bool:
 	var retreat: bool = false
 	var inventory: InventoryService = _resolver.get_inventory_service()
 	if choice_id == "pay_toll":
-		if not inventory.consume_item(
-			campaign_id, career_id, &"silver_shekel", 1, true
-		):
+		if not inventory.consume_item(campaign_id, career_id, &"silver_shekel", 1, true):
 			_database.rollback_transaction()
 			return false
 		outcome = "paid a marshland toll"
@@ -2164,9 +2153,7 @@ func _resolve_marshland_encounter(choice_id: String) -> bool:
 		beneficiary_id = "iddin_sin"
 		victim_id = actor_id
 	elif choice_id == "surrender_ration":
-		if not inventory.consume_item(
-			campaign_id, career_id, &"barley_rations", 1, true
-		):
+		if not inventory.consume_item(campaign_id, career_id, &"barley_rations", 1, true):
 			_database.rollback_transaction()
 			return false
 		outcome = "surrendered a ration"
@@ -2189,9 +2176,9 @@ func _resolve_marshland_encounter(choice_id: String) -> bool:
 	if career.is_empty():
 		_database.rollback_transaction()
 		return false
-	var career_state: Dictionary = ActionValue.to_dictionary(
-		career.get("career_state", {})
-	).duplicate(true)
+	var career_state: Dictionary = (
+		ActionValue.to_dictionary(career.get("career_state", {})).duplicate(true)
+	)
 	career_state["last_marshland_encounter_period"] = period
 	career_state["marshland_encounter_resolved"] = true
 	career_state["marshland_humiliated"] = (
@@ -2219,7 +2206,8 @@ func _resolve_marshland_encounter(choice_id: String) -> bool:
 		"source_work_record_id": "",
 		"is_forged": false,
 		"action_type": action_type,
-		"payload": {
+		"payload":
+		{
 			"record_tags": record_tags,
 			"beneficiary_actor_id": beneficiary_id,
 			"victim_actor_id": victim_id,
@@ -2243,6 +2231,7 @@ func _resolve_marshland_encounter(choice_id: String) -> bool:
 		)
 	_refresh_all()
 	return true
+
 
 func _on_open_file_dialogue_finished(balloon: SoeDialogueBalloon) -> void:
 	if _open_file_dialogue_balloon != balloon:

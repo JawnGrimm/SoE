@@ -70,12 +70,14 @@ func build_context(
 		var career_state: Dictionary = (
 			career_state_value if career_state_value is Dictionary else {}
 		)
-		context["gate_curfew_active"] = ActionValue.to_bool(career_state.get("gate_curfew_active", false))
+		context["gate_curfew_active"] = ActionValue.to_bool(
+			career_state.get("gate_curfew_active", false)
+		)
 		context["broken_curfew"] = ActionValue.to_bool(career_state.get("broken_curfew", false))
 		context["nabu_attitude"] = ActionValue.to_int(career_state.get("nabu_attitude", 0))
-		context["nabu_milestones"] = ActionValue.to_dictionary(
-			career_state.get("nabu_milestones", {})
-		).duplicate(true)
+		context["nabu_milestones"] = (
+			ActionValue.to_dictionary(career_state.get("nabu_milestones", {})).duplicate(true)
+		)
 		context["pending_nabu_milestone"] = str(career_state.get("pending_nabu_milestone", ""))
 		var open_files_value: Variant = career_state.get("open_files", [])
 		var open_files: Array = open_files_value if open_files_value is Array else []
@@ -127,9 +129,7 @@ func build_context(
 		var armed_modifiers: Dictionary = ActionValue.to_dictionary(
 			ability_context.get("modifiers", {})
 		)
-		context["watch_backing"] = ActionValue.to_bool(
-			armed_modifiers.get("watch_backing", false)
-		)
+		context["watch_backing"] = ActionValue.to_bool(armed_modifiers.get("watch_backing", false))
 		if not armed_id.is_empty():
 			context["ability_%s_active" % armed_id] = true
 	if _inventory_service != null:
@@ -237,13 +237,17 @@ func build_context(
 		"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ?;", [campaign_id]
 	)
 	context["cooked_books_count"] = _count(
-		"SELECT COUNT(*) AS count FROM work_records "
-		+ "WHERE campaign_id = ? AND payload_json LIKE '%cooked_books%';",
+		(
+			"SELECT COUNT(*) AS count FROM work_records "
+			+ "WHERE campaign_id = ? AND payload_json LIKE '%cooked_books%';"
+		),
 		[campaign_id]
 	)
 	context["underworld_heat"] = _count(
-		"SELECT COUNT(*) AS count FROM work_records "
-		+ "WHERE campaign_id = ? AND payload_json LIKE '%underworld_heat%';",
+		(
+			"SELECT COUNT(*) AS count FROM work_records "
+			+ "WHERE campaign_id = ? AND payload_json LIKE '%underworld_heat%';"
+		),
 		[campaign_id]
 	)
 	context["heavy_cooked_books"] = ActionValue.to_int(context["cooked_books_count"]) >= 2

@@ -57,32 +57,35 @@ func resolve_marshland_choice(choice_id: String) -> bool:
 func _is_readable_context_key(key: String) -> bool:
 	return (
 		key == "well_fed"
-		or key in [
-			"career_path",
-			"rank_value",
-			"has_equipped_footwear",
-			"has_equipped_clothing",
-			"has_equipped_seal",
-			"item_equipped_slot_footwear",
-			"item_equipped_slot_clothing",
-			"item_equipped_slot_seal",
-			"equipped_footwear_id",
-			"equipped_clothing_id",
-			"equipped_seal_id",
-			"gate_curfew_active",
-			"broken_curfew",
-			"nabu_attitude",
-			"cooked_books_count",
-			"underworld_heat",
-			"heavy_cooked_books",
-			"pending_nabu_milestone",
-			"mentor_milestone_kind",
-			"watch_backing",
-			"marshland_authority",
-			"current_location_id",
-			"item_count_silver_shekel",
-			"item_count_barley_rations",
-		]
+		or (
+			key
+			in [
+				"career_path",
+				"rank_value",
+				"has_equipped_footwear",
+				"has_equipped_clothing",
+				"has_equipped_seal",
+				"item_equipped_slot_footwear",
+				"item_equipped_slot_clothing",
+				"item_equipped_slot_seal",
+				"equipped_footwear_id",
+				"equipped_clothing_id",
+				"equipped_seal_id",
+				"gate_curfew_active",
+				"broken_curfew",
+				"nabu_attitude",
+				"cooked_books_count",
+				"underworld_heat",
+				"heavy_cooked_books",
+				"pending_nabu_milestone",
+				"mentor_milestone_kind",
+				"watch_backing",
+				"marshland_authority",
+				"current_location_id",
+				"item_count_silver_shekel",
+				"item_count_barley_rations",
+			]
+		)
 		or key.begins_with("skill_")
 		or key.begins_with("item_equipped_")
 		or key.begins_with("piece_")

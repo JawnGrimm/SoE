@@ -57,8 +57,9 @@ func accept_system_open_file(
 	campaign_id: String, career_id: String, assignment_id: StringName
 ) -> Dictionary:
 	var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
-	if assignment == null or not ActionValue.to_bool(
-		assignment.metadata.get("system_open_file", false)
+	if (
+		assignment == null
+		or not ActionValue.to_bool(assignment.metadata.get("system_open_file", false))
 	):
 		return {}
 	return _accept_open_file(campaign_id, career_id, assignment_id, true)
@@ -391,9 +392,7 @@ func _file_context(context: Dictionary, open_file: Dictionary) -> Dictionary:
 	result["open_file_remaining_periods"] = ActionValue.to_int(
 		open_file.get("remaining_periods", 0)
 	)
-	result["open_file_opened_period"] = ActionValue.to_int(
-		open_file.get("opened_period", 0)
-	)
+	result["open_file_opened_period"] = ActionValue.to_int(open_file.get("opened_period", 0))
 	var pieces_value: Variant = open_file.get("collected_pieces", [])
 	if pieces_value is Array:
 		for piece_value: Variant in pieces_value:

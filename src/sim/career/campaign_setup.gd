@@ -131,9 +131,9 @@ func initialize_campaign(rng: SimRng, clock: SimClock, options: Dictionary) -> b
 		)
 		if not onboarding_assignment_id.is_empty():
 			var career_record: Dictionary = _career.get_career(campaign_id, career_id)
-			var career_state: Dictionary = ActionValue.to_dictionary(
-				career_record.get("career_state", {})
-			).duplicate(true)
+			var career_state: Dictionary = (
+				ActionValue.to_dictionary(career_record.get("career_state", {})).duplicate(true)
+			)
 			career_state["gate_curfew_active"] = ActionValue.to_bool(
 				era.metadata.get("gate_curfew_active_on_start", true)
 			)
@@ -156,9 +156,11 @@ func initialize_campaign(rng: SimRng, clock: SimClock, options: Dictionary) -> b
 				var onboarding_service: OpenFileService = OpenFileService.new()
 				success = onboarding_service.configure(_database, _catalog, _career)
 				if success:
-					success = not onboarding_service.accept_system_open_file(
-						campaign_id, career_id, onboarding_assignment_id
-					).is_empty()
+					success = not (
+						onboarding_service
+						. accept_system_open_file(campaign_id, career_id, onboarding_assignment_id)
+						. is_empty()
+					)
 	if success:
 		var actor_rows: Array[Dictionary] = _database.query(
 			"SELECT actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;",
