@@ -114,8 +114,8 @@ func _render_skill_tree() -> void:
 						target_position + Vector2(NODE_SIZE.x * 0.5, 0.0),
 					]
 				)
-			connector.z_index = -1
-			_tree_canvas.add_child(connector)
+				connector.z_index = -1
+				_tree_canvas.add_child(connector)
 	for tree_index: int in trees.size():
 		var tree: TKSkillTree = trees[tree_index]
 		for node: TKSkill in tree.skills:
@@ -330,16 +330,17 @@ func _render_character_sheet() -> void:
 		]
 	)
 	var ability_value: Variant = profile.get("armed_ability", {})
-	if ability_value is Dictionary and not ability_value.is_empty():
-		var ability: Dictionary = ability_value
-		lines.append("")
-		lines.append("ARMED ABILITY")
+	var ability: Dictionary = (
+		ability_value if ability_value is Dictionary else {}
+	)
+	lines.append("")
+	lines.append("ARMED ABILITY")
+	if not ability.is_empty():
 		lines.append(
-			"%s — %s" % [str(ability.get("name", "Ability")), _ability_summary_from_profile(ability)]
+			"%s — %s"
+			% [str(ability.get("name", "Ability")), _ability_summary_from_profile(ability)]
 		)
 	else:
-		lines.append("")
-		lines.append("ARMED ABILITY")
 		lines.append("None. Arm an unlocked ability for the next resolution.")
 	lines.append("")
 	lines.append("GEAR")
@@ -365,10 +366,13 @@ func _render_character_sheet() -> void:
 
 
 func _format_source_list(value: Variant) -> String:
-	if not value is Array or value.is_empty():
+	if not value is Array:
+		return "No active sources"
+	var source_array: Array = value
+	if source_array.is_empty():
 		return "No active sources"
 	var parts: PackedStringArray = []
-	for source_value: Variant in value:
+	for source_value: Variant in source_array:
 		if not source_value is Dictionary:
 			continue
 		var source: Dictionary = source_value
