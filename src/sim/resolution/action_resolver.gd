@@ -765,7 +765,13 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 			var can_bribe: bool = (
 				ActionValue.to_int(travel_context.get("item_count_silver_shekel", 0)) >= 2
 			)
-			if not carries_counterfeit_seal and not carries_forged_pass and not has_authority and not can_bribe:
+			var bypass_forbidden: bool = (
+				not carries_counterfeit_seal
+				and not carries_forged_pass
+				and not has_authority
+				and not can_bribe
+			)
+			if bypass_forbidden:
 				failure_code = &"gate_curfew_active"
 				failure_message = "Nabu's curfew is still in force. The city gate watch will not let you pass."
 				break
@@ -944,7 +950,10 @@ func _record_broken_curfew(
 		"document_type": "gate_watch_notice",
 		"subject": "Passage beyond the city gate during curfew",
 		"outcome": "passed without permission",
-		"consequence": "The scribe crossed the gate while Nabu's restriction was active. The watch recorded the bypass method: %s." % bypass_method,
+		"consequence": (
+			"The scribe crossed the gate while Nabu's restriction was active. "
+			+ "The watch recorded the bypass method: %s." % bypass_method
+		),
 		"created_tick": _clock.tick,
 		"source_work_record_id": "",
 		"is_forged": bypass_method in ["counterfeit_bronze_seal", "forged_gate_pass"],
