@@ -599,6 +599,19 @@ func _on_travel_requested(destination_location_id: String) -> void:
 
 
 func _refresh_all() -> void:
+	if (
+		_map_view != null
+		and is_instance_valid(_map_view)
+		and _resolver != null
+		and not _context.is_empty()
+	):
+		var campaign_id: String = str(_context["campaign_id"])
+		var actor_id: String = str(_context["actor_id"])
+		_map_view.set_current_location(
+			_database._get_current_location(campaign_id, actor_id),
+			_route_overrides_with_inventory(campaign_id),
+			_build_travel_context()
+		)
 	_refresh_assignments()
 	_refresh_open_files()
 	_refresh_challenges()
@@ -2224,7 +2237,7 @@ func _on_open_file_dialogue_finished(balloon: SoeDialogueBalloon) -> void:
 		return
 	_open_file_dialogue_balloon = null
 	_open_file_dialogue_state = null
-	_refresh_open_files()
+	_refresh_all()
 	_status_label.text = "The dialogue beat is recorded in the file."
 	_maybe_start_pending_nabu_milestone()
 
