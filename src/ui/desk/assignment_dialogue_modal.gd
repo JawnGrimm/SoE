@@ -146,10 +146,13 @@ func _render_preview_context(preview: Dictionary, actions_value: Variant) -> voi
 		if ability.is_empty():
 			_ability_preview.text = "ARMED ABILITY: None armed."
 			return
-		_ability_preview.text = "ARMED ABILITY: %s — %s" % [
-			str(ability.get("name", "Active Ability")),
-			str(ability.get("summary", "Effect applies to this resolution.")),
-		]
+		_ability_preview.text = (
+			"ARMED ABILITY: %s — %s"
+			% [
+				str(ability.get("name", "Active Ability")),
+				str(ability.get("summary", "Effect applies to this resolution.")),
+			]
+		)
 	else:
 		_ability_preview.text = (
 			"ARMED ABILITY: None armed. An unlocked ability can be armed from "
