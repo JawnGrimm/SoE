@@ -697,7 +697,9 @@ func test_skills_panel_instantiates_native_tree_and_sheet_without_orphans() -> v
 	assert_int(tree_host.get_child_count()).is_equal(1)
 	var tree_canvas: Control = tree_host.get_child(0) as Control
 	assert_int(tree_canvas.get_child_count()).is_greater(10)
-	var sheet: RichTextLabel = panel.get_node("Margin/Column/Body/SheetPanel/SheetMargin/SheetColumn/SheetScroll/SheetText")
+	var sheet: RichTextLabel = panel.get_node(
+		"Margin/Column/Body/SheetPanel/SheetMargin/SheetColumn/SheetScroll/SheetText"
+	)
 	for skill_label: String in [
 		"Accounting:",
 		"Administration:",
