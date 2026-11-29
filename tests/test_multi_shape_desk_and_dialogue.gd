@@ -107,7 +107,9 @@ func _finish_dialogue(desk: StorehouseDeskPresenter) -> void:
 		assert_bool(desk._open_file_dialogue_state == null).is_true()
 		return
 	var continue_button: Button = balloon.get_node("Panel/Margin/Content/Continue") as Button
-	var responses: VBoxContainer = balloon.get_node("Panel/Margin/Content/Responses") as VBoxContainer
+	var responses: VBoxContainer = (
+		balloon.get_node("Panel/Margin/Content/Responses") as VBoxContainer
+	)
 	var steps: int = 0
 	while is_instance_valid(balloon) and steps < 40:
 		var previous_text: String = balloon.dialogue_label.text
@@ -283,19 +285,22 @@ func test_dialogue_beats_gate_by_place_collect_evidence_and_resolve_with_margin(
 	assert_bool(inspect_context.complete_current_beat()).is_true()
 	assert_bool(_probe_callback_called).is_true()
 	var database_for_marsh: CampaignDB = context["database"]
-	assert_bool(database_for_marsh.execute(
-		"UPDATE careers SET rank_value = 1 WHERE campaign_id = ? AND id = ?;",
-		[campaign_id, career_id]
-	)).is_true()
+	(
+		assert_bool(
+			database_for_marsh.execute(
+				"UPDATE careers SET rank_value = 1 WHERE campaign_id = ? AND id = ?;",
+				[campaign_id, career_id]
+			)
+		)
+		. is_true()
+	)
 	await _run_dialogue_beat(
 		desk, context, file_id, &"boundary_stone", "inspect_corner", "outer_village"
 	)
 	await _run_dialogue_beat(
 		desk, context, file_id, &"boundary_stone", "check_register", "temple_granary"
 	)
-	await _run_dialogue_beat(
-		desk, context, file_id, &"boundary_stone", "hear_scribe", "storehouse"
-	)
+	await _run_dialogue_beat(desk, context, file_id, &"boundary_stone", "hear_scribe", "storehouse")
 	(
 		assert_bool(service.is_ready_to_resolve(campaign_id, career_id, &"boundary_stone", file_id))
 		. is_true()
@@ -328,7 +333,9 @@ func test_dialogue_beats_gate_by_place_collect_evidence_and_resolve_with_margin(
 	await get_tree().process_frame
 	var database: CampaignDB = context["database"]
 	var records: Array[Dictionary] = database.query(
-		"SELECT payload_json FROM work_records WHERE campaign_id = ?;", [campaign_id]
+		"SELECT payload_json FROM work_records "
+		+ "WHERE campaign_id = ? AND document_type = 'boundary_deed';",
+		[campaign_id]
 	)
 	assert_bool(not records.is_empty()).is_true()
 	if not records.is_empty():
@@ -336,7 +343,9 @@ func test_dialogue_beats_gate_by_place_collect_evidence_and_resolve_with_margin(
 		assert_bool(payload_value is Dictionary).is_true()
 		if payload_value is Dictionary:
 			var payload: Dictionary = payload_value
-			assert_str(str(payload.get("margin_id", ""))).is_equal("concordance_margin")
+			assert_str(str(payload.get("margin_id", "")).strip_edges()).is_equal(
+				"concordance_margin"
+			)
 			var payload_pieces_value: Variant = payload.get("collected_pieces", [])
 			var payload_pieces: Array = (
 				payload_pieces_value if payload_pieces_value is Array else []
