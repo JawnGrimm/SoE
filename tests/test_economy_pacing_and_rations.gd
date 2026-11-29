@@ -439,6 +439,7 @@ func test_ration_buff_survives_save_and_clears_on_advance() -> void:
 	for button: Button in panel.find_children("*", "Button", true, false):
 		eat_button_found = eat_button_found or button.text == "Eat Ration (+1 Period Buff)"
 	assert_bool(eat_button_found).is_true()
+	await get_tree().process_frame
 	panel.free()
 	await get_tree().process_frame
 	await get_tree().process_frame
