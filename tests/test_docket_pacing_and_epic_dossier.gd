@@ -183,7 +183,8 @@ func test_challenges_wait_for_sustained_paper_trails_and_pattern_counts() -> voi
 		var payload_value: Variant = JSON.parse_string(str(challenge_row.get("payload_json", "{}")))
 		if not payload_value is Dictionary:
 			continue
-		var definition_id: String = str(payload_value.get("definition_id", ""))
+		var payload: Dictionary = payload_value if payload_value is Dictionary else {}
+		var definition_id: String = str(payload.get("definition_id", ""))
 		high_audit_found = high_audit_found or definition_id == "high_audit"
 		storehouse_found = storehouse_found or definition_id == "storehouse_dispute"
 	assert_bool(high_audit_found).is_true()
