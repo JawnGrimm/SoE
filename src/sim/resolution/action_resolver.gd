@@ -281,7 +281,7 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 			var route_to: String = str(route_unlock.get("to_id", ""))
 			if not route_from.is_empty() and not route_to.is_empty():
 				runtime.unlock_edge(route_from, route_to)
-				if bool(route_unlock.get("bidirectional", false)):
+				if ActionValue.to_bool(route_unlock.get("bidirectional", false)):
 					runtime.unlock_edge(route_to, route_from)
 		var current_id: String = _database._get_current_location(campaign_id, command.actor_id)
 		if current_id.is_empty():
