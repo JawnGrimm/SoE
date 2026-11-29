@@ -6,10 +6,12 @@ const OPEN_FILE_DIALOGUE_BALLOON_SCENE: String = "res://src/ui/dialogue/soe_dial
 var _desk: Variant
 
 
+@warning_ignore("unsafe_method_access")
 func configure(desk: Variant) -> void:
 	_desk = desk
 
 
+@warning_ignore("unsafe_method_access")
 func _apply_open_files_theme() -> void:
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color("#1E1610")
@@ -27,6 +29,7 @@ func _apply_open_files_theme() -> void:
 	heading.add_theme_color_override("font_color", Color("#D8B98E"))
 
 
+@warning_ignore("unsafe_method_access")
 func _clear_open_file_rows() -> void:
 	_desk._open_file_beat_buttons.clear()
 	_desk._open_file_final_buttons.clear()
@@ -37,6 +40,7 @@ func _clear_open_file_rows() -> void:
 		child.queue_free()
 
 
+@warning_ignore("unsafe_method_access")
 func _refresh_open_files() -> void:
 	if _desk._resolver == null or _desk._open_files_list == null:
 		return
@@ -152,6 +156,7 @@ func _refresh_open_files() -> void:
 
 
 # gdlint: disable=max-returns
+@warning_ignore("unsafe_method_access")
 func _on_open_file_work_beat_pressed(
 	file_id: String, assignment_id: StringName, beat_id: String
 ) -> void:
@@ -220,6 +225,7 @@ func _on_open_file_work_beat_pressed(
 	_refresh_open_files()
 
 
+@warning_ignore("unsafe_method_access")
 func _start_open_file_dialogue(
 	file_id: String,
 	assignment: AssignmentDef,
@@ -256,6 +262,7 @@ func _start_open_file_dialogue(
 	_desk._status_label.text = "Working beat: %s." % str(beat.get("label", ""))
 
 
+@warning_ignore("unsafe_method_access")
 func _complete_open_file_dialogue_beat(
 	file_id: String, assignment_id: StringName, beat_id: String
 ) -> bool:
@@ -278,6 +285,7 @@ func _complete_open_file_dialogue_beat(
 	)
 
 
+@warning_ignore("unsafe_method_access")
 func _show_narrative_dialogue(
 	dialogue_path: String, context: Dictionary, callback: Callable, status_message: String
 ) -> bool:
@@ -305,6 +313,7 @@ func _show_narrative_dialogue(
 	return true
 
 
+@warning_ignore("unsafe_method_access")
 func _maybe_start_nabu_onboarding() -> void:
 	if _desk._resolver == null or _desk._era == null or is_instance_valid(_desk._open_file_dialogue_balloon):
 		return
@@ -331,6 +340,7 @@ func _maybe_start_nabu_onboarding() -> void:
 	_on_open_file_work_beat_pressed(str(open_file.get("file_id", "")), assignment_id, "arrival")
 
 
+@warning_ignore("unsafe_method_access")
 func _maybe_start_pending_nabu_milestone() -> void:
 	if _desk._resolver == null or _desk._era == null or is_instance_valid(_desk._open_file_dialogue_balloon):
 		return
@@ -359,11 +369,13 @@ func _maybe_start_pending_nabu_milestone() -> void:
 
 
 
+@warning_ignore("unsafe_method_access")
 func _acknowledge_nabu_milestone(milestone_id: String) -> bool:
 	return _desk._career_engine.acknowledge_nabu_milestone(
 		str(_desk._context["campaign_id"]), str(_desk._context["career_id"]), milestone_id
 	)
 
+@warning_ignore("unsafe_method_access")
 func _maybe_start_marshland_encounter() -> void:
 	if _desk._resolver == null or _desk._era == null or is_instance_valid(_desk._open_file_dialogue_balloon):
 		return
@@ -392,6 +404,7 @@ func _maybe_start_marshland_encounter() -> void:
 
 # gdlint: disable=max-returns
 
+@warning_ignore("unsafe_method_access")
 func _resolve_marshland_encounter(choice_id: String) -> bool:
 	var accepted: bool = _desk._resolver.resolve_marshland_encounter(
 		str(_desk._context["campaign_id"]),
@@ -417,6 +430,7 @@ func _resolve_marshland_encounter(choice_id: String) -> bool:
 	_desk._refresh_all()
 	return true
 
+@warning_ignore("unsafe_method_access")
 func _on_open_file_dialogue_finished(balloon: SoeDialogueBalloon) -> void:
 	if _desk._open_file_dialogue_balloon != balloon:
 		return
@@ -427,6 +441,7 @@ func _on_open_file_dialogue_finished(balloon: SoeDialogueBalloon) -> void:
 	_maybe_start_pending_nabu_milestone()
 
 
+@warning_ignore("unsafe_method_access")
 func _close_open_file_dialogue() -> void:
 	var balloon: SoeDialogueBalloon = _desk._open_file_dialogue_balloon
 	_desk._open_file_dialogue_balloon = null
@@ -435,6 +450,7 @@ func _close_open_file_dialogue() -> void:
 		balloon.queue_free()
 
 
+@warning_ignore("unsafe_method_access")
 func _open_open_file_final_ruling(file_id: String, assignment_id: StringName) -> void:
 	var service: OpenFileService = _desk._resolver.get_open_file_service()
 	var open_file: Dictionary = service.get_open_file(

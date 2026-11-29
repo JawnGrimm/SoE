@@ -9,10 +9,12 @@ const EPIC_DOSSIER_SCENE: PackedScene = preload("res://src/ui/desk/epic_dossier_
 var _desk: Variant
 
 
+@warning_ignore("unsafe_method_access")
 func configure(desk: Variant) -> void:
 	_desk = desk
 
 
+@warning_ignore("unsafe_method_access")
 func _open_assignment_dialogue(assignment: AssignmentDef, open_file: Dictionary = {}) -> void:
 	_close_assignment_dialogue()
 	_desk._selected_assignment_id = assignment.id
@@ -50,6 +52,7 @@ func _open_assignment_dialogue(assignment: AssignmentDef, open_file: Dictionary 
 	)
 
 
+@warning_ignore("unsafe_method_access")
 func _on_assignment_dialogue_dismissed(modal: AssignmentDialogueModal) -> void:
 	if _desk._assignment_dialogue_modal == modal:
 		_desk._assignment_dialogue_modal = null
@@ -58,6 +61,7 @@ func _on_assignment_dialogue_dismissed(modal: AssignmentDialogueModal) -> void:
 	_desk._stage.focus_overview()
 
 
+@warning_ignore("unsafe_method_access")
 func _close_assignment_dialogue() -> void:
 	if is_instance_valid(_desk._assignment_dialogue_modal):
 		var modal: AssignmentDialogueModal = _desk._assignment_dialogue_modal
@@ -65,6 +69,7 @@ func _close_assignment_dialogue() -> void:
 		modal.close_dialogue()
 
 
+@warning_ignore("unsafe_method_access")
 func _on_assignment_action_pressed(action_id: String) -> void:
 	var assignment: AssignmentDef = _desk._catalog.assignments.get(_desk._selected_assignment_id)
 	if assignment == null:
@@ -106,6 +111,7 @@ func _on_assignment_action_pressed(action_id: String) -> void:
 	_desk._check_career_end()
 
 
+@warning_ignore("unsafe_method_access")
 func _on_challenge_card_clicked(card: Card) -> void:
 	if not card is DocketCard:
 		return
@@ -138,6 +144,7 @@ func _on_challenge_card_clicked(card: Card) -> void:
 	_desk._stage.focus_challenge()
 
 
+@warning_ignore("unsafe_method_access")
 func _on_challenge_slot_card_added(card: Card, _index: int) -> void:
 	var data_value: Variant = card.card_data
 	if not data_value is DocketCardData:
@@ -150,6 +157,7 @@ func _on_challenge_slot_card_added(card: Card, _index: int) -> void:
 	_desk._stage.focus_challenge()
 
 
+@warning_ignore("unsafe_method_access")
 func _on_challenge_slot_card_removed(card: Card, _index: int) -> void:
 	var data_value: Variant = card.card_data
 	if data_value is DocketCardData:
@@ -162,6 +170,7 @@ func _on_challenge_slot_card_removed(card: Card, _index: int) -> void:
 			_desk._clear_buttons(_desk._challenge_buttons)
 
 
+@warning_ignore("unsafe_method_access")
 func _render_challenge_options() -> void:
 	_desk._clear_buttons(_desk._challenge_buttons)
 	_close_challenge_dialogue()
@@ -220,12 +229,14 @@ func _render_challenge_options() -> void:
 		_desk._challenge_buttons.add_child(option_button)
 
 
+@warning_ignore("unsafe_method_access")
 func _on_challenge_dialogue_dismissed(modal: AssignmentDialogueModal) -> void:
 	if _desk._challenge_dialogue_modal == modal:
 		_desk._challenge_dialogue_modal = null
 	_desk._stage.focus_challenge()
 
 
+@warning_ignore("unsafe_method_access")
 func _close_challenge_dialogue() -> void:
 	if is_instance_valid(_desk._challenge_dialogue_modal):
 		var modal: AssignmentDialogueModal = _desk._challenge_dialogue_modal
@@ -233,6 +244,7 @@ func _close_challenge_dialogue() -> void:
 		modal.close_dialogue()
 
 
+@warning_ignore("unsafe_method_access")
 func _on_challenge_option_pressed(option_id: String) -> void:
 	var command: ActionCommand = ActionCommand.new()
 	command.command_id = "desk-challenge-%s-%d" % [_desk._selected_challenge_id, _desk._clock.tick]
@@ -265,6 +277,7 @@ func _on_challenge_option_pressed(option_id: String) -> void:
 	_desk._check_career_end()
 
 
+@warning_ignore("unsafe_method_access")
 func _on_epic_card_clicked(card: Card) -> void:
 	if not card is DocketCard:
 		return
@@ -277,6 +290,7 @@ func _on_epic_card_clicked(card: Card) -> void:
 	_open_epic_dossier(data.record_id)
 
 
+@warning_ignore("unsafe_method_access")
 func _open_epic_dossier(epic_id: String) -> void:
 	var campaign_id: String = str(_desk._context["campaign_id"])
 	var epic_rows: Array[Dictionary] = _desk._database.query(
@@ -392,6 +406,7 @@ func _open_epic_dossier(epic_id: String) -> void:
 	_desk._epic_dossier_panel.show()
 
 
+@warning_ignore("unsafe_method_access")
 func _on_epic_dossier_return() -> void:
 	if _desk._epic_dossier_panel != null:
 		_desk._epic_dossier_panel.hide()

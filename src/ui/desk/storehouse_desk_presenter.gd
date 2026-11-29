@@ -1383,20 +1383,34 @@ func _refresh_open_files() -> void:
 	_open_files_helper._refresh_open_files()
 
 
-func _on_open_file_work_beat_pressed(file_id: String, assignment_id: StringName, beat_id: String) -> void:
+func _on_open_file_work_beat_pressed(
+	file_id: String, assignment_id: StringName, beat_id: String
+) -> void:
 	_open_files_helper._on_open_file_work_beat_pressed(file_id, assignment_id, beat_id)
 
 
-func _start_open_file_dialogue(file_id: String, assignment: AssignmentDef, beat: Dictionary, open_file: Dictionary, context: Dictionary) -> void:
+func _start_open_file_dialogue(
+	file_id: String,
+	assignment: AssignmentDef,
+	beat: Dictionary,
+	open_file: Dictionary,
+	context: Dictionary
+) -> void:
 	_open_files_helper._start_open_file_dialogue(file_id, assignment, beat, open_file, context)
 
 
-func _complete_open_file_dialogue_beat(file_id: String, assignment_id: StringName, beat_id: String) -> bool:
+func _complete_open_file_dialogue_beat(
+	file_id: String, assignment_id: StringName, beat_id: String
+) -> bool:
 	return _open_files_helper._complete_open_file_dialogue_beat(file_id, assignment_id, beat_id)
 
 
-func _show_narrative_dialogue(dialogue_path: String, context: Dictionary, callback: Callable, status_message: String) -> bool:
-	return _open_files_helper._show_narrative_dialogue(dialogue_path, context, callback, status_message)
+func _show_narrative_dialogue(
+	dialogue_path: String, context: Dictionary, callback: Callable, status_message: String
+) -> bool:
+	return _open_files_helper._show_narrative_dialogue(
+		dialogue_path, context, callback, status_message
+	)
 
 
 func _maybe_start_nabu_onboarding() -> void:
