@@ -13,6 +13,7 @@ metadata = {
 "location_graph_path": "res://content/era_1_uruk/location_graph_uruk.tres",
 "province_map_path": "res://content/era_1_uruk/province_map_uruk.tres",
 "starting_location_id": "storehouse",
+"assignment_docket_size": 4,
 "starting_items": [{"id": "reed_stylus_sharpened", "amount": 1}, {"id": "official_storehouse_seal", "amount": 1}, {"id": "silver_shekel", "amount": 3}],
 "location_to_province": {
 "storehouse": "storehouse_quarter",
