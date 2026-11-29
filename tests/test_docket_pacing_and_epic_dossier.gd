@@ -1,0 +1,222 @@
+extends GdUnitTestSuite
+
+
+func _load_catalog() -> ContentCatalog:
+	var catalog: ContentCatalog = ContentCatalog.new()
+	assert_bool(catalog.load_from_group_path("res://content/content_group.tres")).is_true()
+	assert_int(ContentValidator.new().validate(catalog).size()).is_equal(0)
+	return catalog
+
+
+func _create_campaign(
+	database: CampaignDB, catalog: ContentCatalog, campaign_id: String
+) -> Dictionary:
+	assert_bool(database.create_campaign(campaign_id, "docket-test", 91)).is_true()
+	var actor_id: String = "actor-" + campaign_id
+	var career_id: String = "career-" + campaign_id
+	assert_bool(database.execute(
+		"INSERT INTO actors(id, campaign_id, display_name, actor_kind) VALUES (?, ?, ?, ?);",
+		[actor_id, campaign_id, "Test Scribe", "person"]
+	)).is_true()
+	var career_engine: CareerEngine = CareerEngine.new()
+	assert_bool(career_engine.configure(database, catalog)).is_true()
+	assert_bool(career_engine.create_career(campaign_id, career_id, actor_id, &"civil")).is_true()
+	assert_bool(database.set_active_career(campaign_id, actor_id, career_id)).is_true()
+	var world_engine: WorldEngine = WorldEngine.new()
+	assert_bool(world_engine.configure(database, catalog)).is_true()
+	assert_bool(world_engine.create_institution(campaign_id, "institution-" + campaign_id, &"storehouse", &"uruk")).is_true()
+	return {
+		"actor_id": actor_id,
+		"career_id": career_id,
+		"institution_id": "institution-" + campaign_id,
+		"career_engine": career_engine,
+		"world_engine": world_engine,
+	}
+
+
+func _append_record(
+	career_engine: CareerEngine,
+	campaign_id: String,
+	actor_id: String,
+	index: int,
+	action_type: String,
+	tags: Array[String]
+) -> String:
+	var record_id: String = "record-%s-%d" % [campaign_id, index]
+	var record: Dictionary = {
+		"campaign_id": campaign_id,
+		"actor_id": actor_id,
+		"institution_id": "",
+		"document_type": "test_tablet",
+		"subject": "Accumulated test record %d" % index,
+		"outcome": "entered",
+		"consequence": "The record remains in the archive.",
+		"created_tick": index,
+		"source_work_record_id": "",
+		"is_forged": action_type == "forge",
+		"action_type": action_type,
+		"payload": {
+			"assignment_id": "grain_reckoning",
+			"action_type": action_type,
+		},
+		"consequences": {"record_tags": tags},
+		"record_id": record_id,
+		"era_id": "uruk",
+	}
+	assert_bool(career_engine.append_work_record(record)).is_true()
+	return record_id
+
+
+func test_docket_removes_resolved_work_and_obeys_two_period_cooldown() -> void:
+	var catalog: ContentCatalog = _load_catalog()
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database()).is_true()
+	var campaign_id: String = "docket-cooldown"
+	var setup: Dictionary = _create_campaign(database, catalog, campaign_id)
+	var docket_service: DocketService = DocketService.new()
+	assert_bool(docket_service.configure(database, catalog, setup["career_engine"])).is_true()
+	var context: Dictionary = {
+		"campaign_id": campaign_id,
+		"current_location_id": "",
+		"res_grain": 20,
+	}
+	var first_docket: Array[StringName] = docket_service.get_current_docket(
+		campaign_id, setup["career_id"], &"uruk", setup["institution_id"], context
+	)
+	assert_array(first_docket).contains(&"grain_reckoning")
+	assert_bool(docket_service.mark_resolved(campaign_id, setup["career_id"], &"grain_reckoning")).is_true()
+	assert_int(docket_service.get_current_docket(
+		campaign_id, setup["career_id"], &"uruk", setup["institution_id"], context
+	).size()).is_equal(0)
+	assert_bool(docket_service.advance_period(
+		campaign_id, setup["career_id"], &"uruk", setup["institution_id"], context
+	)).is_true()
+	assert_int(docket_service.get_current_docket(
+		campaign_id, setup["career_id"], &"uruk", setup["institution_id"], context
+	).size()).is_equal(0)
+	assert_bool(docket_service.advance_period(
+		campaign_id, setup["career_id"], &"uruk", setup["institution_id"], context
+	)).is_true()
+	assert_int(docket_service.get_current_docket(
+		campaign_id, setup["career_id"], &"uruk", setup["institution_id"], context
+	).size()).is_equal(0)
+	assert_bool(docket_service.advance_period(
+		campaign_id, setup["career_id"], &"uruk", setup["institution_id"], context
+	)).is_true()
+	var renewed_docket: Array[StringName] = docket_service.get_current_docket(
+		campaign_id, setup["career_id"], &"uruk", setup["institution_id"], context
+	)
+	assert_array(renewed_docket).contains(&"grain_reckoning")
+	assert_bool(database.close_database()).is_true()
+
+
+func test_challenges_wait_for_sustained_paper_trails_and_pattern_counts() -> void:
+	var catalog: ContentCatalog = _load_catalog()
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database()).is_true()
+	var campaign_id: String = "pattern-audit"
+	var setup: Dictionary = _create_campaign(database, catalog, campaign_id)
+	var career_engine: CareerEngine = setup["career_engine"]
+	var actor_id: String = setup["actor_id"]
+	for index: int in range(6):
+		var tags: Array[String] = ["cooked_books"] if index < 3 else []
+		var action_type: String = "forge" if index < 2 else "stamp"
+		_append_record(career_engine, campaign_id, actor_id, index, action_type, tags)
+	var clock: SimClock = SimClock.new()
+	var builder: ActionContextBuilder = ActionContextBuilder.new()
+	assert_bool(builder.configure(database, catalog, career_engine, clock)).is_true()
+	var context: Dictionary = builder.build_context(
+		campaign_id, setup["career_id"], &"uruk", actor_id, setup["institution_id"]
+	)
+	assert_int(context.get("record_count", 0)).is_equal(6)
+	assert_int(context.get("assignment_count", 0)).is_equal(6)
+	assert_int(context.get("series_tag_cooked_books", 0)).is_equal(3)
+	assert_int(context.get("action_count_forge", 0)).is_equal(2)
+	var world_engine: WorldEngine = setup["world_engine"]
+	context["source_work_record_id"] = "record-%s-5" % campaign_id
+	assert_array(world_engine.evaluate_challenge_triggers(campaign_id, &"uruk", context)).is_empty()
+	for index: int in range(6, 8):
+		_append_record(career_engine, campaign_id, actor_id, index, "stamp", [])
+	context = builder.build_context(
+		campaign_id, setup["career_id"], &"uruk", actor_id, setup["institution_id"]
+	)
+	context["source_work_record_id"] = "record-%s-7" % campaign_id
+	var created: Array[String] = world_engine.evaluate_challenge_triggers(campaign_id, &"uruk", context)
+	assert_int(created.size()).is_equal(2)
+	var high_audit_found: bool = false
+	var storehouse_found: bool = false
+	for challenge_row: Dictionary in database.query(
+		"SELECT payload_json FROM challenges WHERE campaign_id = ?;", [campaign_id]
+	):
+		var payload_value: Variant = JSON.parse_string(str(challenge_row.get("payload_json", "{}")))
+		if not payload_value is Dictionary:
+			continue
+		var definition_id: String = str(payload_value.get("definition_id", ""))
+		high_audit_found = high_audit_found or definition_id == "high_audit"
+		storehouse_found = storehouse_found or definition_id == "storehouse_dispute"
+	assert_bool(high_audit_found).is_true()
+	assert_bool(storehouse_found).is_true()
+	assert_bool(database.close_database()).is_true()
+
+
+func test_wharf_challenge_requires_seven_assignments_and_repeated_heat() -> void:
+	var catalog: ContentCatalog = _load_catalog()
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database()).is_true()
+	var campaign_id: String = "pattern-wharf"
+	var setup: Dictionary = _create_campaign(database, catalog, campaign_id)
+	for index: int in range(7):
+		var tags: Array[String] = ["underworld_heat"] if index < 2 else []
+		_append_record(setup["career_engine"], campaign_id, setup["actor_id"], index, "stamp", tags)
+	var builder: ActionContextBuilder = ActionContextBuilder.new()
+	assert_bool(builder.configure(database, catalog, setup["career_engine"], SimClock.new())).is_true()
+	var context: Dictionary = builder.build_context(
+		campaign_id, setup["career_id"], &"uruk", setup["actor_id"], setup["institution_id"]
+	)
+	assert_int(context.get("record_count", 0)).is_equal(7)
+	assert_int(context.get("series_tag_underworld_heat", 0)).is_equal(2)
+	context["source_work_record_id"] = "record-%s-6" % campaign_id
+	var created: Array[String] = setup["world_engine"].evaluate_challenge_triggers(
+		campaign_id, &"uruk", context
+	)
+	assert_int(created.size()).is_equal(1)
+	var payload_value: Variant = JSON.parse_string(str(database.query(
+		"SELECT payload_json FROM challenges WHERE campaign_id = ?;", [campaign_id]
+	)[0].get("payload_json", "{}")))
+	assert_object(payload_value).is_instance_of(TYPE_DICTIONARY)
+	assert_str(str(payload_value.get("definition_id", ""))).is_equal("wharf_shakedown")
+	assert_bool(database.close_database()).is_true()
+
+
+func test_epic_dossier_focus_return_and_teardown_leave_no_orphans() -> void:
+	var stage_scene: PackedScene = load("res://src/ui/desk/desk_stage.tscn") as PackedScene
+	var panel_scene: PackedScene = load("res://src/ui/desk/epic_dossier_panel.tscn") as PackedScene
+	assert_object(stage_scene).is_not_null()
+	assert_object(panel_scene).is_not_null()
+	var stage: DeskStageController = stage_scene.instantiate() as DeskStageController
+	var panel: EpicDossierPanel = panel_scene.instantiate() as EpicDossierPanel
+	add_child(stage)
+	add_child(panel)
+	panel.configure({
+		"title": "The Storehouse Reckoning",
+		"background": "A ledger of obligations outlives its first clerk.",
+		"stage_title": "A Ledger Reopened",
+		"stage_narrative": "Years of entries make the shortage legible.",
+		"pressures": ["Grain reserves: 4", "Accumulated records: 9"],
+		"history": ["Period 12 · Earlier stage\nLoss acknowledged — The storehouse account was reopened."],
+	})
+	panel.return_requested.connect(func() -> void:
+		panel.hide()
+		stage.focus_overview()
+	)
+	panel.show()
+	stage.focus_epic()
+	assert_int((stage.get_node("EpicCamera") as PhantomCamera2D).priority).is_equal(1)
+	assert_bool(panel.visible).is_true()
+	(panel.get_node("Center/Dossier/Layout/ReturnButton") as Button).pressed.emit()
+	assert_bool(panel.visible).is_false()
+	assert_int((stage.get_node("OverviewCamera") as PhantomCamera2D).priority).is_equal(1)
+	panel.queue_free()
+	stage.queue_free()
+	await get_tree().process_frame
+	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
