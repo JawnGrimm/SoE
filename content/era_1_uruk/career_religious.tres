@@ -5,6 +5,6 @@ script = ExtResource("1")
 id = &"religious"
 display_name = "Religious Scribe"
 available_era_ids = Array[StringName]([&"uruk"])
-ranks = Array[Dictionary]([{"id":"novice_attendant","display_name":"Temple Attendant","min_xp":0},{"id":"tablet_keeper","display_name":"Tablet Keeper","min_xp":150},{"id":"chief_literatus","display_name":"Chief Temple Scribe","min_xp":420},{"id":"senior_scribe","display_name":"Senior Scribe","min_xp":850},{"id":"master_scribe","display_name":"Master Scribe","min_xp":1450}])
+ranks = Array[Dictionary]([{"id":"novice_attendant","display_name":"Temple Attendant","min_xp":0},{"id":"tablet_keeper","display_name":"Tablet Keeper","min_xp":120},{"id":"chief_literatus","display_name":"Chief Temple Scribe","min_xp":340},{"id":"senior_scribe","display_name":"Senior Scribe","min_xp":700},{"id":"master_scribe","display_name":"Master Scribe","min_xp":1200}])
 primary_skill_keys = Array[StringName]([&"literacy", &"ritual_knowledge"])
 metadata = {"profession":"temple administration", "starting_institution_id":"temple", "skill_tree_ids": ["tree_religious"], "starting_skill_points": 1, "skill_points_per_rank": 2, "retirement_enabled": true, "retirement_min_periods": 60}
