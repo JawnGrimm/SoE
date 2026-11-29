@@ -235,8 +235,9 @@ func configure(context: Dictionary) -> bool:
 	var campaign_id: String = str(_context["campaign_id"])
 	var actor_id: String = str(_context["actor_id"])
 	var current_location_id: String = _database._get_current_location(campaign_id, actor_id)
+	var travel_context: Dictionary = _build_travel_context()
 	if not _map_view.configure(
-		_era, current_location_id, _route_overrides_with_inventory(campaign_id)
+		_era, current_location_id, _route_overrides_with_inventory(campaign_id), travel_context
 	):
 		return false
 	_close_assignment_dialogue()
@@ -478,6 +479,16 @@ func get_challenge_option_button(option_id: String) -> Button:
 	return _find_button(_challenge_buttons, "ChallengeOption_%s" % option_id)
 
 
+func _build_travel_context() -> Dictionary:
+	return _resolver._context_builder.build_context(
+		str(_context["campaign_id"]),
+		str(_context["career_id"]),
+		_era.id,
+		str(_context["actor_id"]),
+		str(_context["institution_id"])
+	)
+
+
 func _route_overrides_with_inventory(campaign_id: String) -> Dictionary:
 	var overrides: Dictionary = _database._get_route_overrides(campaign_id)
 	for route_unlock: Dictionary in _resolver.get_inventory_service().get_route_unlocks(
@@ -489,6 +500,24 @@ func _route_overrides_with_inventory(campaign_id: String) -> Dictionary:
 			overrides[route_from + "|" + route_to] = false
 			if ActionValue.to_bool(route_unlock.get("bidirectional", false)):
 				overrides[route_to + "|" + route_from] = false
+	var travel_context: Dictionary = _build_travel_context()
+	var can_bypass_curfew: bool = (
+		ActionValue.to_bool(travel_context.get("has_item_counterfeit_bronze_seal", false))
+		or ActionValue.to_bool(travel_context.get("item_equipped_counterfeit_bronze_seal", false))
+		or ActionValue.to_bool(travel_context.get("has_item_forged_gate_pass", false))
+		or ActionValue.to_int(travel_context.get("skill_negotiation", 0)) >= 3
+		or ActionValue.to_int(travel_context.get("skill_logistics", 0)) >= 3
+		or ActionValue.to_bool(travel_context.get("watch_backing", false))
+		or ActionValue.to_int(travel_context.get("item_count_silver_shekel", 0)) >= 2
+	)
+	if (
+		ActionValue.to_bool(travel_context.get("gate_curfew_active", false))
+		and can_bypass_curfew
+	):
+		overrides["city_garrison|outer_village"] = false
+		overrides["outer_village|city_garrison"] = false
+		overrides["outer_village|marsh_reed_post"] = false
+		overrides["marsh_reed_post|outer_village"] = false
 	return overrides
 
 
@@ -555,8 +584,13 @@ func _on_travel_requested(destination_location_id: String) -> void:
 		_status_label.text = result.message
 		return
 	var current_location_id: String = _database._get_current_location(campaign_id, actor_id)
-	_map_view.set_current_location(current_location_id, _database._get_route_overrides(campaign_id))
+	_map_view.set_current_location(
+		current_location_id, _route_overrides_with_inventory(campaign_id), _build_travel_context()
+	)
 	_refresh_all()
+	if destination_location_id in ["outer_village", "marsh_reed_post"]:
+		_maybe_start_marshland_encounter()
+	_maybe_start_pending_nabu_milestone()
 	_status_label.text = (
 		"Travel completed. Current location: %s." % current_location_id.replace("_", " ")
 	)
