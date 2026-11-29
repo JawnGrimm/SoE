@@ -244,6 +244,7 @@ func test_dialogue_beats_gate_by_place_collect_evidence_and_resolve_with_margin(
 		Callable(self, "_probe_completion")
 	)
 	assert_int(ActionValue.to_int(inspect_context.read_context("skill_accounting"))).is_equal(3)
+	assert_int(ActionValue.to_int(inspect_context.read_context("skill_negotiation"))).is_equal(0)
 	assert_bool(ActionValue.to_bool(inspect_context.read_context("well_fed"))).is_true()
 	assert_bool(ActionValue.to_bool(inspect_context.read_context("piece_petition_copy"))).is_true()
 	assert_object(inspect_context.read_context("campaign_id")).is_null()

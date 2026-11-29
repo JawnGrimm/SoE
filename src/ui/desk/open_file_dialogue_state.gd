@@ -21,7 +21,9 @@ func configure(context: Dictionary, completion_callback: Callable) -> void:
 func read_context(key: String) -> Variant:
 	if not _is_readable_context_key(key):
 		return null
-	return _read_only_context.get(key, false)
+	if _read_only_context.has(key):
+		return _read_only_context[key]
+	return 0 if key.begins_with("skill_") else false
 
 
 func complete_current_beat() -> bool:
