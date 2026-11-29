@@ -208,7 +208,9 @@ func _update_preview() -> void:
 		kit_lines.append("%s ×%d · %s" % [item.display_name, amount, state])
 	lines.append("")
 	lines.append("STARTING KIT")
-	lines.append_array(kit_lines if not kit_lines.is_empty() else PackedStringArray(["No kit authored."]))
+	lines.append_array(
+		kit_lines if not kit_lines.is_empty() else PackedStringArray(["No kit authored."])
+	)
 	lines.append("")
 	lines.append("ORIGIN + BACKSTORY EFFECTS")
 	var skill_changes: String = _format_numeric_dictionary(modifiers.get("skill_deltas", {}))
