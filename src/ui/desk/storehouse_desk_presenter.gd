@@ -1982,9 +1982,10 @@ func _show_narrative_dialogue(
 			balloon_node.queue_free()
 		_status_label.text = "Dialogue Manager could not create the SoE balloon."
 		return false
+	var typed_balloon: SoeDialogueBalloon = balloon_node as SoeDialogueBalloon
 	_open_file_dialogue_state = state
-	_open_file_dialogue_balloon = balloon_node
-	balloon_node.finished.connect(_on_open_file_dialogue_finished.bind(balloon_node))
+	_open_file_dialogue_balloon = typed_balloon
+	typed_balloon.finished.connect(_on_open_file_dialogue_finished.bind(typed_balloon))
 	_status_label.text = status_message
 	return true
 
@@ -2060,7 +2061,10 @@ func _acknowledge_nabu_milestone(milestone_id: String) -> bool:
 		career.get("career_state", {})
 	).duplicate(true)
 	var queued_value: Variant = career_state.get("pending_nabu_milestones", [])
-	var queued: Array = queued_value.duplicate() if queued_value is Array else []
+	var queued: Array = []
+	if queued_value is Array:
+		var stored_queue: Array = queued_value
+		queued = stored_queue.duplicate()
 	queued.erase(milestone_id)
 	career_state["pending_nabu_milestones"] = queued
 	career_state["pending_nabu_milestone"] = str(queued[0]) if not queued.is_empty() else ""
