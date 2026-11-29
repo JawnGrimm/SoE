@@ -349,10 +349,15 @@ func _refresh_assignments() -> void:
 			str(definition.metadata.get("document_type", "record")).replace("_", " ").capitalize()
 		)
 		data.body = str(definition.metadata.get("theme", "Institutional work"))
-		data.footer = "Period %d · %s" % [
-			_resolver.get_assignment_period(str(_context["campaign_id"]), str(_context["career_id"])),
-			_institution.display_name,
-		]
+		data.footer = (
+			"Period %d · %s"
+			% [
+				_resolver.get_assignment_period(
+					str(_context["campaign_id"]), str(_context["career_id"])
+				),
+				_institution.display_name,
+			]
+		)
 		var card: DocketCard = get_assignment_card(assignment_id)
 		if card == null:
 			card = _create_card(data, "Assignment_%s" % str(assignment_id))
@@ -727,17 +732,18 @@ func _open_epic_dossier(epic_id: String) -> void:
 	var definition: EpicDef = _catalog.epics.get(definition_id)
 	if definition == null:
 		return
-	var stage_rows: Array[Dictionary] = _database.query(
-		"""SELECT stage_key, stage_order, stage_status, stage_payload_json
+	var stage_rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT stage_key, stage_order, stage_status, stage_payload_json
 		FROM epic_stages WHERE campaign_id = ? AND epic_id = ? ORDER BY stage_order;""",
-		[campaign_id, epic_id]
+			[campaign_id, epic_id]
+		)
 	)
 	var active_stage: Dictionary = {}
 	var history: Array[String] = []
 	for stage_row: Dictionary in stage_rows:
-		var stage_value: Variant = JSON.parse_string(
-			str(stage_row.get("stage_payload_json", "{}"))
-		)
+		var stage_value: Variant = JSON.parse_string(str(stage_row.get("stage_payload_json", "{}")))
 		if not stage_value is Dictionary:
 			continue
 		var stage_data: Dictionary = stage_value
@@ -746,13 +752,23 @@ func _open_epic_dossier(epic_id: String) -> void:
 		if stage_status == "active":
 			active_stage = stage_data
 		elif stage_status == "completed":
-			history.append(
-				"Period %s · %s\n%s — %s" % [
-					str(stage_data.get("completed_period", stage_data.get("completed_tick", "unknown"))),
-					stage_name,
-					str(stage_data.get("recorded_outcome", "completed")),
-					str(stage_data.get("recorded_consequence", "")),
-				]
+			(
+				history
+				. append(
+					(
+						"Period %s · %s\n%s — %s"
+						% [
+							str(
+								stage_data.get(
+									"completed_period", stage_data.get("completed_tick", "unknown")
+								)
+							),
+							stage_name,
+							str(stage_data.get("recorded_outcome", "completed")),
+							str(stage_data.get("recorded_consequence", "")),
+						]
+					)
+				)
 			)
 	if active_stage.is_empty() and not stage_rows.is_empty():
 		var last_value: Variant = JSON.parse_string(
@@ -765,10 +781,13 @@ func _open_epic_dossier(epic_id: String) -> void:
 	if authored_pressures is Array:
 		for pressure: Variant in authored_pressures:
 			pressures.append(str(pressure))
-	var grain_rows: Array[Dictionary] = _database.query(
-		"""SELECT quantity FROM institutional_resources
+	var grain_rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT quantity FROM institutional_resources
 		WHERE campaign_id = ? AND institution_id = ? AND resource_key = 'grain';""",
-		[campaign_id, str(_context["institution_id"])]
+			[campaign_id, str(_context["institution_id"])]
+		)
 	)
 	var grain_quantity: float = (
 		_as_float(grain_rows[0].get("quantity", 0.0)) if not grain_rows.is_empty() else 0.0
@@ -776,30 +795,40 @@ func _open_epic_dossier(epic_id: String) -> void:
 	var count_rows: Array[Dictionary] = _database.query(
 		"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ?;", [campaign_id]
 	)
-	var record_count: int = _as_int(count_rows[0].get("count", 0)) if not count_rows.is_empty() else 0
-	pressures.append("Current period: %d" % _resolver.get_assignment_period(
-		campaign_id, str(_context["career_id"])
-	))
+	var record_count: int = (
+		_as_int(count_rows[0].get("count", 0)) if not count_rows.is_empty() else 0
+	)
+	pressures.append(
+		(
+			"Current period: %d"
+			% _resolver.get_assignment_period(campaign_id, str(_context["career_id"]))
+		)
+	)
 	pressures.append("Current grain reserves: %s" % _format_quantity(grain_quantity))
 	pressures.append("Accumulated work records: %d" % record_count)
 	if history.is_empty():
 		history.append(
 			"No stage has yet been completed. The institution's history is still being written."
 		)
-	_epic_dossier_panel.configure({
-		"title": str(epic_rows[0].get("title", definition.display_name)),
-		"background": str(
-			definition.metadata.get(
-				"historical_background", definition.metadata.get("theme", "")
-			)
-		),
-		"stage_title": str(active_stage.get("title", "No active stage")),
-		"stage_narrative": str(
-			active_stage.get("narrative", active_stage.get("consequence", ""))
-		),
-		"pressures": pressures,
-		"history": history,
-	})
+	(
+		_epic_dossier_panel
+		. configure(
+			{
+				"title": str(epic_rows[0].get("title", definition.display_name)),
+				"background":
+				str(
+					definition.metadata.get(
+						"historical_background", definition.metadata.get("theme", "")
+					)
+				),
+				"stage_title": str(active_stage.get("title", "No active stage")),
+				"stage_narrative":
+				str(active_stage.get("narrative", active_stage.get("consequence", ""))),
+				"pressures": pressures,
+				"history": history,
+			}
+		)
+	)
 	_stage.focus_epic()
 	_epic_dossier_panel.show()
 
@@ -956,7 +985,11 @@ func _refresh_hud() -> void:
 			_career.display_name,
 			rank_name,
 			str(career.get("career_xp", 0)),
-			str(_resolver.get_assignment_period(str(_context["campaign_id"]), str(_context["career_id"]))),
+			str(
+				_resolver.get_assignment_period(
+					str(_context["campaign_id"]), str(_context["career_id"])
+				)
+			),
 		]
 	)
 	var resource_rows: Array[Dictionary] = (
