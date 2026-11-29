@@ -198,7 +198,9 @@ func append_work_record(record: Dictionary) -> bool:
 	var consequences_value: Variant = record.get("consequences", {})
 	var record_id: String = str(record.get("record_id", ""))
 	var era_id: String = str(record.get("era_id", ""))
-	if not _ready() or record_id.is_empty() or created_tick < 0:
+	var petitioner_id: String = str(record.get("petitioner_id", ""))
+	var created_period: int = int(str(record.get("created_period", -1)))
+	if not _ready() or record_id.is_empty() or created_tick < 0 or created_period < -1:
 		return false
 	if not payload_value is Dictionary or not consequences_value is Dictionary:
 		return false
@@ -223,8 +225,8 @@ func append_work_record(record: Dictionary) -> bool:
 			"""INSERT INTO work_records(
 			id, campaign_id, actor_id, institution_id, document_type, subject,
 			outcome, consequence, created_tick, source_work_record_id, era_id,
-			is_forged, forgery_payload_json, payload_json
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""",
+			petitioner_id, created_period, is_forged, forgery_payload_json, payload_json
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""",
 			[
 				record_id,
 				campaign_id,
@@ -237,6 +239,8 @@ func append_work_record(record: Dictionary) -> bool:
 				created_tick,
 				source_work_record_id if not source_work_record_id.is_empty() else null,
 				era_id,
+				petitioner_id,
+				created_period,
 				1 if is_forged else 0,
 				JSON.stringify(forgery_payload),
 				JSON.stringify(record_payload),

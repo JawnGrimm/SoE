@@ -1,7 +1,7 @@
 class_name CampaignDB
 extends RefCounted
 
-const SCHEMA_VERSION: int = 1
+const SCHEMA_VERSION: int = 2
 
 var _connection: SQLite
 var _is_open: bool = false
@@ -161,6 +161,8 @@ func initialize_schema() -> bool:
 			created_tick INTEGER NOT NULL CHECK(created_tick >= 0),
 			source_work_record_id TEXT,
 			era_id TEXT NOT NULL DEFAULT '',
+			petitioner_id TEXT NOT NULL DEFAULT '',
+			created_period INTEGER NOT NULL DEFAULT -1,
 			is_forged INTEGER NOT NULL DEFAULT 0 CHECK(is_forged IN (0, 1)),
 			forgery_payload_json TEXT NOT NULL DEFAULT '{}',
 			payload_json TEXT NOT NULL DEFAULT '{}',
@@ -173,6 +175,28 @@ func initialize_schema() -> bool:
 			FOREIGN KEY(source_work_record_id, campaign_id)
 				REFERENCES work_records(id, campaign_id)
 		);""",
+		"""CREATE TABLE IF NOT EXISTS grudge_ledger (
+			id TEXT PRIMARY KEY NOT NULL,
+			campaign_id TEXT NOT NULL,
+			work_record_id TEXT NOT NULL,
+			petitioner_id TEXT NOT NULL DEFAULT '',
+			institution_id TEXT NOT NULL DEFAULT '',
+			event_kind TEXT NOT NULL,
+			grudge_weight INTEGER NOT NULL CHECK(grudge_weight >= 0),
+			status TEXT NOT NULL DEFAULT 'outstanding'
+				CHECK(status IN ('outstanding', 'redressed')),
+			created_period INTEGER NOT NULL,
+			challenged_by_challenge_id TEXT NOT NULL DEFAULT '',
+			resolution_id TEXT NOT NULL DEFAULT '',
+			resolved_period INTEGER NOT NULL DEFAULT -1,
+			UNIQUE(campaign_id, work_record_id),
+			FOREIGN KEY(campaign_id) REFERENCES campaigns(id) ON DELETE CASCADE,
+			FOREIGN KEY(work_record_id, campaign_id)
+				REFERENCES work_records(id, campaign_id) ON DELETE CASCADE
+		);""",
+		"CREATE INDEX IF NOT EXISTS idx_grudge_ledger_status_weight ON grudge_ledger(campaign_id, status, grudge_weight DESC);",
+		"CREATE INDEX IF NOT EXISTS idx_grudge_ledger_petitioner ON grudge_ledger(campaign_id, petitioner_id, status);",
+		"CREATE INDEX IF NOT EXISTS idx_grudge_ledger_institution ON grudge_ledger(campaign_id, institution_id, status);",
 		"""CREATE TABLE IF NOT EXISTS challenges (
 			id TEXT PRIMARY KEY NOT NULL,
 			campaign_id TEXT NOT NULL,
@@ -244,12 +268,34 @@ func initialize_schema() -> bool:
 			ON epics(source_challenge_id, campaign_id);""",
 		"""CREATE INDEX IF NOT EXISTS idx_epic_stages_order
 			ON epic_stages(epic_id, stage_order, campaign_id);""",
-		"INSERT OR IGNORE INTO schema_meta(meta_key, meta_value) VALUES ('schema_version', '1');",
 	]
 	for statement: String in statements:
 		if not execute(statement):
 			rollback_transaction()
 			return false
+	# Schema v2 adds exact career-period and petitioner references to the immutable
+	# work record, plus a separate grievance-status ledger. ALTER only when the
+	# existing database lacks a column, preserving player saves from v1.
+	var work_record_columns: Dictionary = {}
+	for column: Dictionary in query("PRAGMA table_info(work_records);"):
+		work_record_columns[str(column.get("name", ""))] = true
+	if not work_record_columns.has("petitioner_id"):
+		if not execute("ALTER TABLE work_records ADD COLUMN petitioner_id TEXT NOT NULL DEFAULT '';"):
+			rollback_transaction()
+			return false
+	if not work_record_columns.has("created_period"):
+		if not execute("ALTER TABLE work_records ADD COLUMN created_period INTEGER NOT NULL DEFAULT -1;"):
+			rollback_transaction()
+			return false
+	if not execute(
+		"INSERT INTO schema_meta(meta_key, meta_value) VALUES ('schema_version', ?) ON CONFLICT(meta_key) DO UPDATE SET meta_value = excluded.meta_value;",
+		[str(SCHEMA_VERSION)]
+	):
+		rollback_transaction()
+		return false
+	if not execute("UPDATE campaigns SET schema_version = ? WHERE schema_version < ?;", [SCHEMA_VERSION, SCHEMA_VERSION]):
+		rollback_transaction()
+		return false
 	if not commit_transaction():
 		rollback_transaction()
 		return false
@@ -306,6 +352,146 @@ func restore_simulation_state(campaign_id: String, rng: SimRng, clock: SimClock)
 	}
 	var clock_snapshot: Dictionary = {"tick": int(str(snapshot["clock_tick"]))}
 	return rng.load_state(rng_snapshot) and clock.load_state(clock_snapshot)
+
+
+func get_recent_history(campaign_id: String, current_period: int, periods: int) -> Array[Dictionary]:
+	if campaign_id.is_empty() or current_period < 0 or periods < 1:
+		return []
+	var first_period: int = maxi(0, current_period - periods + 1)
+	return query(
+		"""SELECT id AS work_record_id, actor_id, institution_id, petitioner_id,
+		document_type, subject, outcome, consequence, created_tick, created_period,
+		era_id, payload_json
+		FROM work_records
+		WHERE campaign_id = ? AND created_period >= ? AND created_period <= ?
+		ORDER BY created_period DESC, created_tick DESC, id DESC;""",
+		[campaign_id, first_period, current_period]
+	)
+
+
+func register_grudge(entry: Dictionary) -> bool:
+	var campaign_id: String = str(entry.get("campaign_id", ""))
+	var grudge_id: String = str(entry.get("id", ""))
+	var work_record_id: String = str(entry.get("work_record_id", ""))
+	var event_kind: String = str(entry.get("event_kind", ""))
+	var weight: int = ActionValue.to_int(entry.get("grudge_weight", -1))
+	var created_period: int = ActionValue.to_int(entry.get("created_period", -1))
+	if (
+		campaign_id.is_empty()
+		or grudge_id.is_empty()
+		or work_record_id.is_empty()
+		or event_kind.is_empty()
+		or weight <= 0
+		or created_period < 0
+	):
+		return false
+	if not execute(
+		"""INSERT OR IGNORE INTO grudge_ledger(
+			id, campaign_id, work_record_id, petitioner_id, institution_id,
+			event_kind, grudge_weight, status, created_period
+		) VALUES (?, ?, ?, ?, ?, ?, ?, 'outstanding', ?);""",
+		[
+			grudge_id,
+			campaign_id,
+			work_record_id,
+			str(entry.get("petitioner_id", "")),
+			str(entry.get("institution_id", "")),
+			event_kind,
+			weight,
+			created_period,
+		]
+	):
+		return false
+	var change_rows: Array[Dictionary] = query("SELECT changes() AS inserted;")
+	if change_rows.is_empty():
+		return false
+	if ActionValue.to_int(change_rows[0].get("inserted", 0)) == 1:
+		return add_cumulative_audit_heat(campaign_id, weight)
+	return true
+
+
+func get_unresolved_grudges(
+	campaign_id: String, limit: int = 20, minimum_period: int = 0
+) -> Array[Dictionary]:
+	if campaign_id.is_empty() or limit < 1 or minimum_period < 0:
+		return []
+	return query(
+		"""SELECT g.id AS grudge_id, g.work_record_id, g.petitioner_id,
+		g.institution_id, g.event_kind, g.grudge_weight, g.created_period,
+		g.challenged_by_challenge_id, w.actor_id, w.document_type, w.subject,
+		w.outcome, w.consequence, w.created_tick, w.payload_json
+		FROM grudge_ledger g
+		JOIN work_records w
+		ON w.campaign_id = g.campaign_id AND w.id = g.work_record_id
+		WHERE g.campaign_id = ? AND g.status = 'outstanding' AND g.created_period >= ?
+		ORDER BY g.grudge_weight DESC, g.created_period DESC, g.id
+		LIMIT ?;""",
+		[campaign_id, minimum_period, limit]
+	)
+
+
+func get_unresolved_grudge_count(campaign_id: String) -> int:
+	var rows: Array[Dictionary] = query(
+		"SELECT COUNT(*) AS count FROM grudge_ledger WHERE campaign_id = ? AND status = 'outstanding';",
+		[campaign_id]
+	)
+	return ActionValue.to_int(rows[0].get("count", 0)) if not rows.is_empty() else 0
+
+
+func link_grudge_to_challenge(
+	campaign_id: String, grudge_id: String, challenge_id: String
+) -> bool:
+	if campaign_id.is_empty() or grudge_id.is_empty() or challenge_id.is_empty():
+		return false
+	if not execute(
+		"UPDATE grudge_ledger SET challenged_by_challenge_id = ? WHERE campaign_id = ? AND id = ?;",
+		[challenge_id, campaign_id, grudge_id]
+	):
+		return false
+	var rows: Array[Dictionary] = query(
+		"SELECT challenged_by_challenge_id FROM grudge_ledger WHERE campaign_id = ? AND id = ?;",
+		[campaign_id, grudge_id]
+	)
+	return not rows.is_empty() and str(rows[0].get("challenged_by_challenge_id", "")) == challenge_id
+
+
+func mark_grudge_redressed(
+	campaign_id: String, grudge_id: String, resolution_id: String, resolved_period: int
+) -> bool:
+	if campaign_id.is_empty() or grudge_id.is_empty() or resolution_id.is_empty() or resolved_period < 0:
+		return false
+	if not execute(
+		"""UPDATE grudge_ledger SET status = 'redressed', resolution_id = ?,
+		resolved_period = ? WHERE campaign_id = ? AND id = ? AND status = 'outstanding';""",
+		[resolution_id, resolved_period, campaign_id, grudge_id]
+	):
+		return false
+	var rows: Array[Dictionary] = query("SELECT changes() AS updated;")
+	return not rows.is_empty() and ActionValue.to_int(rows[0].get("updated", 0)) == 1
+
+
+func get_cumulative_audit_heat(campaign_id: String) -> int:
+	if campaign_id.is_empty():
+		return 0
+	return maxi(0, _get_campaign_meta(campaign_id, "cumulative_audit_heat").to_int())
+
+
+func add_cumulative_audit_heat(campaign_id: String, amount: int) -> bool:
+	if campaign_id.is_empty() or amount < 0:
+		return false
+	var next_heat: int = get_cumulative_audit_heat(campaign_id) + amount
+	return _set_campaign_meta(campaign_id, "cumulative_audit_heat", str(next_heat))
+
+
+func get_actor(campaign_id: String, actor_id: String) -> Dictionary:
+	if campaign_id.is_empty() or actor_id.is_empty():
+		return {}
+	var rows: Array[Dictionary] = query(
+		"""SELECT id, display_name, actor_kind, lineage_id, lineage_role,
+		actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;""",
+		[campaign_id, actor_id]
+	)
+	return rows[0] if not rows.is_empty() else {}
 
 
 func execute(sql: String, bindings: Array = []) -> bool:

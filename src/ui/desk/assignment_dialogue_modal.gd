@@ -58,6 +58,33 @@ func configure(assignment: AssignmentDef, preview: Dictionary) -> bool:
 	return not _action_buttons.is_empty()
 
 
+func configure_challenge(
+	challenge: ChallengeDef, encounter: Dictionary, preview: Dictionary
+) -> bool:
+	if (
+		challenge == null
+		or encounter.is_empty()
+		or not ActionValue.to_bool(preview.get("ok", false))
+	):
+		return false
+	var auditor_name: String = str(encounter.get("auditor_name", "")).strip_edges()
+	var narrative: String = str(encounter.get("narrative", "")).strip_edges()
+	var evidence: String = str(encounter.get("original_consequence", "")).strip_edges()
+	if auditor_name.is_empty() or narrative.is_empty():
+		return false
+	_dialog_title.text = challenge.display_name
+	_petitioner_name.text = auditor_name
+	_petitioner_speech.text = narrative
+	_document_type.text = str(
+		challenge.metadata.get("dialogue_document_type", challenge.display_name)
+	)
+	_tablet_body.text = evidence
+	_tablet_body.add_theme_font_override("font", CUNEIFORM_FONT)
+	var options_value: Variant = preview.get("options", [])
+	_render_actions(options_value)
+	return not _action_buttons.is_empty()
+
+
 func get_action_button(action_id: String) -> Button:
 	var value: Variant = _action_buttons.get(action_id)
 	if value is Button:
@@ -87,7 +114,7 @@ func _render_actions(actions_value: Variant) -> void:
 			continue
 		var action: Dictionary = action_value
 		var action_id: String = str(action.get("id", ""))
-		if not ACTION_MARKERS.has(action_id):
+		if action_id.is_empty():
 			continue
 		var button := Button.new()
 		button.name = "AssignmentAction_%s" % action_id
@@ -96,12 +123,14 @@ func _render_actions(actions_value: Variant) -> void:
 		button.tooltip_text = str(action.get("consequence", action.get("reason", "")))
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var marker := Label.new()
-		marker.text = str(ACTION_MARKERS[action_id])
-		marker.custom_minimum_size = Vector2(38.0, 0.0)
-		marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		marker.add_theme_font_override("font", CUNEIFORM_FONT)
-		marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if ACTION_MARKERS.has(action_id):
+			var marker := Label.new()
+			marker.text = str(ACTION_MARKERS[action_id])
+			marker.custom_minimum_size = Vector2(38.0, 0.0)
+			marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			marker.add_theme_font_override("font", CUNEIFORM_FONT)
+			marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.add_child(marker)
 		var description := Label.new()
 		description.text = str(action.get("label", action_id))
 		var xp_delta: int = ActionValue.to_int(action.get("xp_delta", 0))
@@ -109,7 +138,6 @@ func _render_actions(actions_value: Variant) -> void:
 			description.text += "  ·  +%d XP" % xp_delta
 		description.add_theme_font_override("font", PETITIONER_FONT)
 		description.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(marker)
 		row.add_child(description)
 		button.add_child(row)
 		row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

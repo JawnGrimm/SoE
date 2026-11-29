@@ -3,6 +3,7 @@ extends RefCounted
 
 var _database: CampaignDB
 var _catalog: ContentCatalog
+var _grudge_engine: GrudgeEngine
 var _evaluator: ConditionEvaluator = ConditionEvaluator.new()
 
 
@@ -11,7 +12,8 @@ func configure(database: CampaignDB, catalog: ContentCatalog) -> bool:
 		return false
 	_database = database
 	_catalog = catalog
-	return true
+	_grudge_engine = GrudgeEngine.new()
+	return _grudge_engine.configure(database, catalog)
 
 
 func create_actor(
@@ -20,11 +22,13 @@ func create_actor(
 	display_name: String,
 	actor_kind: String,
 	lineage_id: String = "",
-	parent_actor_id: String = ""
+	parent_actor_id: String = "",
+	actor_payload: Dictionary = {},
+	lineage_role: String = ""
 ) -> bool:
 	if not _ready() or actor_id.is_empty() or display_name.is_empty():
 		return false
-	var payload: Dictionary = {}
+	var payload: Dictionary = actor_payload.duplicate(true)
 	if not parent_actor_id.is_empty():
 		var parent_rows: Array[Dictionary] = _database.query(
 			"SELECT lineage_id FROM actors WHERE campaign_id = ? AND id = ?;",
@@ -56,7 +60,7 @@ func create_actor(
 				display_name,
 				actor_kind,
 				lineage_id if not lineage_id.is_empty() else null,
-				"descendant" if not parent_actor_id.is_empty() else "",
+				lineage_role if not lineage_role.is_empty() else ("descendant" if not parent_actor_id.is_empty() else ""),
 				JSON.stringify(payload),
 			]
 		)
@@ -377,7 +381,32 @@ func evaluate_challenge_triggers(
 	for definition: ChallengeDef in _catalog.challenges.values():
 		if not definition.era_ids.has(era_id):
 			continue
-		var result: Dictionary = _evaluator.evaluate_boolean(definition.trigger_expr, context)
+		var challenge_context: Dictionary = context.duplicate(true)
+		var encounter: Dictionary = {}
+		var current_period: int = maxi(0, ActionValue.to_int(context.get("clock_period", 0)))
+		if not definition.dynamic_narrative_template.strip_edges().is_empty():
+			var grudge_state: Dictionary = _grudge_engine.prepare_encounter(
+				campaign_id, era_id, definition, current_period
+			)
+			challenge_context["grudge_eligible"] = ActionValue.to_bool(
+				grudge_state.get("eligible", false)
+			)
+			challenge_context["recent_grudge_weight"] = ActionValue.to_int(
+				grudge_state.get("recent_grudge_weight", 0)
+			)
+			challenge_context["cumulative_audit_heat"] = ActionValue.to_int(
+				grudge_state.get("cumulative_audit_heat", 0)
+			)
+			challenge_context["audit_heat"] = challenge_context["cumulative_audit_heat"]
+			challenge_context["outstanding_grudge_count"] = ActionValue.to_int(
+				grudge_state.get("outstanding_grudge_count", 0)
+			)
+			var encounter_value: Variant = grudge_state.get("encounter", {})
+			if encounter_value is Dictionary:
+				encounter = encounter_value
+		var result: Dictionary = _evaluator.evaluate_boolean(
+			definition.trigger_expr, challenge_context
+		)
 		if not _as_bool(result.get("ok", false)) or not _as_bool(result.get("value", false)):
 			continue
 		var actor_id: String = str(context.get("actor_id", ""))
@@ -389,53 +418,77 @@ func evaluate_challenge_triggers(
 		var repeatable: bool = _as_bool(definition.metadata.get("repeatable", false))
 		var existing: Array[Dictionary] = []
 		if repeatable:
-			existing = (
-				_database
-				. query(
-					"""SELECT id FROM challenges
+			existing = _database.query(
+				"""SELECT id FROM challenges
 				WHERE campaign_id = ? AND payload_json LIKE ?
-					AND source_work_record_id = ? LIMIT 1;""",
-					[campaign_id, definition_pattern, source_work_record_id]
-				)
+				AND source_work_record_id = ? LIMIT 1;""",
+				[campaign_id, definition_pattern, source_work_record_id]
 			)
 		else:
-			existing = (
-				_database
-				. query(
-					"""SELECT id FROM challenges
+			existing = _database.query(
+				"""SELECT id FROM challenges
 				WHERE campaign_id = ? AND payload_json LIKE ? LIMIT 1;""",
-					[campaign_id, definition_pattern]
-				)
+				[campaign_id, definition_pattern]
 			)
 		if not existing.is_empty():
 			continue
-		var challenge_id: String = _stable_id(
-			"challenge", [campaign_id, str(definition.id), source_work_record_id]
+		var cooldown_periods: int = maxi(
+			0, ActionValue.to_int(definition.metadata.get("repeat_cooldown_periods", 0))
 		)
+		if repeatable and cooldown_periods > 0:
+			var previous_rows: Array[Dictionary] = _database.query(
+				"""SELECT payload_json FROM challenges
+				WHERE campaign_id = ? AND payload_json LIKE ?
+				ORDER BY created_tick DESC, id DESC LIMIT 1;""",
+				[campaign_id, definition_pattern]
+			)
+			if not previous_rows.is_empty():
+				var previous_payload: Variant = JSON.parse_string(
+					str(previous_rows[0].get("payload_json", "{}"))
+				)
+				if previous_payload is Dictionary:
+					var previous_period: int = ActionValue.to_int(
+						previous_payload.get("created_period", -1)
+					)
+					if previous_period >= 0 and current_period - previous_period < cooldown_periods:
+						continue
+		var challenge_id: String = _stable_id(
+				"challenge", [campaign_id, str(definition.id), source_work_record_id]
+			)
 		var payload: Dictionary = {
 			"definition_id": str(definition.id),
 			"era_id": str(era_id),
 			"source_work_record_id": source_work_record_id,
+			"created_period": current_period,
 		}
-		var inserted: bool = (
-			_database
-			. execute(
-				"""INSERT INTO challenges(
-				id, campaign_id, actor_id, source_work_record_id, status, created_tick,
-				institution_id, conditions_json, payload_json
-			) VALUES (?, ?, ?, ?, 'open', ?, ?, '[]', ?);""",
-				[
-					challenge_id,
-					campaign_id,
-					actor_id,
-					source_work_record_id,
-					_as_int(context.get("clock_tick", 0)),
-					institution_id if not institution_id.is_empty() else null,
-					JSON.stringify(payload),
-				]
-			)
+		if not encounter.is_empty():
+			encounter["challenge_definition_id"] = str(definition.id)
+			payload["encounter"] = encounter.duplicate(true)
+			payload["grudge_id"] = str(encounter.get("grudge_id", ""))
+		var inserted: bool = _database.execute(
+			"""INSERT INTO challenges(
+			id, campaign_id, actor_id, source_work_record_id, status, created_tick,
+			institution_id, conditions_json, payload_json
+		) VALUES (?, ?, ?, ?, 'open', ?, ?, '[]', ?);""",
+			[
+				challenge_id,
+				campaign_id,
+				actor_id,
+				source_work_record_id,
+				_as_int(context.get("clock_tick", 0)),
+				institution_id if not institution_id.is_empty() else null,
+				JSON.stringify(payload),
+			]
 		)
 		if inserted:
+			if not encounter.is_empty():
+				var grudge_id: String = str(encounter.get("grudge_id", ""))
+				if not _database.link_grudge_to_challenge(campaign_id, grudge_id, challenge_id):
+					_database.execute(
+						"DELETE FROM challenges WHERE campaign_id = ? AND id = ?;",
+						[campaign_id, challenge_id]
+					)
+					continue
 			created.append(challenge_id)
 	return created
 
@@ -632,7 +685,12 @@ func _stable_id(prefix: String, parts: Array) -> String:
 
 
 func _ready() -> bool:
-	return _database != null and _database.is_open() and _catalog != null
+	return (
+		_database != null
+		and _database.is_open()
+		and _catalog != null
+		and _grudge_engine != null
+	)
 
 
 func _as_int(value: Variant) -> int:

@@ -90,6 +90,8 @@ func initialize_campaign(rng: SimRng, clock: SimClock, options: Dictionary) -> b
 	if success:
 		success = _world.create_actor(campaign_id, actor_id, actor_name, "person", lineage_id)
 	if success:
+		success = _seed_era_actors(campaign_id, era_id)
+	if success:
 		success = _career.create_career(campaign_id, career_id, actor_id, career_def_id)
 	if success:
 		var inventory_service: InventoryService = InventoryService.new()
@@ -328,6 +330,105 @@ func _apply_actor_attributes(campaign_id: String, actor_id: String, deltas: Dict
 		"UPDATE actors SET actor_payload_json = ? WHERE campaign_id = ? AND id = ?;",
 		[JSON.stringify(payload), campaign_id, actor_id]
 	)
+
+
+func _seed_era_actors(campaign_id: String, era_id: StringName) -> bool:
+	var pending: Array[ActorDef] = []
+	var included_definition_ids: Dictionary = {}
+	for actor_definition: ActorDef in _catalog.actors.values():
+		if actor_definition.era_ids.has(era_id):
+			pending.append(actor_definition)
+			included_definition_ids[actor_definition.id] = true
+	var scan_index: int = 0
+	while scan_index < pending.size():
+		var actor_definition: ActorDef = pending[scan_index]
+		scan_index += 1
+		if actor_definition.parent_actor_id == &"":
+			continue
+		var parent_definition: ActorDef = _catalog.actors.get(actor_definition.parent_actor_id)
+		if parent_definition == null:
+			return false
+		if not included_definition_ids.has(parent_definition.id):
+			pending.append(parent_definition)
+			included_definition_ids[parent_definition.id] = true
+	var created_actor_ids: Dictionary = {}
+	while not pending.is_empty():
+		var made_progress: bool = false
+		for actor_definition: ActorDef in pending.duplicate():
+			var parent_definition_id: String = str(actor_definition.parent_actor_id)
+			if not parent_definition_id.is_empty() and not created_actor_ids.has(parent_definition_id):
+				continue
+			var actor_id: String = campaign_id + "::" + str(actor_definition.id)
+			var lineage_id: String = campaign_id + "::" + str(actor_definition.lineage_id)
+			var parent_lineage_id: String = ""
+			if actor_definition.parent_lineage_id != &"":
+				parent_lineage_id = campaign_id + "::" + str(actor_definition.parent_lineage_id)
+			elif not parent_definition_id.is_empty():
+				var parent_definition: ActorDef = _catalog.actors.get(actor_definition.parent_actor_id)
+				if parent_definition != null:
+					parent_lineage_id = campaign_id + "::" + str(parent_definition.lineage_id)
+			var lineage_rows: Array[Dictionary] = _database.query(
+				"SELECT id FROM lineages WHERE campaign_id = ? AND id = ?;",
+				[campaign_id, lineage_id]
+			)
+			if lineage_rows.is_empty():
+				if not _world.create_lineage(
+					campaign_id,
+					lineage_id,
+					actor_definition.lineage_name,
+					actor_definition.lineage_type,
+					parent_lineage_id
+				):
+					return false
+			var roles: Array[String] = []
+			for role_key: StringName in actor_definition.role_keys:
+				roles.append(str(role_key))
+			var actor_payload: Dictionary = actor_definition.metadata.duplicate(true)
+			actor_payload["actor_def_id"] = str(actor_definition.id)
+			actor_payload["role_keys"] = roles
+			var parent_actor_id: String = (
+				campaign_id + "::" + parent_definition_id
+				if not parent_definition_id.is_empty()
+				else ""
+			)
+			var existing_actor_rows: Array[Dictionary] = _database.query(
+				"SELECT id FROM actors WHERE campaign_id = ? AND id = ?;",
+				[campaign_id, actor_id]
+			)
+			if not existing_actor_rows.is_empty():
+				created_actor_ids[str(actor_definition.id)] = actor_id
+				pending.erase(actor_definition)
+				made_progress = true
+				continue
+			if not _world.create_actor(
+				campaign_id,
+				actor_id,
+				actor_definition.display_name,
+				actor_definition.actor_kind,
+				lineage_id,
+				parent_actor_id,
+				actor_payload,
+				actor_definition.lineage_role
+			):
+				return false
+			created_actor_ids[str(actor_definition.id)] = actor_id
+			pending.erase(actor_definition)
+			made_progress = true
+		if not made_progress:
+			return false
+	return true
+
+
+
+func ensure_era_actors(campaign_id: String, era_id: StringName) -> bool:
+	if not _ready() or campaign_id.is_empty() or era_id == &"":
+		return false
+	if not _database.begin_transaction():
+		return false
+	if not _seed_era_actors(campaign_id, era_id):
+		_database.rollback_transaction()
+		return false
+	return _database.commit_transaction()
 
 
 func _ready() -> bool:

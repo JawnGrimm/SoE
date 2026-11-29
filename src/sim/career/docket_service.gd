@@ -96,6 +96,23 @@ func advance_period(
 	return _save_state(campaign_id, career_id, state)
 
 
+func get_challenge_encounter(campaign_id: String, challenge_id: String) -> Dictionary:
+	if _database == null or not _database.is_open() or campaign_id.is_empty() or challenge_id.is_empty():
+		return {}
+	var rows: Array[Dictionary] = _database.query(
+		"SELECT payload_json FROM challenges WHERE campaign_id = ? AND id = ?;",
+		[campaign_id, challenge_id]
+	)
+	if rows.is_empty():
+		return {}
+	var payload_value: Variant = JSON.parse_string(str(rows[0].get("payload_json", "{}")))
+	if not payload_value is Dictionary:
+		return {}
+	var payload: Dictionary = payload_value
+	var encounter_value: Variant = payload.get("encounter", {})
+	return encounter_value if encounter_value is Dictionary else {}
+
+
 func get_period(campaign_id: String, career_id: String) -> int:
 	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
 	var state_value: Variant = career.get("career_state", {}) if not career.is_empty() else {}

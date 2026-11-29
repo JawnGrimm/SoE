@@ -260,6 +260,14 @@ func preview_challenge_options(
 	)
 
 
+func get_challenge_encounter(campaign_id: String, challenge_id: String) -> Dictionary:
+	return (
+		_docket_service.get_challenge_encounter(campaign_id, challenge_id)
+		if _ready()
+		else {}
+	)
+
+
 func resolve_travel(command: ActionCommand) -> ResolutionResult:
 	var result: ResolutionResult = _new_result()
 	if not ActionCommandValidator.is_valid(command, &"travel", _clock, _ready()):
@@ -570,6 +578,10 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			exposed = _rng.randf() < exposure_risk
 		var record_payload: Dictionary = payload.duplicate(true)
 		record_payload["exposed"] = exposed
+		var petitioner_id: String = str(assignment.metadata.get("petitioner_id", ""))
+		var petitioner_name: String = str(assignment.metadata.get("petitioner_name", ""))
+		record_payload["petitioner_id"] = petitioner_id
+		record_payload["petitioner_name"] = petitioner_name
 		var record: Dictionary = {
 			"campaign_id": campaign_id,
 			"actor_id": command.actor_id,
@@ -586,6 +598,8 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			"consequences": effects,
 			"record_id": record_id,
 			"era_id": str(era_id),
+			"petitioner_id": petitioner_id,
+			"created_period": ActionValue.to_int(failure_context.get("clock_period", 0)),
 		}
 		if not _career_engine.append_work_record(record):
 			failure_code = &"record_failed"
@@ -730,6 +744,20 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 			failure_code = &"effect_failed"
 			failure_message = "Challenge effects could not be applied."
 			break
+		if ActionValue.to_bool(challenge_effects.get("redress_grudge", false)):
+			var encounter_value: Variant = challenge_payload.get("encounter", {})
+			var encounter: Dictionary = encounter_value if encounter_value is Dictionary else {}
+			var grudge_id: String = str(encounter.get("grudge_id", ""))
+			var resolution_id: String = "%s:%s" % [challenge_id, option_id]
+			if grudge_id.is_empty() or not _database.mark_grudge_redressed(
+				campaign_id,
+				grudge_id,
+				resolution_id,
+				ActionValue.to_int(context.get("clock_period", 0))
+			):
+				failure_code = &"grudge_redress_failed"
+				failure_message = "The grievance could not be marked as redressed."
+				break
 		var ability_effects: Dictionary = _skill_service.get_armed_effects(campaign_id, career_id)
 		if (
 			not ability_effects.is_empty()

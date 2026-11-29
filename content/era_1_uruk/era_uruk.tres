@@ -24,6 +24,13 @@ metadata = {
 "marsh_reed_post": "marsh_reed_post"
 },
 "travel_costs": {"default": 1},
+"audit_heat_difficulty_curve": [
+{"minimum_heat": 0, "modifier": 0},
+{"minimum_heat": 5, "modifier": 1},
+{"minimum_heat": 10, "modifier": 2},
+{"minimum_heat": 15, "modifier": 3},
+{"minimum_heat": 20, "modifier": 4}
+],
 "intro_dialogue_path": "res://content/era_1_uruk/intro_uruk.dialogue",
 "choice_markers": ["𒁹", "𒈫", "𒐈", "𒐉"],
 "origins": [

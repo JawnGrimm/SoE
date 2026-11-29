@@ -2,6 +2,7 @@ class_name ContentCatalog
 extends RefCounted
 
 var eras: Dictionary[StringName, EraDef] = {}
+var actors: Dictionary[StringName, ActorDef] = {}
 var careers: Dictionary[StringName, CareerDef] = {}
 var institutions: Dictionary[StringName, InstitutionDef] = {}
 var assignments: Dictionary[StringName, AssignmentDef] = {}
@@ -41,6 +42,7 @@ func load_from_resources(resources: Array[Resource]) -> bool:
 func _is_supported_definition(resource: Resource) -> bool:
 	return (
 		resource is EraDef
+		or resource is ActorDef
 		or resource is CareerDef
 		or resource is InstitutionDef
 		or resource is AssignmentDef
@@ -54,7 +56,7 @@ func _is_supported_definition(resource: Resource) -> bool:
 
 func get_definition(id: StringName) -> Resource:
 	for index: Dictionary in [
-		eras, careers, institutions, assignments, challenges, epics, abilities, items, skill_trees
+		eras, actors, careers, institutions, assignments, challenges, epics, abilities, items, skill_trees
 	]:
 		if index.has(id):
 			var candidate: Variant = index[id]
@@ -67,6 +69,8 @@ func _add_definition(definition: Resource) -> bool:
 	var id: StringName = &""
 	if definition is EraDef:
 		id = (definition as EraDef).id
+	elif definition is ActorDef:
+		id = (definition as ActorDef).id
 	elif definition is CareerDef:
 		id = (definition as CareerDef).id
 	elif definition is InstitutionDef:
@@ -89,6 +93,8 @@ func _add_definition(definition: Resource) -> bool:
 		return false
 	if definition is EraDef:
 		eras[id] = definition as EraDef
+	elif definition is ActorDef:
+		actors[id] = definition as ActorDef
 	elif definition is CareerDef:
 		careers[id] = definition as CareerDef
 	elif definition is InstitutionDef:
@@ -110,6 +116,7 @@ func _add_definition(definition: Resource) -> bool:
 
 func _clear() -> void:
 	eras.clear()
+	actors.clear()
 	careers.clear()
 	institutions.clear()
 	assignments.clear()

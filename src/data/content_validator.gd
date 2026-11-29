@@ -12,6 +12,7 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 
 	var ids: Dictionary[StringName, bool] = {}
 	var eras: Dictionary[StringName, bool] = {}
+	var actors: Dictionary[StringName, bool] = {}
 	var careers: Dictionary[StringName, bool] = {}
 	var institutions: Dictionary[StringName, bool] = {}
 	var orders: Dictionary[int, bool] = {}
@@ -40,6 +41,17 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 			_nonempty(era.resource_keys, "Era.resource_keys", errors)
 			_nonempty(era.skill_keys, "Era.skill_keys", errors)
 			_expr(era.transition_expr, "Era.transition_expr", errors)
+
+		elif resource is ActorDef:
+			var actor: ActorDef = resource as ActorDef
+			actors[actor.id] = true
+			_nonempty(actor.era_ids, "Actor.era_ids", errors)
+			if actor.actor_kind.strip_edges().is_empty():
+				errors.append("Actor %s actor_kind is required." % actor.id)
+			if actor.lineage_id == &"" or actor.lineage_name.strip_edges().is_empty():
+				errors.append("Actor %s requires authored lineage_id and lineage_name." % actor.id)
+			if actor.role_keys.is_empty():
+				errors.append("Actor %s requires at least one role_key." % actor.id)
 
 		elif resource is CareerDef:
 			var career: CareerDef = resource as CareerDef
@@ -94,6 +106,69 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 				errors.append("Challenge.trigger_expr is required.")
 			else:
 				_expr(challenge.trigger_expr, "Challenge.trigger_expr", errors)
+			if not challenge.dynamic_narrative_template.strip_edges().is_empty():
+				var ledger_value: Variant = challenge.metadata.get("grudge_ledger", null)
+				if not ledger_value is Dictionary:
+					errors.append(
+						"Challenge %s dynamic narrative requires grudge_ledger configuration."
+						% challenge.id
+					)
+				else:
+					var ledger: Dictionary = ledger_value
+					var history_periods: int = ActionValue.to_int(
+						ledger.get("history_periods", 0)
+					)
+				var max_grudges: int = ActionValue.to_int(
+						ledger.get("max_unresolved_grudges", 0)
+					)
+				var auditor_id: StringName = StringName(
+					str(ledger.get("auditor_actor_id", ""))
+				)
+				if history_periods < 1 or max_grudges < 1:
+					errors.append(
+						"Challenge %s grudge history and query limits must be positive."
+						% challenge.id
+					)
+				if not catalog.actors.has(auditor_id):
+					errors.append(
+						"Challenge %s references unknown Auditor ActorDef %s."
+						% [challenge.id, auditor_id]
+					)
+				else:
+					var auditor: ActorDef = catalog.actors[auditor_id]
+					var shared_era: bool = false
+					for era_id: StringName in challenge.era_ids:
+						if auditor.era_ids.has(era_id):
+							shared_era = true
+					if not shared_era:
+						errors.append(
+							"Challenge %s Auditor is not authored for any challenge era."
+							% challenge.id
+						)
+				var weights_value: Variant = ledger.get("event_weights", null)
+				if not weights_value is Dictionary or weights_value.is_empty():
+					errors.append(
+						"Challenge %s grudge event_weights must be a non-empty Dictionary."
+						% challenge.id
+					)
+				else:
+					var weights: Dictionary = weights_value
+					for event_key: Variant in weights:
+						var weight: Variant = weights[event_key]
+						if str(event_key).strip_edges().is_empty() or not weight is int or weight <= 0:
+							errors.append(
+								"Challenge %s grudge weights require non-empty keys and positive integers."
+							% challenge.id
+						)
+				var relationship_terms_value: Variant = ledger.get("relationship_terms", null)
+				if not relationship_terms_value is Dictionary or relationship_terms_value.is_empty():
+					errors.append(
+						"Challenge %s requires authored relationship_terms." % challenge.id
+					)
+				if str(ledger.get("institutional_relationship_label", "")).strip_edges().is_empty():
+					errors.append(
+						"Challenge %s requires an institutional relationship fallback." % challenge.id
+					)
 			var option_ids: Dictionary[StringName, bool] = {}
 			for option: Dictionary in challenge.resolution_options:
 				var option_id: StringName = StringName(str(option.get("id", "")))
@@ -209,6 +284,10 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 				if not stage.get("effects", null) is Dictionary:
 					errors.append("Epic stage effects must be Dictionary.")
 
+	for actor: ActorDef in catalog.actors.values():
+		_refs(actor.era_ids, eras, "Actor.era_ids", errors)
+		if actor.parent_actor_id != &"" and not actors.has(actor.parent_actor_id):
+			errors.append("Actor %s references unknown parent actor %s." % [actor.id, actor.parent_actor_id])
 	for career: CareerDef in catalog.careers.values():
 		_refs(career.available_era_ids, eras, "Career.available_era_ids", errors)
 		var tree_ids_value: Variant = career.metadata.get("skill_tree_ids", [])
@@ -237,6 +316,8 @@ func _id(resource: Resource) -> StringName:
 	var result: StringName = &""
 	if resource is EraDef:
 		result = (resource as EraDef).id
+	elif resource is ActorDef:
+		result = (resource as ActorDef).id
 	elif resource is CareerDef:
 		result = (resource as CareerDef).id
 	elif resource is InstitutionDef:
@@ -260,6 +341,8 @@ func _display_name(resource: Resource) -> String:
 	var result: String = ""
 	if resource is EraDef:
 		result = (resource as EraDef).display_name
+	elif resource is ActorDef:
+		result = (resource as ActorDef).display_name
 	elif resource is CareerDef:
 		result = (resource as CareerDef).display_name
 	elif resource is InstitutionDef:

@@ -39,6 +39,7 @@ var _resolver: ActionResolver
 var _career_engine: CareerEngine
 var _epic_dossier_panel: EpicDossierPanel
 var _assignment_dialogue_modal: AssignmentDialogueModal
+var _challenge_dialogue_modal: AssignmentDialogueModal
 
 var _assignment_cards: Dictionary = {}
 var _challenge_cards: Dictionary = {}
@@ -195,6 +196,7 @@ func configure(context: Dictionary) -> bool:
 	):
 		return false
 	_close_assignment_dialogue()
+	_close_challenge_dialogue()
 	_assignment_cards.clear()
 	_challenge_cards.clear()
 	_epic_cards.clear()
@@ -238,6 +240,8 @@ func get_bazaar_purchase_button(item_id: StringName) -> Button:
 
 
 func get_challenge_option_button(option_id: String) -> Button:
+	if is_instance_valid(_challenge_dialogue_modal):
+		return _challenge_dialogue_modal.get_action_button(option_id)
 	return _find_button(_challenge_buttons, "ChallengeOption_%s" % option_id)
 
 
@@ -688,11 +692,13 @@ func _on_challenge_slot_card_removed(card: Card, _index: int) -> void:
 		var data: DocketCardData = data_value
 		if data.record_id == _selected_challenge_id:
 			_selected_challenge_id = ""
+			_close_challenge_dialogue()
 			_clear_buttons(_challenge_buttons)
 
 
 func _render_challenge_options() -> void:
 	_clear_buttons(_challenge_buttons)
+	_close_challenge_dialogue()
 	var preview: Dictionary = _resolver.preview_challenge_options(
 		str(_context["campaign_id"]),
 		_selected_challenge_id,
@@ -702,6 +708,34 @@ func _render_challenge_options() -> void:
 	)
 	if not _as_bool(preview.get("ok", false)):
 		_status_label.text = str(preview.get("message", "No resolutions are available."))
+		return
+	var encounter: Dictionary = _resolver.get_challenge_encounter(
+		str(_context["campaign_id"]), _selected_challenge_id
+	)
+	if not encounter.is_empty():
+		var definition_id: StringName = StringName(
+			str(encounter.get("challenge_definition_id", ""))
+		)
+		var definition: ChallengeDef = _catalog.challenges.get(definition_id)
+		if definition == null:
+			_status_label.text = "The authored challenge definition could not be loaded."
+			return
+		var modal_node: Node = ASSIGNMENT_DIALOGUE_SCENE.instantiate()
+		if not modal_node is AssignmentDialogueModal:
+			if modal_node != null:
+				modal_node.free()
+			_status_label.text = "The audit dialogue could not be opened."
+			return
+		_challenge_dialogue_modal = modal_node
+		add_child(_challenge_dialogue_modal)
+		if not _challenge_dialogue_modal.configure_challenge(definition, encounter, preview):
+			_close_challenge_dialogue()
+			_status_label.text = "The personalized audit encounter is incomplete."
+			return
+		_challenge_dialogue_modal.action_selected.connect(_on_challenge_option_pressed)
+		_challenge_dialogue_modal.dismissed.connect(
+			_on_challenge_dialogue_dismissed.bind(_challenge_dialogue_modal)
+		)
 		return
 	var options_value: Variant = preview.get("options", [])
 	if not options_value is Array:
@@ -720,6 +754,19 @@ func _render_challenge_options() -> void:
 		_challenge_buttons.add_child(option_button)
 
 
+func _on_challenge_dialogue_dismissed(modal: AssignmentDialogueModal) -> void:
+	if _challenge_dialogue_modal == modal:
+		_challenge_dialogue_modal = null
+	_stage.focus_challenge()
+
+
+func _close_challenge_dialogue() -> void:
+	if is_instance_valid(_challenge_dialogue_modal):
+		var modal: AssignmentDialogueModal = _challenge_dialogue_modal
+		_challenge_dialogue_modal = null
+		modal.close_dialogue()
+
+
 func _on_challenge_option_pressed(option_id: String) -> void:
 	var command: ActionCommand = ActionCommand.new()
 	command.command_id = "desk-challenge-%s-%d" % [_selected_challenge_id, _clock.tick]
@@ -736,7 +783,10 @@ func _on_challenge_option_pressed(option_id: String) -> void:
 	var result: ResolutionResult = _resolver.resolve_challenge(command)
 	if not result.accepted:
 		_status_label.text = result.message
+		if is_instance_valid(_challenge_dialogue_modal):
+			_challenge_dialogue_modal.show_message(result.message)
 		return
+	_close_challenge_dialogue()
 	var challenge_card: Card = _challenge_slot.get_card()
 	if challenge_card != null:
 		_move_card(challenge_card, _challenge_archive, 0.0)
@@ -1018,7 +1068,7 @@ func _refresh_hud() -> void:
 	if rank_index >= 0 and rank_index < _career.ranks.size():
 		rank_name = str(_career.ranks[rank_index].get("display_name", rank_name))
 	_career_label.text = (
-		"%s · %s · %s XP · Period %s"
+		"%s · %s · %s XP · Period %s · Audit Heat %s"
 		% [
 			_career.display_name,
 			rank_name,

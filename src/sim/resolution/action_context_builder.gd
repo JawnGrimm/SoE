@@ -205,7 +205,32 @@ func build_context(
 		if forgery_value is Dictionary:
 			var forgery_payload: Dictionary = forgery_value
 			context["last_forgery_exposed"] = _as_bool(forgery_payload.get("exposed", false))
+	var audit_heat: int = _database.get_cumulative_audit_heat(campaign_id)
+	context["audit_heat"] = audit_heat
+	context["cumulative_audit_heat"] = audit_heat
+	context["outstanding_grudge_count"] = _database.get_unresolved_grudge_count(campaign_id)
+	context["audit_heat_difficulty_modifier"] = _audit_heat_difficulty_modifier(era, audit_heat)
+	context["challenge_difficulty_modifier"] = context["audit_heat_difficulty_modifier"]
+	context["recent_grudge_weight"] = 0
+	context["grudge_eligible"] = false
 	return context
+
+
+func _audit_heat_difficulty_modifier(era: EraDef, audit_heat: int) -> int:
+	if era == null:
+		return 0
+	var curve_value: Variant = era.metadata.get("audit_heat_difficulty_curve", [])
+	if not curve_value is Array:
+		return 0
+	var modifier: int = 0
+	for point_value: Variant in curve_value:
+		if not point_value is Dictionary:
+			continue
+		var point: Dictionary = point_value
+		var minimum_heat: int = ActionValue.to_int(point.get("minimum_heat", -1))
+		if minimum_heat >= 0 and audit_heat >= minimum_heat:
+			modifier = maxi(modifier, ActionValue.to_int(point.get("modifier", 0)))
+	return maxi(0, modifier)
 
 
 func _aggregate_work_patterns(campaign_id: String, context: Dictionary) -> void:
