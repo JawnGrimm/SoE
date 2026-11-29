@@ -265,6 +265,7 @@ func test_retirement_is_authored_and_desk_reentry_refreshes_generation() -> void
 	var gen1_career: String = str(setup["career_id"])
 	var world_engine: WorldEngine = setup["world_engine"]
 	var career_engine: CareerEngine = setup["career_engine"]
+	_add_active_epic(database, campaign_id, gen1_actor)
 	var institution_id: String = "institution-" + campaign_id
 	assert_bool(
 		world_engine.create_institution(campaign_id, institution_id, &"storehouse", &"uruk")
@@ -421,6 +422,9 @@ func test_app_root_dossier_continues_as_named_heir_into_fresh_desk() -> void:
 	assert_bool(
 		(app._desk.get_node("Scroll/Margin/Page/Hud/CareerLabel") as Label).text.contains("Gen II")
 	).is_true()
+	assert_object(
+		app._desk.get_epic_card("legacy-epic-" + campaign_id)
+	).is_not_null()
 	app.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
