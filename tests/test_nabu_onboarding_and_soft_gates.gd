@@ -1,6 +1,9 @@
 extends GdUnitTestSuite
 
 
+const DESK_SCENE: PackedScene = preload("res://src/ui/desk/storehouse_desk.tscn")
+
+
 func _load_catalog() -> ContentCatalog:
 	var catalog := ContentCatalog.new()
 	assert_bool(catalog.load_from_group_path("res://content/content_group.tres")).is_true()
@@ -51,17 +54,18 @@ func _create_campaign(
 
 
 func _create_resolver(context: Dictionary) -> ActionResolver:
+	var database: CampaignDB = context["database"]
+	var catalog: ContentCatalog = context["catalog"]
+	var rng: SimRng = context["rng"]
+	var clock: SimClock = context["clock"]
 	var resolver := ActionResolver.new()
-	assert_bool(
-		resolver.configure(
-			context["database"], context["catalog"], context["rng"], context["clock"]
-		)
-	).is_true()
+	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
 	return resolver
 
 
 func _build_context(context: Dictionary, resolver: ActionResolver) -> Dictionary:
 	var options: Dictionary = context
+	var database: CampaignDB = options["database"]
 	var result: Dictionary = resolver._context_builder.build_context(
 		str(options["campaign_id"]),
 		str(options["career_id"]),
@@ -69,9 +73,7 @@ func _build_context(context: Dictionary, resolver: ActionResolver) -> Dictionary
 		str(options["actor_id"]),
 		str(options["institution_id"])
 	)
-	result["clock_period"] = options["database"]._get_campaign_period(
-		str(options["campaign_id"])
-	)
+	result["clock_period"] = database._get_campaign_period(str(options["campaign_id"]))
 	return result
 
 
@@ -101,7 +103,8 @@ func _find_bag_slot(
 	for index: int in bag.size():
 		if not bag[index] is Dictionary:
 			continue
-		if str(bag[index].get("id", "")) == str(item_id):
+		var bag_entry: Dictionary = bag[index]
+		if str(bag_entry.get("id", "")) == str(item_id):
 			return index
 	return -1
 
@@ -287,7 +290,8 @@ func test_marshland_authority_uses_footwear_rank_and_armed_watch_ability() -> vo
 	var watch_campaign: String = str(watch_context["campaign_id"])
 	var watch_career: String = str(watch_context["career_id"])
 	var watch_engine: CareerEngine = CareerEngine.new()
-	assert_bool(watch_engine.configure(watch_database, watch_context["catalog"])).is_true()
+	var watch_catalog: ContentCatalog = watch_context["catalog"]
+	assert_bool(watch_engine.configure(watch_database, watch_catalog)).is_true()
 	var career: Dictionary = watch_engine.get_career(watch_campaign, watch_career)
 	var state: Dictionary = ActionValue.to_dictionary(career.get("career_state", {})).duplicate(true)
 	var ability_state: Dictionary = ActionValue.to_dictionary(state.get("skill_ability", {})).duplicate(true)
@@ -471,7 +475,8 @@ func test_nabu_milestone_dialogues_are_one_shot_and_reflect_record_history() -> 
 	var campaign_id: String = str(context["campaign_id"])
 	var career_id: String = str(context["career_id"])
 	var career_engine := CareerEngine.new()
-	assert_bool(career_engine.configure(database, context["catalog"])).is_true()
+	var catalog: ContentCatalog = context["catalog"]
+	assert_bool(career_engine.configure(database, catalog)).is_true()
 	for index: int in range(2):
 		assert_bool(career_engine.append_work_record({
 			"campaign_id": campaign_id,
@@ -511,7 +516,7 @@ func test_nabu_milestone_dialogues_are_one_shot_and_reflect_record_history() -> 
 	assert_bool(resolver._queue_nabu_milestone(
 		campaign_id, career_id, "first_challenge_warning"
 	)).is_true()
-	var desk_scene: PackedScene = load("res://src/ui/desk/storehouse_desk.tscn") as PackedScene
+	var desk_scene: PackedScene = DESK_SCENE
 	assert_object(desk_scene).is_not_null()
 	var desk := desk_scene.instantiate() as StorehouseDeskPresenter
 	add_child(desk)
