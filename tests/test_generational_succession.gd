@@ -334,3 +334,95 @@ func test_retirement_is_authored_and_desk_reentry_refreshes_generation() -> void
 	await get_tree().process_frame
 	assert_ActionValue.to_int(Node.get_orphan_node_ids().size()).is_equal(0)
 	assert_bool(database.close_database()).is_true()
+
+
+func test_app_root_dossier_continues_as_named_heir_into_fresh_desk() -> void:
+	var catalog: ContentCatalog = _load_catalog()
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database()).is_true()
+	var campaign_id: String = "succession-app-root"
+	var setup: Dictionary = _create_scribe_campaign(database, catalog, campaign_id)
+	var gen1_actor: String = str(setup["actor_id"])
+	var gen1_career: String = str(setup["career_id"])
+	var world_engine: WorldEngine = setup["world_engine"]
+	var career_engine: CareerEngine = setup["career_engine"]
+	var institution_id: String = "institution-" + campaign_id
+	assert_bool(
+		world_engine.create_institution(campaign_id, institution_id, &"storehouse", &"uruk")
+	).is_true()
+	assert_bool(
+		database.execute(
+			"INSERT INTO schema_meta(meta_key, meta_value) VALUES (?, ?);",
+			["campaign_era:" + campaign_id, "uruk"]
+		)
+	).is_true()
+	assert_bool(database._set_campaign_period(campaign_id, 24)).is_true()
+	assert_bool(career_engine.set_status(campaign_id, gen1_career, "retired")).is_true()
+
+	var app_scene: PackedScene = load("res://src/ui/app_root.tscn") as PackedScene
+	assert_object(app_scene).is_not_null()
+	var app: SoeAppRoot = app_scene.instantiate() as SoeAppRoot
+	add_child(app)
+	app._database = database
+	app._catalog = catalog
+	app._rng = SimRng.new()
+	app._clock = SimClock.new()
+	app.active_campaign_context = {
+		"campaign_id": campaign_id,
+		"actor_id": gen1_actor,
+		"career_id": gen1_career,
+		"career_path": "civil",
+		"institution_id": institution_id,
+		"database": database,
+		"catalog": catalog,
+		"rng": app._rng,
+		"clock": app._clock,
+		"era_def": catalog.eras[&"uruk"],
+		"career_def": catalog.careers[&"civil"],
+		"institution_def": catalog.institutions[&"storehouse"],
+	}
+	assert_bool(app._desk.configure(app.active_campaign_context)).is_true()
+	app._show_career_dossier(
+		{
+			"status": "retired",
+			"parent_actor_id": gen1_actor,
+			"scribe_name": "Scribe I",
+			"generation_index": 1,
+			"career_path": "civil",
+			"final_rank": 0,
+			"legacy": "Gen I legacy and campaign archive remain.",
+			"successor_actor_id": "",
+			"successor_career_id": "",
+		}
+	)
+	var name_input: LineEdit = app._dossier.find_child(
+		"DescendantNameInput", true, false
+	) as LineEdit
+	assert_object(name_input).is_not_null()
+	name_input.text = "Scribe II"
+	var continue_button: Button = null
+	for button_node: Node in app._dossier.find_children("*", "Button", true, false):
+		var button: Button = button_node as Button
+		if button != null and button.text == "Continue as Descendant":
+			continue_button = button
+			break
+	assert_object(continue_button).is_not_null()
+	continue_button.pressed.emit()
+	await get_tree().process_frame
+	var active: Dictionary = database.get_active_career(campaign_id)
+	var gen2_actor: String = str(active.get("actor_id", ""))
+	var gen2_career: String = str(active.get("career_id", ""))
+	assert_bool(gen2_actor != gen1_actor).is_true()
+	assert_str(str(database.query(
+		"SELECT display_name FROM actors WHERE campaign_id = ? AND id = ?;",
+		[campaign_id, gen2_actor]
+	)[0].get("display_name", ""))).is_equal("Scribe II")
+	assert_int(database._get_campaign_period(campaign_id)).is_equal(24)
+	assert_bool(
+		(app._desk.get_node("Scroll/Margin/Page/Hud/CareerLabel") as Label).text.contains("Gen II")
+	).is_true()
+	app.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
+	assert_bool(database.close_database()).is_true()
