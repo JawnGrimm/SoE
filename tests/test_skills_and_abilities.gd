@@ -273,6 +273,8 @@ func test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks() -> void:
 	var actor_id: String = str(options["actor_id"])
 	var institution_id: String = str(options["institution_id"])
 	assert_bool(resolver.resolve_assignment(_assignment_command(context)).accepted).is_true()
+	for _assignment_index in 7:
+		assert_bool(resolver.resolve_assignment(_assignment_command(context)).accepted).is_true()
 	var rows: Array[Dictionary] = database.query(
 		"SELECT id FROM challenges WHERE campaign_id = ?;", [campaign_id]
 	)
