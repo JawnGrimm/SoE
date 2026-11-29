@@ -572,9 +572,10 @@ func _refresh_assignments() -> void:
 		data.kind = &"assignment"
 		data.definition_id = assignment_id
 		data.title = definition.display_name
-		data.subtitle = (
-			str(definition.metadata.get("document_type", "record")).replace("_", " ").capitalize()
-		)
+		data.subtitle = "%s · %s" % [
+			str(definition.metadata.get("document_type", "record")).replace("_", " ").capitalize(),
+			PayProfileHelper.compensation_label(_era, definition),
+		]
 		data.body = str(definition.metadata.get("theme", "Institutional work"))
 		data.footer = (
 			"Period %d · %s"
