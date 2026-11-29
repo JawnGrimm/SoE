@@ -2,7 +2,7 @@ class_name AssignmentDialogueModal
 extends Control
 signal action_selected(action_id: String)
 signal dismissed
-const ACTION_MARKERS: Dictionary = {"stamp":"𒁹","forge":"𒈫","silence":"𒐈","ally":"𒐉"}
+const ACTION_MARKERS: Dictionary = {"stamp": "𒁹", "forge": "𒈫", "silence": "𒐈", "ally": "𒐉"}
 const PETITIONER_FONT: FontFile = preload("res://assets/fonts/AtkinsonHyperlegible-Regular.ttf")
 const CUNEIFORM_FONT: FontFile = preload("res://assets/fonts/NotoSansCuneiform-Regular.ttf")
 var _action_buttons: Dictionary = {}
@@ -30,7 +30,9 @@ func configure(assignment: AssignmentDef, preview: Dictionary) -> bool:
 	if assignment == null or not ActionValue.to_bool(preview.get("ok", false)):
 		return false
 	var petitioner_name: String = str(assignment.metadata.get("petitioner_name", "")).strip_edges()
-	var petitioner_speech: String = str(assignment.metadata.get("petitioner_speech", "")).strip_edges()
+	var petitioner_speech: String = (
+		str(assignment.metadata.get("petitioner_speech", "")).strip_edges()
+	)
 	var tablet_text: String = str(assignment.metadata.get("tablet_text", "")).strip_edges()
 	if petitioner_name.is_empty() or petitioner_speech.is_empty() or tablet_text.is_empty():
 		return false

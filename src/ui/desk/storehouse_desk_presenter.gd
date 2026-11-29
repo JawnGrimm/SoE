@@ -357,11 +357,14 @@ func _refresh_assignments() -> void:
 
 
 func _refresh_challenges() -> void:
-	var rows: Array[Dictionary] = _database.query(
-		"""SELECT id, status, created_tick, payload_json, resolution
+	var rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT id, status, created_tick, payload_json, resolution
 		FROM challenges WHERE campaign_id = ? AND actor_id = ?
 		ORDER BY created_tick, id;""",
-		[str(_context["campaign_id"]), str(_context["actor_id"])]
+			[str(_context["campaign_id"]), str(_context["actor_id"])]
+		)
 	)
 	var seen_ids: Dictionary = {}
 	for row: Dictionary in rows:

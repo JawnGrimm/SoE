@@ -2,8 +2,14 @@ extends GdUnitTestSuite
 
 const CAREER_IDS: Array[StringName] = [&"civil", &"commercial", &"religious", &"martial"]
 const SHARED_ASSIGNMENT_IDS: Array[StringName] = [
-	&"boundary_stone", &"apprentice_indenture", &"debt_settlement", &"dowry_register",
-	&"canal_levy", &"witness_deposition", &"market_stall_charter", &"household_registry",
+	&"boundary_stone",
+	&"apprentice_indenture",
+	&"debt_settlement",
+	&"dowry_register",
+	&"canal_levy",
+	&"witness_deposition",
+	&"market_stall_charter",
+	&"household_registry",
 ]
 
 
@@ -18,9 +24,7 @@ func _create_context(
 	catalog: ContentCatalog, database: CampaignDB, career_id: StringName, suffix: String
 ) -> Dictionary:
 	var career: CareerDef = catalog.careers[career_id]
-	var starting_institution_id: String = str(
-		career.metadata.get("starting_institution_id", "")
-	)
+	var starting_institution_id: String = str(career.metadata.get("starting_institution_id", ""))
 	var institution_id: StringName = StringName(starting_institution_id)
 	var institution: InstitutionDef = catalog.institutions[institution_id]
 	var rng := SimRng.new()
@@ -105,7 +109,8 @@ func test_shared_civic_docket_rotates_through_eight_assignments_for_all_careers(
 		var institution_id: String = str(context["institution_id"])
 		var draw_context: Dictionary = {
 			"campaign_id": campaign_id,
-			"current_location_id": database._get_current_location(campaign_id, str(context["actor_id"])),
+			"current_location_id":
+			database._get_current_location(campaign_id, str(context["actor_id"])),
 			"res_grain": 20,
 			"res_silver": 20,
 		}
@@ -118,9 +123,14 @@ func test_shared_civic_docket_rotates_through_eight_assignments_for_all_careers(
 				if SHARED_ASSIGNMENT_IDS.has(drawn_id):
 					seen[str(drawn_id)] = true
 			if period_index < 7:
-				assert_bool(docket_service.advance_period(
-					campaign_id, career_record_id, &"uruk", institution_id, draw_context
-				)).is_true()
+				(
+					assert_bool(
+						docket_service.advance_period(
+							campaign_id, career_record_id, &"uruk", institution_id, draw_context
+						)
+					)
+					. is_true()
+				)
 		assert_int(seen.size()).is_greater_equal(6)
 	assert_bool(database.close_database()).is_true()
 
@@ -163,14 +173,10 @@ func test_assignment_card_opens_cuneiform_dialogue_and_stamp_grants_shekel() -> 
 	var inventory: InventoryService = desk._resolver.get_inventory_service()
 	var campaign_id: String = str(context["campaign_id"])
 	var career_record_id: String = str(context["career_id"])
-	var before_count: int = inventory.item_count(
-		campaign_id, career_record_id, &"silver_shekel"
-	)
+	var before_count: int = inventory.item_count(campaign_id, career_record_id, &"silver_shekel")
 	stamp_button.pressed.emit()
 	await get_tree().process_frame
-	var after_count: int = inventory.item_count(
-		campaign_id, career_record_id, &"silver_shekel"
-	)
+	var after_count: int = inventory.item_count(campaign_id, career_record_id, &"silver_shekel")
 	assert_int(after_count).is_equal(before_count + 1)
 	assert_bool(desk._assignment_dialogue_modal == null).is_true()
 	desk.queue_free()
@@ -189,29 +195,45 @@ func test_resolved_challenge_is_archived_and_deleted_rows_are_freed() -> void:
 	await get_tree().process_frame
 	assert_bool(desk.configure(context)).is_true()
 	var challenge_id := "pr18-challenge-row"
-	assert_bool(database.execute(
-		"""INSERT INTO challenges(
-			id, campaign_id, actor_id, source_work_record_id, status, resolution,
-			created_tick, institution_id, conditions_json, payload_json
-		) VALUES (?, ?, ?, NULL, 'open', '', 0, ?, '[]', ?);""",
-		[
-			challenge_id,
-			str(context["campaign_id"]),
-			str(context["actor_id"]),
-			str(context["institution_id"]),
-			JSON.stringify({"definition_id": "storehouse_dispute"}),
-		]
-	)).is_true()
+	(
+		assert_bool(
+			(
+				database
+				. execute(
+					"""INSERT INTO challenges(
+				id, campaign_id, actor_id, source_work_record_id, status, resolution,
+				created_tick, institution_id, conditions_json, payload_json
+			) VALUES (?, ?, ?, NULL, 'open', '', 0, ?, '[]', ?);""",
+					[
+						challenge_id,
+						str(context["campaign_id"]),
+						str(context["actor_id"]),
+						str(context["institution_id"]),
+						JSON.stringify({"definition_id": "storehouse_dispute"}),
+					]
+				)
+			)
+		)
+		. is_true()
+	)
 	desk._refresh_challenges()
 	await get_tree().process_frame
 	var card: DocketCard = desk.get_challenge_card(challenge_id)
 	assert_object(card).is_not_null()
 	assert_bool(card.get_parent() == desk._challenge_hand).is_true()
-	assert_bool(database.execute(
-		"""UPDATE challenges SET status = 'resolved', resolution = 'settled'
-		WHERE campaign_id = ? AND id = ?;""",
-		[str(context["campaign_id"]), challenge_id]
-	)).is_true()
+	(
+		assert_bool(
+			(
+				database
+				. execute(
+					"""UPDATE challenges SET status = 'resolved', resolution = 'settled'
+				WHERE campaign_id = ? AND id = ?;""",
+					[str(context["campaign_id"]), challenge_id]
+				)
+			)
+		)
+		. is_true()
+	)
 	desk._refresh_challenges()
 	await get_tree().create_timer(0.25).timeout
 	assert_bool(card.get_parent() == desk._challenge_archive).is_true()
