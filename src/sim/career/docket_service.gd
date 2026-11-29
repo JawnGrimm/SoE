@@ -97,7 +97,12 @@ func advance_period(
 
 
 func get_challenge_encounter(campaign_id: String, challenge_id: String) -> Dictionary:
-	if _database == null or not _database.is_open() or campaign_id.is_empty() or challenge_id.is_empty():
+	if (
+		_database == null
+		or not _database.is_open()
+		or campaign_id.is_empty()
+		or challenge_id.is_empty()
+	):
 		return {}
 	var rows: Array[Dictionary] = _database.query(
 		"SELECT payload_json FROM challenges WHERE campaign_id = ? AND id = ?;",
