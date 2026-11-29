@@ -242,7 +242,7 @@ func _route_overrides_with_inventory(campaign_id: String) -> Dictionary:
 		var route_to: String = str(route_unlock.get("to_id", ""))
 		if not route_from.is_empty() and not route_to.is_empty():
 			overrides[route_from + "|" + route_to] = false
-			if bool(route_unlock.get("bidirectional", false)):
+			if ActionValue.to_bool(route_unlock.get("bidirectional", false)):
 				overrides[route_to + "|" + route_from] = false
 	return overrides
 
