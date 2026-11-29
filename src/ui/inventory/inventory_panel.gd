@@ -31,7 +31,7 @@ func refresh() -> void:
 	var equipped_value: Variant = inventory.get("equipped", [])
 	var equipped: Array = equipped_value if equipped_value is Array else []
 	var tool_heading := Label.new()
-	tool_heading.text = "EQUIPPED TOOLS"
+	tool_heading.text = "EQUIPPED GEAR"
 	_content.add_child(tool_heading)
 	for slot_index: int in InventoryService.EQUIPMENT_SLOTS.size():
 		var slot_name: StringName = InventoryService.EQUIPMENT_SLOTS[slot_index]

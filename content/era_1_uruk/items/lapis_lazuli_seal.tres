@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lapis_lazuli_seal"
+display_name = "Lapis Lazuli Seal"
+description = "A prized blue stone seal, cut for a practiced administrator and recognized by offices that value a clear mark."
+item_kind = &"seal"
+max_stack = 1
+equip_slot = &"seal"
+metadata = {"bazaar_price":7,"grade":"prestige","material":"lapis_lazuli"}
+passive_modifiers = {"exposure_risk_delta":-0.18,"skill_bonus_administration":1}

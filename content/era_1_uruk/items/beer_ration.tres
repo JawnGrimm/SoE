@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"beer_ration"
+display_name = "Beer Ration"
+description = "A measured ration of beer for the road or the end of a difficult workday."
+item_kind = &"supply"
+max_stack = 10
+equip_slot = &""
+metadata = {"bazaar_price":1,"supply_type":"beer"}
+passive_modifiers = {}

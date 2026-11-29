@@ -349,6 +349,7 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 			era.metadata.get("travel_costs", {})
 		)
 		var default_cost: int = maxi(1, ActionValue.to_int(travel_costs.get("default", 1)))
+		var total_travel_cost: int = 0
 		for hop_index: int in range(1, path.size()):
 			var route_key: String = path[hop_index - 1] + "|" + path[hop_index]
 			var reverse_key: String = path[hop_index] + "|" + path[hop_index - 1]
@@ -358,7 +359,14 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 					travel_costs.get(route_key, travel_costs.get(reverse_key, default_cost))
 				)
 			)
-			_clock.advance(hop_cost)
+			total_travel_cost += hop_cost
+		var equipment_modifiers: Dictionary = _inventory_service.get_passive_modifiers(
+			campaign_id, career_id
+		)
+		var travel_cost_delta: int = ActionValue.to_int(
+			equipment_modifiers.get("travel_cost_delta", 0)
+		)
+		_clock.advance(maxi(1, total_travel_cost + travel_cost_delta))
 		if not _database._set_current_location(campaign_id, command.actor_id, destination_id):
 			failure_code = &"location_save_failed"
 			failure_message = "Could not update the actor's location."

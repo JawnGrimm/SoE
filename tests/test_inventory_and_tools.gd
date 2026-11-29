@@ -57,7 +57,7 @@ func test_inventory_kit_classes_and_starter_tools_work_headlessly() -> void:
 	inventory_node.queue_free()
 	await get_tree().process_frame
 	var catalog: ContentCatalog = _load_catalog()
-	assert_int(catalog.items.size()).is_equal(6)
+	assert_int(catalog.items.size()).is_equal(12)
 	var database: CampaignDB = CampaignDB.new()
 	assert_bool(database.open_database()).is_true()
 	var service: InventoryService = _create_inventory_campaign(

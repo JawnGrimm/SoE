@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AssignmentDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/assignment_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"quartermaster_exchange"
+display_name = "The Quartermaster's Private Drawer"
+era_ids = Array[StringName]([&"uruk"])
+allowed_actions = Array[StringName]([&"stamp", &"ally"])
+forgery_allowed = false
+base_exposure_risk = 0.05
+precondition_expr = "item_count_silver_shekel >= 2"
+action_outcomes = {
+"stamp": {"official": {"consume_item": {"id":"silver_shekel","amount":1}, "grant_item": {"id":"clay_tablet_blank","amount":2}, "xp_delta": 7, "outcome": "supplies issued", "consequence": "The quartermaster records a full-price issue of fresh clay."}, "hidden": {}},
+"ally": {"official": {"consume_item": {"id":"silver_shekel","amount":2}, "grant_item": {"id":"counterfeit_bronze_seal","amount":1}, "xp_delta": 3, "outcome": "drawer opened", "consequence": "A quiet payment buys a seal whose official authority is questionable.", "actor_attribute_deltas": {"underworld_connections":1}}, "hidden": {}}
+}
+metadata = {"document_type":"quartermaster_order","theme":"supplies, scarcity, and unofficial exchange","cooldown_periods":3,"petitioner_name":"Nin-igi, storehouse quartermaster","petitioner_speech":"The public counter sells what is written in the ledger. The private drawer sells what the ledger never admits. Two shekels will buy either a proper issue of clay or a seal that should not exist.","tablet_text":"𒂍 𒄑 𒊕\n𒁹 𒍑 𒐈\n𒐉 𒊕 𒈫","action_labels":{"stamp":"Purchase an official clay issue (1 shekel)","ally":"Pay a quiet bribe for a false seal (2 shekels)"}}
