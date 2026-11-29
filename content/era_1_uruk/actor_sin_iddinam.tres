@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ActorDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/actor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sin_iddinam"
+display_name = "Sin-iddinam"
+era_ids = Array[StringName]([&"uruk"])
+actor_kind = "person"
+lineage_id = &"sin_iddinam_household"
+lineage_name = "Sin-iddinam's Household"
+lineage_type = "household"
+role_keys = Array[StringName]([&"criminal_contact"])
+metadata = {"personality":"Gangboss; patient, ambitious, and adept at turning small favors into obligations.","source_note":"Character concept supplied by the game director; names are used in a representational Mesopotamian setting, not as a strict single-date cast.","relationships":[],"affiliations":["criminal_network"]}
