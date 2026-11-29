@@ -125,26 +125,25 @@ func _append_honest_record(
 		career_engine
 		. append_work_record(
 			{
-			"campaign_id": campaign_id,
-			"actor_id": actor_id,
-			"institution_id": institution_id,
-			"document_type": "grain_ledger",
-			"subject": "Honest period record %d" % index,
-			"outcome": "entered",
-			"consequence": "The measure is entered without alteration.",
-			"created_tick": index,
-			"source_work_record_id": "",
-			"is_forged": false,
-			"action_type": "stamp",
-			"payload": {"assignment_id": "grain_reckoning", "action_type": "stamp"},
-			"consequences": {"record_tags": []},
-			"record_id": "honest-epic-record-%d" % index,
-			"era_id": "uruk",
-			"created_period": period,
+				"campaign_id": campaign_id,
+				"actor_id": actor_id,
+				"institution_id": institution_id,
+				"document_type": "grain_ledger",
+				"subject": "Honest period record %d" % index,
+				"outcome": "entered",
+				"consequence": "The measure is entered without alteration.",
+				"created_tick": index,
+				"source_work_record_id": "",
+				"is_forged": false,
+				"action_type": "stamp",
+				"payload": {"assignment_id": "grain_reckoning", "action_type": "stamp"},
+				"consequences": {"record_tags": []},
+				"record_id": "honest-epic-record-%d" % index,
+				"era_id": "uruk",
+				"created_period": period,
 			}
 		)
 	)
-
 
 func test_pay_profiles_and_ration_appeal_resolve_end_to_end() -> void:
 	var catalog: ContentCatalog = _catalog()
