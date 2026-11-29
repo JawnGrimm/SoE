@@ -139,14 +139,19 @@ func test_unlock_route_effect_then_travel_updates_location_and_clock() -> void:
 	var career_engine := CareerEngine.new()
 	assert_bool(career_engine.configure(database, catalog)).is_true()
 	var career: Dictionary = career_engine.get_career(campaign_id, career_id)
-	var career_state: Dictionary = ActionValue.to_dictionary(
-		career.get("career_state", {})
-	).duplicate(true)
+	var career_state: Dictionary = (
+		ActionValue.to_dictionary(career.get("career_state", {})).duplicate(true)
+	)
 	career_state["gate_curfew_active"] = false
-	assert_bool(database.execute(
-		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
-		[JSON.stringify(career_state), campaign_id, career_id]
-	)).is_true()
+	(
+		assert_bool(
+			database.execute(
+				"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+				[JSON.stringify(career_state), campaign_id, career_id]
+			)
+		)
+		. is_true()
+	)
 	assert_bool(database._set_current_location(campaign_id, actor_id, "outer_village")).is_true()
 	var route: Dictionary = {"from_id": "outer_village", "to_id": "marsh_reed_post"}
 	(
