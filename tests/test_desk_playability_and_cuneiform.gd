@@ -78,14 +78,19 @@ func test_shared_civic_docket_rotates_through_eight_assignments_for_all_careers(
 		assert_bool(assignment.career_ids.is_empty()).is_true()
 		assert_bool(assignment.institution_ids.is_empty()).is_true()
 		assert_int(ActionValue.to_int(assignment.metadata.get("cooldown_periods", -1))).is_equal(2)
-		assert_bool(
-			assignment.precondition_expr
-			in [
-				"res_grain >= 1",
-				"res_silver >= 1",
-				"res_grain >= 1 and item_count_barley_rations >= 1",
-			]
-		).is_true()
+		(
+			assert_bool(
+				(
+					assignment.precondition_expr
+					in [
+						"res_grain >= 1",
+						"res_silver >= 1",
+						"res_grain >= 1 and item_count_barley_rations >= 1",
+					]
+				)
+			)
+			. is_true()
+		)
 		assert_bool(assignment.metadata.has("pay_profile")).is_true()
 		var profile_id: String = str(assignment.metadata.get("pay_profile", ""))
 		assert_bool(profile_id in ["civic_mixed", "merchant_silver"]).is_true()
