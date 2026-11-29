@@ -57,6 +57,8 @@ try {
     $skillRoot = Download-Zip "https://github.com/BennyTheHeal/godot-skill-tree-kit/archive/$skillCommit.zip" "skilltree"
     Copy-Addon (Find-Addon $skillRoot "addons/skill_tree_kit/plugin.cfg") (Join-Path $addons "skill_tree_kit")
     Copy-Addon (Find-Addon $skillRoot "addons/inventory_kit/plugin.cfg") (Join-Path $addons "inventory_kit")
+    if (!(Get-Content (Join-Path $addons "skill_tree_kit\plugin.cfg") -Raw).Contains('version="1.1.0"')) { throw "Skill Tree Kit version mismatch." }
+    if (!(Get-Content (Join-Path $addons "inventory_kit\plugin.cfg") -Raw).Contains('version="1.2.0"')) { throw "Inventory Kit v1.2.0 is required." }
     $locationCommit = "70285fa1133cdd88a36fd6896893faf29eccf23d"
     $locationRoot = Download-Zip "https://github.com/PedlarGames/location-graph-editor/archive/$locationCommit.zip" "locationgraph"
     Copy-Addon (Find-Addon $locationRoot "addons/location_graph_editor/plugin.cfg") (Join-Path $addons "location_graph_editor")
