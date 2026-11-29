@@ -664,7 +664,10 @@ func _refresh_challenges() -> void:
 			resolved_count += 1
 	_challenge_hand.visible = open_hand_count > 0
 	_challenge_archive.visible = resolved_count > 0
-	get_node("Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeArchiveHeading").visible = resolved_count > 0
+	var archive_heading: Control = get_node(
+		"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeArchiveHeading"
+	) as Control
+	archive_heading.visible = resolved_count > 0
 
 
 func _refresh_epics() -> void:
@@ -749,7 +752,10 @@ func _refresh_epics() -> void:
 	_active_epic_hand.visible = active_epic_count > 0
 	get_node("Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHeading").visible = active_epic_count > 0
 	_completed_epic_hand.visible = completed_epic_count > 0
-	get_node("Scroll/Margin/Page/Columns/EpicColumn/CompletedEpicHeading").visible = completed_epic_count > 0
+	var completed_heading: Control = get_node(
+		"Scroll/Margin/Page/Columns/EpicColumn/CompletedEpicHeading"
+	) as Control
+	completed_heading.visible = completed_epic_count > 0
 
 func _create_card(data: DocketCardData, card_name: String) -> DocketCard:
 	var card_node: Node = DOCKET_CARD_SCENE.instantiate()
