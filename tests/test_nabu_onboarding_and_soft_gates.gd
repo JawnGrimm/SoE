@@ -499,6 +499,7 @@ func test_onboarding_expiry_clears_curfew_and_persists_negligence_and_grudge() -
 	if database == null:
 		return
 	var context: Dictionary = _create_campaign(database, campaign_id)
+	var catalog: ContentCatalog = context["catalog"]
 	var resolver: ActionResolver = _create_resolver(context)
 	var career_id: String = str(context["career_id"])
 	var period_before: int = database._get_campaign_period(campaign_id)
@@ -554,7 +555,7 @@ func test_onboarding_expiry_clears_curfew_and_persists_negligence_and_grudge() -
 	assert_object(database).is_not_null()
 	if database != null:
 		var restored_engine: CareerEngine = CareerEngine.new()
-		assert_bool(restored_engine.configure(database, context["catalog"])).is_true()
+		assert_bool(restored_engine.configure(database, catalog)).is_true()
 		var restored_career: Dictionary = restored_engine.get_career(campaign_id, career_id)
 		var restored_state: Dictionary = restored_career.get("career_state", {})
 		assert_bool(ActionValue.to_bool(restored_state.get("gate_curfew_active", true))).is_false()
@@ -641,6 +642,7 @@ func test_marshland_encounter_survives_save_manager_round_trip() -> void:
 	if database == null:
 		return
 	var context: Dictionary = _create_campaign(database, campaign_id)
+	var catalog: ContentCatalog = context["catalog"]
 	var career_id: String = str(context["career_id"])
 	var resolver: ActionResolver = _create_resolver(context)
 	var career: Dictionary = resolver._career_engine.get_career(campaign_id, career_id)
@@ -694,7 +696,7 @@ func test_marshland_encounter_survives_save_manager_round_trip() -> void:
 	assert_object(database).is_not_null()
 	if database != null:
 		var restored_engine: CareerEngine = CareerEngine.new()
-		assert_bool(restored_engine.configure(database, context["catalog"])).is_true()
+		assert_bool(restored_engine.configure(database, catalog)).is_true()
 		var restored: Dictionary = restored_engine.get_career(campaign_id, career_id)
 		var restored_state: Dictionary = restored.get("career_state", {})
 		assert_bool(
@@ -708,7 +710,7 @@ func test_marshland_encounter_survives_save_manager_round_trip() -> void:
 			"outer_village"
 		)
 		var restored_inventory: InventoryService = InventoryService.new()
-		assert_bool(restored_inventory.configure(database, context["catalog"])).is_true()
+		assert_bool(restored_inventory.configure(database, catalog)).is_true()
 		assert_int(
 			restored_inventory.item_count(campaign_id, career_id, &"silver_shekel")
 		).is_equal(expected_silver)
