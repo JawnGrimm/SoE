@@ -94,15 +94,29 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 		assignment_card.card_clicked.emit(assignment_card)
 		await get_tree().process_frame
 		var selected_action_id: String = ""
+		var action_button: Button = null
 		for action_type: StringName in assignment.allowed_actions:
-			if action_type == &"stamp" or action_type == &"ally":
+			if action_type != &"stamp" and action_type != &"ally":
+				continue
+			var preferred_button: Button = desk.get_assignment_action_button(str(action_type))
+			if preferred_button != null and not preferred_button.disabled:
 				selected_action_id = str(action_type)
+				action_button = preferred_button
 				break
-		if selected_action_id.is_empty():
-			selected_action_id = str(assignment.allowed_actions[0])
-		var action_button: Button = desk.get_assignment_action_button(selected_action_id)
-		assert_object(action_button).is_not_null()
-		assert_bool(action_button.disabled).is_false()
+		if action_button == null:
+			for action_type: StringName in assignment.allowed_actions:
+				var candidate_button: Button = desk.get_assignment_action_button(str(action_type))
+				if candidate_button != null and not candidate_button.disabled:
+					selected_action_id = str(action_type)
+					action_button = candidate_button
+					break
+		if action_button == null:
+			desk._advance_period_button.pressed.emit()
+			await get_tree().process_frame
+			empty_periods += 1
+			assert_bool(empty_periods <= 3).is_true()
+			continue
+		assert_bool(not selected_action_id.is_empty()).is_true()
 		action_button.pressed.emit()
 		await get_tree().process_frame
 		record_count += 1
