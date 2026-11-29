@@ -325,7 +325,7 @@ func test_modal_and_active_balloon_are_freed_when_desk_is_torn_down() -> void:
 	var modal: AssignmentDialogueModal = desk._assignment_dialogue_modal
 	assert_object(modal).is_not_null()
 	if modal != null:
-		var close_button: Button = modal.get_node("CloseButton") as Button
+		var close_button: Button = modal.get_node("%CloseButton") as Button
 		close_button.pressed.emit()
 		await get_tree().process_frame
 		await get_tree().process_frame
