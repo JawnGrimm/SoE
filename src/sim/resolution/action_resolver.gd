@@ -347,6 +347,7 @@ func preview_assignment_actions(
 			)
 			if open_file.is_empty():
 				failure_message = "This Open File is no longer active."
+				unavailable_reason = failure_message
 			else:
 				context = _open_file_service.add_context_fields(context, open_file)
 		var skill_checks: Array[Dictionary] = _build_skill_checks(

@@ -12,7 +12,7 @@ extends Card
 func _card_ready() -> void:
 	var layout: CardLayout = get_layout()
 	if layout != null:
-		layout.card_size = Vector2i(184, 132)
+		layout.card_size = Vector2i(184, 145)
 		layout.hide()
 		set_card_size()
 	self_modulate = Color.WHITE

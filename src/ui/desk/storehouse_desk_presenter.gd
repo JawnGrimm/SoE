@@ -98,7 +98,7 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
-	_advance_period_button.pressed.connect(_on_advance_period_pressed
+	_advance_period_button.pressed.connect(_on_advance_period_pressed)
 	_pause_button.pressed.connect(func() -> void: pause_requested.emit())
 	_map_toggle_button.pressed.connect(_on_map_toggle_pressed)
 	_skills_toggle_button.pressed.connect(_on_skills_toggle_pressed)
