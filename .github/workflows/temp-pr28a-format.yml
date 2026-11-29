@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   format:
-    name: Apply pinned gdformat to PR 28A orphan diagnostic
+    name: Apply pinned gdformat to PR 28A cleanup test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout branch
@@ -36,5 +36,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add tests/test_open_files_and_margins.gd
-          git commit -m "Format orphan diagnostic assertions"
+          git commit -m "Format resolver cleanup in Margin test"
           git push origin pr-28a-open-files-and-margins
