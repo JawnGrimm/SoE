@@ -5,6 +5,6 @@ script = ExtResource("1")
 id = &"civil"
 display_name = "Civil Scribe"
 available_era_ids = Array[StringName]([&"uruk"])
-ranks = Array[Dictionary]([{"id":"apprentice","display_name":"Apprentice","min_xp":0},{"id":"trusted","display_name":"Trusted Scribe","min_xp":150},{"id":"chief","display_name":"Chief Scribe","min_xp":420},{"id":"senior_scribe","display_name":"Senior Scribe","min_xp":850},{"id":"master_scribe","display_name":"Master Scribe","min_xp":1450}])
+ranks = Array[Dictionary]([{"id":"apprentice","display_name":"Apprentice","min_xp":0},{"id":"trusted","display_name":"Trusted Scribe","min_xp":120},{"id":"chief","display_name":"Chief Scribe","min_xp":340},{"id":"senior_scribe","display_name":"Senior Scribe","min_xp":700},{"id":"master_scribe","display_name":"Master Scribe","min_xp":1200}])
 primary_skill_keys = Array[StringName]([&"accounting", &"administration"])
 metadata = {"profession":"civic administration", "starting_institution_id":"storehouse", "skill_tree_ids": ["tree_civil"], "starting_skill_points": 1, "skill_points_per_rank": 2, "retirement_enabled": true, "retirement_min_periods": 60}
