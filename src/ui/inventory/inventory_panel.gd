@@ -4,7 +4,6 @@ extends PanelContainer
 var _service: InventoryService
 var _campaign_id: String
 var _career_id: String
-var _refreshing: bool = false
 
 @onready var _content: VBoxContainer = %Content
 
@@ -43,6 +42,12 @@ func refresh() -> void:
 		var label := Label.new()
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		label.text = "%s: %s" % [slot_name.capitalize(), _display_stack(stack_data)]
+		if not stack_data.is_empty():
+			var equipped_item: ItemDef = _service.get_item_definition(
+				StringName(str(stack_data.get("id", "")))
+			)
+			if equipped_item != null:
+				label.tooltip_text = equipped_item.description
 		row.add_child(label)
 		if not stack_data.is_empty():
 			var unequip_button := Button.new()
