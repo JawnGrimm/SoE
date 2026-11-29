@@ -327,6 +327,7 @@ func test_honest_final_rank_scribe_starts_and_advances_storehouse_epic() -> void
 	)
 	assert_int(ActionValue.to_int(context.get("rank_value", 0))).is_equal(4)
 	assert_int(ActionValue.to_int(context.get("forged_count", -1))).is_equal(0)
+	assert_int(ActionValue.to_int(context.get("underworld_heat", 0))).is_equal(0)
 	assert_int(ActionValue.to_int(context.get("outstanding_grudge_count", -1))).is_equal(0)
 	var started: Array[String] = world_engine.evaluate_epic_starts(
 		campaign_id, &"uruk", context, ""
