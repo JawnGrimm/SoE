@@ -1,0 +1,39 @@
+name: Temporary pinned GDScript formatter
+
+on:
+  push:
+    branches:
+      - fix-skills-ui-contrast-and-kits
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install repository-pinned tools
+        run: python -m pip install -r requirements-dev.txt
+      - name: Format and verify test file
+        run: |
+          gd_files=(tests/test_skills_and_abilities.gd)
+          gdformat "${gd_files[@]}"
+          gdformat --check "${gd_files[@]}"
+          gdlint "${gd_files[@]}"
+          if git diff --quiet -- "${gd_files[@]}"; then
+            echo "No formatting changes required."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "${gd_files[@]}"
+          git commit -m "Format skills contrast regression assertions"
+          git push origin HEAD:fix-skills-ui-contrast-and-kits
