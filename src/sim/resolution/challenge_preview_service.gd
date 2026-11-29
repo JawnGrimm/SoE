@@ -74,7 +74,7 @@ func preview_options(
 							var institution_id: String = str(
 								challenge_row.get("institution_id", "")
 							)
-							var context: Dictionary = _context_builder.build_context(
+							var context: Dictionary = _context_builder.build_challenge_context(
 								campaign_id, career_id, era_id, actor_id, institution_id
 							)
 							for option: Dictionary in definition.resolution_options:

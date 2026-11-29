@@ -5,12 +5,39 @@ script = ExtResource("1")
 id = &"high_audit"
 display_name = "The High Audit"
 era_ids = Array[StringName]([&"uruk"])
-trigger_expr = "record_count >= 8 and assignment_count >= 7 and (series_tag_cooked_books >= 3 or action_count_forge >= 2)"
+trigger_expr = "grudge_eligible == true and record_count >= 8 and assignment_count >= 7"
+dynamic_narrative_template = "I am {auditor_name}, {relationship} {petitioner_name}. The record for {assignment_name}, entered {periods_ago} periods ago, documents {event_kind}. I am not here to check the forms; I am here to check your conscience."
 severity = 4
 resolution_options = Array[Dictionary]([
-{"id":"burn_silver","label":"Pay the auditors in silver","condition_expr":"item_count_silver_shekel >= 2","effects":{"consume_item":{"id":"silver_shekel","amount":2},"outcome":"silver surrendered","consequence":"The auditors take their fee and preserve the names behind the account."}},
+{"id":"burn_silver","label":"Make restitution to the claimant","condition_expr":"item_count_silver_shekel >= 2","effects":{"consume_item":{"id":"silver_shekel","amount":2},"redress_grudge":true,"outcome":"restitution paid","consequence":"The claimant receives restitution. The original record remains, but this grievance is settled."}},
 {"id":"burn_perk","label":"Spend an accounting advantage","condition_expr":"skill_accounting >= 1","effects":{"skill_deltas":{"accounting":-1},"outcome":"expertise sacrificed","consequence":"You surrender hard-won accounting knowledge to make the discrepancy defensible."}},
 {"id":"blame_clerk","label":"Blame a junior clerk","condition_expr":"true","effects":{"actor_attribute_deltas":{"standing":-2},"outcome":"clerk blamed","consequence":"A junior clerk bears the public disgrace; the paper trail remains."}},
 {"id":"confess_demotion","label":"Confess and accept demotion","condition_expr":"true","effects":{"career_status":"demoted","actor_attribute_deltas":{"standing":-3},"outcome":"confession recorded","consequence":"You confess to the alterations and lose your post."}}
 ])
-metadata = {"repeatable":false,"theme":"A sustained pattern of cooked accounts has reached the auditors. They have compared records across offices and now demand an answer."}
+metadata = {
+"repeatable":true,
+"repeat_cooldown_periods":6,
+"theme":"A documented grievance has reached the accounts examiner. The audit is about a specific record and the people harmed by it.",
+"dialogue_document_type":"High Audit Summons",
+"grudge_ledger":{
+"history_periods":6,
+"max_unresolved_grudges":64,
+"minimum_group_weight":7,
+"auditor_actor_id":"uruk_accounts_examiner",
+"institutional_relationship_label":"the appointed examiner for",
+"institutional_claimant_label":"the institution",
+"relationship_terms":{
+"child":"child of",
+"parent":"parent of",
+"sibling":"sibling of",
+"nibling_of":"nephew or niece of",
+"avuncular_to":"aunt or uncle of"
+},
+"event_weights":{
+"cooked_books":7,
+"bribe_accepted":8,
+"garrison_shorting":12,
+"clerical_error":2
+}
+}
+}

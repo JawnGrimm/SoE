@@ -380,24 +380,27 @@ func _open_database_campaign(database: CampaignDB, metadata: Dictionary) -> void
 	_campaign_setup = CampaignSetup.new()
 	if not _campaign_setup.configure(database, _catalog):
 		return
-	active_campaign_context = {
-		"campaign_id": campaign_id,
-		"actor_id": actor_id,
-		"career_id": career_id,
-		"career_def_id": str(career_def_id),
-		"institution_id": str(institution_row.get("id", "")),
-		"institution_def_id": str(institution_def_id),
-		"database": database,
-		"catalog": _catalog,
-		"campaign_setup": _campaign_setup,
-		"rng": _rng,
-		"clock": _clock,
-		"era_def": era,
-		"career_def": career,
-		"institution_def": institution,
-		"career_name": career.display_name,
-	}
-	_state_chart.send_event(&"load_campaign")
+	if not _campaign_setup.ensure_era_actors(campaign_id, era.id):
+		push_error("The authored actors and lineage for this campaign could not be upgraded.")
+	else:
+		active_campaign_context = {
+			"campaign_id": campaign_id,
+			"actor_id": actor_id,
+			"career_id": career_id,
+			"career_def_id": str(career_def_id),
+			"institution_id": str(institution_row.get("id", "")),
+			"institution_def_id": str(institution_def_id),
+			"database": database,
+			"catalog": _catalog,
+			"campaign_setup": _campaign_setup,
+			"rng": _rng,
+			"clock": _clock,
+			"era_def": era,
+			"career_def": career,
+			"institution_def": institution,
+			"career_name": career.display_name,
+		}
+		_state_chart.send_event(&"load_campaign")
 
 
 func _open_pause_menu() -> void:

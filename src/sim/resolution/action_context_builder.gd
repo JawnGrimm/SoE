@@ -2,6 +2,7 @@ class_name ActionContextBuilder
 extends RefCounted
 
 var _database: CampaignDB
+var _grudge_ledger: GrudgeLedgerRepository
 var _catalog: ContentCatalog
 var _career_engine: CareerEngine
 var _clock: SimClock
@@ -20,6 +21,9 @@ func configure(
 	if database == null or catalog == null or career_engine == null or clock == null:
 		return false
 	_database = database
+	_grudge_ledger = database.get_grudge_ledger_repository() as GrudgeLedgerRepository
+	if _grudge_ledger == null:
+		return false
 	_catalog = catalog
 	_career_engine = career_engine
 	_clock = clock
@@ -205,6 +209,52 @@ func build_context(
 		if forgery_value is Dictionary:
 			var forgery_payload: Dictionary = forgery_value
 			context["last_forgery_exposed"] = _as_bool(forgery_payload.get("exposed", false))
+	var audit_heat: int = _grudge_ledger.get_cumulative_audit_heat(campaign_id)
+	context["audit_heat"] = audit_heat
+	context["cumulative_audit_heat"] = audit_heat
+	context["outstanding_grudge_count"] = _grudge_ledger.get_unresolved_grudge_count(campaign_id)
+	context["audit_heat_difficulty_modifier"] = _audit_heat_difficulty_modifier(era, audit_heat)
+	context["challenge_difficulty_modifier"] = context["audit_heat_difficulty_modifier"]
+	context["recent_grudge_weight"] = 0
+	context["grudge_eligible"] = false
+	return context
+
+
+func _audit_heat_difficulty_modifier(era: EraDef, audit_heat: int) -> int:
+	if era == null:
+		return 0
+	var curve_value: Variant = era.metadata.get("audit_heat_difficulty_curve", [])
+	if not curve_value is Array:
+		return 0
+	var modifier: int = 0
+	for point_value: Variant in curve_value:
+		if not point_value is Dictionary:
+			continue
+		var point: Dictionary = point_value
+		var minimum_heat: int = ActionValue.to_int(point.get("minimum_heat", -1))
+		if minimum_heat >= 0 and audit_heat >= minimum_heat:
+			modifier = maxi(modifier, ActionValue.to_int(point.get("modifier", 0)))
+	return maxi(0, modifier)
+
+
+func build_challenge_context(
+	campaign_id: String,
+	career_id: String,
+	era_id: StringName,
+	actor_id: String,
+	institution_id: String
+) -> Dictionary:
+	var context: Dictionary = build_context(
+		campaign_id, career_id, era_id, actor_id, institution_id
+	)
+	var difficulty_modifier: int = ActionValue.to_int(
+		context.get("challenge_difficulty_modifier", 0)
+	)
+	if difficulty_modifier > 0:
+		for context_key: Variant in context.keys():
+			var key: String = str(context_key)
+			if key.begins_with("skill_"):
+				context[key] = maxi(0, ActionValue.to_int(context[key]) - difficulty_modifier)
 	return context
 
 

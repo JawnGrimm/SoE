@@ -57,6 +57,8 @@ func test_real_era_1_content_group_loads_and_validates_completely() -> void:
 	assert_int(catalog.assignments.size()).is_equal(17)
 	assert_int(catalog.challenges.size()).is_equal(3)
 	assert_int(catalog.epics.size()).is_equal(1)
+	assert_int(catalog.actors.size()).is_equal(6)
+	assert_str(str(catalog.challenges[&"high_audit"].dynamic_narrative_template)).is_not_empty()
 	var era: EraDef = catalog.eras[&"uruk"]
 	assert_that(era.metadata["choice_markers"]).is_equal(["𒁹", "𒈫", "𒐈", "𒐉"])
 	var origins_value: Variant = era.metadata["origins"]
@@ -97,6 +99,12 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 		"created_at": "campaign_start"
 	}
 	assert_bool(setup.initialize_campaign(rng, clock, options)).is_true()
+	assert_bool(setup.ensure_era_actors("uruk-content-campaign", &"uruk")).is_true()
+	var authored_actor_rows: Array[Dictionary] = database.query(
+		"SELECT id FROM actors WHERE campaign_id = ? AND id LIKE ? ORDER BY id;",
+		["uruk-content-campaign", "uruk-content-campaign::%"]
+	)
+	assert_int(authored_actor_rows.size()).is_equal(6)
 	var era_rows: Array[Dictionary] = database.query(
 		"SELECT meta_value FROM schema_meta WHERE meta_key = ?;",
 		["campaign_era:uruk-content-campaign"]

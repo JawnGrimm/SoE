@@ -1,10 +1,11 @@
 class_name CampaignDB
 extends RefCounted
 
-const SCHEMA_VERSION: int = 1
+const SCHEMA_VERSION: int = 2
 
 var _connection: SQLite
 var _is_open: bool = false
+var _grudge_ledger_repository: GrudgeLedgerRepository
 
 
 func open_database(database_path: String = ":memory:") -> bool:
@@ -161,6 +162,8 @@ func initialize_schema() -> bool:
 			created_tick INTEGER NOT NULL CHECK(created_tick >= 0),
 			source_work_record_id TEXT,
 			era_id TEXT NOT NULL DEFAULT '',
+			petitioner_id TEXT NOT NULL DEFAULT '',
+			created_period INTEGER NOT NULL DEFAULT -1,
 			is_forged INTEGER NOT NULL DEFAULT 0 CHECK(is_forged IN (0, 1)),
 			forgery_payload_json TEXT NOT NULL DEFAULT '{}',
 			payload_json TEXT NOT NULL DEFAULT '{}',
@@ -173,6 +176,31 @@ func initialize_schema() -> bool:
 			FOREIGN KEY(source_work_record_id, campaign_id)
 				REFERENCES work_records(id, campaign_id)
 		);""",
+		"""CREATE TABLE IF NOT EXISTS grudge_ledger (
+			id TEXT PRIMARY KEY NOT NULL,
+			campaign_id TEXT NOT NULL,
+			work_record_id TEXT NOT NULL,
+			petitioner_id TEXT NOT NULL DEFAULT '',
+			institution_id TEXT NOT NULL DEFAULT '',
+			event_kind TEXT NOT NULL,
+			grudge_weight INTEGER NOT NULL CHECK(grudge_weight >= 0),
+			status TEXT NOT NULL DEFAULT 'outstanding'
+				CHECK(status IN ('outstanding', 'redressed')),
+			created_period INTEGER NOT NULL,
+			challenged_by_challenge_id TEXT NOT NULL DEFAULT '',
+			resolution_id TEXT NOT NULL DEFAULT '',
+			resolved_period INTEGER NOT NULL DEFAULT -1,
+			UNIQUE(campaign_id, work_record_id),
+			FOREIGN KEY(campaign_id) REFERENCES campaigns(id) ON DELETE CASCADE,
+			FOREIGN KEY(work_record_id, campaign_id)
+				REFERENCES work_records(id, campaign_id) ON DELETE CASCADE
+		);""",
+		"""CREATE INDEX IF NOT EXISTS idx_grudge_ledger_status_weight
+			ON grudge_ledger(campaign_id, status, grudge_weight DESC);""",
+		"""CREATE INDEX IF NOT EXISTS idx_grudge_ledger_petitioner
+			ON grudge_ledger(campaign_id, petitioner_id, status);""",
+		"""CREATE INDEX IF NOT EXISTS idx_grudge_ledger_institution
+			ON grudge_ledger(campaign_id, institution_id, status);""",
 		"""CREATE TABLE IF NOT EXISTS challenges (
 			id TEXT PRIMARY KEY NOT NULL,
 			campaign_id TEXT NOT NULL,
@@ -244,16 +272,51 @@ func initialize_schema() -> bool:
 			ON epics(source_challenge_id, campaign_id);""",
 		"""CREATE INDEX IF NOT EXISTS idx_epic_stages_order
 			ON epic_stages(epic_id, stage_order, campaign_id);""",
-		"INSERT OR IGNORE INTO schema_meta(meta_key, meta_value) VALUES ('schema_version', '1');",
 	]
 	for statement: String in statements:
 		if not execute(statement):
 			rollback_transaction()
 			return false
+	if not _migrate_schema_v2():
+		rollback_transaction()
+		return false
 	if not commit_transaction():
 		rollback_transaction()
 		return false
 	return true
+
+
+func _migrate_schema_v2() -> bool:
+	# V1 player saves receive exact work provenance columns without rewriting old
+	# history. Legacy rows retain created_period=-1 and are excluded from time windows.
+	var work_record_columns: Dictionary = {}
+	for column: Dictionary in query("PRAGMA table_info(work_records);"):
+		work_record_columns[str(column.get("name", ""))] = true
+	if (
+		not work_record_columns.has("petitioner_id")
+		and not execute(
+			"ALTER TABLE work_records ADD COLUMN petitioner_id TEXT NOT NULL DEFAULT '';"
+		)
+	):
+		return false
+	if (
+		not work_record_columns.has("created_period")
+		and not execute(
+			"ALTER TABLE work_records ADD COLUMN created_period INTEGER NOT NULL DEFAULT -1;"
+		)
+	):
+		return false
+	if not execute(
+		"""INSERT INTO schema_meta(meta_key, meta_value)
+		VALUES ('schema_version', ?)
+		ON CONFLICT(meta_key) DO UPDATE SET meta_value = excluded.meta_value;""",
+		[str(SCHEMA_VERSION)]
+	):
+		return false
+	return execute(
+		"UPDATE campaigns SET schema_version = ? WHERE schema_version < ?;",
+		[SCHEMA_VERSION, SCHEMA_VERSION]
+	)
 
 
 func create_campaign(campaign_id: String, created_at: String, rng_seed: int) -> bool:
@@ -306,6 +369,17 @@ func restore_simulation_state(campaign_id: String, rng: SimRng, clock: SimClock)
 	}
 	var clock_snapshot: Dictionary = {"tick": int(str(snapshot["clock_tick"]))}
 	return rng.load_state(rng_snapshot) and clock.load_state(clock_snapshot)
+
+
+func get_grudge_ledger_repository() -> GrudgeLedgerRepository:
+	if not is_open():
+		return null
+	if _grudge_ledger_repository == null:
+		var repository: GrudgeLedgerRepository = GrudgeLedgerRepository.new()
+		if not repository.configure(self):
+			return null
+		_grudge_ledger_repository = repository
+	return _grudge_ledger_repository
 
 
 func execute(sql: String, bindings: Array = []) -> bool:

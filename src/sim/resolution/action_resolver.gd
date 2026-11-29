@@ -9,6 +9,7 @@ const ACTION_LABELS: Dictionary = {
 }
 
 var _database: CampaignDB
+var _grudge_ledger: GrudgeLedgerRepository
 var _catalog: ContentCatalog
 var _rng: SimRng
 var _clock: SimClock
@@ -35,29 +36,41 @@ func configure(database: CampaignDB, catalog: ContentCatalog, rng: SimRng, clock
 	_catalog = catalog
 	_rng = rng
 	_clock = clock
+	return _configure_simulation_services()
+
+
+func _configure_simulation_services() -> bool:
+	_grudge_ledger = _database.get_grudge_ledger_repository() as GrudgeLedgerRepository
+	if _grudge_ledger == null:
+		return false
 	_career_engine = CareerEngine.new()
 	_world_engine = WorldEngine.new()
 	if not (
-		_career_engine.configure(database, catalog) and _world_engine.configure(database, catalog)
+		_career_engine.configure(_database, _catalog)
+		and _world_engine.configure(_database, _catalog)
 	):
 		return false
 	_skill_service = SkillAbilityService.new()
 	_inventory_service = InventoryService.new()
 	if not (
-		_skill_service.configure(database, catalog, _career_engine)
-		and _inventory_service.configure(database, catalog)
+		_skill_service.configure(_database, _catalog, _career_engine)
+		and _inventory_service.configure(_database, _catalog)
 	):
 		return false
+	return _configure_docket_services()
+
+
+func _configure_docket_services() -> bool:
 	_docket_service = DocketService.new()
-	if not _docket_service.configure(database, catalog, _career_engine):
+	if not _docket_service.configure(_database, _catalog, _career_engine):
 		return false
 	_context_builder = ActionContextBuilder.new()
 	if not _context_builder.configure(
-		database, catalog, _career_engine, clock, _skill_service, _inventory_service
+		_database, _catalog, _career_engine, _clock, _skill_service, _inventory_service
 	):
 		return false
 	_challenge_preview = ChallengePreviewService.new()
-	return _challenge_preview.configure(database, catalog, _career_engine, _context_builder)
+	return _challenge_preview.configure(_database, _catalog, _career_engine, _context_builder)
 
 
 func get_skill_ability_service() -> SkillAbilityService:
@@ -258,6 +271,10 @@ func preview_challenge_options(
 	return _challenge_preview.preview_options(
 		campaign_id, challenge_id, career_id, actor_id, era_id
 	)
+
+
+func get_challenge_encounter(campaign_id: String, challenge_id: String) -> Dictionary:
+	return _docket_service.get_challenge_encounter(campaign_id, challenge_id) if _ready() else {}
 
 
 func resolve_travel(command: ActionCommand) -> ResolutionResult:
@@ -570,6 +587,10 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			exposed = _rng.randf() < exposure_risk
 		var record_payload: Dictionary = payload.duplicate(true)
 		record_payload["exposed"] = exposed
+		var petitioner_id: String = str(assignment.metadata.get("petitioner_id", ""))
+		var petitioner_name: String = str(assignment.metadata.get("petitioner_name", ""))
+		record_payload["petitioner_id"] = petitioner_id
+		record_payload["petitioner_name"] = petitioner_name
 		var record: Dictionary = {
 			"campaign_id": campaign_id,
 			"actor_id": command.actor_id,
@@ -586,6 +607,8 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			"consequences": effects,
 			"record_id": record_id,
 			"era_id": str(era_id),
+			"petitioner_id": petitioner_id,
+			"created_period": ActionValue.to_int(failure_context.get("clock_period", 0)),
 		}
 		if not _career_engine.append_work_record(record):
 			failure_code = &"record_failed"
@@ -705,7 +728,7 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 			failure_code = &"option_missing"
 			failure_message = "Resolution option is not defined."
 			break
-		var context: Dictionary = _context_builder.build_context(
+		var context: Dictionary = _context_builder.build_challenge_context(
 			campaign_id, career_id, era_id, command.actor_id, institution_id
 		)
 		var condition_expr: String = str(selected_option.get("condition_expr", ""))
@@ -730,6 +753,23 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 			failure_code = &"effect_failed"
 			failure_message = "Challenge effects could not be applied."
 			break
+		if ActionValue.to_bool(challenge_effects.get("redress_grudge", false)):
+			var encounter_value: Variant = challenge_payload.get("encounter", {})
+			var encounter: Dictionary = encounter_value if encounter_value is Dictionary else {}
+			var grudge_id: String = str(encounter.get("grudge_id", ""))
+			var resolution_id: String = "%s:%s" % [challenge_id, option_id]
+			if (
+				grudge_id.is_empty()
+				or not _grudge_ledger.mark_grudge_redressed(
+					campaign_id,
+					grudge_id,
+					resolution_id,
+					ActionValue.to_int(context.get("clock_period", 0))
+				)
+			):
+				failure_code = &"grudge_redress_failed"
+				failure_message = "The grievance could not be marked as redressed."
+				break
 		var ability_effects: Dictionary = _skill_service.get_armed_effects(campaign_id, career_id)
 		if (
 			not ability_effects.is_empty()

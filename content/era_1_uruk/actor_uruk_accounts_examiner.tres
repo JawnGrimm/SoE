@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ActorDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://src/data/actor_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"uruk_accounts_examiner"
+display_name = "Lugal-kisal, City Accounts Examiner"
+era_ids = Array[StringName]([&"uruk"])
+actor_kind = "person"
+lineage_id = &"city_accounts_office"
+lineage_name = "City Accounts Office"
+lineage_type = "household"
+role_keys = Array[StringName]([&"auditor", &"institutional_examiner"])
