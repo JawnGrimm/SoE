@@ -184,7 +184,12 @@ func transfer_heirlooms(
 		return false
 	var source: Dictionary = get_inventory(campaign_id, predecessor_career_id)
 	var destination: Dictionary = get_inventory(campaign_id, descendant_career_id)
-	if source.is_empty() or destination.is_empty():
+	if source.is_empty():
+		if owns_transaction and not _database.commit_transaction():
+			_database.rollback_transaction()
+			return false
+		return true
+	if destination.is_empty():
 		if owns_transaction:
 			_database.rollback_transaction()
 		return false
