@@ -462,24 +462,30 @@ func test_work_record_period_uses_campaign_period_not_sim_clock_tick() -> void:
 	assert_bool(database._set_campaign_period(campaign_id, 6)).is_true()
 	var engine: CareerEngine = CareerEngine.new()
 	assert_bool(engine.configure(database, catalog)).is_true()
-	assert_bool(
-		engine.append_work_record(
-			{
-				"record_id": "period-display-regression",
-				"campaign_id": campaign_id,
-				"actor_id": str(context["actor_id"]),
-				"institution_id": str(context["institution_id"]),
-				"document_type": "ledger",
-				"subject": "Period label regression",
-				"outcome": "entered",
-				"consequence": "Display uses the campaign period.",
-				"created_tick": 24,
-				"created_period": 6,
-				"payload": {},
-				"consequences": {},
-			}
+	(
+		assert_bool(
+			(
+				engine
+				. append_work_record(
+					{
+						"record_id": "period-display-regression",
+						"campaign_id": campaign_id,
+						"actor_id": str(context["actor_id"]),
+						"institution_id": str(context["institution_id"]),
+						"document_type": "ledger",
+						"subject": "Period label regression",
+						"outcome": "entered",
+						"consequence": "Display uses the campaign period.",
+						"created_tick": 24,
+						"created_period": 6,
+						"payload": {},
+						"consequences": {},
+					}
+				)
+			)
 		)
-	).is_true()
+		. is_true()
+	)
 	var desk: StorehouseDeskPresenter = _instantiate_desk()
 	add_child(desk)
 	await get_tree().process_frame
@@ -508,9 +514,9 @@ func test_skills_toggle_label_matches_panel_visibility_and_desk_teardown_has_no_
 	assert_str(desk._map_toggle_button.text).is_equal("Show Map")
 	assert_str(desk._inventory_toggle_button.text).is_equal("Show Satchel")
 	assert_str(desk._bazaar_toggle_button.text).is_equal("Show Bazaar")
-	var dynasty_button: Button = desk.get_node(
-		"Scroll/Margin/Page/Header/DrawerGroup/DynastyLedgerButton"
-	) as Button
+	var dynasty_button: Button = (
+		desk.get_node("Scroll/Margin/Page/Header/DrawerGroup/DynastyLedgerButton") as Button
+	)
 	assert_str(dynasty_button.text).is_equal("Dynasty Ledger")
 	desk._map_toggle_button.pressed.emit()
 	assert_bool(desk._map_view.visible).is_true()
