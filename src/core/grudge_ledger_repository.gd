@@ -91,7 +91,8 @@ func get_unresolved_grudges(
 
 func get_unresolved_grudge_count(campaign_id: String) -> int:
 	var rows: Array[Dictionary] = _database.query(
-		"SELECT COUNT(*) AS count FROM grudge_ledger WHERE campaign_id = ? AND status = 'outstanding';",
+		"""SELECT COUNT(*) AS count FROM grudge_ledger
+		WHERE campaign_id = ? AND status = 'outstanding';""",
 		[campaign_id]
 	)
 	return ActionValue.to_int(rows[0].get("count", 0)) if not rows.is_empty() else 0
@@ -103,15 +104,20 @@ func link_grudge_to_challenge(
 	if campaign_id.is_empty() or grudge_id.is_empty() or challenge_id.is_empty():
 		return false
 	if not _database.execute(
-		"UPDATE grudge_ledger SET challenged_by_challenge_id = ? WHERE campaign_id = ? AND id = ?;",
+		"""UPDATE grudge_ledger SET challenged_by_challenge_id = ?
+		WHERE campaign_id = ? AND id = ?;""",
 		[challenge_id, campaign_id, grudge_id]
 	):
 		return false
 	var rows: Array[Dictionary] = _database.query(
-		"SELECT challenged_by_challenge_id FROM grudge_ledger WHERE campaign_id = ? AND id = ?;",
+		"""SELECT challenged_by_challenge_id FROM grudge_ledger
+		WHERE campaign_id = ? AND id = ?;""",
 		[campaign_id, grudge_id]
 	)
-	return not rows.is_empty() and str(rows[0].get("challenged_by_challenge_id", "")) == challenge_id
+	return (
+		not rows.is_empty()
+		and str(rows[0].get("challenged_by_challenge_id", "")) == challenge_id
+	)
 
 
 func mark_grudge_redressed(
