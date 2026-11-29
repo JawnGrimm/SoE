@@ -4,7 +4,7 @@ extends GdUnitTestSuite
 func _load_catalog() -> ContentCatalog:
 	var catalog: ContentCatalog = ContentCatalog.new()
 	assert_bool(catalog.load_from_group_path("res://content/content_group.tres")).is_true()
-	assert_int(ContentValidator.new().validate(catalog).size()).is_equal(0)
+	assert_ActionValue.to_int(ContentValidator.new().validate(catalog).size()).is_equal(0)
 	return catalog
 
 
@@ -130,35 +130,35 @@ func test_three_generation_cascade_preserves_period_world_and_moves_heirlooms() 
 	var gen2_career: String = _spawn_named_generation(
 		database, world_engine, campaign_id, gen1_actor, gen2_actor, "Scribe II"
 	)
-	assert_int(database._get_campaign_period(campaign_id)).is_equal(9)
-	assert_int(
+	assert_ActionValue.to_int(database._get_campaign_period(campaign_id)).is_equal(9)
+	assert_ActionValue.to_int(
 		inventory_service.item_count(campaign_id, gen1_career, &"official_storehouse_seal")
 	).is_equal(0)
-	assert_int(
+	assert_ActionValue.to_int(
 		inventory_service.item_count(campaign_id, gen2_career, &"official_storehouse_seal")
 	).is_equal(1)
-	assert_int(
+	assert_ActionValue.to_int(
 		inventory_service.item_count(campaign_id, gen2_career, &"reed_stylus_sharpened")
 	).is_equal(1)
 	var gen2_state: Dictionary = career_engine.get_career(campaign_id, gen2_career)
-	assert_int(ActionValue.to_int(gen2_state.get("rank_value", -1))).is_equal(0)
-	assert_int(ActionValue.to_int(gen2_state.get("career_xp", -1))).is_equal(0)
+	assert_ActionValue.to_int(ActionValue.to_ActionValue.to_int(gen2_state.get("rank_value", -1))).is_equal(0)
+	assert_ActionValue.to_int(ActionValue.to_ActionValue.to_int(gen2_state.get("career_xp", -1))).is_equal(0)
 	var gen2_career_state: Dictionary = gen2_state.get("career_state", {})
-	assert_int(ActionValue.to_int(gen2_career_state.get("docket_period", -1))).is_equal(9)
+	assert_ActionValue.to_int(ActionValue.to_ActionValue.to_int(gen2_career_state.get("docket_period", -1))).is_equal(9)
 	assert_dict(gen2_career_state.get("docket_history", {})).is_empty()
 	var skill_state: Dictionary = gen2_career_state.get("skill_ability", {})
 	var tree_data: Dictionary = skill_state.get("tree_data", {})
 	assert_dict(tree_data.get("ranks", {})).is_empty()
-	assert_int(
-		int(
+	assert_ActionValue.to_int(
+		ActionValue.to_int(
 			database.query(
 				"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ?;",
 				[campaign_id]
 			)[0].get("count", 0)
 		)
 	).is_equal(1)
-	assert_int(
-		int(
+	assert_ActionValue.to_int(
+		ActionValue.to_int(
 			database.query(
 				"SELECT COUNT(*) AS count FROM epics WHERE campaign_id = ? AND outcome = 'active';",
 				[campaign_id]
@@ -172,12 +172,12 @@ func test_three_generation_cascade_preserves_period_world_and_moves_heirlooms() 
 	var gen3_career: String = _spawn_named_generation(
 		database, world_engine, campaign_id, gen2_actor, gen3_actor, "Scribe III"
 	)
-	assert_int(database._get_campaign_period(campaign_id)).is_equal(13)
+	assert_ActionValue.to_int(database._get_campaign_period(campaign_id)).is_equal(13)
 	assert_bool(database._set_campaign_period(campaign_id, 12)).is_false()
-	assert_int(
+	assert_ActionValue.to_int(
 		inventory_service.item_count(campaign_id, gen2_career, &"official_storehouse_seal")
 	).is_equal(0)
-	assert_int(
+	assert_ActionValue.to_int(
 		inventory_service.item_count(campaign_id, gen3_career, &"official_storehouse_seal")
 	).is_equal(1)
 	var gen3_actor_rows: Array[Dictionary] = database.query(
@@ -187,9 +187,9 @@ func test_three_generation_cascade_preserves_period_world_and_moves_heirlooms() 
 	var gen3_payload: Dictionary = JSON.parse_string(
 		str(gen3_actor_rows[0].get("actor_payload_json", "{}"))
 	)
-	assert_int(ActionValue.to_int(gen3_payload.get("generation_index", 0))).is_equal(3)
-	assert_int(
-		int(
+	assert_ActionValue.to_int(ActionValue.to_ActionValue.to_int(gen3_payload.get("generation_index", 0))).is_equal(3)
+	assert_ActionValue.to_int(
+		ActionValue.to_int(
 			database.query(
 				"SELECT COUNT(*) AS count FROM careers WHERE campaign_id = ?;",
 				[campaign_id]
@@ -226,7 +226,7 @@ func test_save_reload_mid_succession_and_after_descendant_activation() -> void:
 	var active: Dictionary = database.get_active_career(campaign_id)
 	assert_str(str(active.get("actor_id", ""))).is_equal(gen1_actor)
 	assert_str(str(active.get("career_id", ""))).is_equal(gen1_career)
-	assert_int(database._get_campaign_period(campaign_id)).is_equal(6)
+	assert_ActionValue.to_int(database._get_campaign_period(campaign_id)).is_equal(6)
 	world_engine = WorldEngine.new()
 	assert_bool(world_engine.configure(database, catalog)).is_true()
 	var gen2_actor: String = "scribe_g2_" + campaign_id
@@ -241,16 +241,16 @@ func test_save_reload_mid_succession_and_after_descendant_activation() -> void:
 	active = database.get_active_career(campaign_id)
 	assert_str(str(active.get("actor_id", ""))).is_equal(gen2_actor)
 	assert_str(str(active.get("career_id", ""))).is_equal(gen2_career)
-	assert_int(database._get_campaign_period(campaign_id)).is_equal(6)
+	assert_ActionValue.to_int(database._get_campaign_period(campaign_id)).is_equal(6)
 	var reloaded_inventory: InventoryService = InventoryService.new()
 	assert_bool(reloaded_inventory.configure(database, catalog)).is_true()
-	assert_int(
+	assert_ActionValue.to_int(
 		reloaded_inventory.item_count(campaign_id, gen2_career, &"official_storehouse_seal")
 	).is_equal(1)
 	var restored_rng: SimRng = SimRng.new()
 	var restored_clock: SimClock = SimClock.new()
 	assert_bool(database.restore_simulation_state(campaign_id, restored_rng, restored_clock)).is_true()
-	assert_int(restored_clock.tick).is_equal(24)
+	assert_ActionValue.to_int(restored_clock.tick).is_equal(24)
 	assert_bool(manager.close_database()).is_true()
 	assert_bool(manager.delete_save(campaign_id)).is_true()
 
@@ -332,5 +332,5 @@ func test_retirement_is_authored_and_desk_reentry_refreshes_generation() -> void
 	desk.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
+	assert_ActionValue.to_int(Node.get_orphan_node_ids().size()).is_equal(0)
 	assert_bool(database.close_database()).is_true()
