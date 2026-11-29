@@ -4,6 +4,9 @@ extends GdUnitTestSuite
 func test_recent_grievance_creates_one_personalized_encounter_and_heat_is_idempotent() -> void:
 	var setup: Dictionary = _create_fixture(2, false)
 	var database: CampaignDB = setup["database"]
+	var ledger: GrudgeLedgerRepository = (
+		database.get_grudge_ledger_repository() as GrudgeLedgerRepository
+	)
 	var engine: GrudgeEngine = setup["engine"]
 	var challenge: ChallengeDef = setup["challenge"]
 	var first: Dictionary = engine.prepare_encounter(
@@ -11,7 +14,7 @@ func test_recent_grievance_creates_one_personalized_encounter_and_heat_is_idempo
 	)
 	assert_bool(first.get("eligible", false)).is_true()
 	assert_int(int(first.get("recent_grudge_weight", 0))).is_equal(7)
-	assert_int(database.get_cumulative_audit_heat("grudge-campaign")).is_equal(7)
+	assert_int(ledger.get_cumulative_audit_heat("grudge-campaign")).is_equal(7)
 	var encounter: Dictionary = first["encounter"]
 	assert_str(str(encounter.get("auditor_name", ""))).is_equal("Lugal-kisal, City Accounts Examiner")
 	assert_str(str(encounter.get("petitioner_name", ""))).is_equal("Naram, Storehouse Measurer")
@@ -24,9 +27,9 @@ func test_recent_grievance_creates_one_personalized_encounter_and_heat_is_idempo
 	)
 	assert_bool(second.get("eligible", false)).is_true()
 	assert_int(database.get_cumulative_audit_heat("grudge-campaign")).is_equal(7)
-	assert_int(database.get_unresolved_grudge_count("grudge-campaign")).is_equal(1)
+	assert_int(ledger.get_unresolved_grudge_count("grudge-campaign")).is_equal(1)
 	assert_bool(
-		database.link_grudge_to_challenge(
+		ledger.link_grudge_to_challenge(
 			"grudge-campaign", str(encounter.get("grudge_id", "")), "audit-challenge-1"
 		)
 	).is_true()
@@ -41,6 +44,9 @@ func test_recent_grievance_creates_one_personalized_encounter_and_heat_is_idempo
 func test_authored_family_tree_is_required_for_nephew_relationship() -> void:
 	var setup: Dictionary = _create_fixture(2, true)
 	var database: CampaignDB = setup["database"]
+	var ledger: GrudgeLedgerRepository = (
+		database.get_grudge_ledger_repository() as GrudgeLedgerRepository
+	)
 	var engine: GrudgeEngine = setup["engine"]
 	var challenge: ChallengeDef = setup["challenge"]
 	var result: Dictionary = engine.prepare_encounter(
@@ -77,7 +83,7 @@ func test_restitution_redresses_grievance_without_erasing_cumulative_heat() -> v
 	)
 	var encounter: Dictionary = result["encounter"]
 	assert_bool(
-		database.mark_grudge_redressed(
+		ledger.mark_grudge_redressed(
 			"grudge-campaign",
 			str(encounter.get("grudge_id", "")),
 			"high-audit:restitution",
