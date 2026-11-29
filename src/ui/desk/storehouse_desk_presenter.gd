@@ -254,7 +254,7 @@ func _on_skills_toggle_pressed() -> void:
 		var campaign_id: String = str(_context["campaign_id"])
 		var actor_id: String = str(_context["actor_id"])
 		var current_location_id: String = _database._get_current_location(campaign_id, actor_id)
-		_map_view.configure(_era, current_location_id, _database._get_route_overrides(campaign_id))
+		_map_view.configure(_era, current_location_id, _route_overrides_with_inventory(campaign_id))
 
 
 func _on_inventory_toggle_pressed() -> void:
