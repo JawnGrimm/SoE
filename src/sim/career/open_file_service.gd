@@ -298,9 +298,7 @@ func _record_expired_file(
 	var assignment_id: StringName = StringName(str(file.get("assignment_id", "")))
 	var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
 	var subject: String = assignment.display_name if assignment != null else str(assignment_id)
-	var record_id: String = (
-		"neglect-%s" % str(file.get("file_id", assignment_id)).replace(":", "-")
-	)
+	var record_id: String = "neglect-%s" % str(file.get("file_id", assignment_id)).replace(":", "-")
 	var petitioner_id: String = (
 		str(assignment.metadata.get("petitioner_id", "")) if assignment != null else ""
 	)
@@ -337,17 +335,20 @@ func _record_expired_file(
 	}
 	if not _career_engine.append_work_record(record):
 		return false
-	return _grudge_ledger.register_grudge(
-		{
-			"id": "grudge-%s" % record_id,
-			"campaign_id": campaign_id,
-			"work_record_id": record_id,
-			"petitioner_id": petitioner_id,
-			"institution_id": str(context.get("institution_id", "")),
-			"event_kind": "open_file_negligence",
-			"grudge_weight": 1,
-			"created_period": period,
-		}
+	return (
+		_grudge_ledger
+		. register_grudge(
+			{
+				"id": "grudge-%s" % record_id,
+				"campaign_id": campaign_id,
+				"work_record_id": record_id,
+				"petitioner_id": petitioner_id,
+				"institution_id": str(context.get("institution_id", "")),
+				"event_kind": "open_file_negligence",
+				"grudge_weight": 1,
+				"created_period": period,
+			}
+		)
 	)
 
 
