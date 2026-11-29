@@ -3,6 +3,7 @@ extends Card
 
 @onready var _face: PanelContainer = %Face
 @onready var _title_label: Label = %Title
+@onready var _size_badge: Label = %SizeBadge
 @onready var _subtitle_label: Label = %Subtitle
 @onready var _body_label: Label = %Body
 @onready var _footer_label: Label = %Footer
@@ -15,7 +16,7 @@ func _card_ready() -> void:
 		layout.hide()
 		set_card_size()
 	self_modulate = Color.WHITE
-	for label: Label in [_title_label, _subtitle_label, _body_label, _footer_label]:
+	for label: Label in [_size_badge, _title_label, _subtitle_label, _body_label, _footer_label]:
 		label.add_theme_color_override("font_color", Color("#1E1610"))
 		label.add_theme_color_override("font_hover_color", Color("#1E1610"))
 		label.add_theme_color_override("font_pressed_color", Color("#1E1610"))
@@ -39,12 +40,22 @@ func _refresh_face() -> void:
 		_subtitle_label.text = ""
 		_body_label.text = ""
 		_footer_label.text = ""
+		_size_badge.text = ""
+		_size_badge.hide()
 		return
 	var data: DocketCardData = data_value
 	_title_label.text = data.title
 	_subtitle_label.text = data.subtitle
 	_body_label.text = data.body
 	_footer_label.text = data.footer
+	_size_badge.visible = data.kind == &"assignment"
+	match data.assignment_size:
+		&"errand":
+			_size_badge.text = "Errand"
+		&"commission":
+			_size_badge.text = "Commission"
+		_:
+			_size_badge.text = "Slip"
 	var style: StyleBoxFlat = StyleBoxFlat.new()
 	match data.kind:
 		&"assignment":
