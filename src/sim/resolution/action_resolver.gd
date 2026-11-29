@@ -274,11 +274,7 @@ func preview_challenge_options(
 
 
 func get_challenge_encounter(campaign_id: String, challenge_id: String) -> Dictionary:
-	return (
-		_docket_service.get_challenge_encounter(campaign_id, challenge_id)
-		if _ready()
-		else {}
-	)
+	return _docket_service.get_challenge_encounter(campaign_id, challenge_id) if _ready() else {}
 
 
 func resolve_travel(command: ActionCommand) -> ResolutionResult:
@@ -762,11 +758,14 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 			var encounter: Dictionary = encounter_value if encounter_value is Dictionary else {}
 			var grudge_id: String = str(encounter.get("grudge_id", ""))
 			var resolution_id: String = "%s:%s" % [challenge_id, option_id]
-			if grudge_id.is_empty() or not _grudge_ledger.mark_grudge_redressed(
-				campaign_id,
-				grudge_id,
-				resolution_id,
-				ActionValue.to_int(context.get("clock_period", 0))
+			if (
+				grudge_id.is_empty()
+				or not _grudge_ledger.mark_grudge_redressed(
+					campaign_id,
+					grudge_id,
+					resolution_id,
+					ActionValue.to_int(context.get("clock_period", 0))
+				)
 			):
 				failure_code = &"grudge_redress_failed"
 				failure_message = "The grievance could not be marked as redressed."
