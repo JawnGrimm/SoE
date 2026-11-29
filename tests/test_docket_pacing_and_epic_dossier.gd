@@ -155,7 +155,9 @@ func test_challenges_wait_for_sustained_paper_trails_and_pattern_counts() -> voi
 	var career_id: String = str(setup["career_id"])
 	var institution_id: String = str(setup["institution_id"])
 	for index: int in range(6):
-		var tags: Array[String] = ["cooked_books"] if index < 3 else []
+		var tags: Array[String] = []
+		if index < 3:
+			tags.append("cooked_books")
 		var action_type: String = "forge" if index < 2 else "stamp"
 		_append_record(career_engine, campaign_id, actor_id, index, action_type, tags)
 	var clock: SimClock = SimClock.new()
@@ -217,7 +219,9 @@ func test_wharf_challenge_requires_seven_assignments_and_repeated_heat() -> void
 	var institution_id: String = str(setup["institution_id"])
 	var world_engine: WorldEngine = setup["world_engine"]
 	for index: int in range(7):
-		var tags: Array[String] = ["underworld_heat"] if index < 2 else []
+		var tags: Array[String] = []
+		if index < 2:
+			tags.append("underworld_heat")
 		_append_record(career_engine, campaign_id, actor_id, index, "stamp", tags)
 	var builder: ActionContextBuilder = ActionContextBuilder.new()
 	assert_bool(builder.configure(database, catalog, career_engine, SimClock.new())).is_true()
