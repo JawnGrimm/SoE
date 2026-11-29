@@ -10,5 +10,5 @@ description = "A measured ration of beer for the road or the end of a difficult 
 item_kind = &"supply"
 max_stack = 10
 equip_slot = &""
-metadata = {"bazaar_price":3,"supply_type":"beer"}
+metadata = {"bazaar_price":2,"supply_type":"beer"}
 passive_modifiers = {}
