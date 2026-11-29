@@ -588,7 +588,7 @@ func test_open_file_dialogue_teardown_leaves_no_orphan_nodes() -> void:
 	var database := CampaignDB.new()
 	assert_bool(database.open_database(":memory:")).is_true()
 	var context: Dictionary = _create_campaign(database, "nabu-dialogue-teardown")
-	var desk_scene: PackedScene = load("res://src/ui/desk/storehouse_desk.tscn") as PackedScene
+	var desk_scene: PackedScene = DESK_SCENE
 	assert_object(desk_scene).is_not_null()
 	var desk := desk_scene.instantiate() as StorehouseDeskPresenter
 	add_child(desk)
