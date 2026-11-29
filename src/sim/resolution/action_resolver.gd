@@ -450,16 +450,19 @@ func _build_skill_checks(required_skills: Dictionary, context: Dictionary) -> Ar
 			status = "— Need %d more" % shortfall
 		else:
 			status = "— Invalid requirement"
-		checks.append(
-			{
-				"key": key,
-				"label": label,
-				"current": current,
-				"required": required,
-				"passed": passed,
-				"shortfall": shortfall,
-				"text": "[%s %d %s]" % [label, required, status],
-			}
+		(
+			checks
+			. append(
+				{
+					"key": key,
+					"label": label,
+					"current": current,
+					"required": required,
+					"passed": passed,
+					"shortfall": shortfall,
+					"text": "[%s %d %s]" % [label, required, status],
+				}
+			)
 		)
 	return checks
 
@@ -483,13 +486,18 @@ func _ability_preview(context: Dictionary) -> Dictionary:
 	for key: Variant in skill_bonus:
 		var amount: int = ActionValue.to_int(skill_bonus[key])
 		if amount != 0:
-			effects.append(
-				"%s%s %s"
-				% [
-					"+" if amount > 0 else "",
-					str(amount),
-					str(key).replace("_", " ").capitalize(),
-				]
+			(
+				effects
+				. append(
+					(
+						"%s%s %s"
+						% [
+							"+" if amount > 0 else "",
+							str(amount),
+							str(key).replace("_", " ").capitalize(),
+						]
+					)
+				)
 			)
 	var exposure: float = (
 		ability.exposure_risk_delta
@@ -497,19 +505,18 @@ func _ability_preview(context: Dictionary) -> Dictionary:
 	)
 	if exposure != 0.0:
 		effects.append(
-			"%s%d%% Exposure Risk"
-			% ["−" if exposure < 0.0 else "+", roundi(absf(exposure) * 100.0)]
+			(
+				"%s%d%% Exposure Risk"
+				% ["−" if exposure < 0.0 else "+", roundi(absf(exposure) * 100.0)]
+			)
 		)
 	if not ability.unlocks_action_tag.is_empty():
 		effects.append("Enables %s action" % str(ability.unlocks_action_tag).replace("_", " "))
 	return {
 		"id": str(ability.id),
 		"name": ability.display_name,
-		"summary": (
-			" · ".join(effects)
-			if not effects.is_empty()
-			else str(ability.effect_kind).capitalize()
-		),
+		"summary":
+		" · ".join(effects) if not effects.is_empty() else str(ability.effect_kind).capitalize(),
 		"effect_kind": str(ability.effect_kind),
 	}
 
@@ -1007,14 +1014,15 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 				failure_message = "Challenge skill requirement is invalid."
 				break
 			var skill_name: String = str(skill_key)
-			var current_skill: int = ActionValue.to_int(
-				context.get("skill_%s" % skill_name, 0)
-			)
+			var current_skill: int = ActionValue.to_int(context.get("skill_%s" % skill_name, 0))
 			if current_skill < ActionValue.to_int(required_value):
 				failure_code = &"skill_check_failed"
 				failure_message = (
 					"Required skill level not met: %s %d."
-					% [skill_name.replace("_", " ").capitalize(), ActionValue.to_int(required_value)]
+					% [
+						skill_name.replace("_", " ").capitalize(),
+						ActionValue.to_int(required_value)
+					]
 				)
 				break
 		if not failure_code.is_empty():
