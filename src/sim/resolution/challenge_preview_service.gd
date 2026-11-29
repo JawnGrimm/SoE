@@ -102,16 +102,8 @@ func preview_options(
 										ActionValue.to_bool(condition.get("ok", false))
 										and ActionValue.to_bool(condition.get("value", false))
 									)
-									if not condition_expr.is_empty():
-										var condition: Dictionary = _evaluator.evaluate_boolean(
-											condition_expr, context
-										)
-										available = (
-											ActionValue.to_bool(condition.get("ok", false))
-											and ActionValue.to_bool(condition.get("value", false))
-										)
-										if not available:
-											reason = ("The conditions for this resolution are not met.")
+								if not available and reason.is_empty():
+									reason = "The conditions for this resolution are not met."
 								var effects_value: Variant = option.get("effects", {})
 								var effects: Dictionary = (
 									effects_value if effects_value is Dictionary else {}
