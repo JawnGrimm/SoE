@@ -1066,8 +1066,6 @@ func _record_broken_curfew(
 	return _career_engine.append_work_record(record)
 
 
-# gdlint: disable=max-returns
-# gdlint: disable=max-returns
 func resolve_marshland_encounter(
 	campaign_id: String,
 	career_id: String,
@@ -1076,144 +1074,138 @@ func resolve_marshland_encounter(
 	institution_id: String,
 	choice_id: String
 ) -> bool:
-	if not _ready() or campaign_id.is_empty() or career_id.is_empty() or actor_id.is_empty():
-		return false
-	if not _campaign_era_matches(campaign_id, era_id):
-		return false
-	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
-	if career.is_empty() or str(career.get("actor_id", "")) != actor_id:
-		return false
-	var current_location: String = _database._get_current_location(campaign_id, actor_id)
-	if current_location not in ["outer_village", "marsh_reed_post"]:
-		return false
-	var period: int = _database._get_campaign_period(campaign_id)
-	var career_state: Dictionary = ActionValue.to_dictionary(career.get("career_state", {}))
-	if ActionValue.to_int(career_state.get("last_marshland_encounter_period", -1)) == period:
-		return false
-	if choice_id not in ["authority", "pay_toll", "surrender_ration", "retreat"]:
-		return false
-	var context: Dictionary = _context_builder.build_context(
-		campaign_id, career_id, era_id, actor_id, institution_id
-	)
-	var authority: bool = _context_builder.has_marshland_authority(context)
-	if choice_id == "authority" and not authority:
-		return false
-	if choice_id == "pay_toll" and (
-		authority or _inventory_service.item_count(campaign_id, career_id, &"silver_shekel") < 1
-	):
-		return false
-	if choice_id == "surrender_ration" and (
-		authority or _inventory_service.item_count(campaign_id, career_id, &"barley_rations") < 1
-	):
-		return false
-	var snapshot: Dictionary = _snapshot()
-	if not _database.begin_transaction():
-		return false
-	var outcome: String = "held the crossing by authority"
-	var action_type: String = "authority"
-	var consequence: String = (
-		"Iddin-Sin and his brothers accepted the scribe's standing and cleared the crossing."
-	)
-	var record_tags: Array[String] = ["marshland_authority_shown"]
-	var beneficiary_id: String = ""
-	var victim_id: String = ""
-	var retreat: bool = false
-	if choice_id == "pay_toll":
-		if not _inventory_service.consume_item(
-			campaign_id, career_id, &"silver_shekel", 1, true
-		):
-			_database.rollback_transaction()
-			_restore(snapshot)
-			return false
-		outcome = "paid a marshland toll"
-		action_type = "pay_toll"
-		consequence = "The barefoot junior clerk surrendered a silver shekel to cross the marsh path."
-		record_tags = ["marshland_toll_paid", "underworld_heat"]
-		beneficiary_id = "iddin_sin"
-		victim_id = actor_id
-	elif choice_id == "surrender_ration":
-		if not _inventory_service.consume_item(
-			campaign_id, career_id, &"barley_rations", 1, true
-		):
-			_database.rollback_transaction()
-			_restore(snapshot)
-			return false
-		outcome = "surrendered a ration"
-		action_type = "surrender_ration"
-		consequence = "The scribe surrendered a ration rather than risk a fight on the muddy path."
-		record_tags = ["marshland_toll_paid", "rations_lost", "underworld_heat"]
-		beneficiary_id = "iddin_sin"
-		victim_id = actor_id
-	elif choice_id == "retreat":
-		outcome = "retreated to the city gate"
-		action_type = "retreat"
-		consequence = (
-			"The scribe left the marsh crossing without paying or trying to "
-			+ "intimidate the brothers."
+	var succeeded: bool = false
+	var transaction_started: bool = false
+	var committed: bool = false
+	var snapshot: Dictionary = {}
+	while true:
+		if not _ready() or campaign_id.is_empty() or career_id.is_empty() or actor_id.is_empty():
+			break
+		if not _campaign_era_matches(campaign_id, era_id):
+			break
+		var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
+		if career.is_empty() or str(career.get("actor_id", "")) != actor_id:
+			break
+		var current_location: String = _database._get_current_location(campaign_id, actor_id)
+		if current_location not in ["outer_village", "marsh_reed_post"]:
+			break
+		var period: int = _database._get_campaign_period(campaign_id)
+		var career_state: Dictionary = ActionValue.to_dictionary(career.get("career_state", {}))
+		if ActionValue.to_int(career_state.get("last_marshland_encounter_period", -1)) == period:
+			break
+		if choice_id not in ["authority", "pay_toll", "surrender_ration", "retreat"]:
+			break
+		var context: Dictionary = _context_builder.build_context(
+			campaign_id, career_id, era_id, actor_id, institution_id
 		)
-		record_tags = ["marshland_retreat"]
-		victim_id = actor_id
-		retreat = true
-	career = _career_engine.get_career(campaign_id, career_id)
-	if career.is_empty():
+		var authority: bool = _context_builder.has_marshland_authority(context)
+		if choice_id == "authority" and not authority:
+			break
+		if choice_id == "pay_toll" and (
+			authority or _inventory_service.item_count(campaign_id, career_id, &"silver_shekel") < 1
+		):
+			break
+		if choice_id == "surrender_ration" and (
+			authority or _inventory_service.item_count(campaign_id, career_id, &"barley_rations") < 1
+		):
+			break
+		snapshot = _snapshot()
+		if not _database.begin_transaction():
+			break
+		transaction_started = true
+		var outcome: String = "held the crossing by authority"
+		var action_type: String = "authority"
+		var consequence: String = (
+			"Iddin-Sin and his brothers accepted the scribe's standing and cleared the crossing."
+		)
+		var record_tags: Array[String] = ["marshland_authority_shown"]
+		var beneficiary_id: String = ""
+		var victim_id: String = ""
+		var retreat: bool = false
+		if choice_id == "pay_toll":
+			if not _inventory_service.consume_item(
+				campaign_id, career_id, &"silver_shekel", 1, true
+			):
+				break
+			outcome = "paid a marshland toll"
+			action_type = "pay_toll"
+			consequence = "The barefoot junior clerk surrendered a silver shekel to cross the marsh path."
+			record_tags = ["marshland_toll_paid", "underworld_heat"]
+			beneficiary_id = "iddin_sin"
+			victim_id = actor_id
+		elif choice_id == "surrender_ration":
+			if not _inventory_service.consume_item(
+				campaign_id, career_id, &"barley_rations", 1, true
+			):
+				break
+			outcome = "surrendered a ration"
+			action_type = "surrender_ration"
+			consequence = "The scribe surrendered a ration rather than risk a fight on the muddy path."
+			record_tags = ["marshland_toll_paid", "rations_lost", "underworld_heat"]
+			beneficiary_id = "iddin_sin"
+			victim_id = actor_id
+		elif choice_id == "retreat":
+			outcome = "retreated to the city gate"
+			action_type = "retreat"
+			consequence = (
+				"The scribe left the marsh crossing without paying or trying to "
+				+ "intimidate the brothers."
+			)
+			record_tags = ["marshland_retreat"]
+			victim_id = actor_id
+			retreat = true
+		career = _career_engine.get_career(campaign_id, career_id)
+		if career.is_empty():
+			break
+		career_state = ActionValue.to_dictionary(career.get("career_state", {})).duplicate(true)
+		career_state["last_marshland_encounter_period"] = period
+		career_state["marshland_encounter_resolved"] = true
+		career_state["marshland_humiliated"] = (
+			not authority and choice_id in ["pay_toll", "surrender_ration", "retreat"]
+		)
+		if not _database.execute(
+			"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+			[JSON.stringify(career_state), campaign_id, career_id]
+		):
+			break
+		if retreat and not _database._set_current_location(campaign_id, actor_id, "city_garrison"):
+			break
+		var record_id: String = "marshland-encounter-%s-%d" % [campaign_id, period]
+		var record: Dictionary = {
+			"campaign_id": campaign_id,
+			"actor_id": actor_id,
+			"institution_id": institution_id,
+			"document_type": "marshland_encounter",
+			"subject": "Iddin-Sin's marshland toll",
+			"outcome": outcome,
+			"consequence": consequence,
+			"created_tick": _clock.tick,
+			"source_work_record_id": "",
+			"is_forged": false,
+			"action_type": action_type,
+			"payload": {
+				"record_tags": record_tags,
+				"beneficiary_actor_id": beneficiary_id,
+				"victim_actor_id": victim_id,
+				"location_id": "outer_village",
+			},
+			"consequences": {"record_tags": record_tags},
+			"record_id": record_id,
+			"era_id": str(era_id),
+			"petitioner_id": "iddin_sin",
+			"created_period": period,
+		}
+		if not _career_engine.append_work_record(record):
+			break
+		if not _database.commit_transaction():
+			break
+		committed = true
+		succeeded = true
+		break
+	if transaction_started and not committed:
 		_database.rollback_transaction()
 		_restore(snapshot)
-		return false
-	career_state = ActionValue.to_dictionary(career.get("career_state", {})).duplicate(true)
-	career_state["last_marshland_encounter_period"] = period
-	career_state["marshland_encounter_resolved"] = true
-	career_state["marshland_humiliated"] = (
-		not authority and choice_id in ["pay_toll", "surrender_ration", "retreat"]
-	)
-	if not _database.execute(
-		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
-		[JSON.stringify(career_state), campaign_id, career_id]
-	):
-		_database.rollback_transaction()
-		_restore(snapshot)
-		return false
-	if retreat and not _database._set_current_location(campaign_id, actor_id, "city_garrison"):
-		_database.rollback_transaction()
-		_restore(snapshot)
-		return false
-	var record_id: String = "marshland-encounter-%s-%d" % [campaign_id, period]
-	var record: Dictionary = {
-		"campaign_id": campaign_id,
-		"actor_id": actor_id,
-		"institution_id": institution_id,
-		"document_type": "marshland_encounter",
-		"subject": "Iddin-Sin's marshland toll",
-		"outcome": outcome,
-		"consequence": consequence,
-		"created_tick": _clock.tick,
-		"source_work_record_id": "",
-		"is_forged": false,
-		"action_type": action_type,
-		"payload": {
-			"record_tags": record_tags,
-			"beneficiary_actor_id": beneficiary_id,
-			"victim_actor_id": victim_id,
-			"location_id": "outer_village",
-		},
-		"consequences": {"record_tags": record_tags},
-		"record_id": record_id,
-		"era_id": str(era_id),
-		"petitioner_id": "iddin_sin",
-		"created_period": period,
-	}
-	if not _career_engine.append_work_record(record):
-		_database.rollback_transaction()
-		_restore(snapshot)
-		return false
-	if not _database.commit_transaction():
-		_database.rollback_transaction()
-		_restore(snapshot)
-		return false
-	return true
-# gdlint: enable=max-returns
-
-
-# gdlint: enable=max-returns
+	return succeeded
 
 func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 	var result: ResolutionResult = _new_result()

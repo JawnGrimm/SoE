@@ -56,7 +56,7 @@ func _create_campaign(
 
 func _create_resolver(context: Dictionary) -> ActionResolver:
 	var database: CampaignDB = context["database"]
-	var catalog: ContentCatalog = context["catalog"] as ContentCatalog
+	var catalog: ContentCatalog = _get_content_catalog(context.get("catalog"))
 	var rng: SimRng = context["rng"]
 	var clock: SimClock = context["clock"]
 	var resolver := ActionResolver.new()
@@ -115,6 +115,18 @@ func _find_bag_slot(
 
 func _actor_metadata_mentions(actor: ActorDef, field: String, value: String) -> bool:
 	return JSON.stringify(actor.metadata.get(field, [])).contains(value)
+
+
+func _get_era_def(value: Variant) -> EraDef:
+	if value is EraDef:
+		return value
+	return null
+
+
+func _get_content_catalog(value: Variant) -> ContentCatalog:
+	if value is ContentCatalog:
+		return value
+	return null
 
 
 func test_missing_witness_uses_tabatu_and_nabu_remains_mentor() -> void:
@@ -358,7 +370,7 @@ func test_travel_map_preview_requires_explicit_two_shekel_bribe() -> void:
 		)
 	assert_bool(
 		travel_map.configure(
-		context["era_def"] as EraDef, "city_garrison", {}, {}, preview_callable
+		_get_era_def(context.get("era_def")), "city_garrison", {}, {}, preview_callable
 	)
 	).is_true()
 	travel_map._on_location_selected("outer_village")

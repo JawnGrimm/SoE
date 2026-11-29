@@ -108,7 +108,7 @@ func _open_assignment_dialogue(assignment: AssignmentDef, open_file: Dictionary 
 func _on_assignment_dialogue_dismissed(modal: AssignmentDialogueModal) -> void:
 	if _assignment_dialogue_modal == modal:
 		_assignment_dialogue_modal = null
-	_desk.set("_assignment_dialogue_modal", null)
+		_desk.set("_assignment_dialogue_modal", null)
 	_desk.set("_selected_assignment_id", &"")
 	_desk.set("_selected_open_file_id", "")
 	_stage.focus_overview()
@@ -118,7 +118,7 @@ func _close_assignment_dialogue() -> void:
 	if is_instance_valid(_assignment_dialogue_modal):
 		var modal: AssignmentDialogueModal = _assignment_dialogue_modal
 		_assignment_dialogue_modal = null
-	_desk.set("_assignment_dialogue_modal", null)
+		_desk.set("_assignment_dialogue_modal", null)
 		modal.close_dialogue()
 
 
@@ -281,7 +281,7 @@ func _render_challenge_options() -> void:
 func _on_challenge_dialogue_dismissed(modal: AssignmentDialogueModal) -> void:
 	if _challenge_dialogue_modal == modal:
 		_challenge_dialogue_modal = null
-	_desk.set("_challenge_dialogue_modal", null)
+		_desk.set("_challenge_dialogue_modal", null)
 	_stage.focus_challenge()
 
 
@@ -289,7 +289,7 @@ func _close_challenge_dialogue() -> void:
 	if is_instance_valid(_challenge_dialogue_modal):
 		var modal: AssignmentDialogueModal = _challenge_dialogue_modal
 		_challenge_dialogue_modal = null
-	_desk.set("_challenge_dialogue_modal", null)
+		_desk.set("_challenge_dialogue_modal", null)
 		modal.close_dialogue()
 
 
@@ -409,13 +409,17 @@ func _open_epic_dossier(epic_id: String) -> void:
 		)
 	)
 	var grain_quantity: float = (
-		float(_desk.call("_as_float", grain_rows[0].get("quantity", 0.0))) if not grain_rows.is_empty() else 0.0
+		float(_desk.call("_as_float", grain_rows[0].get("quantity", 0.0)))
+		if not grain_rows.is_empty()
+		else 0.0
 	)
 	var count_rows: Array[Dictionary] = _database.query(
 		"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ?;", [campaign_id]
 	)
 	var record_count: int = (
-		int(_desk.call("_as_int", count_rows[0].get("count", 0))) if not count_rows.is_empty() else 0
+		int(_desk.call("_as_int", count_rows[0].get("count", 0)))
+		if not count_rows.is_empty()
+		else 0
 	)
 	pressures.append(
 		(
@@ -423,7 +427,9 @@ func _open_epic_dossier(epic_id: String) -> void:
 			% _resolver.get_assignment_period(campaign_id, str(_context["career_id"]))
 		)
 	)
-	pressures.append("Current grain reserves: %s" % str(_desk.call("_format_quantity", grain_quantity)))
+	pressures.append(
+		"Current grain reserves: %s" % str(_desk.call("_format_quantity", grain_quantity))
+	)
 	pressures.append("Accumulated work records: %d" % record_count)
 	if history.is_empty():
 		history.append(
