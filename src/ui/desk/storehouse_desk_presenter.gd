@@ -267,7 +267,6 @@ func _reset_desk_for_context() -> void:
 	_bazaar_toggle_button.text = "Show Bazaar"
 
 
-
 func _set_child_control_visible(container: Node, child_name: String, is_visible: bool) -> void:
 	var control: Control = container.get_node_or_null(child_name) as Control
 	if control != null:
@@ -468,18 +467,14 @@ func _on_skills_toggle_pressed() -> void:
 
 func _on_inventory_toggle_pressed() -> void:
 	_inventory_panel.visible = not _inventory_panel.visible
-	_inventory_toggle_button.text = (
-		"Hide Satchel" if _inventory_panel.visible else "Show Satchel"
-	)
+	_inventory_toggle_button.text = ("Hide Satchel" if _inventory_panel.visible else "Show Satchel")
 	if _inventory_panel.visible:
 		_inventory_panel.refresh()
 
 
 func _on_bazaar_toggle_pressed() -> void:
 	_bazaar_panel.visible = not _bazaar_panel.visible
-	_bazaar_toggle_button.text = (
-		"Hide Bazaar" if _bazaar_panel.visible else "Show Bazaar"
-	)
+	_bazaar_toggle_button.text = ("Hide Bazaar" if _bazaar_panel.visible else "Show Bazaar")
 	if _bazaar_panel.visible:
 		_bazaar_panel.refresh()
 
@@ -667,7 +662,7 @@ func _refresh_challenges() -> void:
 			[str(_context["campaign_id"]), card_data.record_id]
 		)
 		if not status_rows.is_empty() and str(status_rows[0].get("status", "")) == "open":
-			var challenge_card: DocketCard = card_value as DocketCard
+			var challenge_card: DocketCard = card_value
 			if challenge_card.get_parent() == _challenge_hand:
 				open_hand_count += 1
 		else:
@@ -1494,9 +1489,11 @@ func _refresh_work_log() -> void:
 	for row: Dictionary in rows:
 		entry_index += 1
 		var created_period: int = _as_int(row.get("created_period", -1), -1)
-		var period_label: String = "Period %d" % created_period if created_period >= 0 else "Period —"
+		var period_label: String = (
+			"Period %d" % created_period if created_period >= 0 else "Period —"
+		)
 		var forged_marker: String = " · altered" if _as_int(row.get("is_forged", 0)) == 1 else ""
-		lines.append(
+		var work_record_line: String = (
 			"[b]%s · Entry #%d · %s[/b] — %s%s\n%s"
 			% [
 				period_label,
@@ -1507,6 +1504,7 @@ func _refresh_work_log() -> void:
 				str(row.get("consequence", "")),
 			]
 		)
+		lines.append(work_record_line)
 	_work_log.text = "\n\n".join(lines) if not lines.is_empty() else "No work has been entered yet."
 
 
@@ -1558,4 +1556,3 @@ func _as_float(value: Variant, default_value: float = 0.0) -> float:
 func _as_bool(value: Variant) -> bool:
 	var normalized: String = str(value).to_lower()
 	return normalized == "true" or normalized == "1"
-
