@@ -407,7 +407,7 @@ func test_retirement_is_authored_and_desk_reentry_refreshes_generation() -> void
 		)
 		. is_true()
 	)
-	assert_bool(database._set_campaign_period(campaign_id, 24)).is_true()
+	assert_bool(database._set_campaign_period(campaign_id, 60)).is_true()
 	var rng: SimRng = SimRng.new()
 	var clock: SimClock = SimClock.new()
 	var desk_scene: PackedScene = load("res://src/ui/desk/storehouse_desk.tscn") as PackedScene
