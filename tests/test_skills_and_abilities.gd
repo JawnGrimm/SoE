@@ -376,7 +376,7 @@ func test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks() -> void:
 		if str(blocked_option.get("id", "")) == "settle_loss":
 			logistics_gate_seen = true
 			assert_bool(ActionValue.to_bool(blocked_option.get("available", true))).is_false()
-			assert_str(str(blocked_option.get("reason", ""))).contains("Logistics 2")
+			assert_bool(str(blocked_option.get("reason", "")).contains("Logistics 2")).is_true()
 	assert_bool(logistics_gate_seen).is_true()
 	var blocked_resolution: ResolutionResult = resolver.resolve_challenge(
 		_challenge_command(context, challenge_id, "settle_loss")
@@ -640,7 +640,7 @@ func test_character_creation_kit_gear_ration_and_skill_check_stack_live() -> voi
 		var skill: Dictionary = skill_value
 		if str(skill.get("id", "")) == "accounting":
 			accounting_sources = skill.get("sources", [])
-	assert_int(accounting_sources.size()).is_greater_equal(3)
+	assert_int(accounting_sources.size()).is_greater(2)
 	var source_labels: PackedStringArray = []
 	for source_value: Variant in accounting_sources:
 		if source_value is Dictionary:
@@ -680,7 +680,7 @@ func test_skills_panel_instantiates_native_tree_and_sheet_without_orphans() -> v
 	var tree_host: ScrollContainer = panel.get_node("Margin/Column/Body/TreeHost")
 	assert_int(tree_host.get_child_count()).is_equal(1)
 	var tree_canvas: Control = tree_host.get_child(0) as Control
-	assert_int(tree_canvas.get_child_count()).is_greater_equal(11)
+	assert_int(tree_canvas.get_child_count()).is_greater(10)
 	var sheet: RichTextLabel = panel.get_node("Margin/Column/Body/SheetPanel/SheetMargin/SheetColumn/SheetScroll/SheetText")
 	for skill_label: String in [
 		"Accounting:",
