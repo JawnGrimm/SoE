@@ -144,9 +144,17 @@ func spawn_descendant_career(
 		return false
 	var inventory_service: InventoryService = InventoryService.new()
 	var career_definition: CareerDef = _catalog.careers.get(career_path)
+	var descendant_era: EraDef = null
+	if career_definition != null and not career_definition.available_era_ids.is_empty():
+		descendant_era = _catalog.eras.get(career_definition.available_era_ids[0])
+	var starter_items: Variant = (
+		descendant_era.metadata.get("starting_items", []) if descendant_era != null else []
+	)
 	return (
 		inventory_service.configure(_database, _catalog)
-		and inventory_service.inherit_clean_starter(campaign_id, career_id, career_definition, true)
+		and inventory_service.inherit_clean_starter(
+			campaign_id, career_id, career_definition, true, starter_items
+		)
 	)
 
 
