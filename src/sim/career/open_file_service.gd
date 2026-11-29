@@ -390,6 +390,9 @@ func _file_context(context: Dictionary, open_file: Dictionary) -> Dictionary:
 	result["open_file_remaining_periods"] = ActionValue.to_int(
 		open_file.get("remaining_periods", 0)
 	)
+	result["open_file_opened_period"] = ActionValue.to_int(
+		open_file.get("opened_period", 0)
+	)
 	var pieces_value: Variant = open_file.get("collected_pieces", [])
 	if pieces_value is Array:
 		for piece_value: Variant in pieces_value:
