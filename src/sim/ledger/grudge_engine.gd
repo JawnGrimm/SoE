@@ -65,7 +65,9 @@ func prepare_encounter(
 		var work_record_id: String = str(record.get("work_record_id", ""))
 		if created_period < 0 or work_record_id.is_empty():
 			continue
-		var petitioner_id: String = str(record.get("petitioner_id", record_payload.get("petitioner_id", "")))
+		var petitioner_id: String = str(
+			record.get("petitioner_id", record_payload.get("petitioner_id", ""))
+		)
 		var institution_id: String = str(record.get("institution_id", ""))
 		var grudge_id: String = _stable_id(campaign_id, work_record_id)
 		if not _ledger.register_grudge(
@@ -194,7 +196,9 @@ func prepare_encounter(
 		)
 		if assignment_name.strip_edges().is_empty():
 			break
-		var created_period: int = ActionValue.to_int(selected_grudge.get("created_period", current_period))
+		var created_period: int = ActionValue.to_int(
+			selected_grudge.get("created_period", current_period)
+		)
 		var periods_ago: int = maxi(0, current_period - created_period)
 		var event_kind: String = str(selected_grudge.get("event_kind", ""))
 		var weight: int = ActionValue.to_int(selected_grudge.get("grudge_weight", 0))
@@ -332,7 +336,9 @@ func _campaign_actor_id(campaign_id: String, actor_definition_id: StringName) ->
 
 
 func _stable_id(campaign_id: String, work_record_id: String) -> String:
-	return "%s-%s" % [campaign_id.sha256_text().substr(0, 12), work_record_id.sha256_text().substr(0, 24)]
+	var campaign_hash: String = campaign_id.sha256_text().substr(0, 12)
+	var record_hash: String = work_record_id.sha256_text().substr(0, 24)
+	return "%s-%s" % [campaign_hash, record_hash]
 
 
 func _ready() -> bool:
