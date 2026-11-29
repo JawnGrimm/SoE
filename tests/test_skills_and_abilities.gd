@@ -476,6 +476,8 @@ func test_descendant_succession_starts_with_fresh_skill_tree() -> void:
 		)
 		. is_true()
 	)
+	var career_engine: CareerEngine = context["career_engine"]
+	assert_bool(career_engine.add_xp("skill_succession", "skill_succession_career", 120)).is_true()
 	(
 		assert_bool(
 			service.learn_skill("skill_succession", "skill_succession_career", &"civil_accounting")
@@ -483,14 +485,14 @@ func test_descendant_succession_starts_with_fresh_skill_tree() -> void:
 		. is_true()
 	)
 	var resolver: ActionResolver = context["resolver"]
-	var career_engine: CareerEngine = context["career_engine"]
 	_append_history_records(
 		career_engine,
 		"skill_succession",
 		"skill_succession_actor",
 		"skill_succession_institution",
-		7
+		24
 	)
+	assert_bool(database._set_campaign_period("skill_succession", 10)).is_true()
 	assert_bool(resolver.resolve_assignment(_assignment_command(context)).accepted).is_true()
 	var rows: Array[Dictionary] = database.query(
 		"SELECT id FROM challenges WHERE campaign_id = ?;", ["skill_succession"]
@@ -514,7 +516,7 @@ func test_descendant_succession_starts_with_fresh_skill_tree() -> void:
 	var career_state: Dictionary = ActionValue.to_dictionary(state_value)
 	var skill_state: Dictionary = ActionValue.to_dictionary(career_state.get("skill_ability", {}))
 	var tree_data: Dictionary = ActionValue.to_dictionary(skill_state.get("tree_data", {}))
-	assert_int(ActionValue.to_int(tree_data["points"])).is_equal(5)
+	assert_int(ActionValue.to_int(tree_data["points"])).is_equal(1)
 	assert_that(tree_data["ranks"]).is_equal({})
 	assert_bool(database.close_database()).is_true()
 
