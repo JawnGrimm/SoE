@@ -82,7 +82,7 @@ func test_calendar_career_curve_and_grace_metadata() -> void:
 	assert_str(CalendarFormatter.format_period(4, era.metadata)).is_equal(
 		"Year 2 · Inundation (Period 5)"
 	)
-	var thresholds: Array[int] = [0, 150, 420, 850, 1450]
+	var thresholds: Array[int] = [0, 120, 340, 700, 1200]
 	for career_id: StringName in [&"civil", &"commercial", &"martial", &"religious"]:
 		var career: CareerDef = catalog.careers[career_id]
 		assert_int(career.ranks.size()).is_equal(5)
@@ -105,7 +105,7 @@ func test_calendar_career_curve_and_grace_metadata() -> void:
 	)
 	var epic: EpicDef = catalog.epics[&"storehouse_reckoning"]
 	assert_bool(epic.start_condition_expr.contains("clock_period >= 24")).is_true()
-	assert_bool(epic.start_condition_expr.contains("rank_value >= 2")).is_true()
+	assert_bool(epic.start_condition_expr.contains("rank_value >= 4")).is_true()
 	var ration: ItemDef = catalog.items[&"barley_rations"]
 	assert_str(str(ration.item_kind)).is_equal("consumable")
 	assert_int(ration.max_stack).is_equal(10)
