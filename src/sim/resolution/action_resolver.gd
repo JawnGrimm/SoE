@@ -794,8 +794,9 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			failure_message = "Armed ability could not be consumed."
 			break
 		break
-	if failure_code.is_empty() and not _record_terminal_career_summary(
-		campaign_id, career_id, command.actor_id
+	if (
+		failure_code.is_empty()
+		and not _record_terminal_career_summary(campaign_id, career_id, command.actor_id)
 	):
 		failure_code = &"career_legacy_failed"
 		failure_message = "Could not preserve the career-end legacy."
@@ -964,8 +965,9 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 			failure_message = "Armed ability could not be consumed."
 			break
 		break
-	if failure_code.is_empty() and not _record_terminal_career_summary(
-		campaign_id, career_id, command.actor_id
+	if (
+		failure_code.is_empty()
+		and not _record_terminal_career_summary(campaign_id, career_id, command.actor_id)
 	):
 		failure_code = &"career_legacy_failed"
 		failure_message = "Could not preserve the career-end legacy."
