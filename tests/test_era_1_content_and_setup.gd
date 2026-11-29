@@ -343,7 +343,7 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 	var record_rows: Array[Dictionary] = database.query(
 		"SELECT id FROM work_records WHERE campaign_id = ?;", ["uruk-content-campaign"]
 	)
-	assert_int(record_rows.size()).is_equal(36)
+	assert_int(record_rows.size()).is_equal(37)
 	assert_bool(database.close_database()).is_true()
 
 
