@@ -91,6 +91,13 @@ func test_inventory_stacks_equips_context_and_invalid_consume_are_atomic() -> vo
 	assert_int(service.item_count("inventory-ops-test", career_id, &"silver_shekel")).is_equal(5)
 	assert_bool(service.consume_item("inventory-ops-test", career_id, &"silver_shekel", 1)).is_true()
 	assert_int(service.item_count("inventory-ops-test", career_id, &"silver_shekel")).is_equal(4)
+	assert_bool(service.add_item("inventory-ops-test", career_id, &"buried_discrepancy_tablet", 1)).is_true()
+	var contraband_flags: Dictionary = service.get_context_flags("inventory-ops-test", career_id)
+	assert_int(int(contraband_flags.get("contraband_heat", 0))).is_equal(4)
+	var carried_modifiers: Dictionary = service.get_passive_modifiers(
+		"inventory-ops-test", career_id
+	)
+	assert_float(float(carried_modifiers.get("exposure_risk_delta", 0.0))).is_equal(0.13)
 	assert_bool(service.add_item("inventory-ops-test", career_id, &"forged_gate_pass", 1)).is_true()
 	assert_bool(service.has_item("inventory-ops-test", career_id, &"forged_gate_pass")).is_true()
 	var flags: Dictionary = service.get_context_flags("inventory-ops-test", career_id)
