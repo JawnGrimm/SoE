@@ -14,6 +14,7 @@ metadata = {
 "province_map_path": "res://content/era_1_uruk/province_map_uruk.tres",
 "starting_location_id": "storehouse",
 "assignment_docket_size": 4,
+"docket_mix": {"slip": 2, "errand": 1, "commission": 1},
 "periods_per_year": 4,
 "season_names": ["Inundation", "Sowing", "Harvest", "Annual Reckoning"],
 "pay_profiles": {"temple_sustenance": {"silver": 0, "rations": 1, "display_label": "Pay: Rations"}, "merchant_silver": {"silver": 2, "rations": 0, "display_label": "Pay: Silver"}, "civic_mixed": {"silver": 1, "rations": 0, "display_label": "Pay: Mixed"}, "quartermaster_supplies": {"silver": 0, "rations": 0, "display_label": "Pay: Supplies"}},
