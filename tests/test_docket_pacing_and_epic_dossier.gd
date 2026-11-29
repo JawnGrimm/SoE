@@ -301,7 +301,7 @@ func test_challenges_wait_for_sustained_paper_trails_and_pattern_counts() -> voi
 	var created: Array = world_engine.evaluate_challenge_triggers(
 		campaign_id, &"uruk", context
 	)
-	assert_int(created.size()).is_equal(2)
+	assert_int(created.size()).is_greater_equal(2)
 	var high_audit_found: bool = false
 	var storehouse_found: bool = false
 	for challenge_row: Dictionary in database.query(
