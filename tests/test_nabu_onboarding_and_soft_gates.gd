@@ -769,7 +769,10 @@ func test_marshland_encounter_survives_save_manager_round_trip() -> void:
 				(
 					database
 					. query(
-						"SELECT id FROM work_records WHERE campaign_id = ? AND document_type = 'marshland_encounter';",
+						(
+							"SELECT id FROM work_records WHERE campaign_id = ? "
+							+ "AND document_type = 'marshland_encounter';"
+						),
 						[campaign_id]
 					)
 					. size()
