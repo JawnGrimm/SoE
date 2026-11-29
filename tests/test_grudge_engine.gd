@@ -13,14 +13,14 @@ func test_recent_grievance_creates_one_personalized_encounter_and_heat_is_idempo
 		"grudge-campaign", &"uruk", challenge, 7
 	)
 	assert_bool(first.get("eligible", false)).is_true()
-	assert_int(int(first.get("recent_grudge_weight", 0))).is_equal(7)
+	assert_int(ActionValue.to_int(first.get("recent_grudge_weight", 0))).is_equal(7)
 	assert_int(ledger.get_cumulative_audit_heat("grudge-campaign")).is_equal(7)
 	var encounter: Dictionary = first["encounter"]
 	assert_str(str(encounter.get("auditor_name", ""))).is_equal("Lugal-kisal, City Accounts Examiner")
 	assert_str(str(encounter.get("petitioner_name", ""))).is_equal("Naram, Storehouse Measurer")
 	assert_str(str(encounter.get("relationship", ""))).is_equal("the appointed examiner for")
 	assert_str(str(encounter.get("assignment_name", ""))).is_equal("The Grain Reckoning")
-	assert_int(int(encounter.get("periods_ago", -1))).is_equal(5)
+	assert_int(ActionValue.to_int(encounter.get("periods_ago", -1))).is_equal(5)
 	assert_bool(str(encounter.get("narrative", "")).contains("The Grain Reckoning")).is_true()
 	var second: Dictionary = engine.prepare_encounter(
 		"grudge-campaign", &"uruk", challenge, 7
@@ -204,7 +204,7 @@ func test_world_engine_builds_a_history_specific_audit_and_heat_changes_its_chec
 		"The Quartermaster's Private Drawer"
 	)
 	assert_str(str(encounter.get("event_kind", ""))).is_equal("bribe_accepted")
-	assert_str(str(encounter.get("narrative", "")).contains("Nin-igi")).is_true()
+	assert_bool(str(encounter.get("narrative", "")).contains("Nin-igi")).is_true()
 	assert_int(ledger.get_cumulative_audit_heat("grudge-live-campaign")).is_equal(15)
 	var grudge_engine: GrudgeEngine = GrudgeEngine.new()
 	assert_bool(grudge_engine.configure(database, catalog)).is_true()
@@ -212,7 +212,11 @@ func test_world_engine_builds_a_history_specific_audit_and_heat_changes_its_chec
 		"grudge-live-campaign", &"uruk", catalog.challenges[&"high_audit"], 0
 	)
 	assert_bool(next_encounter.get("eligible", false)).is_true()
-	assert_str(str(next_encounter["encounter"].get("petitioner_name", ""))).is_equal(
+	var next_encounter_value: Variant = next_encounter.get("encounter", {})
+	var next_encounter_data: Dictionary = (
+		next_encounter_value if next_encounter_value is Dictionary else {}
+	)
+	assert_str(str(next_encounter_data.get("petitioner_name", ""))).is_equal(
 		"Naram, Storehouse Measurer"
 	)
 	var repeated: Array[String] = world.evaluate_challenge_triggers(
@@ -231,8 +235,11 @@ func test_world_engine_builds_a_history_specific_audit_and_heat_changes_its_chec
 	assert_bool(preview.get("ok", false)).is_true()
 	var audit_defense_available: bool = true
 	for option_value: Variant in preview.get("options", []):
-		if option_value is Dictionary and str(option_value.get("id", "")) == "burn_perk":
-			audit_defense_available = ActionValue.to_bool(option_value.get("available", false))
+		if not option_value is Dictionary:
+			continue
+		var option_data: Dictionary = option_value
+		if str(option_data.get("id", "")) == "burn_perk":
+			audit_defense_available = ActionValue.to_bool(option_data.get("available", false))
 	assert_bool(audit_defense_available).is_false()
 	var challenge_rows: Array[Dictionary] = database.query(
 		"SELECT id FROM challenges WHERE campaign_id = ?;", ["grudge-live-campaign"]
