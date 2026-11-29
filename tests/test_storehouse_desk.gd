@@ -450,3 +450,72 @@ func test_assignment_preview_uses_parent_xp_fallback_and_action_forgery_flag() -
 		assert_bool(saw_forge).is_true()
 	assignment.action_outcomes[outcome_key] = original_outcome
 	database.close_database()
+
+
+func test_work_record_period_uses_campaign_period_not_sim_clock_tick() -> void:
+	var setup_data: Dictionary = _create_catalog_and_database()
+	var catalog: ContentCatalog = setup_data["catalog"]
+	var database: CampaignDB = setup_data["database"]
+	var setup: CampaignSetup = setup_data["setup"]
+	var context: Dictionary = _create_campaign_context(catalog, database, setup, &"civil")
+	var campaign_id: String = str(context["campaign_id"])
+	var career_id: String = str(context["career_id"])
+	assert_bool(database._set_campaign_period(campaign_id, 6)).is_true()
+	var engine: CareerEngine = CareerEngine.new()
+	assert_bool(engine.configure(database, catalog)).is_true()
+	assert_bool(
+		engine.append_work_record(
+			{
+				"record_id": "period-display-regression",
+				"campaign_id": campaign_id,
+				"actor_id": str(context["actor_id"]),
+				"institution_id": str(context["institution_id"]),
+				"document_type": "ledger",
+				"subject": "Period label regression",
+				"outcome": "entered",
+				"consequence": "Display uses the campaign period.",
+				"created_tick": 24,
+				"created_period": 6,
+				"payload": {},
+				"consequences": {},
+			}
+		)
+	).is_true()
+	var desk: StorehouseDeskPresenter = _instantiate_desk()
+	add_child(desk)
+	await get_tree().process_frame
+	assert_bool(desk.configure(context)).is_true()
+	desk._refresh_work_log()
+	assert_bool(desk._work_log.text.contains("Period 6")).is_true()
+	assert_bool(desk._work_log.text.contains("Period 24")).is_false()
+	assert_bool(desk._work_log.text.contains("Entry #1")).is_true()
+	desk.queue_free()
+	database.close_database()
+	await get_tree().process_frame
+
+
+func test_skills_toggle_label_matches_panel_visibility_and_desk_teardown_has_no_orphans() -> void:
+	var setup_data: Dictionary = _create_catalog_and_database()
+	var catalog: ContentCatalog = setup_data["catalog"]
+	var database: CampaignDB = setup_data["database"]
+	var setup: CampaignSetup = setup_data["setup"]
+	var context: Dictionary = _create_campaign_context(catalog, database, setup, &"civil")
+	var desk: StorehouseDeskPresenter = _instantiate_desk()
+	add_child(desk)
+	await get_tree().process_frame
+	assert_bool(desk.configure(context)).is_true()
+	assert_bool(desk._skills_panel.visible).is_false()
+	assert_str(desk._skills_toggle_button.text).is_equal("Show Skills")
+	desk._skills_toggle_button.pressed.emit()
+	await get_tree().process_frame
+	assert_bool(desk._skills_panel.visible).is_true()
+	assert_str(desk._skills_toggle_button.text).is_equal("Hide Skills")
+	desk._skills_toggle_button.pressed.emit()
+	await get_tree().process_frame
+	assert_bool(desk._skills_panel.visible).is_false()
+	assert_str(desk._skills_toggle_button.text).is_equal("Show Skills")
+	desk.queue_free()
+	await get_tree().process_frame
+	database.close_database()
+	await get_tree().process_frame
+	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
