@@ -110,7 +110,8 @@ func _spawn_descendant_career_in_transaction(
 	campaign_id: String, parent_actor_id: String, spec: Dictionary
 ) -> bool:
 	var parent_rows: Array[Dictionary] = _database.query(
-		"SELECT actor_kind, lineage_id, display_name, actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;",
+		"""SELECT actor_kind, lineage_id, display_name, actor_payload_json
+		FROM actors WHERE campaign_id = ? AND id = ?;""",
 		[campaign_id, parent_actor_id]
 	)
 	if parent_rows.is_empty():
