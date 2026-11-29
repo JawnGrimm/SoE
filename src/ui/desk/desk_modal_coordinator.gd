@@ -78,9 +78,9 @@ func _open_assignment_dialogue(assignment: AssignmentDef, open_file: Dictionary 
 		_era.id,
 		str(_context["institution_id"]),
 		assignment.id,
-		_desk.get("_selected_open_file_id")
+		str(_desk.get("_selected_open_file_id"))
 	)
-	if not bool(_desk.call("_as_bool", preview.get("ok", false))):
+	if not ActionValue.to_bool(_desk.call("_as_bool", preview.get("ok", false))):
 		_status_label.text = str(preview.get("message", "No actions are available."))
 		_desk.set("_selected_assignment_id", &"")
 		return
@@ -123,7 +123,7 @@ func _close_assignment_dialogue() -> void:
 
 
 func _on_assignment_action_pressed(action_id: String) -> void:
-	var assignment: AssignmentDef = _catalog.assignments.get(_desk.get("_selected_assignment_id"))
+	var assignment: AssignmentDef = _catalog.assignments.get(StringName(str(_desk.get("_selected_assignment_id"))))
 	if assignment == null:
 		return
 	var command: ActionCommand = ActionCommand.new()
@@ -158,9 +158,9 @@ func _on_assignment_action_pressed(action_id: String) -> void:
 	_desk.call("_refresh_all", )
 	if _inventory_panel.visible:
 		_inventory_panel.refresh()
-	_desk.call("_maybe_start_pending_nabu_milestone", )
+	_desk.call("_maybe_start_pending_nabu_milestone")
 	_stage.focus_challenge()
-	_desk.call("_check_career_end", )
+	_desk.call("_check_career_end")
 
 
 func _on_challenge_card_clicked(card: Card) -> void:
@@ -171,13 +171,12 @@ func _on_challenge_card_clicked(card: Card) -> void:
 	if not clicked_data_value is DocketCardData:
 		return
 	var clicked_data: DocketCardData = clicked_data_value
-	var status_rows: Array[Dictionary] = _database.query(
-		"SELECT status FROM challenges WHERE campaign_id = ? AND id = ?;",
-		[str(_context["campaign_id"]), clicked_data.record_id]
-	)
-	if status_rows.is_empty() or str(status_rows[0].get("status", "")) != "open":
-		_desk.call("_refresh_challenges", )
+	var status_map_value: Variant = _desk.get("_challenge_status_by_id")
+	var status_by_id: Dictionary = status_map_value if status_map_value is Dictionary else {}
+	if str(status_by_id.get(clicked_data.record_id, "")) != "open":
+		_desk.call("_refresh_challenges")
 		return
+
 	var docket_card: DocketCard = card
 	var data_value: Variant = docket_card.card_data
 	if not data_value is DocketCardData:
@@ -211,7 +210,7 @@ func _on_challenge_slot_card_removed(card: Card, _index: int) -> void:
 	var data_value: Variant = card.card_data
 	if data_value is DocketCardData:
 		var data: DocketCardData = data_value
-		if data.record_id == _desk.get("_selected_challenge_id"):
+		if data.record_id == str(_desk.get("_selected_challenge_id")):
 			_desk.set("_selected_challenge_id", "")
 			_challenge_slot.hide()
 			_desk.call("_set_child_control_visible", _challenge_column, "ChallengeReviewHeading", false)
@@ -273,7 +272,7 @@ func _render_challenge_options() -> void:
 		option_button.name = "ChallengeOption_%s" % option_id
 		option_button.text = str(option.get("label", option_id))
 		option_button.tooltip_text = str(option.get("consequence", option.get("reason", "")))
-		option_button.disabled = not bool(_desk.call("_as_bool", option.get("available", false)))
+		option_button.disabled = not ActionValue.to_bool(_desk.call("_as_bool", option.get("available", false)))
 		option_button.pressed.connect(_on_challenge_option_pressed.bind(option_id))
 		_challenge_buttons.add_child(option_button)
 
@@ -409,7 +408,7 @@ func _open_epic_dossier(epic_id: String) -> void:
 		)
 	)
 	var grain_quantity: float = (
-		float(_desk.call("_as_float", grain_rows[0].get("quantity", 0.0)))
+		ActionValue.to_float(_desk.call("_as_float", grain_rows[0].get("quantity", 0.0)))
 		if not grain_rows.is_empty()
 		else 0.0
 	)
@@ -417,7 +416,7 @@ func _open_epic_dossier(epic_id: String) -> void:
 		"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ?;", [campaign_id]
 	)
 	var record_count: int = (
-		int(_desk.call("_as_int", count_rows[0].get("count", 0)))
+		ActionValue.to_int(_desk.call("_as_int", count_rows[0].get("count", 0)))
 		if not count_rows.is_empty()
 		else 0
 	)

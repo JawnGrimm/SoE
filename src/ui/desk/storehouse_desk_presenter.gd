@@ -56,6 +56,7 @@ var _challenge_cards: Dictionary = {}
 var _epic_cards: Dictionary = {}
 var _selected_assignment_id: StringName = &""
 var _selected_challenge_id: String = ""
+var _challenge_status_by_id: Dictionary = {}
 
 @onready var _stage: DeskStageController = get_node(DESK_STAGE_PATH) as DeskStageController
 @onready var _assignment_hand: CardHand = get_node(ASSIGNMENT_HAND_PATH) as CardHand
@@ -709,7 +710,7 @@ func _refresh_challenges() -> void:
 		)
 	)
 	var seen_ids: Dictionary = {}
-	var challenge_status_by_id: Dictionary = {}
+	_challenge_status_by_id.clear()
 	for row: Dictionary in rows:
 		var challenge_id: String = str(row.get("id", ""))
 		var payload_value: Variant = JSON.parse_string(str(row.get("payload_json", "{}")))
@@ -722,7 +723,7 @@ func _refresh_challenges() -> void:
 			continue
 		seen_ids[challenge_id] = true
 		var status: String = str(row.get("status", "open"))
-		challenge_status_by_id[challenge_id] = status
+		_challenge_status_by_id[challenge_id] = status
 		var data: DocketCardData = DocketCardData.new()
 		data.kind = &"challenge"
 		data.definition_id = definition_id
@@ -777,7 +778,7 @@ func _refresh_challenges() -> void:
 		if not card_data_value is DocketCardData:
 			continue
 		var card_data: DocketCardData = card_data_value
-		var challenge_status: String = str(challenge_status_by_id.get(card_data.record_id, ""))
+		var challenge_status: String = str(_challenge_status_by_id.get(card_data.record_id, ""))
 		if challenge_status == "open":
 			var challenge_card: DocketCard = card_value
 			if challenge_card.get_parent() == _challenge_hand:
