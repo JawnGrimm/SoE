@@ -145,6 +145,7 @@ func _append_honest_record(
 		)
 	)
 
+
 func test_pay_profiles_and_ration_appeal_resolve_end_to_end() -> void:
 	var catalog: ContentCatalog = _catalog()
 	var database: CampaignDB = CampaignDB.new()
@@ -191,9 +192,7 @@ func test_pay_profiles_and_ration_appeal_resolve_end_to_end() -> void:
 	civic.metadata["silver_delta"] = 1
 	civic.metadata["ration_delta"] = 1
 	(
-		assert_bool(
-			PayProfileHelper.apply(era, civic, &"stamp", inventory, campaign_id, career_id)
-		)
+		assert_bool(PayProfileHelper.apply(era, civic, &"stamp", inventory, campaign_id, career_id))
 		. is_true()
 	)
 	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(
@@ -202,9 +201,7 @@ func test_pay_profiles_and_ration_appeal_resolve_end_to_end() -> void:
 	civic.metadata.erase("silver_delta")
 	var world_engine: WorldEngine = setup["world_engine"]
 	(
-		assert_bool(
-			world_engine.apply_resource_deltas(campaign_id, institution_id, {"grain": 5})
-		)
+		assert_bool(world_engine.apply_resource_deltas(campaign_id, institution_id, {"grain": 5}))
 		. is_true()
 	)
 	assert_bool(inventory.add_item(campaign_id, career_id, &"barley_rations", 1)).is_true()
@@ -253,12 +250,15 @@ func test_pay_profiles_and_ration_appeal_resolve_end_to_end() -> void:
 	career_state["docket_era_id"] = "uruk"
 	career_state["docket_institution_id"] = institution_id
 	career_state["docket_location_id"] = str(context.get("current_location_id", ""))
-	assert_bool(
-		database.execute(
-			"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
-			[JSON.stringify(career_state), campaign_id, career_id]
+	(
+		assert_bool(
+			database.execute(
+				"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+				[JSON.stringify(career_state), campaign_id, career_id]
+			)
 		)
-	).is_true()
+		. is_true()
+	)
 	(
 		assert_bool(
 			(
