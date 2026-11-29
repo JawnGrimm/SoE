@@ -614,14 +614,14 @@ func test_character_creation_kit_gear_ration_and_skill_check_stack_live() -> voi
 	assert_bool(service.learn_skill(campaign_id, career_id, &"civil_accounting")).is_true()
 	var catalog: ContentCatalog = context["catalog"]
 	var assignment: AssignmentDef = catalog.assignments[&"grain_reckoning"]
-	assignment.required_skills = {&"accounting": 4}
+	assignment.required_skills = {&"accounting": 3}
 	var before: Dictionary = resolver.preview_assignment_actions(
 		campaign_id, career_id, actor_id, &"uruk", institution_id, &"grain_reckoning"
 	)
 	var actions_before: Array = before.get("actions", [])
 	var first_action_before: Dictionary = actions_before[0]
 	assert_bool(ActionValue.to_bool(first_action_before.get("available", false))).is_false()
-	assert_str(str(before["skill_checks"][0]["text"])).is_equal("[Accounting 4 — Need 1 more]")
+	assert_str(str(before["skill_checks"][0]["text"])).is_equal("[Accounting 3 — Need 1 more]")
 	var command: ActionCommand = ActionCommand.new()
 	command.command_id = "eat-ration-skill-sheet"
 	command.actor_id = actor_id
@@ -640,7 +640,7 @@ func test_character_creation_kit_gear_ration_and_skill_check_stack_live() -> voi
 	var actions_after: Array = after.get("actions", [])
 	var first_action_after: Dictionary = actions_after[0]
 	assert_bool(ActionValue.to_bool(first_action_after.get("available", false))).is_true()
-	assert_str(str(after["skill_checks"][0]["text"])).is_equal("[Accounting 4 ✓]")
+	assert_str(str(after["skill_checks"][0]["text"])).is_equal("[Accounting 3 ✓]")
 	var profile: Dictionary = resolver.build_character_sheet(
 		campaign_id, career_id, &"uruk", actor_id, institution_id
 	)
@@ -678,7 +678,7 @@ func test_character_creation_kit_gear_ration_and_skill_check_stack_live() -> voi
 	add_child(modal)
 	assert_bool(modal.configure(assignment, after)).is_true()
 	var check_label: Label = modal.get_node("%SkillCheckSummary")
-	assert_bool(check_label.text.contains("[Accounting 4 ✓]")).is_true()
+	assert_bool(check_label.text.contains("[Accounting 3 ✓]")).is_true()
 	modal.queue_free()
 	await get_tree().process_frame
 	assert_bool(database.close_database()).is_true()
@@ -770,7 +770,7 @@ func test_skills_panel_instantiates_native_tree_and_sheet_without_orphans() -> v
 		. is_true()
 	)
 	await get_tree().process_frame
-	panel.size = Vector2(2346, 1200)
+	panel.size = Vector2(2346, 1320)
 	await get_tree().process_frame
 	var tree_host: ScrollContainer = panel.get_node(
 		"Margin/Column/Body/TreeColumn/TreeHost"
