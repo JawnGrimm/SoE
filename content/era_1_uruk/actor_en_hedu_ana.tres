@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ActorDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/actor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"en_hedu_ana"
+display_name = "En-hedu-ana"
+era_ids = Array[StringName]([&"uruk"])
+actor_kind = "person"
+lineage_id = &"en_hedu_ana_household"
+lineage_name = "En-hedu-ana's Household"
+lineage_type = "household"
+role_keys = Array[StringName]([&"npc"])
+metadata = {"personality":"High priestess and poet; composed, intellectually formidable, and attentive to the power of words.","source_note":"Character concept supplied by the game director; names are used in a representational Mesopotamian setting, not as a strict single-date cast.","relationships":[]}
