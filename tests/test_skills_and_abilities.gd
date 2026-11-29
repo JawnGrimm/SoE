@@ -594,9 +594,17 @@ func test_character_creation_kit_gear_ration_and_skill_check_stack_live() -> voi
 	var institution_id: String = str(options["institution_id"])
 	var resolver: ActionResolver = context["resolver"]
 	var inventory: InventoryService = resolver.get_inventory_service()
-	assert_bool(inventory.is_equipped(campaign_id, career_id, &"ox_bone_stylus")).is_true()
+	assert_bool(inventory.is_equipped(campaign_id, career_id, &"ox_bone_stylus")).is_false()
 	assert_bool(inventory.is_equipped(campaign_id, career_id, &"counterfeit_bronze_seal")).is_true()
+	assert_int(inventory.item_count(campaign_id, career_id, &"clay_tablet_blank")).is_equal(1)
 	assert_int(inventory.item_count(campaign_id, career_id, &"barley_rations")).is_equal(1)
+	for premium_item_id: StringName in [
+		&"ox_bone_stylus",
+		&"lapis_lazuli_seal",
+		&"bleached_temple_linen_tunic",
+		&"reinforced_reed_sandals",
+	]:
+		assert_int(inventory.item_count(campaign_id, career_id, premium_item_id)).is_equal(0)
 	var career_engine: CareerEngine = context["career_engine"]
 	var service: SkillAbilityService = context["service"]
 	assert_bool(career_engine.add_xp(campaign_id, career_id, 340)).is_true()
@@ -647,14 +655,14 @@ func test_character_creation_kit_gear_ration_and_skill_check_stack_live() -> voi
 		if source_value is Dictionary:
 			var source: Dictionary = source_value
 			source_labels.append(str(source.get("label", "")))
-	assert_bool(source_labels.has("Gear · Ox-Bone Stylus")).is_true()
+	assert_bool(source_labels.has("Gear · Ox-Bone Stylus")).is_false()
 	assert_bool(source_labels.has("Well Fed")).is_true()
 	var live_context: Dictionary = resolver._context_builder.build_context(
 		campaign_id, career_id, &"uruk", actor_id, institution_id
 	)
 	(
 		assert_bool(ActionValue.to_bool(live_context.get("item_equipped_ox_bone_stylus", false)))
-		. is_true()
+		. is_false()
 	)
 	assert_bool(profile.get("origin_name", "") != "").is_true()
 	var background_labels: Array = profile.get("backgrounds", [])
@@ -670,6 +678,66 @@ func test_character_creation_kit_gear_ration_and_skill_check_stack_live() -> voi
 	assert_bool(modal.configure(assignment, after)).is_true()
 	var check_label: Label = modal.get_node("%SkillCheckSummary")
 	assert_bool(check_label.text.contains("[Accounting 4 ✓]")).is_true()
+	modal.queue_free()
+	await get_tree().process_frame
+	assert_bool(database.close_database()).is_true()
+
+
+func test_assignment_preview_and_dialogue_show_item_payouts_with_xp() -> void:
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database(":memory:")).is_true()
+	var context: Dictionary = _create_campaign(database, "action_payout_preview")
+	var options: Dictionary = context["options"]
+	var campaign_id: String = str(options["campaign_id"])
+	var career_id: String = str(options["career_id"])
+	var actor_id: String = str(options["actor_id"])
+	var institution_id: String = str(options["institution_id"])
+	var resolver: ActionResolver = context["resolver"]
+	var catalog: ContentCatalog = context["catalog"]
+	var era: EraDef = catalog.eras[&"uruk"]
+	var quartermaster: AssignmentDef = catalog.assignments[&"quartermaster_exchange"]
+	assert_str(PayProfileHelper.compensation_label(era, quartermaster)).is_equal("Pay: Supplies")
+	var preview: Dictionary = resolver.preview_assignment_actions(
+		campaign_id, career_id, actor_id, &"uruk", institution_id, &"quartermaster_exchange"
+	)
+	assert_bool(ActionValue.to_bool(preview.get("ok", false))).is_true()
+	var stamp_summary: String = ""
+	var ally_summary: String = ""
+	for action_value: Variant in preview.get("actions", []):
+		if not action_value is Dictionary:
+			continue
+		var action: Dictionary = action_value
+		if str(action.get("id", "")) == "stamp":
+			stamp_summary = str(action.get("payout_summary", ""))
+			assert_int(ActionValue.to_int(action.get("xp_delta", 0))).is_equal(7)
+		elif str(action.get("id", "")) == "ally":
+			ally_summary = str(action.get("payout_summary", ""))
+			assert_int(ActionValue.to_int(action.get("xp_delta", 0))).is_equal(3)
+	assert_bool(stamp_summary.contains("−1 Silver")).is_true()
+	assert_bool(stamp_summary.contains("+2 Fresh Clay Tablets")).is_true()
+	assert_bool(ally_summary.contains("−2 Silver")).is_true()
+	assert_bool(ally_summary.contains("+1 Counterfeit Bronze Seal")).is_true()
+	var modal_scene: PackedScene = (
+		load("res://src/ui/desk/assignment_dialogue_modal.tscn") as PackedScene
+	)
+	var modal: AssignmentDialogueModal = modal_scene.instantiate() as AssignmentDialogueModal
+	add_child(modal)
+	assert_bool(modal.configure(quartermaster, preview)).is_true()
+	var stamp_description: Label = modal.get_action_button("stamp").find_child(
+		"ActionDescription", true, false
+	) as Label
+	assert_object(stamp_description).is_not_null()
+	assert_bool(stamp_description.text.contains("+7 XP")).is_true()
+	assert_bool(stamp_description.text.contains("−1 Silver")).is_true()
+	assert_bool(stamp_description.text.contains("+2 Fresh Clay Tablets")).is_true()
+	var storehouse_preview: Dictionary = resolver.preview_assignment_actions(
+		campaign_id, career_id, actor_id, &"uruk", institution_id, &"grain_reckoning"
+	)
+	var ration_summary: String = ""
+	for action_value: Variant in storehouse_preview.get("actions", []):
+		if action_value is Dictionary and str(action_value.get("id", "")) == "stamp":
+			ration_summary = str(action_value.get("payout_summary", ""))
+	assert_bool(ration_summary.contains("+1 Barley Rations")).is_true()
 	modal.queue_free()
 	await get_tree().process_frame
 	assert_bool(database.close_database()).is_true()
@@ -700,10 +768,69 @@ func test_skills_panel_instantiates_native_tree_and_sheet_without_orphans() -> v
 		. is_true()
 	)
 	await get_tree().process_frame
-	var tree_host: ScrollContainer = panel.get_node("Margin/Column/Body/TreeHost")
+	panel.size = Vector2(2346, 1200)
+	await get_tree().process_frame
+	var tree_host: ScrollContainer = panel.get_node(
+		"Margin/Column/Body/TreeColumn/TreeHost"
+	)
 	assert_int(tree_host.get_child_count()).is_equal(1)
+	assert_bool(tree_host.size.y >= 900.0).is_true()
 	var tree_canvas: Control = tree_host.get_child(0) as Control
+	assert_bool(tree_canvas.custom_minimum_size.y >= 900.0).is_true()
 	assert_int(tree_canvas.get_child_count()).is_greater(10)
+	var points_label: Label = panel.get_node("%SkillPointsLabel") as Label
+	var reset_button: Button = panel.get_node("%ResetTreeButton") as Button
+	assert_bool(points_label.text.contains("SKILL POINTS: 1 AVAILABLE")).is_true()
+	assert_bool(reset_button.disabled).is_true()
+	var accounting_card: PanelContainer = tree_canvas.get_node(
+		"SkillNode_civil_accounting"
+	) as PanelContainer
+	var card_style: StyleBoxFlat = accounting_card.get_theme_stylebox("panel") as StyleBoxFlat
+	assert_that(card_style.bg_color).is_equal(Color("#D8B98E"))
+	var title_label: Label = accounting_card.find_child("Title", true, false) as Label
+	var rank_label: Label = accounting_card.find_child("RankCost", true, false) as Label
+	var now_label: Label = accounting_card.find_child("Now", true, false) as Label
+	var next_label: Label = accounting_card.find_child("Next", true, false) as Label
+	assert_bool(title_label.visible and rank_label.visible and now_label.visible).is_true()
+	assert_bool(next_label.visible).is_true()
+	var learn_button: Button = accounting_card.find_child("LearnButton", true, false) as Button
+	var unlearn_button: Button = accounting_card.find_child("UnlearnButton", true, false) as Button
+	assert_bool(learn_button.visible and not learn_button.disabled).is_true()
+	assert_bool(unlearn_button.visible and unlearn_button.disabled).is_true()
+	assert_that(learn_button.get_theme_color("font_color")).is_equal(Color("#EDE3D0"))
+	learn_button.pressed.emit()
+	await get_tree().process_frame
+	assert_int(
+		service.get_skills(str(options["campaign_id"]), str(options["career_id"])).get_rank(
+			&"civil_accounting"
+		)
+	).is_equal(1)
+	assert_bool(points_label.text.contains("SKILL POINTS: 0 AVAILABLE")).is_true()
+	accounting_card = tree_canvas.get_node("SkillNode_civil_accounting") as PanelContainer
+	unlearn_button = accounting_card.find_child("UnlearnButton", true, false) as Button
+	assert_bool(unlearn_button.disabled).is_false()
+	unlearn_button.pressed.emit()
+	await get_tree().process_frame
+	assert_int(
+		service.get_skills(str(options["campaign_id"]), str(options["career_id"])).get_rank(
+			&"civil_accounting"
+		)
+	).is_equal(0)
+	assert_bool(points_label.text.contains("SKILL POINTS: 1 AVAILABLE")).is_true()
+	learn_button = (tree_canvas.get_node("SkillNode_civil_accounting") as PanelContainer).find_child(
+		"LearnButton", true, false
+	) as Button
+	learn_button.pressed.emit()
+	await get_tree().process_frame
+	assert_bool(reset_button.disabled).is_false()
+	reset_button.pressed.emit()
+	await get_tree().process_frame
+	assert_int(
+		service.get_skills(str(options["campaign_id"]), str(options["career_id"])).get_rank(
+			&"civil_accounting"
+		)
+	).is_equal(0)
+	assert_bool(points_label.text.contains("SKILL POINTS: 1 AVAILABLE")).is_true()
 	var sheet: RichTextLabel = panel.get_node(
 		"Margin/Column/Body/SheetPanel/SheetMargin/SheetColumn/SheetScroll/SheetText"
 	)
@@ -717,6 +844,8 @@ func test_skills_panel_instantiates_native_tree_and_sheet_without_orphans() -> v
 	]:
 		assert_bool(sheet.text.contains(skill_label)).is_true()
 	assert_bool(sheet.text.contains("ORIGIN")).is_true()
+	assert_bool(sheet.text.contains("CORE SKILLS")).is_true()
+	assert_bool(sheet.custom_minimum_size.y >= 880.0).is_true()
 	panel.queue_free()
 	await get_tree().process_frame
 	(

@@ -16,7 +16,7 @@ metadata = {
 "assignment_docket_size": 4,
 "periods_per_year": 4,
 "season_names": ["Inundation", "Sowing", "Harvest", "Annual Reckoning"],
-"pay_profiles": {"temple_sustenance": {"silver": 0, "rations": 1, "display_label": "Pay: Rations"}, "merchant_silver": {"silver": 2, "rations": 0, "display_label": "Pay: Silver"}, "civic_mixed": {"silver": 1, "rations": 0, "display_label": "Pay: Mixed"}},
+"pay_profiles": {"temple_sustenance": {"silver": 0, "rations": 1, "display_label": "Pay: Rations"}, "merchant_silver": {"silver": 2, "rations": 0, "display_label": "Pay: Silver"}, "civic_mixed": {"silver": 1, "rations": 0, "display_label": "Pay: Mixed"}, "quartermaster_supplies": {"silver": 0, "rations": 0, "display_label": "Pay: Supplies"}},
 "pay_profile_items": {"silver": "silver_shekel", "rations": "barley_rations"},
 "starting_items": [{"id": "reed_stylus_sharpened", "amount": 1, "equip": true}, {"id": "official_storehouse_seal", "amount": 1, "equip": true}, {"id": "silver_shekel", "amount": 3}],
 "location_to_province": {
@@ -39,14 +39,14 @@ metadata = {
 "choice_markers": ["𒁹", "𒈫", "𒐈", "𒐉"],
 "origins": [
 {"id": "city", "display_name": "City", "description": "Raised among the crowded lanes, workshops, and storehouses of Uruk.", "modifiers": {"actor_attribute_deltas": {"urban_connections": 2, "rivercraft": 0}, "skill_deltas": {"administration": 1}, "resource_deltas": {"clay": 2}, "obligation_add": {"id": "city_storehouse_due", "kind": "institutional_service", "description": "Attend the storehouse tally when called.", "beneficiary": "storehouse"}, "record_tags": ["origin:city"], "starting_item_add": [{"id": "barley_rations", "amount": 1}]}},
-{"id": "outer_village", "display_name": "Outer Village", "description": "From a settlement beyond the city walls, where fields and obligations meet.", "modifiers": {"actor_attribute_deltas": {"rural_connections": 2, "rivercraft": 0}, "skill_deltas": {"logistics": 1}, "resource_deltas": {"grain": 2}, "starting_item_add": [{"id": "reinforced_reed_sandals", "amount": 1, "equip": true}]}},
-{"id": "marshy_hinterlands", "display_name": "Marshy Hinterlands", "description": "From the reed beds and waterways beyond the settled fields.", "modifiers": {"actor_attribute_deltas": {"rivercraft": 2, "urban_connections": 0}, "skill_deltas": {"negotiation": 1}, "resource_deltas": {"reed": 2}, "starting_item_add": [{"id": "bleached_temple_linen_tunic", "amount": 1, "equip": true}]}}
+{"id": "outer_village", "display_name": "Outer Village", "description": "From a settlement beyond the city walls, where fields and obligations meet.", "modifiers": {"actor_attribute_deltas": {"rural_connections": 2, "rivercraft": 0}, "skill_deltas": {"logistics": 1}, "resource_deltas": {"grain": 2}, "starting_item_add": [{"id": "barley_rations", "amount": 1}]}},
+{"id": "marshy_hinterlands", "display_name": "Marshy Hinterlands", "description": "From the reed beds and waterways beyond the settled fields.", "modifiers": {"actor_attribute_deltas": {"rivercraft": 2, "urban_connections": 0}, "skill_deltas": {"negotiation": 1}, "resource_deltas": {"reed": 2}, "starting_item_add": [{"id": "beer_ration", "amount": 1}]}}
 ],
 "backstory_questions": [
 {"id": "household_trade", "prompt": "What did your household depend on?", "options": [
 {"id": "grain", "label": "The grain measure", "modifiers": {"skill_deltas": {"accounting": 1}, "actor_attribute_deltas": {"household_obligations": 1}, "obligation_add": [{"id": "household_grain_due", "kind": "household_obligation", "description": "Keep the household grain measure in good order.", "beneficiary": "household"}], "record_tags": ["backstory:grain"], "starting_item_add": [{"id": "barley_rations", "amount": 1}]}},
-{"id": "craft", "label": "A craft workshop", "modifiers": {"skill_deltas": {"administration": 1}, "resource_deltas": {"clay": 1}, "starting_item_add": [{"id": "ox_bone_stylus", "amount": 1, "equip": true, "replace": true}]}},
-{"id": "boats", "label": "River traffic", "modifiers": {"skill_deltas": {"negotiation": 1}, "actor_attribute_deltas": {"rivercraft": 1}, "starting_item_add": [{"id": "lapis_lazuli_seal", "amount": 1, "equip": true, "replace": true}]}}
+{"id": "craft", "label": "A craft workshop", "modifiers": {"skill_deltas": {"administration": 1}, "resource_deltas": {"clay": 1}, "starting_item_add": [{"id": "clay_tablet_blank", "amount": 1}]}},
+{"id": "boats", "label": "River traffic", "modifiers": {"skill_deltas": {"negotiation": 1}, "actor_attribute_deltas": {"rivercraft": 1}, "starting_item_add": [{"id": "silver_shekel", "amount": 1}]}}
 ]},
 {"id": "first_lesson", "prompt": "Who first taught you to keep a record?", "options": [
 {"id": "elder", "label": "An elder who remembered every obligation", "modifiers": {"skill_deltas": {"accounting": 1}, "actor_attribute_deltas": {"reputation": 1}, "starting_item_add": [{"id": "barley_rations", "amount": 1}]}},
