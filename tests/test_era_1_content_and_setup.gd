@@ -238,9 +238,12 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 	}
 	var period_result: ResolutionResult = resolver.advance_period(period_command)
 	assert_bool(period_result.accepted).is_true()
+	_append_history_records(
+		career_engine, "uruk-content-campaign", "uruk-content-scribe", "uruk-content-storehouse", 6, 23
+	)
 	for period_index: int in range(7):
 		var later_period: ActionCommand = ActionCommand.new()
-		later_period.command_id = "uruk-content-later-period-%d" % period_index
+		later_period.command_id = "uruk-content-stage-one-period-%d" % period_index
 		later_period.actor_id = "uruk-content-scribe"
 		later_period.action_type = &"advance_period"
 		later_period.issued_tick = clock.tick
@@ -253,22 +256,22 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 		}
 		assert_bool(resolver.advance_period(later_period).accepted).is_true()
 	_append_history_records(
-		career_engine, "uruk-content-campaign", "uruk-content-scribe", "uruk-content-storehouse", 6, 23
+		career_engine, "uruk-content-campaign", "uruk-content-scribe", "uruk-content-storehouse", 6, 29
 	)
-	for period_index: int in range(7, 15):
-		var next_period: ActionCommand = ActionCommand.new()
-		next_period.command_id = "uruk-content-final-period-%d" % period_index
-		next_period.actor_id = "uruk-content-scribe"
-		next_period.action_type = &"advance_period"
-		next_period.issued_tick = clock.tick
-		next_period.payload = {
+	for period_index: int in range(8):
+		var final_period: ActionCommand = ActionCommand.new()
+		final_period.command_id = "uruk-content-stage-two-period-%d" % period_index
+		final_period.actor_id = "uruk-content-scribe"
+		final_period.action_type = &"advance_period"
+		final_period.issued_tick = clock.tick
+		final_period.payload = {
 			"campaign_id": "uruk-content-campaign",
 			"career_id": "uruk-content-career",
 			"era_id": "uruk",
 			"institution_id": "uruk-content-storehouse",
 			"amount": 1,
 		}
-		assert_bool(resolver.advance_period(next_period).accepted).is_true()
+		assert_bool(resolver.advance_period(final_period).accepted).is_true()
 	var epic_rows: Array[Dictionary] = database.query(
 		"SELECT outcome FROM epics WHERE campaign_id = ?;", ["uruk-content-campaign"]
 	)
