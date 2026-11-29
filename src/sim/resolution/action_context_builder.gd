@@ -56,7 +56,9 @@ func build_context(
 		context["rank_value"] = _as_int(career["rank_value"])
 		context["career_xp"] = _as_int(career["career_xp"])
 		var career_state_value: Variant = career.get("career_state", {})
-		var career_state: Dictionary = career_state_value if career_state_value is Dictionary else {}
+		var career_state: Dictionary = (
+			career_state_value if career_state_value is Dictionary else {}
+		)
 		context["clock_period"] = maxi(0, ActionValue.to_int(career_state.get("docket_period", 0)))
 		var ability_context: Dictionary = {}
 		if _skill_service != null:
