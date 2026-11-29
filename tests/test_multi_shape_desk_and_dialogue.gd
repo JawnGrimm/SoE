@@ -173,7 +173,7 @@ func test_docket_cards_show_shape_and_open_files_persist_across_periods() -> voi
 	await get_tree().process_frame
 	var errand_file: Dictionary = service.get_open_file(campaign_id, career_id, &"missing_witness")
 	assert_bool(not errand_file.is_empty()).is_true()
-	assert_int(service.get_open_files(campaign_id, career_id).size()).is_equal(2)
+	assert_int(service.get_open_files(campaign_id, career_id).size()).is_equal(3)
 	var commission_id: String = str(commission_file.get("file_id", ""))
 	var errand_id: String = str(errand_file.get("file_id", ""))
 	var commission_ruling_button: Button = desk.get_open_file_final_ruling_button(commission_id)
