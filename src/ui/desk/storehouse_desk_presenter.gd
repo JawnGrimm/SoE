@@ -1836,6 +1836,7 @@ func _refresh_open_files() -> void:
 		_open_files_list.add_child(file_panel)
 
 
+# gdlint: disable=max-returns
 func _on_open_file_work_beat_pressed(
 	file_id: String, assignment_id: StringName, beat_id: String
 ) -> void:
@@ -2109,6 +2110,7 @@ func _maybe_start_marshland_encounter() -> void:
 	)
 
 
+# gdlint: disable=max-returns
 func _resolve_marshland_encounter(choice_id: String) -> bool:
 	var campaign_id: String = str(_context["campaign_id"])
 	var career_id: String = str(_context["career_id"])
@@ -2140,7 +2142,10 @@ func _resolve_marshland_encounter(choice_id: String) -> bool:
 		return false
 	var outcome: String = "held the crossing by authority"
 	var action_type: String = "authority"
-	var consequence: String = "Iddin-Sin and his brothers accepted the scribe's standing and cleared the crossing."
+	var consequence: String = (
+		"Iddin-Sin and his brothers accepted the scribe's standing "
+		+ "and cleared the crossing."
+	)
 	var record_tags: Array[String] = ["marshland_authority_shown"]
 	var beneficiary_id: String = ""
 	var victim_id: String = ""
@@ -2173,7 +2178,10 @@ func _resolve_marshland_encounter(choice_id: String) -> bool:
 	elif choice_id == "retreat":
 		outcome = "retreated to the city gate"
 		action_type = "retreat"
-		consequence = "The scribe left the marsh crossing without paying or trying to intimidate the brothers."
+		consequence = (
+			"The scribe left the marsh crossing without paying or trying to "
+			+ "intimidate the brothers."
+		)
 		record_tags = ["marshland_retreat"]
 		victim_id = actor_id
 		retreat = true
