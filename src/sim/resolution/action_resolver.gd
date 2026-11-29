@@ -33,35 +33,44 @@ func configure(database: CampaignDB, catalog: ContentCatalog, rng: SimRng, clock
 	):
 		return false
 	_database = database
-	_grudge_ledger = database.get_grudge_ledger_repository() as GrudgeLedgerRepository
-	if _grudge_ledger == null:
-		return false
 	_catalog = catalog
 	_rng = rng
 	_clock = clock
+	return _configure_simulation_services()
+
+
+func _configure_simulation_services() -> bool:
+	_grudge_ledger = _database.get_grudge_ledger_repository() as GrudgeLedgerRepository
+	if _grudge_ledger == null:
+		return false
 	_career_engine = CareerEngine.new()
 	_world_engine = WorldEngine.new()
 	if not (
-		_career_engine.configure(database, catalog) and _world_engine.configure(database, catalog)
+		_career_engine.configure(_database, _catalog)
+		and _world_engine.configure(_database, _catalog)
 	):
 		return false
 	_skill_service = SkillAbilityService.new()
 	_inventory_service = InventoryService.new()
 	if not (
-		_skill_service.configure(database, catalog, _career_engine)
-		and _inventory_service.configure(database, catalog)
+		_skill_service.configure(_database, _catalog, _career_engine)
+		and _inventory_service.configure(_database, _catalog)
 	):
 		return false
+	return _configure_docket_services()
+
+
+func _configure_docket_services() -> bool:
 	_docket_service = DocketService.new()
-	if not _docket_service.configure(database, catalog, _career_engine):
+	if not _docket_service.configure(_database, _catalog, _career_engine):
 		return false
 	_context_builder = ActionContextBuilder.new()
 	if not _context_builder.configure(
-		database, catalog, _career_engine, clock, _skill_service, _inventory_service
+		_database, _catalog, _career_engine, _clock, _skill_service, _inventory_service
 	):
 		return false
 	_challenge_preview = ChallengePreviewService.new()
-	return _challenge_preview.configure(database, catalog, _career_engine, _context_builder)
+	return _challenge_preview.configure(_database, _catalog, _career_engine, _context_builder)
 
 
 func get_skill_ability_service() -> SkillAbilityService:
