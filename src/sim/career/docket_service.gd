@@ -27,13 +27,14 @@ func get_current_docket(
 	if career.is_empty():
 		return []
 	var state: Dictionary = career.get("career_state", {})
-	var period: int = maxi(0, ActionValue.to_int(state.get("docket_period", 0)))
+	var period: int = _database.get_campaign_period(campaign_id)
 	var stored_value: Variant = state.get("current_docket", null)
 	var location_id: String = str(context.get("current_location_id", ""))
 	var context_matches: bool = (
 		str(state.get("docket_era_id", "")) == str(era_id)
 		and str(state.get("docket_institution_id", "")) == institution_id
 		and str(state.get("docket_location_id", "")) == location_id
+		and ActionValue.to_int(state.get("docket_period", -1)) == period
 	)
 	if stored_value is Array and context_matches:
 		var stored: Array[StringName] = []
@@ -60,7 +61,7 @@ func mark_resolved(campaign_id: String, career_id: String, assignment_id: String
 	if career.is_empty():
 		return false
 	var state: Dictionary = career.get("career_state", {})
-	var period: int = maxi(0, ActionValue.to_int(state.get("docket_period", 0)))
+	var period: int = _database.get_campaign_period(campaign_id)
 	var history_value: Variant = state.get("docket_history", {})
 	var history: Dictionary = history_value if history_value is Dictionary else {}
 	history[str(assignment_id)] = period
@@ -83,7 +84,10 @@ func advance_period(
 	if career.is_empty():
 		return false
 	var state: Dictionary = career.get("career_state", {})
-	var period: int = maxi(0, ActionValue.to_int(state.get("docket_period", 0))) + 1
+	var advance_amount: int = maxi(1, ActionValue.to_int(context.get("period_advance_amount", 1)))
+	var period: int = _database.get_campaign_period(campaign_id) + advance_amount
+	if not _database.set_campaign_period(campaign_id, period):
+		return false
 	state["docket_period"] = period
 	state["docket_era_id"] = str(era_id)
 	state["docket_institution_id"] = institution_id
@@ -122,7 +126,7 @@ func get_period(campaign_id: String, career_id: String) -> int:
 	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
 	var state_value: Variant = career.get("career_state", {}) if not career.is_empty() else {}
 	var state: Dictionary = state_value if state_value is Dictionary else {}
-	return maxi(0, ActionValue.to_int(state.get("docket_period", 0)))
+	return _database.get_campaign_period(campaign_id)
 
 
 func _draw_docket(
