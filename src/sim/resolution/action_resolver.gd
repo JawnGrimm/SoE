@@ -532,10 +532,16 @@ func _merge_margin_effects(base_effects: Dictionary, margin: Dictionary) -> Dict
 		)
 		var additions: Dictionary = ActionValue.to_dictionary(margin_effects.get(delta_key, {}))
 		for key: Variant in additions:
-			merged[str(key)] = (
-				ActionValue.to_float(merged.get(str(key), 0.0))
-				+ ActionValue.to_float(additions[key])
-			)
+			if delta_key == "skill_deltas":
+				merged[str(key)] = (
+					ActionValue.to_int(merged.get(str(key), 0))
+					+ ActionValue.to_int(additions[key])
+				)
+			else:
+				merged[str(key)] = (
+					ActionValue.to_float(merged.get(str(key), 0.0))
+					+ ActionValue.to_float(additions[key])
+				)
 		if not merged.is_empty():
 			result[delta_key] = merged
 	var record_tags: Array = []
