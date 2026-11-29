@@ -12,7 +12,6 @@ const SHARED_CIVIC_ASSIGNMENT_IDS: Array[StringName] = [
 ]
 
 
-
 func _create_campaign(
 	database: CampaignDB,
 	campaign_id: String,

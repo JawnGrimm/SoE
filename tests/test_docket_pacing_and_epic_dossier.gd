@@ -12,7 +12,6 @@ const SHARED_CIVIC_ASSIGNMENT_IDS: Array[StringName] = [
 ]
 
 
-
 func _load_catalog() -> ContentCatalog:
 	var catalog: ContentCatalog = ContentCatalog.new()
 	assert_bool(catalog.load_from_group_path("res://content/content_group.tres")).is_true()
