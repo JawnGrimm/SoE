@@ -86,6 +86,102 @@ func create_actor(
 	)
 
 
+func _record_career_end_summary(
+	campaign_id: String, actor_id: String, career_id: String
+) -> bool:
+	var actor_rows: Array[Dictionary] = _database.query(
+		"SELECT lineage_id, actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;",
+		[campaign_id, actor_id]
+	)
+	var career_rows: Array[Dictionary] = _database.query(
+		"""SELECT career_path, rank_value, career_state_json FROM careers
+		WHERE campaign_id = ? AND id = ? AND actor_id = ?;""",
+		[campaign_id, career_id, actor_id]
+	)
+	if actor_rows.is_empty() or career_rows.is_empty():
+		return false
+	var actor_payload_value: Variant = JSON.parse_string(
+		str(actor_rows[0].get("actor_payload_json", "{}"))
+	)
+	var actor_payload: Dictionary = (
+		actor_payload_value if actor_payload_value is Dictionary else {}
+	)
+	var generation_index: int = maxi(
+		1, ActionValue.to_int(actor_payload.get("generation_index", 1))
+	)
+	var career_state_value: Variant = JSON.parse_string(
+		str(career_rows[0].get("career_state_json", "{}"))
+	)
+	var career_state: Dictionary = (
+		career_state_value if career_state_value is Dictionary else {}
+	)
+	var record_rows: Array[Dictionary] = _database.query(
+		"""SELECT COUNT(*) AS records, COALESCE(SUM(is_forged), 0) AS forgeries
+		FROM work_records WHERE campaign_id = ? AND actor_id = ?;""",
+		[campaign_id, actor_id]
+	)
+	var record_summary: Dictionary = (
+		record_rows[0] if not record_rows.is_empty() else {"records": 0, "forgeries": 0}
+	)
+	var epic_rows: Array[Dictionary] = _database.query(
+		"""SELECT outcome, COUNT(*) AS count FROM epics
+		WHERE campaign_id = ? AND actor_id = ? GROUP BY outcome;""",
+		[campaign_id, actor_id]
+	)
+	var active_epics: int = 0
+	var completed_epics: int = 0
+	for epic_row: Dictionary in epic_rows:
+		var outcome: String = str(epic_row.get("outcome", ""))
+		if outcome == "active":
+			active_epics = ActionValue.to_int(epic_row.get("count", 0))
+		elif outcome in ["completed", "resolved", "complete"]:
+			completed_epics = ActionValue.to_int(epic_row.get("count", 0))
+	var current_period: int = _database._get_campaign_period(campaign_id)
+	var end_summary: Dictionary = {
+		"status": str(career_state.get("status", "ended")),
+		"final_rank": ActionValue.to_int(career_rows[0].get("rank_value", 0)),
+		"career_path": str(career_rows[0].get("career_path", "")),
+		"records": ActionValue.to_int(record_summary.get("records", 0)),
+		"forgeries": ActionValue.to_int(record_summary.get("forgeries", 0)),
+		"active_epics": active_epics,
+		"completed_epics": completed_epics,
+		"periods_served": maxi(
+			0, current_period - ActionValue.to_int(actor_payload.get("career_start_period", 0))
+		),
+		"end_period": current_period,
+	}
+	actor_payload["generation_index"] = generation_index
+	actor_payload["career_end_summary"] = end_summary
+	if not _database.execute(
+		"UPDATE actors SET actor_payload_json = ? WHERE campaign_id = ? AND id = ?;",
+		[JSON.stringify(actor_payload), campaign_id, actor_id]
+	):
+		return false
+	var lineage_id: String = str(actor_rows[0].get("lineage_id", ""))
+	if lineage_id.is_empty():
+		return true
+	var lineage_rows: Array[Dictionary] = _database.query(
+		"SELECT lineage_payload_json FROM lineages WHERE campaign_id = ? AND id = ?;",
+		[campaign_id, lineage_id]
+	)
+	if lineage_rows.is_empty():
+		return false
+	var lineage_payload_value: Variant = JSON.parse_string(
+		str(lineage_rows[0].get("lineage_payload_json", "{}"))
+	)
+	var lineage_payload: Dictionary = (
+		lineage_payload_value if lineage_payload_value is Dictionary else {}
+	)
+	lineage_payload["generation_index"] = generation_index
+	lineage_payload["last_predecessor_actor_id"] = actor_id
+	lineage_payload["last_predecessor_generation_index"] = generation_index
+	lineage_payload["last_career_end_summary"] = end_summary
+	return _database.execute(
+		"UPDATE lineages SET lineage_payload_json = ? WHERE campaign_id = ? AND id = ?;",
+		[JSON.stringify(lineage_payload), campaign_id, lineage_id]
+	)
+
+
 func spawn_descendant_career(
 	campaign_id: String, parent_actor_id: String, spec: Dictionary
 ) -> bool:
@@ -161,6 +257,27 @@ func _spawn_descendant_career_in_transaction(
 		descendant_payload
 	):
 		return false
+	var lineage_rows: Array[Dictionary] = _database.query(
+		"SELECT lineage_payload_json FROM lineages WHERE campaign_id = ? AND id = ?;",
+		[campaign_id, lineage_id]
+	)
+	if lineage_rows.is_empty():
+		return false
+	var lineage_payload_value: Variant = JSON.parse_string(
+		str(lineage_rows[0].get("lineage_payload_json", "{}"))
+	)
+	var lineage_payload: Dictionary = (
+		lineage_payload_value if lineage_payload_value is Dictionary else {}
+	)
+	lineage_payload["generation_index"] = generation_index + 1
+	lineage_payload["current_actor_id"] = descendant_id
+	lineage_payload["last_predecessor_actor_id"] = parent_actor_id
+	lineage_payload["last_predecessor_generation_index"] = generation_index
+	if not _database.execute(
+		"UPDATE lineages SET lineage_payload_json = ? WHERE campaign_id = ? AND id = ?;",
+		[JSON.stringify(lineage_payload), campaign_id, lineage_id]
+	):
+		return false
 	var inherited_location: String = _database._get_current_location(campaign_id, parent_actor_id)
 	var location_inherited: bool = (
 		inherited_location.is_empty()
@@ -177,91 +294,7 @@ func _spawn_descendant_career_in_transaction(
 	if parent_career_rows.is_empty():
 		return false
 	var parent_career_id: String = str(parent_career_rows[0].get("id", ""))
-	var parent_career_state_value: Variant = JSON.parse_string(
-		str(parent_career_rows[0].get("career_state_json", "{}"))
-	)
-	var parent_career_state: Dictionary = (
-		parent_career_state_value if parent_career_state_value is Dictionary else {}
-	)
-	var end_status: String = str(parent_career_state.get("status", "ended"))
-	var record_rows: Array[Dictionary] = (
-		_database
-		. query(
-			"""SELECT COUNT(*) AS records,
-		COALESCE(SUM(is_forged), 0) AS forgeries
-		FROM work_records WHERE campaign_id = ? AND actor_id = ?;""",
-			[campaign_id, parent_actor_id]
-		)
-	)
-	var epic_rows: Array[Dictionary] = (
-		_database
-		. query(
-			"""SELECT outcome, COUNT(*) AS count FROM epics
-		WHERE campaign_id = ? AND actor_id = ? GROUP BY outcome;""",
-			[campaign_id, parent_actor_id]
-		)
-	)
-	var active_epics: int = 0
-	var completed_epics: int = 0
-	for epic_row: Dictionary in epic_rows:
-		if str(epic_row.get("outcome", "")) == "active":
-			active_epics = ActionValue.to_int(epic_row.get("count", 0))
-		elif str(epic_row.get("outcome", "")) in ["completed", "resolved"]:
-			completed_epics = ActionValue.to_int(epic_row.get("count", 0))
-	var record_summary: Dictionary = (
-		record_rows[0] if not record_rows.is_empty() else {"records": 0, "forgeries": 0}
-	)
-	var end_summary: Dictionary = {
-		"status": end_status,
-		"final_rank": ActionValue.to_int(parent_career_rows[0].get("rank_value", 0)),
-		"career_path": str(parent_career_rows[0].get("career_path", "")),
-		"records": ActionValue.to_int(record_summary.get("records", 0)),
-		"forgeries": ActionValue.to_int(record_summary.get("forgeries", 0)),
-		"active_epics": active_epics,
-		"completed_epics": completed_epics,
-		"periods_served":
-		maxi(
-			0,
-			(
-				_database._get_campaign_period(campaign_id)
-				- ActionValue.to_int(parent_actor_payload.get("career_start_period", 0))
-			)
-		),
-		"end_period": _database._get_campaign_period(campaign_id),
-	}
-	var predecessor_payload_value: Variant = JSON.parse_string(
-		str(parent_rows[0].get("actor_payload_json", "{}"))
-	)
-	var predecessor_payload: Dictionary = (
-		predecessor_payload_value if predecessor_payload_value is Dictionary else {}
-	)
-	predecessor_payload["generation_index"] = generation_index
-	predecessor_payload["career_end_summary"] = end_summary
-	if not _database.execute(
-		"UPDATE actors SET actor_payload_json = ? WHERE campaign_id = ? AND id = ?;",
-		[JSON.stringify(predecessor_payload), campaign_id, parent_actor_id]
-	):
-		return false
-	var lineage_payload_rows: Array[Dictionary] = _database.query(
-		"SELECT lineage_payload_json FROM lineages WHERE campaign_id = ? AND id = ?;",
-		[campaign_id, lineage_id]
-	)
-	if lineage_payload_rows.is_empty():
-		return false
-	var lineage_payload_value: Variant = JSON.parse_string(
-		str(lineage_payload_rows[0].get("lineage_payload_json", "{}"))
-	)
-	var lineage_payload: Dictionary = (
-		lineage_payload_value if lineage_payload_value is Dictionary else {}
-	)
-	lineage_payload["generation_index"] = generation_index + 1
-	lineage_payload["last_predecessor_generation_index"] = generation_index
-	lineage_payload["last_predecessor_actor_id"] = parent_actor_id
-	lineage_payload["last_career_end_summary"] = end_summary
-	if not _database.execute(
-		"UPDATE lineages SET lineage_payload_json = ? WHERE campaign_id = ? AND id = ?;",
-		[JSON.stringify(lineage_payload), campaign_id, lineage_id]
-	):
+	if not _record_career_end_summary(campaign_id, parent_actor_id, parent_career_id):
 		return false
 	var requested_career_path: String = str(spec.get("career_path", "")).strip_edges()
 	var career_path: StringName = StringName(
