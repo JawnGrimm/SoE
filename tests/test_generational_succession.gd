@@ -212,6 +212,20 @@ func test_three_generation_cascade_preserves_period_world_and_moves_heirlooms() 
 		. is_equal(1)
 	)
 
+	var gen1_actor_rows: Array[Dictionary] = database.query(
+		"SELECT actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;",
+		[campaign_id, gen1_actor]
+	)
+	var gen1_payload: Dictionary = JSON.parse_string(
+		str(gen1_actor_rows[0].get("actor_payload_json", "{}"))
+	)
+	var career_end_summary: Dictionary = gen1_payload.get("career_end_summary", {})
+	assert_str(str(career_end_summary.get("status", ""))).is_equal("exiled")
+	assert_int(ActionValue.to_int(career_end_summary.get("final_rank", -1))).is_equal(0)
+	assert_int(ActionValue.to_int(career_end_summary.get("records", -1))).is_equal(1)
+	assert_int(ActionValue.to_int(career_end_summary.get("forgeries", -1))).is_equal(0)
+	assert_int(ActionValue.to_int(career_end_summary.get("active_epics", -1))).is_equal(1)
+
 	assert_bool(database._set_campaign_period(campaign_id, 13)).is_true()
 	assert_bool(career_engine.set_status(campaign_id, gen2_career, "retired")).is_true()
 	var gen3_actor: String = "scribe_g3_" + campaign_id
@@ -240,6 +254,18 @@ func test_three_generation_cascade_preserves_period_world_and_moves_heirlooms() 
 		str(gen3_actor_rows[0].get("actor_payload_json", "{}"))
 	)
 	assert_int(ActionValue.to_int(gen3_payload.get("generation_index", 0))).is_equal(3)
+	var lineage_rows: Array[Dictionary] = database.query(
+		"SELECT lineage_payload_json FROM lineages WHERE campaign_id = ? AND id = ?;",
+		[campaign_id, str(setup["lineage_id"])]
+	)
+	var lineage_payload: Dictionary = JSON.parse_string(
+		str(lineage_rows[0].get("lineage_payload_json", "{}"))
+	)
+	assert_int(ActionValue.to_int(lineage_payload.get("generation_index", 0))).is_equal(3)
+	assert_str(
+		str(lineage_payload.get("last_predecessor_actor_id", ""))
+	).is_equal(gen2_actor)
+
 	(
 		assert_int(
 			ActionValue.to_int(
