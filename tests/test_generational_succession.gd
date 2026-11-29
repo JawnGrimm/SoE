@@ -345,7 +345,7 @@ func test_save_reload_mid_succession_and_after_descendant_activation() -> void:
 	var active: Dictionary = database.get_active_career(campaign_id)
 	assert_str(str(active.get("actor_id", ""))).is_equal(gen1_actor)
 	assert_str(str(active.get("career_id", ""))).is_equal(gen1_career)
-	assert_int(database._get_campaign_period(campaign_id)).is_equal(24)
+	assert_int(database._get_campaign_period(campaign_id)).is_equal(60)
 	world_engine = WorldEngine.new()
 	assert_bool(world_engine.configure(database, catalog)).is_true()
 	var gen2_actor: String = "scribe_g2_" + campaign_id
