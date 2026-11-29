@@ -80,6 +80,8 @@ func _instantiate_desk(context: Dictionary) -> StorehouseDeskPresenter:
 	add_child(desk)
 	await get_tree().process_frame
 	assert_bool(desk.configure(context)).is_true()
+	if is_instance_valid(desk._open_file_dialogue_balloon):
+		await _finish_dialogue(desk)
 	return desk
 
 
