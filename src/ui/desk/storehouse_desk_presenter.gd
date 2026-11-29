@@ -358,7 +358,8 @@ func open_lineage_ledger() -> void:
 		lines.append("")
 	ledger_text.text = "\n".join(lines)
 	add_child(_lineage_ledger_window)
-	_lineage_ledger_window.popup_centered()
+	_lineage_ledger_window.position = Vector2i(24, 24)
+	_lineage_ledger_window.popup()
 
 
 func _generation_roman(generation: int) -> String:
