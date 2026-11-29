@@ -1,10 +1,10 @@
 class_name GrudgeLedgerRepository
 extends RefCounted
 
-var _database: Variant
+var _database: CampaignDB
 
 
-func configure(database: Variant) -> bool:
+func configure(database: CampaignDB) -> bool:
 	if database == null or not database.is_open():
 		return false
 	_database = database
