@@ -254,9 +254,7 @@ func build_challenge_context(
 		for context_key: Variant in context.keys():
 			var key: String = str(context_key)
 			if key.begins_with("skill_"):
-				context[key] = maxi(
-					0, ActionValue.to_int(context[key]) - difficulty_modifier
-				)
+				context[key] = maxi(0, ActionValue.to_int(context[key]) - difficulty_modifier)
 	return context
 
 
