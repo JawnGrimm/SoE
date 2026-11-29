@@ -237,6 +237,57 @@ func test_wharf_challenge_requires_seven_assignments_and_repeated_heat() -> void
 
 
 func test_epic_dossier_focus_return_and_teardown_leave_no_orphans() -> void:
+	var catalog: ContentCatalog = _load_catalog()
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database()).is_true()
+	var campaign_id: String = "epic-dossier"
+	var setup: Dictionary = _create_campaign(database, catalog, campaign_id)
+	var actor_id: String = str(setup["actor_id"])
+	var world_engine: WorldEngine = setup["world_engine"]
+	var start_context: Dictionary = {
+		"actor_id": actor_id,
+		"clock_tick": 5,
+		"clock_period": 5,
+		"challenge_resolved": true,
+		"res_grain": 20,
+	}
+	assert_bool(
+		world_engine.evaluate_epic_starts(campaign_id, &"uruk", start_context, "").is_empty()
+	).is_true()
+	start_context["clock_tick"] = 6
+	start_context["clock_period"] = 6
+	var created_epics: Array[String] = world_engine.evaluate_epic_starts(
+		campaign_id, &"uruk", start_context, ""
+	)
+	assert_int(created_epics.size()).is_equal(1)
+	var epic_id: String = created_epics[0]
+	var stage_context: Dictionary = {
+		"clock_tick": 12,
+		"clock_period": 12,
+	}
+	assert_int(world_engine.advance_epics(campaign_id, stage_context).size()).is_equal(1)
+	var stage_rows: Array[Dictionary] = database.query(
+		"""SELECT stage_key, stage_order, stage_status, stage_payload_json
+		FROM epic_stages WHERE campaign_id = ? AND epic_id = ? ORDER BY stage_order;""",
+		[campaign_id, epic_id]
+	)
+	assert_int(stage_rows.size()).is_equal(2)
+	assert_str(str(stage_rows[0].get("stage_status", ""))).is_equal("completed")
+	assert_str(str(stage_rows[1].get("stage_status", ""))).is_equal("active")
+	var completed_value: Variant = JSON.parse_string(
+		str(stage_rows[0].get("stage_payload_json", "{}"))
+	)
+	var completed_stage: Dictionary = completed_value if completed_value is Dictionary else {}
+	assert_str(str(completed_stage.get("recorded_outcome", ""))).is_equal("account reopened")
+	var active_value: Variant = JSON.parse_string(str(stage_rows[1].get("stage_payload_json", "{}")))
+	var active_stage: Dictionary = active_value if active_value is Dictionary else {}
+	var definition: EpicDef = catalog.epics[&"storehouse_reckoning"]
+	var history_line: String = "Period %s · A Ledger Reopened\n%s — %s" % [
+		str(completed_stage.get("completed_period", "unknown")),
+		str(completed_stage.get("recorded_outcome", "")),
+		str(completed_stage.get("recorded_consequence", "")),
+	]
+	assert_bool(database.close_database()).is_true()
 	var stage_scene: PackedScene = load("res://src/ui/desk/desk_stage.tscn") as PackedScene
 	var panel_scene: PackedScene = load("res://src/ui/desk/epic_dossier_panel.tscn") as PackedScene
 	assert_object(stage_scene).is_not_null()
@@ -245,22 +296,14 @@ func test_epic_dossier_focus_return_and_teardown_leave_no_orphans() -> void:
 	var panel: EpicDossierPanel = panel_scene.instantiate() as EpicDossierPanel
 	add_child(stage)
 	add_child(panel)
-	(
-		panel
-		. configure(
-			{
-				"title": "The Storehouse Reckoning",
-				"background": "A ledger of obligations outlives its first clerk.",
-				"stage_title": "A Ledger Reopened",
-				"stage_narrative": "Years of entries make the shortage legible.",
-				"pressures": ["Grain reserves: 4", "Accumulated records: 9"],
-				"history":
-				[
-					"Period 12 · Earlier stage\nLoss acknowledged — The storehouse account was reopened."
-				],
-			}
-		)
-	)
+	panel.configure({
+		"title": definition.display_name,
+		"background": definition.metadata.get("historical_background", ""),
+		"stage_title": active_stage.get("title", ""),
+		"stage_narrative": active_stage.get("narrative", ""),
+		"pressures": active_stage.get("pressure_conditions", []),
+		"history": [history_line],
+	})
 	panel.return_requested.connect(
 		func() -> void:
 			panel.hide()
@@ -270,6 +313,9 @@ func test_epic_dossier_focus_return_and_teardown_leave_no_orphans() -> void:
 	stage.focus_epic()
 	assert_int((stage.get_node("EpicCamera") as PhantomCamera2D).priority).is_equal(1)
 	assert_bool(panel.visible).is_true()
+	assert_str(panel.get_node("%EpicTitle").text).is_equal("The Storehouse Reckoning")
+	assert_str(panel.get_node("%StageTitle").text).is_equal("An Obligation Inherited")
+	assert_bool(panel.get_node("%HistoricalRecord").text.contains("account reopened")).is_true()
 	(panel.get_node("Center/Dossier/Layout/ReturnButton") as Button).pressed.emit()
 	assert_bool(panel.visible).is_false()
 	assert_int((stage.get_node("OverviewCamera") as PhantomCamera2D).priority).is_equal(1)
