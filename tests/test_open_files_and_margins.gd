@@ -253,18 +253,24 @@ func test_open_file_beats_are_location_and_piece_gated_and_survive_period_advanc
 		)
 		. is_true()
 	)
-	assert_bool(
-		service.complete_beat(
-			campaign_id, career_id, assignment.id, "find_witness", storehouse_context
+	(
+		assert_bool(
+			service.complete_beat(
+				campaign_id, career_id, assignment.id, "find_witness", storehouse_context
+			)
 		)
-	).is_false()
+		. is_false()
+	)
 	var arrived_context: Dictionary = storehouse_context.duplicate(true)
 	arrived_context["current_location_id"] = "outer_village"
-	assert_bool(
-		service.complete_beat(
-			campaign_id, career_id, assignment.id, "find_witness", arrived_context
+	(
+		assert_bool(
+			service.complete_beat(
+				campaign_id, career_id, assignment.id, "find_witness", arrived_context
+			)
 		)
-	).is_true()
+		. is_true()
+	)
 
 	var advanced: ResolutionResult = _advance_period(resolver, options)
 	assert_bool(advanced.accepted).is_true()
@@ -462,9 +468,12 @@ func test_slip_margin_requires_skill_and_equipped_stylus_and_records_effects() -
 		campaign_id, career_id, &"uruk", str(options["actor_id"]), institution_id
 	)
 	assert_int(ActionValue.to_int(equipped_context.get("skill_accounting", 0))).is_greater_equal(3)
-	assert_bool(
-		ActionValue.to_bool(equipped_context.get("item_equipped_reed_stylus_sharpened", false))
-	).is_true()
+	(
+		assert_bool(
+			ActionValue.to_bool(equipped_context.get("item_equipped_reed_stylus_sharpened", false))
+		)
+		. is_true()
+	)
 	var margin_condition: Dictionary = ConditionEvaluator.new().evaluate_boolean(
 		str(assignment.margin_options[0].get("requires_expr", "")), equipped_context
 	)
