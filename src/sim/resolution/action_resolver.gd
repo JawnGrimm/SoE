@@ -534,8 +534,7 @@ func _merge_margin_effects(base_effects: Dictionary, margin: Dictionary) -> Dict
 		for key: Variant in additions:
 			if delta_key == "skill_deltas":
 				merged[str(key)] = (
-					ActionValue.to_int(merged.get(str(key), 0))
-					+ ActionValue.to_int(additions[key])
+					ActionValue.to_int(merged.get(str(key), 0)) + ActionValue.to_int(additions[key])
 				)
 			else:
 				merged[str(key)] = (
