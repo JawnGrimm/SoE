@@ -227,7 +227,8 @@ func test_dialogue_beats_gate_by_place_collect_evidence_and_resolve_with_margin(
 	await _finish_dialogue(desk)
 	open_file = service.get_open_file(campaign_id, career_id, &"boundary_stone", file_id)
 	assert_bool(open_file.get("collected_pieces", []).has("petition_copy")).is_true()
-	assert_bool(ActionValue.to_bool(open_file.get("file_flags", {}).get("claimants_heard", false))).is_true()
+	var file_flags: Dictionary = ActionValue.to_dictionary(open_file.get("file_flags", {}))
+	assert_bool(ActionValue.to_bool(file_flags.get("claimants_heard", false))).is_true()
 	var inspect_context: OpenFileDialogueState = OpenFileDialogueState.new()
 	inspect_context.configure(
 		{
