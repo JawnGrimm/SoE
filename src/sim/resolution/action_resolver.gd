@@ -111,6 +111,7 @@ func retire_succession(campaign_id: String, career_id: String, actor_id: String)
 	return true
 
 
+# gdlint: enable=max-returns
 func spawn_successor(
 	campaign_id: String, parent_actor_id: String, display_name: String, career_path: String = ""
 ) -> Dictionary:
@@ -208,7 +209,6 @@ func _spawn_successor_in_transaction(
 	}
 
 
-# gdlint: enable=max-returns
 func get_skill_ability_service() -> SkillAbilityService:
 	return _skill_service
 
