@@ -224,6 +224,7 @@ func test_three_generation_cascade_preserves_period_world_and_moves_heirlooms() 
 	assert_int(ActionValue.to_int(career_end_summary.get("final_rank", -1))).is_equal(0)
 	assert_int(ActionValue.to_int(career_end_summary.get("records", -1))).is_equal(1)
 	assert_int(ActionValue.to_int(career_end_summary.get("forgeries", -1))).is_equal(0)
+	assert_int(ActionValue.to_int(career_end_summary.get("periods_served", -1))).is_equal(9)
 	assert_int(ActionValue.to_int(career_end_summary.get("active_epics", -1))).is_equal(1)
 
 	assert_bool(database._set_campaign_period(campaign_id, 13)).is_true()
