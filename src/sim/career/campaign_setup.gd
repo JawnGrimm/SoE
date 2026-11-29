@@ -95,7 +95,9 @@ func initialize_campaign(rng: SimRng, clock: SimClock, options: Dictionary) -> b
 		var inventory_service: InventoryService = InventoryService.new()
 		success = (
 			inventory_service.configure(_database, _catalog)
-			and inventory_service.initialize_starter(campaign_id, career_id, career_def, true)
+			and inventory_service.initialize_starter(
+				campaign_id, career_id, career_def, true, era.metadata.get("starting_items", [])
+			)
 		)
 	if success:
 		success = _database.set_active_career(campaign_id, actor_id, career_id)
