@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ActorDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/actor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"geme_suen"
+display_name = "Geme-Suen"
+era_ids = Array[StringName]([&"uruk"])
+actor_kind = "person"
+lineage_id = &"geme_suen_household"
+lineage_name = "Geme-Suen Household"
+lineage_type = "household"
+role_keys = Array[StringName]([&"npc"])
+metadata = {"personality":"Friendly washerwoman; warm, practical, and a trusted source of neighborhood news.","source_note":"Character concept supplied by the game director; names are used in a representational Mesopotamian setting, not as a strict single-date cast.","relationships":[]}

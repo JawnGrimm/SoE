@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ActorDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/actor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lugal_banda"
+display_name = "Lugal-banda"
+era_ids = Array[StringName]([&"uruk"])
+actor_kind = "person"
+lineage_id = &"lugal_banda_household"
+lineage_name = "Lugal-banda's Household"
+lineage_type = "household"
+role_keys = Array[StringName]([&"community_leader"])
+metadata = {"personality":"A young, beardless sling fighter with a sharp tongue and sharper judgment; leads a band of orphans and trusts few adults.","source_note":"Character concept supplied by the game director; names are used in a representational Mesopotamian setting, not as a strict single-date cast.","relationships":[],"affiliations":["orphan_band"]}

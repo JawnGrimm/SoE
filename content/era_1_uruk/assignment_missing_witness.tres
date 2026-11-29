@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AssignmentDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/assignment_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"missing_witness"
+display_name = "The Missing Witness Seal"
+era_ids = Array[StringName]([&"uruk"])
+career_ids = Array[StringName]([&"civil"])
+institution_ids = Array[StringName]([&"storehouse"])
+required_skills = {}
+allowed_actions = Array[StringName]([&"stamp", &"forge", &"ally", &"silence"])
+forgery_allowed = true
+base_exposure_risk = 0.25
+precondition_expr = "res_grain >= 1"
+action_outcomes = {"stamp":{"official":{"xp_delta":10,"outcome":"seal refused","consequence":"The document is returned for a proper witness mark. The seasonal deadline may pass.","skill_deltas":{"administration":1}},"hidden":{"record_tags":["procedural_refusal"]}},"forge":{"official":{"xp_delta":9,"outcome":"witness supplied by clerk","consequence":"You backdate the missing witness mark and accept responsibility for the irregular trail.","record_tags":["backdated_witness","irregular_seal"]},"hidden":{"record_tags":["cooked_books","high_audit"]}},"ally":{"official":{"xp_delta":12,"outcome":"exception witnessed","consequence":"A second scribe reviews the evidence and signs an exception, sharing the risk.","skill_deltas":{"negotiation":1},"actor_attribute_deltas":{"patronage":1}},"hidden":{"record_tags":["exceptional_procedure"]}},"silence":{"official":{"xp_delta":6,"outcome":"fee or service accepted","consequence":"The petitioner receives an exception after offering a private fee or service. The record remains incomplete.","record_tags":["private_fee","irregular_seal"]},"hidden":{"record_tags":["underworld_heat"]}}}
+metadata = {"petitioner_id":"nabu_kudurri_usur","document_type":"witness_seal","theme":"procedure, mercy, and the price of an exception","cooldown_periods":2,"petitioner_name":"A traveling petitioner","petitioner_speech":"I have walked three days to have this tablet sealed. The second witness mark is missing, but the deadline is tomorrow. If I return, the contract may be worthless. Please—there must be some way to record what happened.","case_brief":"A vital indenture, marriage contract, or muster exemption lacks a required witness or temple mark. The petitioner has traveled far and faces a deadline.","judgment_options":{"stamp":"Refuse and send the petitioner back","forge":"Backdate or supply the missing witness mark","ally":"Consult another scribe and share responsibility","silence":"Grant an exception for a private fee or service"},"tablet_text":"𒁹 𒊕 𒀀𒈾\n𒈫 𒅗 𒐉","action_labels":{"stamp":"Refuse and send back","forge":"Backdate or supply the witness mark","ally":"Consult another scribe","silence":"Grant exception for fee or service"}}

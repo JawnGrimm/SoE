@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ActorDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/actor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rim_sin"
+display_name = "Rim-Sin"
+era_ids = Array[StringName]([&"uruk"])
+actor_kind = "person"
+lineage_id = &"three_brothers_household"
+lineage_name = "Three Brothers"
+lineage_type = "household"
+role_keys = Array[StringName]([&"criminal_contact"])
+metadata = {"personality":"Youngest brother; impulsive, proud, and eager to prove himself.","source_note":"Character concept supplied by the game director; names are used in a representational Mesopotamian setting, not as a strict single-date cast.","relationships":[{"kind":"brother_of","actor_id":["iddin_sin","warad_sin"]}],"affiliations":["criminal_network"]}
