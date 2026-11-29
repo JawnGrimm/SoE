@@ -1102,4 +1102,5 @@ func _ready() -> bool:
 		and _world_engine != null
 		and _skill_service != null
 		and _challenge_preview != null
+		and _docket_service != null
 	)
