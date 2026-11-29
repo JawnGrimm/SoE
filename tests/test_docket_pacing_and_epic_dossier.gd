@@ -166,6 +166,7 @@ func test_challenges_wait_for_sustained_paper_trails_and_pattern_counts() -> voi
 	)
 	assert_int(context.get("record_count", 0)).is_equal(6)
 	assert_int(context.get("assignment_count", 0)).is_equal(6)
+	assert_int(context.get("work_completed_grain_reckoning", 0)).is_equal(6)
 	assert_int(context.get("series_tag_cooked_books", 0)).is_equal(3)
 	assert_int(context.get("action_count_forge", 0)).is_equal(2)
 	var world_engine: WorldEngine = setup["world_engine"]
@@ -179,6 +180,9 @@ func test_challenges_wait_for_sustained_paper_trails_and_pattern_counts() -> voi
 	for index: int in range(6, 8):
 		_append_record(career_engine, campaign_id, actor_id, index, "stamp", [])
 	context = builder.build_context(campaign_id, career_id, &"uruk", actor_id, institution_id)
+	assert_int(context.get("record_count", 0)).is_equal(8)
+	assert_int(context.get("assignment_count", 0)).is_equal(8)
+	assert_int(context.get("work_completed_grain_reckoning", 0)).is_equal(8)
 	context["source_work_record_id"] = "record-%s-7" % campaign_id
 	var created: Array[String] = world_engine.evaluate_challenge_triggers(
 		campaign_id, &"uruk", context
