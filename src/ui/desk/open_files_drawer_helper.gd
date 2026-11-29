@@ -50,7 +50,7 @@ func _refresh_open_files() -> void:
 		empty_label.name = "NoOpenFiles"
 		empty_label.text = "No active Errands or Commissions."
 		empty_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_desk._open_files_list._desk.add_child(empty_label)
+		_desk._open_files_list.add_child(empty_label)
 		return
 	for open_file: Dictionary in open_files:
 		var assignment_id: StringName = StringName(str(open_file.get("assignment_id", "")))
@@ -72,7 +72,7 @@ func _refresh_open_files() -> void:
 		file_panel.add_theme_stylebox_override("panel", file_style)
 		var file_content := VBoxContainer.new()
 		file_content.add_theme_constant_override("separation", 5)
-		file_panel._desk.add_child(file_content)
+		file_panel.add_child(file_content)
 		var file_heading := Label.new()
 		file_heading.text = (
 			"%s · %s · Periods left: %d"
@@ -84,7 +84,7 @@ func _refresh_open_files() -> void:
 		)
 		file_heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		file_heading.add_theme_color_override("font_color", Color("#1E1610"))
-		file_content._desk.add_child(file_heading)
+		file_content.add_child(file_heading)
 		var completed_value: Variant = open_file.get("completed_beats", [])
 		var completed_beats: Array = completed_value if completed_value is Array else []
 		for beat_value: Variant in assignment.beats:
@@ -136,9 +136,9 @@ func _refresh_open_files() -> void:
 					_on_open_file_work_beat_pressed.bind(file_id, assignment_id, beat_id)
 				)
 				_desk._open_file_beat_buttons["%s::%s" % [file_id, beat_id]] = work_button
-			beat_row._desk.add_child(status_label)
-			beat_row._desk.add_child(work_button)
-			file_content._desk.add_child(beat_row)
+			beat_row.add_child(status_label)
+			beat_row.add_child(work_button)
+			file_content.add_child(beat_row)
 		var final_button := Button.new()
 		final_button.name = "FileFinalRuling"
 		final_button.text = "File Final Ruling"
@@ -146,9 +146,9 @@ func _refresh_open_files() -> void:
 			campaign_id, career_id, assignment_id, file_id
 		)
 		final_button.pressed.connect(_open_open_file_final_ruling.bind(file_id, assignment_id))
-		file_content._desk.add_child(final_button)
+		file_content.add_child(final_button)
 		_desk._open_file_final_buttons[file_id] = final_button
-		_desk._open_files_list._desk.add_child(file_panel)
+		_desk._open_files_list.add_child(file_panel)
 
 
 # gdlint: disable=max-returns
@@ -360,8 +360,8 @@ func _maybe_start_pending_nabu_milestone() -> void:
 
 
 func _acknowledge_nabu_milestone(milestone_id: String) -> bool:
-	return _desk._desk._career_engine.acknowledge_nabu_milestone(
-		str(_desk._desk._context["campaign_id"]), str(_desk._desk._context["career_id"]), milestone_id
+	return _desk._career_engine.acknowledge_nabu_milestone(
+		str(_desk._context["campaign_id"]), str(_desk._context["career_id"]), milestone_id
 	)
 
 func _maybe_start_marshland_encounter() -> void:
@@ -393,28 +393,28 @@ func _maybe_start_marshland_encounter() -> void:
 # gdlint: disable=max-returns
 
 func _resolve_marshland_encounter(choice_id: String) -> bool:
-	var accepted: bool = _desk._desk._resolver.resolve_marshland_encounter(
-		str(_desk._desk._context["campaign_id"]),
-		str(_desk._desk._context["career_id"]),
-		str(_desk._desk._context["actor_id"]),
-		_desk._desk._era.id,
-		str(_desk._desk._context["institution_id"]),
+	var accepted: bool = _desk._resolver.resolve_marshland_encounter(
+		str(_desk._context["campaign_id"]),
+		str(_desk._context["career_id"]),
+		str(_desk._context["actor_id"]),
+		_desk._era.id,
+		str(_desk._context["institution_id"]),
 		choice_id
 	)
 	if not accepted:
 		return false
 	if choice_id == "retreat":
-		var campaign_id: String = str(_desk._desk._context["campaign_id"])
-		var current_location_id: String = _desk._desk._database._get_current_location(
-			campaign_id, str(_desk._desk._context["actor_id"])
+		var campaign_id: String = str(_desk._context["campaign_id"])
+		var current_location_id: String = _desk._database._get_current_location(
+			campaign_id, str(_desk._context["actor_id"])
 		)
-		_desk._desk._map_view.set_current_location(
+		_desk._map_view.set_current_location(
 			current_location_id,
-			_desk._desk._route_overrides_with_inventory(campaign_id),
-			_desk._desk._build_travel_context(),
-			_desk._desk._build_travel_preview_callable()
+			_desk._route_overrides_with_inventory(campaign_id),
+			_desk._build_travel_context(),
+			_desk._build_travel_preview_callable()
 		)
-	_desk._desk._refresh_all()
+	_desk._refresh_all()
 	return true
 
 func _on_open_file_dialogue_finished(balloon: SoeDialogueBalloon) -> void:

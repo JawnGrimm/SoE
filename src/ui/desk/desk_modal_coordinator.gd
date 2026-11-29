@@ -217,7 +217,7 @@ func _render_challenge_options() -> void:
 		option_button.tooltip_text = str(option.get("consequence", option.get("reason", "")))
 		option_button.disabled = not _desk._as_bool(option.get("available", false))
 		option_button.pressed.connect(_on_challenge_option_pressed.bind(option_id))
-		_desk._challenge_buttons._desk.add_child(option_button)
+		_desk._challenge_buttons.add_child(option_button)
 
 
 func _on_challenge_dialogue_dismissed(modal: AssignmentDialogueModal) -> void:
