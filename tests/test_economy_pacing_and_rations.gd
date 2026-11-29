@@ -192,7 +192,7 @@ func test_pay_profiles_and_ration_appeal_resolve_end_to_end() -> void:
 	(
 		assert_bool(
 			PayProfileHelper.apply(era, civic, &"stamp", inventory, campaign_id, career_id)
-			)
+		)
 		. is_true()
 	)
 	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(
@@ -201,7 +201,9 @@ func test_pay_profiles_and_ration_appeal_resolve_end_to_end() -> void:
 	civic.metadata.erase("silver_delta")
 	var world_engine: WorldEngine = setup["world_engine"]
 	(
-		assert_bool(world_engine.apply_resource_deltas(campaign_id, institution_id, {"grain": 5}))
+		assert_bool(
+			world_engine.apply_resource_deltas(campaign_id, institution_id, {"grain": 5})
+		)
 		. is_true()
 	)
 	assert_bool(inventory.add_item(campaign_id, career_id, &"barley_rations", 1)).is_true()
