@@ -110,24 +110,33 @@ func test_docket_removes_resolved_work_and_obeys_two_period_cooldown() -> void:
 	)
 	assert_bool(remaining_docket.has(&"grain_reckoning")).is_false()
 	assert_bool(remaining_docket.has(&"ration_appeal")).is_true()
-	assert_bool(
-		docket_service.advance_period(campaign_id, career_id, &"uruk", institution_id, context)
-	).is_true()
+	(
+		assert_bool(
+			docket_service.advance_period(campaign_id, career_id, &"uruk", institution_id, context)
+		)
+		. is_true()
+	)
 	var period_one_docket: Array[StringName] = docket_service.get_current_docket(
 		campaign_id, career_id, &"uruk", institution_id, context
 	)
 	assert_bool(period_one_docket.has(&"grain_reckoning")).is_false()
 	assert_bool(period_one_docket.has(&"ration_appeal")).is_true()
-	assert_bool(
-		docket_service.advance_period(campaign_id, career_id, &"uruk", institution_id, context)
-	).is_true()
+	(
+		assert_bool(
+			docket_service.advance_period(campaign_id, career_id, &"uruk", institution_id, context)
+		)
+		. is_true()
+	)
 	var period_two_docket: Array[StringName] = docket_service.get_current_docket(
 		campaign_id, career_id, &"uruk", institution_id, context
 	)
 	assert_bool(period_two_docket.has(&"grain_reckoning")).is_false()
-	assert_bool(
-		docket_service.advance_period(campaign_id, career_id, &"uruk", institution_id, context)
-	).is_true()
+	(
+		assert_bool(
+			docket_service.advance_period(campaign_id, career_id, &"uruk", institution_id, context)
+		)
+		. is_true()
+	)
 	var renewed_docket: Array[StringName] = docket_service.get_current_docket(
 		campaign_id, career_id, &"uruk", institution_id, context
 	)
