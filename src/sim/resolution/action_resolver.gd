@@ -9,6 +9,7 @@ const ACTION_LABELS: Dictionary = {
 }
 
 var _database: CampaignDB
+var _grudge_ledger: GrudgeLedgerRepository
 var _catalog: ContentCatalog
 var _rng: SimRng
 var _clock: SimClock
@@ -32,6 +33,9 @@ func configure(database: CampaignDB, catalog: ContentCatalog, rng: SimRng, clock
 	):
 		return false
 	_database = database
+	_grudge_ledger = database.get_grudge_ledger_repository() as GrudgeLedgerRepository
+	if _grudge_ledger == null:
+		return false
 	_catalog = catalog
 	_rng = rng
 	_clock = clock
@@ -749,7 +753,7 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 			var encounter: Dictionary = encounter_value if encounter_value is Dictionary else {}
 			var grudge_id: String = str(encounter.get("grudge_id", ""))
 			var resolution_id: String = "%s:%s" % [challenge_id, option_id]
-			if grudge_id.is_empty() or not _database.mark_grudge_redressed(
+			if grudge_id.is_empty() or not _grudge_ledger.mark_grudge_redressed(
 				campaign_id,
 				grudge_id,
 				resolution_id,
