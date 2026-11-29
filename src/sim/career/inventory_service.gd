@@ -255,7 +255,12 @@ func _save_inventory(
 		if not in_transaction:
 			_database.rollback_transaction()
 		return false
-	return true if in_transaction else _database.commit_transaction()
+	if in_transaction:
+		return true
+	if not _database.commit_transaction():
+		_database.rollback_transaction()
+		return false
+	return true
 
 
 
