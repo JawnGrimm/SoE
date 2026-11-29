@@ -11,10 +11,16 @@ extends Card
 func _card_ready() -> void:
 	var layout: CardLayout = get_layout()
 	if layout != null:
-		layout.card_size = Vector2i(224, 152)
+		layout.card_size = Vector2i(184, 132)
 		layout.hide()
 		set_card_size()
 	self_modulate = Color.WHITE
+	for label: Label in [_title_label, _subtitle_label, _body_label, _footer_label]:
+		label.add_theme_color_override("font_color", Color("#1E1610"))
+		label.add_theme_color_override("font_hover_color", Color("#1E1610"))
+		label.add_theme_color_override("font_pressed_color", Color("#1E1610"))
+		label.add_theme_color_override("font_focus_color", Color("#1E1610"))
+		label.add_theme_color_override("font_disabled_color", Color("#2B2118"))
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_refresh_face()
 
@@ -42,17 +48,17 @@ func _refresh_face() -> void:
 	var style: StyleBoxFlat = StyleBoxFlat.new()
 	match data.kind:
 		&"assignment":
-			style.bg_color = Color("#d6b58a")
-			style.border_color = Color("#6f4b2e")
+			style.bg_color = Color("#D8B98E")
+			style.border_color = Color("#5B3B25")
 		&"challenge":
-			style.bg_color = Color("#d9c28b")
-			style.border_color = Color("#725526")
+			style.bg_color = Color("#E2C98F")
+			style.border_color = Color("#5E4520")
 		&"epic":
-			style.bg_color = Color("#b6c0b1")
-			style.border_color = Color("#46574b")
+			style.bg_color = Color("#C3C9B8")
+			style.border_color = Color("#3D4B3F")
 		_:
-			style.bg_color = Color("#c8c0ae")
-			style.border_color = Color("#555044")
+			style.bg_color = Color("#D0C5B0")
+			style.border_color = Color("#4A4033")
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(8)
 	style.content_margin_left = 12.0
