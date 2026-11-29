@@ -886,6 +886,8 @@ func _queue_nabu_milestone(
 	var career_state: Dictionary = ActionValue.to_dictionary(
 		career.get("career_state", {})
 	).duplicate(true)
+	if not career_state.has("nabu_milestones"):
+		return true
 	var milestone_value: Variant = career_state.get("nabu_milestones", {})
 	var milestones: Dictionary = ActionValue.to_dictionary(milestone_value).duplicate(true)
 	if ActionValue.to_bool(milestones.get(milestone_id, false)):
