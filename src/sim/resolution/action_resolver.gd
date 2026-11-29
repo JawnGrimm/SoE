@@ -539,7 +539,8 @@ func _merge_margin_effects(base_effects: Dictionary, margin: Dictionary) -> Dict
 	var record_tags: Array = []
 	var base_tags_value: Variant = result.get("record_tags", [])
 	if base_tags_value is Array:
-		record_tags.append_array(base_tags_value)
+		var base_tags: Array = base_tags_value
+		record_tags.append_array(base_tags)
 	var margin_tags_value: Variant = margin_effects.get(
 		"record_tags", margin.get("record_tags", [])
 	)
