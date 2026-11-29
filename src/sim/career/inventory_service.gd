@@ -72,15 +72,19 @@ func add_item(
 		return false
 	return _mutate_bag(campaign_id, career_id, func(bag: IKContainer) -> bool:
 		return bag.add(item_id, amount, false).ok
-	)
+	, in_transaction)
 
 
-func consume_item(campaign_id: String, career_id: String, item_id: StringName, amount: int) -> bool:
+func consume_item(
+	campaign_id: String, career_id: String, item_id: StringName, amount: int, in_transaction: bool = false
+) -> bool:
 	if amount <= 0:
 		return false
 	return _mutate_bag(campaign_id, career_id, func(bag: IKContainer) -> bool:
 		return bag.remove(item_id, amount).ok
-	)
+	, in_transaction)
+
+
 
 
 func item_count(campaign_id: String, career_id: String, item_id: StringName) -> int:
@@ -176,15 +180,18 @@ func _mutate_bag(
 	if not operation.call(bag):
 		return false
 	inventory["bag"] = _serialize_container(bag)
-	return _save_inventory(campaign_id, career_id, inventory)
+	return _save_inventory(campaign_id, career_id, inventory, in_transaction)
 
 
-func _save_inventory(campaign_id: String, career_id: String, inventory: Dictionary) -> bool:
-	if not _database.begin_transaction():
+func _save_inventory(
+	campaign_id: String, career_id: String, inventory: Dictionary, in_transaction: bool = false
+) -> bool:
+	if not in_transaction and not _database.begin_transaction():
 		return false
 	var state: Dictionary = _career_state(campaign_id, career_id)
 	if state.is_empty():
-		_database.rollback_transaction()
+		if not in_transaction:
+			_database.rollback_transaction()
 		return false
 	state["inventory"] = inventory.duplicate(true)
 	var ok: bool = _database.execute(
@@ -196,6 +203,8 @@ func _save_inventory(campaign_id: String, career_id: String, inventory: Dictiona
 			_database.rollback_transaction()
 		return false
 	return true if in_transaction else _database.commit_transaction()
+
+
 
 
 func _career_state(campaign_id: String, career_id: String) -> Dictionary:
