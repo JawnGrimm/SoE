@@ -69,8 +69,8 @@ func test_inventory_kit_classes_and_starter_tools_work_headlessly() -> void:
 	assert_bool(service.is_equipped(campaign_id, career_id, &"official_storehouse_seal")).is_true()
 	assert_bool(service.is_equipped(campaign_id, career_id, &"reed_stylus_sharpened")).is_true()
 	var modifiers: Dictionary = service.get_passive_modifiers(campaign_id, career_id)
-	assert_float(float(modifiers.get("exposure_risk_delta", 0.0))).is_equal(-0.12)
-	assert_int(int(modifiers.get("skill_bonus_accounting", 0))).is_equal(1)
+	assert_float(ActionValue.to_float(modifiers.get("exposure_risk_delta", 0.0))).is_equal(-0.12)
+	assert_int(ActionValue.to_int(modifiers.get("skill_bonus_accounting", 0))).is_equal(1)
 	assert_bool(database.close_database()).is_true()
 
 
