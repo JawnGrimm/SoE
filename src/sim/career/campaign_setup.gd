@@ -92,6 +92,12 @@ func initialize_campaign(rng: SimRng, clock: SimClock, options: Dictionary) -> b
 	if success:
 		success = _career.create_career(campaign_id, career_id, actor_id, career_def_id)
 	if success:
+		var inventory_service: InventoryService = InventoryService.new()
+		success = (
+			inventory_service.configure(_database, _catalog)
+			and inventory_service.initialize_starter(campaign_id, career_id, career_def, true)
+		)
+	if success:
 		success = _database.set_active_career(campaign_id, actor_id, career_id)
 	if success:
 		success = _world.create_institution(campaign_id, institution_id, institution_def_id, era_id)
