@@ -616,7 +616,9 @@ func test_succession_closes_parent_onboarding_and_gen_two_starts_fresh() -> void
 	var successor_state: Dictionary = successor_career.get("career_state", {})
 	assert_bool(ActionValue.to_bool(successor_state.get("gate_curfew_active", false))).is_false()
 	assert_bool(ActionValue.to_bool(successor_state.get("nabu_onboarding_seen", false))).is_false()
-	assert_bool(ActionValue.to_bool(successor_state.get("nabu_onboarding_completed", false))).is_false()
+	assert_bool(
+		ActionValue.to_bool(successor_state.get("nabu_onboarding_completed", false))
+	).is_false()
 	assert_bool(
 		resolver.get_open_file_service()
 		.get_open_file(campaign_id, successor_career_id, &"onboarding_grain_bay")
