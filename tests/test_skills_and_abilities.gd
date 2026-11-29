@@ -608,7 +608,9 @@ func test_character_creation_kit_gear_ration_and_skill_check_stack_live() -> voi
 	var before: Dictionary = resolver.preview_assignment_actions(
 		campaign_id, career_id, actor_id, &"uruk", institution_id, &"grain_reckoning"
 	)
-	assert_bool(ActionValue.to_bool(before["actions"][0]["available"])).is_false()
+	var actions_before: Array = before.get("actions", [])
+	var first_action_before: Dictionary = actions_before[0]
+	assert_bool(ActionValue.to_bool(first_action_before.get("available", false))).is_false()
 	assert_str(str(before["skill_checks"][0]["text"])).is_equal(
 		"[Accounting 4 — Need 1 more]"
 	)
@@ -627,7 +629,9 @@ func test_character_creation_kit_gear_ration_and_skill_check_stack_live() -> voi
 	var after: Dictionary = resolver.preview_assignment_actions(
 		campaign_id, career_id, actor_id, &"uruk", institution_id, &"grain_reckoning"
 	)
-	assert_bool(ActionValue.to_bool(after["actions"][0]["available"])).is_true()
+	var actions_after: Array = after.get("actions", [])
+	var first_action_after: Dictionary = actions_after[0]
+	assert_bool(ActionValue.to_bool(first_action_after.get("available", false))).is_true()
 	assert_str(str(after["skill_checks"][0]["text"])).is_equal("[Accounting 4 ✓]")
 	var profile: Dictionary = resolver.build_character_sheet(
 		campaign_id, career_id, &"uruk", actor_id, institution_id
