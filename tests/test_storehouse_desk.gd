@@ -184,7 +184,7 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 					"action_type": "stamp",
 					"payload": {"assignment_id": "grain_reckoning", "action_type": "stamp"},
 					"consequences": {},
-					"record_id": "desk-honest-extra-%d" % index,
+					"record_id": "desk-honest-extra-%s-%d" % [career_id, index],
 					"era_id": "uruk",
 					"created_period": 24,
 				}
