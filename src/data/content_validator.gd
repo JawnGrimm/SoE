@@ -489,7 +489,8 @@ func _validate_assignment_details(
 			if not deltas_value is Dictionary:
 				errors.append("%s %s must be a Dictionary." % [prefix, delta_key])
 				continue
-			for delta: Variant in (deltas_value as Dictionary).values():
+			var delta_dictionary: Dictionary = deltas_value
+			for delta: Variant in delta_dictionary.values():
 				if not (delta is int or delta is float):
 					errors.append("%s %s values must be numeric." % [prefix, delta_key])
 		var risk_value: Variant = effects.get(
@@ -515,7 +516,10 @@ func _assignment_has_location(
 		var nodes_value: Variant = graph.get("nodes")
 		if not nodes_value is Array:
 			continue
-		for node_value: Variant in nodes_value:
-			if node_value is Resource and str((node_value as Resource).get("id")) == location_id:
-				return true
+		var graph_nodes: Array = nodes_value
+		for node_value: Variant in graph_nodes:
+			if node_value is Resource:
+				var node_resource: Resource = node_value
+				if str(node_resource.get("id")) == location_id:
+					return true
 	return false
