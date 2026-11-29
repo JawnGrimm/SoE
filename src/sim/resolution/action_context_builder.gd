@@ -298,22 +298,22 @@ func build_character_sheet(
 				var rank: int = tree_object.get_rank(node.id)
 				if rank <= 0:
 					continue
-			for effect_key: Variant in node.effects:
-				var effect_amount: float = (
-					ActionValue.to_float(node.effects[effect_key]) * float(rank)
-				)
-				var effect_name: String = str(effect_key)
-				if effect_name.begins_with("skill_"):
-					var skill_name: String = effect_name.trim_prefix("skill_")
-					var sources: Array = tree_skill_sources.get(skill_name, [])
-					sources.append(
-						{"label": "Tree · %s" % node.title, "amount": effect_amount}
+				for effect_key: Variant in node.effects:
+					var effect_amount: float = (
+						ActionValue.to_float(node.effects[effect_key]) * float(rank)
 					)
-					tree_skill_sources[skill_name] = sources
-				elif effect_name == "exposure_risk_reduction":
-					tree_exposure_sources.append(
-						{"label": "Tree · %s" % node.title, "amount": -effect_amount}
-					)
+					var effect_name: String = str(effect_key)
+					if effect_name.begins_with("skill_"):
+						var skill_name: String = effect_name.trim_prefix("skill_")
+						var sources: Array = tree_skill_sources.get(skill_name, [])
+						sources.append(
+							{"label": "Tree · %s" % node.title, "amount": effect_amount}
+						)
+						tree_skill_sources[skill_name] = sources
+					elif effect_name == "exposure_risk_reduction":
+						tree_exposure_sources.append(
+							{"label": "Tree · %s" % node.title, "amount": -effect_amount}
+						)
 	var ability_skill_bonus: Dictionary = {}
 	var ability_exposure_delta: float = 0.0
 	var armed_ability: Dictionary = {}
@@ -393,17 +393,18 @@ func build_character_sheet(
 				for stack_value: Variant in bag_value:
 					if not stack_value is Dictionary:
 						continue
-					var stack: Dictionary = stack_value
-					if stack.is_empty():
+					var bag_stack: Dictionary = stack_value
+					if bag_stack.is_empty():
 						continue
-					var item: ItemDef = _inventory_service.get_item_definition(
-						StringName(str(stack.get("id", "")))
+					var bag_item: ItemDef = _inventory_service.get_item_definition(
+						StringName(str(bag_stack.get("id", "")))
 					)
-				if item != null:
+					if bag_item == null:
+						continue
 					equipment_sources.append(
 						{
-							"name": item.display_name,
-							"amount": ActionValue.to_int(stack.get("amount", 1)),
+							"name": bag_item.display_name,
+							"amount": ActionValue.to_int(bag_stack.get("amount", 1)),
 							"status": "Satchel",
 						}
 					)
