@@ -586,8 +586,11 @@ func test_onboarding_expiry_clears_curfew_and_persists_negligence_and_grudge() -
 		)
 		(
 			assert_int(
-				database.query("SELECT id FROM grudge_ledger WHERE campaign_id = ?;", [campaign_id])
-				. size()
+				(
+					database
+					. query("SELECT id FROM grudge_ledger WHERE campaign_id = ?;", [campaign_id])
+					. size()
+				)
 			)
 			. is_equal(1)
 		)
