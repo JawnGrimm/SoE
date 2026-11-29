@@ -565,6 +565,7 @@ func advance_epics(campaign_id: String, context: Dictionary) -> Array[Dictionary
 			completion_effects_value if completion_effects_value is Dictionary else {}
 		)
 		completed_payload["completed_tick"] = _as_int(context.get("clock_tick", 0))
+		completed_payload["completed_period"] = _as_int(context.get("clock_period", 0))
 		completed_payload["recorded_outcome"] = str(completion_effects.get("outcome", "stage completed"))
 		completed_payload["recorded_consequence"] = str(completion_effects.get("consequence", ""))
 		if not _database.execute(
