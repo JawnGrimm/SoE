@@ -274,33 +274,46 @@ func initialize_schema() -> bool:
 		if not execute(statement):
 			rollback_transaction()
 			return false
-	# Schema v2 adds exact career-period and petitioner references to the immutable
-	# work record, plus a separate grievance-status ledger. ALTER only when the
-	# existing database lacks a column, preserving player saves from v1.
-	var work_record_columns: Dictionary = {}
-	for column: Dictionary in query("PRAGMA table_info(work_records);"):
-		work_record_columns[str(column.get("name", ""))] = true
-	if not work_record_columns.has("petitioner_id"):
-		if not execute("ALTER TABLE work_records ADD COLUMN petitioner_id TEXT NOT NULL DEFAULT '';"):
-			rollback_transaction()
-			return false
-	if not work_record_columns.has("created_period"):
-		if not execute("ALTER TABLE work_records ADD COLUMN created_period INTEGER NOT NULL DEFAULT -1;"):
-			rollback_transaction()
-			return false
-	if not execute(
-		"INSERT INTO schema_meta(meta_key, meta_value) VALUES ('schema_version', ?) ON CONFLICT(meta_key) DO UPDATE SET meta_value = excluded.meta_value;",
-		[str(SCHEMA_VERSION)]
-	):
-		rollback_transaction()
-		return false
-	if not execute("UPDATE campaigns SET schema_version = ? WHERE schema_version < ?;", [SCHEMA_VERSION, SCHEMA_VERSION]):
+	if not _migrate_schema_v2():
 		rollback_transaction()
 		return false
 	if not commit_transaction():
 		rollback_transaction()
 		return false
 	return true
+
+
+func _migrate_schema_v2() -> bool:
+	# V1 player saves receive exact work provenance columns without rewriting old
+	# history. Legacy rows retain created_period=-1 and are excluded from time windows.
+	var work_record_columns: Dictionary = {}
+	for column: Dictionary in query("PRAGMA table_info(work_records);"):
+		work_record_columns[str(column.get("name", ""))] = true
+	if (
+		not work_record_columns.has("petitioner_id")
+		and not execute(
+			"ALTER TABLE work_records ADD COLUMN petitioner_id TEXT NOT NULL DEFAULT '';"
+		)
+	):
+		return false
+	if (
+		not work_record_columns.has("created_period")
+		and not execute(
+			"ALTER TABLE work_records ADD COLUMN created_period INTEGER NOT NULL DEFAULT -1;"
+		)
+	):
+		return false
+	if not execute(
+		"""INSERT INTO schema_meta(meta_key, meta_value)
+		VALUES ('schema_version', ?)
+		ON CONFLICT(meta_key) DO UPDATE SET meta_value = excluded.meta_value;""",
+		[str(SCHEMA_VERSION)]
+	):
+		return false
+	return execute(
+		"UPDATE campaigns SET schema_version = ? WHERE schema_version < ?;",
+		[SCHEMA_VERSION, SCHEMA_VERSION]
+	)
 
 
 func create_campaign(campaign_id: String, created_at: String, rng_seed: int) -> bool:
