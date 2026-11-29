@@ -54,6 +54,9 @@ func _create_campaign(
 		)
 		. is_true()
 	)
+	var campaign_setup: CampaignSetup = CampaignSetup.new()
+	assert_bool(campaign_setup.configure(database, catalog)).is_true()
+	assert_bool(campaign_setup.ensure_era_actors(campaign_id, &"uruk")).is_true()
 	return {
 		"actor_id": actor_id,
 		"career_id": career_id,
