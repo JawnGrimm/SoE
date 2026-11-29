@@ -292,11 +292,13 @@ func _create_fixture(created_period: int, authored_kinship: bool) -> Dictionary:
 			["accounts-office", "grudge-campaign", "Accounts Office", "bureau"]
 		)
 	).is_true()
-	var lineage_ids: Array[String] = (
-		["family-lineage"]
-		if authored_kinship
-		else ["player-lineage", "merchant-lineage", "auditor-lineage"]
-	)
+	var lineage_ids: Array[String] = []
+	if authored_kinship:
+		lineage_ids.append("family-lineage")
+	else:
+		lineage_ids.append_array(
+			["player-lineage", "merchant-lineage", "auditor-lineage"]
+		)
 	for lineage_id: String in lineage_ids:
 		assert_bool(
 			database.execute(
