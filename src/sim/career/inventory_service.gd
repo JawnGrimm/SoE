@@ -164,7 +164,6 @@ func inherit_clean_starter(
 	)
 
 
-
 # gdlint: disable=max-returns
 func transfer_heirlooms(
 	campaign_id: String,
