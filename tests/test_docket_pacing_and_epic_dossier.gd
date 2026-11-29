@@ -14,21 +14,32 @@ func _create_campaign(
 	assert_bool(database.create_campaign(campaign_id, "docket-test", 91)).is_true()
 	var actor_id: String = "actor-" + campaign_id
 	var career_id: String = "career-" + campaign_id
-	assert_bool(database.execute(
-		"INSERT INTO actors(id, campaign_id, display_name, actor_kind) VALUES (?, ?, ?, ?);",
-		[actor_id, campaign_id, "Test Scribe", "person"]
-	)).is_true()
+	(
+		assert_bool(
+			(
+				database
+				. execute(
+					"INSERT INTO actors(id, campaign_id, display_name, actor_kind) VALUES (?, ?, ?, ?);",
+					[actor_id, campaign_id, "Test Scribe", "person"]
+				)
+			)
+		)
+		. is_true()
+	)
 	var career_engine: CareerEngine = CareerEngine.new()
 	assert_bool(career_engine.configure(database, catalog)).is_true()
 	assert_bool(career_engine.create_career(campaign_id, career_id, actor_id, &"civil")).is_true()
 	assert_bool(database.set_active_career(campaign_id, actor_id, career_id)).is_true()
 	var world_engine: WorldEngine = WorldEngine.new()
 	assert_bool(world_engine.configure(database, catalog)).is_true()
-	assert_bool(
-		world_engine.create_institution(
-			campaign_id, "institution-" + campaign_id, &"storehouse", &"uruk"
+	(
+		assert_bool(
+			world_engine.create_institution(
+				campaign_id, "institution-" + campaign_id, &"storehouse", &"uruk"
+			)
 		)
-	).is_true()
+		. is_true()
+	)
 	return {
 		"actor_id": actor_id,
 		"career_id": career_id,
@@ -59,7 +70,8 @@ func _append_record(
 		"source_work_record_id": "",
 		"is_forged": action_type == "forge",
 		"action_type": action_type,
-		"payload": {
+		"payload":
+		{
 			"assignment_id": "grain_reckoning",
 			"action_type": action_type,
 		},
@@ -91,17 +103,23 @@ func test_docket_removes_resolved_work_and_obeys_two_period_cooldown() -> void:
 		campaign_id, career_id, &"uruk", institution_id, context
 	)
 	assert_bool(first_docket.has(&"grain_reckoning")).is_true()
-	assert_bool(
-		docket_service.mark_resolved(campaign_id, career_id, &"grain_reckoning")
-	).is_true()
-	assert_int(
-		docket_service.get_current_docket(
-			campaign_id, career_id, &"uruk", institution_id, context
-		).size()
-	).is_equal(0)
-	assert_bool(
-		docket_service.advance_period(campaign_id, career_id, &"uruk", institution_id, context)
-	).is_true()
+	assert_bool(docket_service.mark_resolved(campaign_id, career_id, &"grain_reckoning")).is_true()
+	(
+		assert_int(
+			(
+				docket_service
+				. get_current_docket(campaign_id, career_id, &"uruk", institution_id, context)
+				. size()
+			)
+		)
+		. is_equal(0)
+	)
+	(
+		assert_bool(
+			docket_service.advance_period(campaign_id, career_id, &"uruk", institution_id, context)
+		)
+		. is_true()
+	)
 	assert_int(
 		docket_service.get_current_docket(
 			campaign_id, career_id, &"uruk", institution_id, context
@@ -151,14 +169,15 @@ func test_challenges_wait_for_sustained_paper_trails_and_pattern_counts() -> voi
 	assert_int(context.get("action_count_forge", 0)).is_equal(2)
 	var world_engine: WorldEngine = setup["world_engine"]
 	context["source_work_record_id"] = "record-%s-5" % campaign_id
-	assert_bool(
-		world_engine.evaluate_challenge_triggers(campaign_id, &"uruk", context).is_empty()
-	).is_true()
+	(
+		assert_bool(
+			world_engine.evaluate_challenge_triggers(campaign_id, &"uruk", context).is_empty()
+		)
+		. is_true()
+	)
 	for index: int in range(6, 8):
 		_append_record(career_engine, campaign_id, actor_id, index, "stamp", [])
-	context = builder.build_context(
-		campaign_id, career_id, &"uruk", actor_id, institution_id
-	)
+	context = builder.build_context(campaign_id, career_id, &"uruk", actor_id, institution_id)
 	context["source_work_record_id"] = "record-%s-7" % campaign_id
 	var created: Array[String] = world_engine.evaluate_challenge_triggers(
 		campaign_id, &"uruk", context
@@ -169,9 +188,7 @@ func test_challenges_wait_for_sustained_paper_trails_and_pattern_counts() -> voi
 	for challenge_row: Dictionary in database.query(
 		"SELECT payload_json FROM challenges WHERE campaign_id = ?;", [campaign_id]
 	):
-		var payload_value: Variant = JSON.parse_string(
-			str(challenge_row.get("payload_json", "{}"))
-		)
+		var payload_value: Variant = JSON.parse_string(str(challenge_row.get("payload_json", "{}")))
 		if not payload_value is Dictionary:
 			continue
 		var definition_id: String = str(payload_value.get("definition_id", ""))
@@ -226,19 +243,26 @@ func test_epic_dossier_focus_return_and_teardown_leave_no_orphans() -> void:
 	var panel: EpicDossierPanel = panel_scene.instantiate() as EpicDossierPanel
 	add_child(stage)
 	add_child(panel)
-	panel.configure({
-		"title": "The Storehouse Reckoning",
-		"background": "A ledger of obligations outlives its first clerk.",
-		"stage_title": "A Ledger Reopened",
-		"stage_narrative": "Years of entries make the shortage legible.",
-		"pressures": ["Grain reserves: 4", "Accumulated records: 9"],
-		"history": [
-			"Period 12 · Earlier stage\nLoss acknowledged — The storehouse account was reopened."
-		],
-	})
-	panel.return_requested.connect(func() -> void:
-		panel.hide()
-		stage.focus_overview()
+	(
+		panel
+		. configure(
+			{
+				"title": "The Storehouse Reckoning",
+				"background": "A ledger of obligations outlives its first clerk.",
+				"stage_title": "A Ledger Reopened",
+				"stage_narrative": "Years of entries make the shortage legible.",
+				"pressures": ["Grain reserves: 4", "Accumulated records: 9"],
+				"history":
+				[
+					"Period 12 · Earlier stage\nLoss acknowledged — The storehouse account was reopened."
+				],
+			}
+		)
+	)
+	panel.return_requested.connect(
+		func() -> void:
+			panel.hide()
+			stage.focus_overview()
 	)
 	panel.show()
 	stage.focus_epic()
