@@ -1,7 +1,7 @@
 class_name CampaignDB
 extends RefCounted
 
-const SCHEMA_VERSION: int = 2
+const SCHEMA_VERSION: int = 3
 
 var _connection: SQLite
 var _is_open: bool = false
@@ -222,6 +222,8 @@ func initialize_schema() -> bool:
 			campaign_id TEXT NOT NULL,
 			work_record_id TEXT NOT NULL,
 			petitioner_id TEXT NOT NULL DEFAULT '',
+			beneficiary_actor_id TEXT NOT NULL DEFAULT '',
+			victim_actor_id TEXT NOT NULL DEFAULT '',
 			institution_id TEXT NOT NULL DEFAULT '',
 			event_kind TEXT NOT NULL,
 			grudge_weight INTEGER NOT NULL CHECK(grudge_weight >= 0),
@@ -318,7 +320,7 @@ func initialize_schema() -> bool:
 		if not execute(statement):
 			rollback_transaction()
 			return false
-	if not _migrate_schema_v2():
+	if not _migrate_schema_v2() or not _migrate_schema_v3():
 		rollback_transaction()
 		return false
 	if not commit_transaction():
@@ -358,6 +360,27 @@ func _migrate_schema_v2() -> bool:
 		"UPDATE campaigns SET schema_version = ? WHERE schema_version < ?;",
 		[SCHEMA_VERSION, SCHEMA_VERSION]
 	)
+
+
+func _migrate_schema_v3() -> bool:
+	var grudge_columns: Dictionary = {}
+	for column: Dictionary in query("PRAGMA table_info(grudge_ledger);"):
+		grudge_columns[str(column.get("name", ""))] = true
+	if (
+		not grudge_columns.has("beneficiary_actor_id")
+		and not execute(
+			"ALTER TABLE grudge_ledger ADD COLUMN beneficiary_actor_id TEXT NOT NULL DEFAULT '';"
+		)
+	):
+		return false
+	if (
+		not grudge_columns.has("victim_actor_id")
+		and not execute(
+			"ALTER TABLE grudge_ledger ADD COLUMN victim_actor_id TEXT NOT NULL DEFAULT '';"
+		)
+	):
+		return false
+	return true
 
 
 func create_campaign(campaign_id: String, created_at: String, rng_seed: int) -> bool:
