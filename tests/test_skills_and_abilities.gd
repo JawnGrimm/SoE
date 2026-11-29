@@ -660,6 +660,8 @@ func test_character_creation_kit_gear_ration_and_skill_check_stack_live() -> voi
 	var background_labels: Array = profile.get("backgrounds", [])
 	assert_int(background_labels.size()).is_equal(2)
 	var trait_labels: Array = profile.get("traits", [])
+	print("Character sheet traits: ", trait_labels)
+	print("Character actor payload: ", database.query("SELECT actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?", [campaign_id, actor_id]))
 	assert_bool(str(trait_labels).contains("Urban connections")).is_true()
 	var modal_scene: PackedScene = (
 		load("res://src/ui/desk/assignment_dialogue_modal.tscn") as PackedScene
