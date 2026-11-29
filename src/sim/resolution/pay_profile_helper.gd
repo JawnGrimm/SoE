@@ -46,6 +46,68 @@ static func apply(
 	return true
 
 
+static func preview_summary(
+	era: EraDef,
+	assignment: AssignmentDef,
+	action_type: StringName,
+	outcome: Dictionary,
+	item_definitions: Dictionary
+) -> String:
+	var totals: Dictionary = {}
+	var effects: Dictionary = ActionValue.effects_for_action(outcome, action_type == &"forge")
+	_accumulate_effect_items(totals, effects.get("grant_item", null), 1)
+	_accumulate_effect_items(totals, effects.get("consume_item", null), -1)
+	if era != null and assignment != null and action_type == &"stamp":
+		var profile_id: String = str(assignment.metadata.get("pay_profile", ""))
+		var profiles: Dictionary = ActionValue.to_dictionary(era.metadata.get("pay_profiles", {}))
+		var profile: Dictionary = ActionValue.to_dictionary(profiles.get(profile_id, {}))
+		var silver: int = ActionValue.to_int(profile.get("silver", 0))
+		var rations: int = ActionValue.to_int(profile.get("rations", 0))
+		silver += ActionValue.to_int(assignment.metadata.get("silver_delta", 0))
+		rations += ActionValue.to_int(assignment.metadata.get("ration_delta", 0))
+		var item_ids: Dictionary = ActionValue.to_dictionary(
+			era.metadata.get("pay_profile_items", {})
+		)
+		_accumulate_item_total(totals, str(item_ids.get("silver", "")), silver)
+		_accumulate_item_total(totals, str(item_ids.get("rations", "")), rations)
+	var labels: PackedStringArray = []
+	for item_id_value: Variant in totals:
+		var item_id: String = str(item_id_value)
+		var amount: int = ActionValue.to_int(totals[item_id_value])
+		if amount == 0:
+			continue
+		var item_name: String = item_id.replace("_", " ").capitalize()
+		var item_value: Variant = item_definitions.get(
+			StringName(item_id), item_definitions.get(item_id, null)
+		)
+		if item_value is ItemDef:
+			var definition: ItemDef = item_value
+			item_name = definition.display_name
+		if item_id == "silver_shekel":
+			item_name = "Silver"
+		labels.append("%s%d %s" % ["+" if amount > 0 else "−", abs(amount), item_name])
+	return " · ".join(labels)
+
+
+static func _accumulate_effect_items(
+	totals: Dictionary, effect_value: Variant, direction: int
+) -> void:
+	var entries: Array = effect_value if effect_value is Array else [effect_value]
+	for entry_value: Variant in entries:
+		if not entry_value is Dictionary:
+			continue
+		var entry: Dictionary = entry_value
+		var item_id: String = str(entry.get("id", entry.get("item_id", "")))
+		var amount: int = ActionValue.to_int(entry.get("amount", entry.get("quantity", 1)))
+		_accumulate_item_total(totals, item_id, amount * direction)
+
+
+static func _accumulate_item_total(totals: Dictionary, item_id: String, amount: int) -> void:
+	if item_id.is_empty() or amount == 0:
+		return
+	totals[item_id] = ActionValue.to_int(totals.get(item_id, 0)) + amount
+
+
 static func compensation_label(era: EraDef, assignment: AssignmentDef) -> String:
 	if era == null or assignment == null:
 		return "Pay: —"

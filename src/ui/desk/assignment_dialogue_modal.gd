@@ -176,7 +176,7 @@ func _render_actions(actions_value: Variant) -> void:
 			continue
 		var button := Button.new()
 		button.name = "AssignmentAction_%s" % action_id
-		button.custom_minimum_size = Vector2(0.0, 44.0)
+		button.custom_minimum_size = Vector2(0.0, 68.0)
 		button.disabled = not ActionValue.to_bool(action.get("available", false))
 		var tooltip_parts: PackedStringArray = []
 		var reason_text: String = str(action.get("reason", ""))
@@ -185,6 +185,9 @@ func _render_actions(actions_value: Variant) -> void:
 			tooltip_parts.append(reason_text)
 		if not consequence_text.is_empty():
 			tooltip_parts.append(consequence_text)
+		var payout_summary: String = str(action.get("payout_summary", ""))
+		if not payout_summary.is_empty():
+			tooltip_parts.append("Expected payout: " + payout_summary)
 		var action_checks_value: Variant = action.get("skill_checks", [])
 		if action_checks_value is Array:
 			for check_value: Variant in action_checks_value:
@@ -203,10 +206,13 @@ func _render_actions(actions_value: Variant) -> void:
 			marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			row.add_child(marker)
 		var description := Label.new()
+		description.name = "ActionDescription"
 		description.text = str(action.get("label", action_id))
 		var xp_delta: int = ActionValue.to_int(action.get("xp_delta", 0))
 		if xp_delta > 0:
 			description.text += "  ·  +%d XP" % xp_delta
+		if not payout_summary.is_empty():
+			description.text += "  ·  " + payout_summary
 		var checks_value: Variant = action.get("skill_checks", [])
 		if checks_value is Array:
 			var check_labels: PackedStringArray = []
@@ -216,6 +222,10 @@ func _render_actions(actions_value: Variant) -> void:
 					check_labels.append(str(check.get("text", "")))
 			if not check_labels.is_empty():
 				description.text += "  ·  " + " ".join(check_labels)
+		description.custom_minimum_size = Vector2(0.0, 52.0)
+		description.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		description.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		description.add_theme_font_override("font", PETITIONER_FONT)
 		description.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(description)

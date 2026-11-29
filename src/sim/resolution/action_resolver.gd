@@ -361,6 +361,7 @@ func preview_assignment_actions(
 			):
 				unavailable_reason = "The institution lacks the resources required for this work."
 		var actions: Array[Dictionary] = []
+		var preview_era: EraDef = _catalog.eras.get(era_id)
 		for action_type: StringName in assignment.allowed_actions:
 			var outcome_value: Variant = assignment.action_outcomes.get(
 				action_type, assignment.action_outcomes.get(str(action_type), {})
@@ -391,6 +392,10 @@ func preview_assignment_actions(
 						"consequence": str(official.get("consequence", "")),
 						"xp_delta":
 						ActionValue.to_int(official.get("xp_delta", outcome.get("xp_delta", 0))),
+						"payout_summary":
+						PayProfileHelper.preview_summary(
+							preview_era, assignment, action_type, outcome, _catalog.items
+						),
 						"is_forged": is_forged,
 						"skill_checks": skill_checks.duplicate(true),
 						"ability_preview": ability_preview.duplicate(true),

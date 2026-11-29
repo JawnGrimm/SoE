@@ -70,6 +70,48 @@ func test_real_era_1_content_group_loads_and_validates_completely() -> void:
 	var questions: Array = questions_value if questions_value is Array else []
 	assert_int(origins.size()).is_equal(3)
 	assert_int(questions.size()).is_equal(2)
+	var origin_and_backstory_item_ids: Array[String] = []
+	for origin_value: Variant in origins:
+		if not origin_value is Dictionary:
+			continue
+		var origin: Dictionary = origin_value
+		var origin_modifiers: Dictionary = ActionValue.to_dictionary(origin.get("modifiers", {}))
+		for origin_item_value: Variant in origin_modifiers.get("starting_item_add", []):
+			if not origin_item_value is Dictionary:
+				continue
+			var origin_item: Dictionary = origin_item_value
+			origin_and_backstory_item_ids.append(str(origin_item.get("id", "")))
+	for question_value: Variant in questions:
+		if not question_value is Dictionary:
+			continue
+		var question: Dictionary = question_value
+		for option_value: Variant in question.get("options", []):
+			if not option_value is Dictionary:
+				continue
+			var option: Dictionary = option_value
+			var option_modifiers: Dictionary = ActionValue.to_dictionary(
+				option.get("modifiers", {})
+			)
+			for option_item_value: Variant in option_modifiers.get("starting_item_add", []):
+				if not option_item_value is Dictionary:
+					continue
+				var option_item: Dictionary = option_item_value
+				origin_and_backstory_item_ids.append(str(option_item.get("id", "")))
+	for thematic_item_id: String in [
+		"barley_rations",
+		"beer_ration",
+		"clay_tablet_blank",
+		"silver_shekel",
+		"counterfeit_bronze_seal",
+	]:
+		assert_bool(origin_and_backstory_item_ids.has(thematic_item_id)).is_true()
+	for premium_item_id: String in [
+		"ox_bone_stylus",
+		"lapis_lazuli_seal",
+		"bleached_temple_linen_tunic",
+		"reinforced_reed_sandals",
+	]:
+		assert_bool(origin_and_backstory_item_ids.has(premium_item_id)).is_false()
 
 
 func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
@@ -337,6 +379,29 @@ func test_origin_and_backstory_modifiers_are_data_driven_and_transactional() -> 
 	var attributes_value: Variant = actor_payload.get("attributes", {})
 	var attributes: Dictionary = attributes_value if attributes_value is Dictionary else {}
 	assert_float(float(str(attributes["rivercraft"]))).is_equal(3.0)
+	assert_float(ActionValue.to_float(attributes.get("trade_connections", 0.0))).is_equal(1.0)
+	var career_rows: Array[Dictionary] = database.query(
+		"SELECT skills_json FROM careers WHERE campaign_id = ?;", ["uruk-marsh-campaign"]
+	)
+	var career_skills_value: Variant = JSON.parse_string(str(career_rows[0]["skills_json"]))
+	var career_skills: Dictionary = ActionValue.to_dictionary(career_skills_value)
+	assert_int(ActionValue.to_int(career_skills.get("negotiation", 0))).is_equal(3)
+	var resolver := ActionResolver.new()
+	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
+	var inventory: InventoryService = resolver.get_inventory_service()
+	var campaign_id: String = str(options["campaign_id"])
+	var career_id: String = str(options["career_id"])
+	assert_int(inventory.item_count(campaign_id, career_id, &"beer_ration")).is_equal(1)
+	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(4)
+	assert_int(inventory.item_count(campaign_id, career_id, &"counterfeit_bronze_seal")).is_equal(1)
+	assert_bool(inventory.is_equipped(campaign_id, career_id, &"counterfeit_bronze_seal")).is_true()
+	for premium_item_id: StringName in [
+		&"ox_bone_stylus",
+		&"lapis_lazuli_seal",
+		&"bleached_temple_linen_tunic",
+		&"reinforced_reed_sandals",
+	]:
+		assert_int(inventory.item_count(campaign_id, career_id, premium_item_id)).is_equal(0)
 	(
 		assert_int(
 			database.query("SELECT id FROM campaigns WHERE id = ?;", ["uruk-marsh-campaign"]).size()

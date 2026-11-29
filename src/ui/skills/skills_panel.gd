@@ -1,9 +1,14 @@
 class_name SkillsPanel
 extends PanelContainer
 
-const NODE_SIZE := Vector2(278.0, 132.0)
-const NODE_STEP := Vector2(300.0, 150.0)
-const TREE_SIZE := Vector2(900.0, 620.0)
+const NODE_SIZE := Vector2(328.0, 208.0)
+const NODE_STEP := Vector2(350.0, 218.0)
+const TREE_SIZE := Vector2(1080.0, 900.0)
+const CARD_INK := Color("#1E1610")
+const CARD_CLAY := Color("#D8B98E")
+const BUTTON_INK := Color("#2E2A26")
+const BUTTON_IVORY := Color("#EDE3D0")
+const POINTS_IVORY := Color("#EDE3D0")
 
 var _service: SkillAbilityService
 var _resolver: ActionResolver
@@ -19,11 +24,30 @@ var _skills: TKSkills
 @onready var _tree_canvas: Control = %TreeCanvas
 @onready var _active_abilities: HBoxContainer = %ActiveAbilities
 @onready var _status_label: Label = %SkillStatus
+@onready var _skill_points_label: Label = %SkillPointsLabel
+@onready var _reset_tree_button: Button = %ResetTreeButton
+@onready var _sheet_panel: PanelContainer = %SheetPanel
+@onready var _sheet_heading: Label = %SheetHeading
 @onready var _sheet_text: RichTextLabel = %SheetText
 
 
 func _ready() -> void:
 	_close_button.pressed.connect(hide)
+	_reset_tree_button.pressed.connect(_on_reset_tree_pressed)
+	_skill_points_label.add_theme_font_size_override("font_size", 19)
+	_skill_points_label.add_theme_color_override("font_color", POINTS_IVORY)
+	_sheet_panel.add_theme_stylebox_override("panel", _skill_card_style())
+	_sheet_heading.add_theme_color_override("font_color", CARD_INK)
+	_reset_tree_button.add_theme_color_override("font_color", BUTTON_IVORY)
+	_reset_tree_button.add_theme_stylebox_override("normal", _action_button_style(BUTTON_INK))
+	_reset_tree_button.add_theme_stylebox_override("hover", _action_button_style(Color("#514A42")))
+	_reset_tree_button.add_theme_stylebox_override(
+		"pressed", _action_button_style(Color("#171411"))
+	)
+	_reset_tree_button.add_theme_stylebox_override(
+		"disabled", _action_button_style(Color("#5C554D"))
+	)
+	_sheet_text.add_theme_color_override("default_color", CARD_INK)
 
 
 func configure(
@@ -66,9 +90,27 @@ func refresh_state() -> void:
 
 
 func _refresh_all() -> void:
+	_refresh_skill_points()
 	_render_skill_tree()
 	_refresh_active_abilities()
 	_render_character_sheet()
+
+
+func _refresh_skill_points() -> void:
+	if _skills == null:
+		_skill_points_label.text = "SKILL POINTS: —"
+		_reset_tree_button.disabled = true
+		return
+	_skill_points_label.text = "SKILL POINTS: %d AVAILABLE" % _skills.points
+	var has_learned_skill: bool = false
+	for tree: TKSkillTree in _skills.trees:
+		for node: TKSkill in tree.skills:
+			if _skills.get_rank(node.id) > 0:
+				has_learned_skill = true
+				break
+		if has_learned_skill:
+			break
+	_reset_tree_button.disabled = not has_learned_skill
 
 
 func _on_service_state_changed() -> void:
@@ -121,19 +163,135 @@ func _render_skill_tree() -> void:
 		var tree: TKSkillTree = trees[tree_index]
 		for node: TKSkill in tree.skills:
 			var rank: int = _skills.get_rank(node.id)
-			var button := Button.new()
-			button.name = "SkillNode_%s" % str(node.id)
-			button.position = positions[str(node.id)]
-			button.custom_minimum_size = NODE_SIZE
-			button.size = NODE_SIZE
-			button.text = _node_text(node, rank)
-			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			button.add_theme_font_size_override("font_size", 12)
-			var can_learn: bool = rank < node.max_rank and _skills.can_learn(node.id).ok
-			button.disabled = not can_learn
-			button.tooltip_text = node.description
-			button.pressed.connect(_on_skill_node_pressed.bind(node.id))
-			_tree_canvas.add_child(button)
+			var card := PanelContainer.new()
+			card.name = "SkillNode_%s" % str(node.id)
+			card.position = positions[str(node.id)]
+			card.custom_minimum_size = NODE_SIZE
+			card.size = NODE_SIZE
+			card.tooltip_text = node.description
+			card.add_theme_stylebox_override("panel", _skill_card_style())
+			var margin := MarginContainer.new()
+			margin.name = "NodeMargin"
+			for side: String in ["left", "top", "right", "bottom"]:
+				margin.add_theme_constant_override("margin_%s" % side, 9)
+			var column := VBoxContainer.new()
+			column.name = "NodeColumn"
+			column.add_theme_constant_override("separation", 4)
+			var title := _node_label("Title", node.title, 16, true, 24)
+			var rank_cost := _node_label(
+				"RankCost",
+				"RANK %d/%d  ·  COST %d" % [rank, node.max_rank, node.cost],
+				13,
+				true,
+				20
+			)
+			var now_label := _node_label(
+				"Now",
+				"Now: " + (_format_node_effects(node, rank) if rank > 0 else "Not learned"),
+				12,
+				false,
+				42
+			)
+			var next_label := _node_label(
+				"Next",
+				(
+					"Next: "
+					+ (
+						_format_node_effects(node, rank + 1)
+						if rank < node.max_rank
+						else "Maximum rank"
+					)
+				),
+				12,
+				false,
+				42
+			)
+			column.add_child(title)
+			column.add_child(rank_cost)
+			column.add_child(now_label)
+			column.add_child(next_label)
+			var actions := HBoxContainer.new()
+			actions.name = "NodeActions"
+			actions.add_theme_constant_override("separation", 8)
+			var learn_button := _skill_action_button("LearnButton", "Learn")
+			var unlearn_button := _skill_action_button("UnlearnButton", "Unlearn")
+			learn_button.disabled = not (rank < node.max_rank and _skills.can_learn(node.id).ok)
+			unlearn_button.disabled = not (rank > 0 and _skills.can_unlearn(node.id).ok)
+			learn_button.tooltip_text = (
+				"Spend %d skill point(s) to learn the next rank." % node.cost
+			)
+			unlearn_button.tooltip_text = "Remove the latest rank and refund its skill points."
+			learn_button.pressed.connect(_on_skill_node_pressed.bind(node.id))
+			unlearn_button.pressed.connect(_on_skill_unlearn_pressed.bind(node.id))
+			actions.add_child(learn_button)
+			actions.add_child(unlearn_button)
+			column.add_child(actions)
+			margin.add_child(column)
+			card.add_child(margin)
+			_tree_canvas.add_child(card)
+
+
+func _node_label(
+	node_name: String, text: String, font_size: int, bold: bool, min_height: float
+) -> Label:
+	var label := Label.new()
+	label.name = node_name
+	label.text = text
+	label.custom_minimum_size = Vector2(0, min_height)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", CARD_INK)
+	if bold:
+		label.add_theme_color_override("font_outline_color", CARD_INK)
+		label.add_theme_constant_override("outline_size", 1)
+	return label
+
+
+func _skill_action_button(button_name: String, label: String) -> Button:
+	var button := Button.new()
+	button.name = button_name
+	button.text = label
+	button.custom_minimum_size = Vector2(0, 34)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.add_theme_font_size_override("font_size", 13)
+	button.add_theme_color_override("font_color", BUTTON_IVORY)
+	button.add_theme_color_override("font_hover_color", BUTTON_IVORY)
+	button.add_theme_color_override("font_pressed_color", BUTTON_IVORY)
+	button.add_theme_color_override("font_disabled_color", BUTTON_IVORY)
+	button.add_theme_stylebox_override("normal", _action_button_style(BUTTON_INK))
+	button.add_theme_stylebox_override("hover", _action_button_style(Color("#514A42")))
+	button.add_theme_stylebox_override("pressed", _action_button_style(Color("#171411")))
+	button.add_theme_stylebox_override("disabled", _action_button_style(Color("#5C554D")))
+	return button
+
+
+func _skill_card_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = CARD_CLAY
+	style.border_color = Color("#4A3323")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(8)
+	style.content_margin_left = 8
+	style.content_margin_top = 8
+	style.content_margin_right = 8
+	style.content_margin_bottom = 8
+	style.shadow_color = Color(0.08, 0.05, 0.03, 0.35)
+	style.shadow_size = 2
+	return style
+
+
+func _action_button_style(background: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = background
+	style.border_color = Color("#1E1610")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(5)
+	style.content_margin_left = 8
+	style.content_margin_top = 4
+	style.content_margin_right = 8
+	style.content_margin_bottom = 4
+	return style
 
 
 func _node_text(node: TKSkill, rank: int) -> String:
@@ -488,6 +646,22 @@ func _on_skill_node_pressed(skill_id: StringName) -> void:
 		_status_label.text = "Skill learned. Its passive effects and ability unlocks are now active."
 	else:
 		_status_label.text = "The node is still gated by its prerequisites or available skill points."
+	_refresh_all()
+
+
+func _on_skill_unlearn_pressed(skill_id: StringName) -> void:
+	if _service.unlearn_skill(_campaign_id, _career_id, skill_id):
+		_status_label.text = "Skill rank removed. The spent skill point has been refunded."
+	else:
+		_status_label.text = "This rank is still required by a learned specialization."
+	_refresh_all()
+
+
+func _on_reset_tree_pressed() -> void:
+	if _service != null and _service.reset_all(_campaign_id, _career_id):
+		_status_label.text = "Skill tree reset. All spent skill points have been refunded."
+	else:
+		_status_label.text = "The skill tree could not be reset."
 	_refresh_all()
 
 
