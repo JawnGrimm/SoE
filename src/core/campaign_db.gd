@@ -1,7 +1,7 @@
 class_name CampaignDB
 extends RefCounted
 
-const SCHEMA_VERSION: int = 3
+const SCHEMA_VERSION: int = 2
 
 var _connection: SQLite
 var _is_open: bool = false
@@ -74,9 +74,7 @@ func _get_campaign_period(campaign_id: String) -> int:
 	if not _is_open or campaign_id.is_empty():
 		return 0
 	var stored: String = _get_campaign_meta(campaign_id, "clock_period")
-	if not stored.is_empty():
-		return maxi(0, stored.to_int())
-	var period: int = 0
+	var period: int = maxi(0, stored.to_int()) if not stored.is_empty() else 0
 	var rows: Array[Dictionary] = query(
 		"SELECT career_state_json FROM careers WHERE campaign_id = ?;", [campaign_id]
 	)
@@ -84,7 +82,8 @@ func _get_campaign_period(campaign_id: String) -> int:
 		var parsed: Variant = JSON.parse_string(str(row.get("career_state_json", "{}")))
 		var career_state: Dictionary = parsed if parsed is Dictionary else {}
 		period = maxi(period, ActionValue.to_int(career_state.get("docket_period", 0)))
-	_set_campaign_meta(campaign_id, "clock_period", str(period))
+	if stored.is_empty() or stored.to_int() < period:
+		_set_campaign_meta(campaign_id, "clock_period", str(period))
 	return period
 
 
