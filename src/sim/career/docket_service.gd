@@ -36,9 +36,7 @@ func get_current_docket(
 			if _catalog.assignments.has(assignment_id):
 				stored.append(assignment_id)
 		return stored
-	var drawn: Array[StringName] = _draw_docket(
-		career, period, era_id, institution_id, context
-	)
+	var drawn: Array[StringName] = _draw_docket(career, period, era_id, institution_id, context)
 	state["docket_period"] = period
 	state["current_docket"] = _to_strings(drawn)
 	return drawn if _save_state(campaign_id, career_id, state) else []
@@ -88,11 +86,7 @@ func get_period(campaign_id: String, career_id: String) -> int:
 
 
 func _draw_docket(
-	career: Dictionary,
-	period: int,
-	era_id: StringName,
-	institution_id: String,
-	context: Dictionary
+	career: Dictionary, period: int, era_id: StringName, institution_id: String, context: Dictionary
 ) -> Array[StringName]:
 	var candidates: Array[StringName] = []
 	var career_path: StringName = StringName(str(career.get("career_path", "")))
@@ -108,9 +102,12 @@ func _draw_docket(
 		if not definition.career_ids.is_empty() and not definition.career_ids.has(career_path):
 			continue
 		if not definition.institution_ids.is_empty():
-			var institution_rows: Array[Dictionary] = _database.query(
-				"SELECT institution_payload_json FROM institutions WHERE campaign_id = ? AND id = ?;",
-				[campaign_id, institution_id]
+			var institution_rows: Array[Dictionary] = (
+				_database
+				. query(
+					"SELECT institution_payload_json FROM institutions WHERE campaign_id = ? AND id = ?;",
+					[campaign_id, institution_id]
+				)
 			)
 			if institution_rows.is_empty():
 				continue
@@ -133,15 +130,18 @@ func _draw_docket(
 		var one_shot: bool = ActionValue.to_bool(definition.metadata.get("one_shot", false))
 		if one_shot and history.has(str(assignment_id)):
 			continue
-		var cooldown: int = maxi(0, ActionValue.to_int(definition.metadata.get("cooldown_periods", 0)))
+		var cooldown: int = maxi(
+			0, ActionValue.to_int(definition.metadata.get("cooldown_periods", 0))
+		)
 		if history.has(str(assignment_id)) and period - last_period <= cooldown:
 			continue
 		if not definition.precondition_expr.is_empty():
 			var condition: Dictionary = _evaluator.evaluate_boolean(
 				definition.precondition_expr, context
 			)
-			if not ActionValue.to_bool(condition.get("ok", false)) or not ActionValue.to_bool(
-				condition.get("value", false)
+			if (
+				not ActionValue.to_bool(condition.get("ok", false))
+				or not ActionValue.to_bool(condition.get("value", false))
 			):
 				continue
 		candidates.append(assignment_id)
