@@ -14,6 +14,6 @@ base_exposure_risk = 0.25
 precondition_expr = "res_grain >= 1"
 action_outcomes = {
 "stamp": {"official": {"xp_delta": 10, "skill_deltas": {"ritual_knowledge": 1}, "resource_deltas": {"grain": -1}, "outcome": "entered", "consequence": "The offering is entered for the household."}, "hidden": {}},
-"silence": {"official": {"xp_delta": 6, "outcome": "withheld", "consequence": "An omission is left unexplained."}, "hidden": {"actor_attribute_deltas": {"temple_connections": 1}, "record_tags": ["omission"]}}
+"silence": {"official": {"xp_delta": 6, "outcome": "withheld", "consequence": "An omission is left unexplained.", "record_tags": ["omission", "cooked_books"]}, "hidden": {"actor_attribute_deltas": {"temple_connections": 1}, "record_tags": ["omission", "cooked_books"]}}
 }
-metadata = {"document_type":"offering_list", "theme":"ritual and obligation"}
+metadata = {"document_type":"offering_list", "theme":"ritual and obligation", "cooldown_periods":2}

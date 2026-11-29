@@ -14,6 +14,6 @@ base_exposure_risk = 0.0
 precondition_expr = "res_grain >= 1"
 action_outcomes = {
 "ally": {"official": {"xp_delta": 10, "skill_deltas": {"logistics": 1}, "resource_deltas": {"grain": -1}, "outcome": "confirmed", "consequence": "A household is recorded among those owing service."}, "hidden": {"actor_attribute_deltas": {"patronage": 1}}},
-"silence": {"official": {"xp_delta": 5, "outcome": "omitted", "consequence": "A name is absent from the muster."}, "hidden": {"actor_attribute_deltas": {"standing": -1}, "record_tags": ["unrecorded_service"]}}
+"silence": {"official": {"xp_delta": 5, "outcome": "omitted", "consequence": "A name is absent from the muster.", "record_tags": ["unrecorded_service", "underworld_heat"]}, "hidden": {"actor_attribute_deltas": {"standing": -1}, "record_tags": ["unrecorded_service", "underworld_heat"]}}
 }
-metadata = {"document_type":"muster_list", "theme":"service and protection"}
+metadata = {"document_type":"muster_list", "theme":"service and protection", "cooldown_periods":2}

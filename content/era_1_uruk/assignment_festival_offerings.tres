@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AssignmentDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://src/data/assignment_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"festival_offerings"
+display_name = "The Festival Offering List"
+era_ids = Array[StringName]([&"uruk"])
+career_ids = Array[StringName]([&"religious"])
+institution_ids = Array[StringName]([&"temple"])
+required_skills = {}
+allowed_actions = Array[StringName]([&"stamp", &"silence"])
+forgery_allowed = false
+base_exposure_risk = 0.0
+precondition_expr = "res_beer >= 1"
+action_outcomes = {
+"stamp": {"official": {"xp_delta": 10, "skill_deltas": {"ritual_knowledge": 1}, "resource_deltas": {"beer": -1}, "outcome": "offerings recorded", "consequence": "The household's offering is entered for the festival distribution."}, "hidden": {}},
+"silence": {"official": {"xp_delta": 5, "outcome": "offering withheld", "consequence": "A household's contribution disappears from the festival list.", "record_tags": ["cooked_books", "omission"]}, "hidden": {}}
+}
+metadata = {"document_type":"festival_list", "theme":"ritual and household obligation", "cooldown_periods":2}

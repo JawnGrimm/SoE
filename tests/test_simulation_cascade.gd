@@ -139,6 +139,8 @@ func test_completed_non_repeatable_challenge_does_not_retrigger() -> void:
 	var setup: Dictionary = _setup_campaign()
 	var database: CampaignDB = setup["database"]
 	var resolver: ActionResolver = setup["resolver"]
+	var cascade_epic: EpicDef = resolver._catalog.epics.get(&"cascade-epic")
+	cascade_epic.start_condition_expr = "false"
 	var first_assignment: ResolutionResult = resolver.resolve_assignment(_assignment_command())
 	assert_bool(first_assignment.accepted).is_true()
 	var challenge_rows: Array[Dictionary] = database.query(
@@ -155,11 +157,20 @@ func test_completed_non_repeatable_challenge_does_not_retrigger() -> void:
 		["cascade-campaign"]
 	)
 	assert_int(completed_rows.size()).is_equal(1)
+	var period_result: ResolutionResult = resolver.advance_period(_period_command(2))
+	assert_bool(period_result.accepted).is_true()
 	var next_assignment: ActionCommand = _assignment_command()
 	next_assignment.command_id = "cascade-work-record-second"
-	next_assignment.issued_tick = 2
+	next_assignment.issued_tick = 3
 	next_assignment.payload["subject"] = "Second grain tally"
 	var next_result: ResolutionResult = resolver.resolve_assignment(next_assignment)
+	if not next_result.accepted:
+		push_error(
+			(
+				"Second assignment failed: %s — %s"
+				% [str(next_result.result_code), next_result.message]
+			)
+		)
 	assert_bool(next_result.accepted).is_true()
 	var final_rows: Array[Dictionary] = database.query(
 		"SELECT id, status FROM challenges WHERE campaign_id = ?;", ["cascade-campaign"]

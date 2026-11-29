@@ -8,6 +8,34 @@ func _load_era_1_catalog() -> ContentCatalog:
 	return catalog
 
 
+func _append_history_records(
+	career_engine: CareerEngine,
+	campaign_id: String,
+	actor_id: String,
+	institution_id: String,
+	count: int
+) -> void:
+	for index: int in range(count):
+		var record: Dictionary = {
+			"campaign_id": campaign_id,
+			"actor_id": actor_id,
+			"institution_id": institution_id,
+			"document_type": "ration_ledger",
+			"subject": "Archived household tally %d" % index,
+			"outcome": "entered",
+			"consequence": "The earlier tally remains in the archive.",
+			"created_tick": index,
+			"source_work_record_id": "",
+			"is_forged": false,
+			"action_type": "stamp",
+			"payload": {"assignment_id": "grain_reckoning", "action_type": "stamp"},
+			"consequences": {},
+			"record_id": "%s-history-%d" % [campaign_id, index],
+			"era_id": "uruk",
+		}
+		assert_bool(career_engine.append_work_record(record)).is_true()
+
+
 func test_real_era_1_content_group_loads_and_validates_completely() -> void:
 	var catalog: ContentCatalog = _load_era_1_catalog()
 	var errors: PackedStringArray = ContentValidator.new().validate(catalog)
@@ -15,8 +43,8 @@ func test_real_era_1_content_group_loads_and_validates_completely() -> void:
 	assert_int(catalog.eras.size()).is_equal(1)
 	assert_int(catalog.careers.size()).is_equal(4)
 	assert_int(catalog.institutions.size()).is_equal(4)
-	assert_int(catalog.assignments.size()).is_equal(4)
-	assert_int(catalog.challenges.size()).is_equal(1)
+	assert_int(catalog.assignments.size()).is_equal(8)
+	assert_int(catalog.challenges.size()).is_equal(3)
 	assert_int(catalog.epics.size()).is_equal(1)
 	var era: EraDef = catalog.eras[&"uruk"]
 	assert_that(era.metadata["choice_markers"]).is_equal(["𒁹", "𒈫", "𒐈", "𒐉"])
@@ -113,6 +141,25 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 	assert_str(str(persisted_backstory.get("beneficiary", ""))).is_equal("household")
 	var resolver: ActionResolver = ActionResolver.new()
 	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
+	var career_engine: CareerEngine = CareerEngine.new()
+	assert_bool(career_engine.configure(database, catalog)).is_true()
+	_append_history_records(
+		career_engine, "uruk-content-campaign", "uruk-content-scribe", "uruk-content-storehouse", 7
+	)
+	for period_index: int in range(6):
+		var early_period: ActionCommand = ActionCommand.new()
+		early_period.command_id = "uruk-content-early-period-%d" % period_index
+		early_period.actor_id = "uruk-content-scribe"
+		early_period.action_type = &"advance_period"
+		early_period.issued_tick = clock.tick
+		early_period.payload = {
+			"campaign_id": "uruk-content-campaign",
+			"career_id": "uruk-content-career",
+			"era_id": "uruk",
+			"institution_id": "uruk-content-storehouse",
+			"amount": 1,
+		}
+		assert_bool(resolver.advance_period(early_period).accepted).is_true()
 	var assignment_command: ActionCommand = ActionCommand.new()
 	assignment_command.command_id = "uruk-content-grain-record"
 	assignment_command.actor_id = "uruk-content-scribe"
@@ -166,6 +213,20 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 	}
 	var period_result: ResolutionResult = resolver.advance_period(period_command)
 	assert_bool(period_result.accepted).is_true()
+	for period_index: int in range(17):
+		var later_period: ActionCommand = ActionCommand.new()
+		later_period.command_id = "uruk-content-later-period-%d" % period_index
+		later_period.actor_id = "uruk-content-scribe"
+		later_period.action_type = &"advance_period"
+		later_period.issued_tick = clock.tick
+		later_period.payload = {
+			"campaign_id": "uruk-content-campaign",
+			"career_id": "uruk-content-career",
+			"era_id": "uruk",
+			"institution_id": "uruk-content-storehouse",
+			"amount": 1,
+		}
+		assert_bool(resolver.advance_period(later_period).accepted).is_true()
 	var epic_rows: Array[Dictionary] = database.query(
 		"SELECT outcome FROM epics WHERE campaign_id = ?;", ["uruk-content-campaign"]
 	)
@@ -174,7 +235,7 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 	var record_rows: Array[Dictionary] = database.query(
 		"SELECT id FROM work_records WHERE campaign_id = ?;", ["uruk-content-campaign"]
 	)
-	assert_int(record_rows.size()).is_equal(1)
+	assert_int(record_rows.size()).is_equal(8)
 	assert_bool(database.close_database()).is_true()
 
 

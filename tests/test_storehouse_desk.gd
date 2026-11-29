@@ -67,36 +67,45 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 	add_child(desk)
 	await get_tree().process_frame
 	assert_bool(desk.configure(context)).is_true()
-	var assignment_ids: Array = desk._assignment_cards.keys()
-	assert_int(assignment_ids.size()).is_greater(0)
-	var assignment_id: StringName = StringName(str(assignment_ids[0]))
-	var catalog_value: Variant = context.get("catalog")
-	assert_bool(catalog_value is ContentCatalog).is_true()
-	if not catalog_value is ContentCatalog:
-		return
-	var catalog: ContentCatalog = catalog_value
-	var assignment: AssignmentDef = catalog.assignments[assignment_id]
-	var assignment_card: DocketCard = desk.get_assignment_card(assignment_id)
-	assert_object(assignment_card).is_not_null()
-	assignment_card.card_clicked.emit(assignment_card)
-	await get_tree().process_frame
-	assert_object(desk._assignment_slot.get_card()).is_not_null()
-	var selected_action_id: String = ""
-	for action_type: StringName in assignment.allowed_actions:
-		var action_button: Button = desk.get_assignment_action_button(str(action_type))
-		if action_button != null and not action_button.disabled:
-			selected_action_id = str(action_type)
-			action_button.pressed.emit()
-			break
-	assert_bool(not selected_action_id.is_empty()).is_true()
-	await get_tree().process_frame
-
-	var campaign_id: String = str(context["campaign_id"])
+	var catalog: ContentCatalog = context["catalog"]
 	var database_value: Variant = context.get("database")
 	assert_bool(database_value is CampaignDB).is_true()
 	if not database_value is CampaignDB:
 		return
 	var database: CampaignDB = database_value
+	var campaign_id: String = str(context["campaign_id"])
+	var career_id: String = str(context["career_id"])
+	var record_count: int = 0
+	var empty_periods: int = 0
+	while record_count < 8:
+		var assignment_ids: Array = desk._assignment_cards.keys()
+		if assignment_ids.is_empty():
+			desk._advance_period_button.pressed.emit()
+			await get_tree().process_frame
+			empty_periods += 1
+			assert_bool(empty_periods <= 3).is_true()
+			continue
+		empty_periods = 0
+		var assignment_id: StringName = StringName(str(assignment_ids[0]))
+		var assignment: AssignmentDef = catalog.assignments[assignment_id]
+		var assignment_card: DocketCard = desk.get_assignment_card(assignment_id)
+		assert_object(assignment_card).is_not_null()
+		assignment_card.card_clicked.emit(assignment_card)
+		await get_tree().process_frame
+		var selected_action_id: String = ""
+		for action_type: StringName in assignment.allowed_actions:
+			if action_type == &"stamp" or action_type == &"ally":
+				selected_action_id = str(action_type)
+				break
+		if selected_action_id.is_empty():
+			selected_action_id = str(assignment.allowed_actions[0])
+		var action_button: Button = desk.get_assignment_action_button(selected_action_id)
+		assert_object(action_button).is_not_null()
+		assert_bool(action_button.disabled).is_false()
+		action_button.pressed.emit()
+		await get_tree().process_frame
+		record_count += 1
+	assert_int(record_count).is_equal(8)
 	var open_challenges: Array[Dictionary] = database.query(
 		"SELECT id FROM challenges WHERE campaign_id = ? AND status = 'open';", [campaign_id]
 	)
@@ -121,24 +130,49 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 	var epic_id: String = str(epics[0]["id"])
 	var epic_card: DocketCard = desk.get_epic_card(epic_id)
 	assert_object(epic_card).is_not_null()
+	epic_card.card_clicked.emit(epic_card)
+	await get_tree().process_frame
+	assert_bool(desk._epic_dossier_panel.visible).is_true()
+	assert_str((desk._epic_dossier_panel.get_node("%EpicTitle") as Label).text).is_equal(
+		"The Storehouse Reckoning"
+	)
+	assert_str((desk._epic_dossier_panel.get_node("%StageTitle") as Label).text).is_equal(
+		"A Ledger Reopened"
+	)
+	assert_int((desk._stage.get_node("EpicCamera") as PhantomCamera2D).priority).is_equal(1)
+	(desk._epic_dossier_panel.get_node("%ReturnButton") as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_bool(desk._epic_dossier_panel.visible).is_false()
+	assert_int((desk._stage.get_node("OverviewCamera") as PhantomCamera2D).priority).is_equal(1)
 	var epic_data_value: Variant = epic_card.card_data
 	assert_bool(epic_data_value is DocketCardData).is_true()
 	if not epic_data_value is DocketCardData:
 		return
 	var epic_data: DocketCardData = epic_data_value
-	assert_int(epic_data.progress).is_greater(0)
-	var advance_button_node: Node = desk.find_child("AdvancePeriod", true, false)
-	assert_bool(advance_button_node is Button).is_true()
-	if not advance_button_node is Button:
-		return
-	var advance_button: Button = advance_button_node
-	advance_button.pressed.emit()
+	assert_int(epic_data.progress).is_equal(0)
+	var current_period: int = desk._resolver.get_assignment_period(campaign_id, career_id)
+	while current_period < 12:
+		desk._advance_period_button.pressed.emit()
+		await get_tree().process_frame
+		current_period = desk._resolver.get_assignment_period(campaign_id, career_id)
+	desk._advance_period_button.pressed.emit()
 	await get_tree().process_frame
+	var stage_rows: Array[Dictionary] = (
+		database
+		. query(
+			"""SELECT stage_status FROM epic_stages
+			WHERE campaign_id = ? AND epic_id = ? ORDER BY stage_order;""",
+			[campaign_id, epic_id]
+		)
+	)
+	assert_int(stage_rows.size()).is_equal(2)
+	assert_str(str(stage_rows[0].get("stage_status", ""))).is_equal("completed")
+	assert_str(str(stage_rows[1].get("stage_status", ""))).is_equal("active")
 	var completed_epics: Array[Dictionary] = database.query(
 		"SELECT id, outcome FROM epics WHERE campaign_id = ? AND id = ?;", [campaign_id, epic_id]
 	)
 	assert_int(completed_epics.size()).is_equal(1)
-	assert_bool(str(completed_epics[0].get("outcome", "")) != "active").is_true()
+	assert_str(str(completed_epics[0].get("outcome", ""))).is_equal("active")
 
 	var restored_desk: StorehouseDeskPresenter = _instantiate_desk()
 	add_child(restored_desk)

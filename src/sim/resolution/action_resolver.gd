@@ -18,6 +18,7 @@ var _context_builder: ActionContextBuilder
 var _skill_service: SkillAbilityService
 var _inventory_service: InventoryService
 var _challenge_preview: ChallengePreviewService
+var _docket_service: DocketService
 var _evaluator: ConditionEvaluator = ConditionEvaluator.new()
 
 
@@ -47,6 +48,9 @@ func configure(database: CampaignDB, catalog: ContentCatalog, rng: SimRng, clock
 		and _inventory_service.configure(database, catalog)
 	):
 		return false
+	_docket_service = DocketService.new()
+	if not _docket_service.configure(database, catalog, _career_engine):
+		return false
 	_context_builder = ActionContextBuilder.new()
 	if not _context_builder.configure(
 		database, catalog, _career_engine, clock, _skill_service, _inventory_service
@@ -62,6 +66,28 @@ func get_skill_ability_service() -> SkillAbilityService:
 
 func get_inventory_service() -> InventoryService:
 	return _inventory_service
+
+
+func get_assignment_period(campaign_id: String, career_id: String) -> int:
+	return _docket_service.get_period(campaign_id, career_id) if _docket_service != null else 0
+
+
+func get_assignment_docket(
+	campaign_id: String,
+	career_id: String,
+	era_id: StringName,
+	actor_id: String,
+	institution_id: String
+) -> Array[StringName]:
+	if not _ready():
+		return []
+	var context: Dictionary = _context_builder.build_context(
+		campaign_id, career_id, era_id, actor_id, institution_id
+	)
+	context["campaign_id"] = campaign_id
+	return _docket_service.get_current_docket(
+		campaign_id, career_id, era_id, institution_id, context
+	)
 
 
 func dispose() -> void:
@@ -486,6 +512,15 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 				failure_code = &"precondition_failed"
 				failure_message = "Assignment precondition failed."
 				break
+		var docket_context: Dictionary = failure_context.duplicate(true)
+		docket_context["campaign_id"] = campaign_id
+		var current_docket: Array[StringName] = _docket_service.get_current_docket(
+			campaign_id, career_id, era_id, institution_id, docket_context
+		)
+		if not current_docket.has(assignment_id):
+			failure_code = &"assignment_not_in_docket"
+			failure_message = "This assignment is not available on the current period docket."
+			break
 		var outcome_value: Variant = assignment.action_outcomes.get(
 			action_type, assignment.action_outcomes.get(str(action_type), {})
 		)
@@ -547,6 +582,10 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 		if not _career_engine.append_work_record(record):
 			failure_code = &"record_failed"
 			failure_message = "Could not append work record."
+			break
+		if not _docket_service.mark_resolved(campaign_id, career_id, assignment_id):
+			failure_code = &"docket_update_failed"
+			failure_message = "Could not update the current assignment docket."
 			break
 		_clock.advance()
 		var context: Dictionary = _context_builder.build_context(
@@ -749,6 +788,7 @@ func advance_period(command: ActionCommand) -> ResolutionResult:
 	var failure_code: StringName = &""
 	var failure_message: String = ""
 	var advanced: Array[Dictionary] = []
+	var started_epics: Array[String] = []
 	while true:
 		if amount < 1 or campaign_id.is_empty():
 			failure_code = &"invalid_period"
@@ -759,6 +799,17 @@ func advance_period(command: ActionCommand) -> ResolutionResult:
 			failure_message = "Command era does not match the active campaign era."
 			break
 		_clock.advance(amount)
+		if not career_id.is_empty():
+			var docket_context: Dictionary = _context_builder.build_context(
+				campaign_id, career_id, era_id, command.actor_id, institution_id
+			)
+			docket_context["campaign_id"] = campaign_id
+			if not _docket_service.advance_period(
+				campaign_id, career_id, era_id, institution_id, docket_context
+			):
+				failure_code = &"docket_advance_failed"
+				failure_message = "The next assignment docket could not be dealt."
+				break
 		if (
 			not career_id.is_empty()
 			and not _skill_service.advance_cooldowns(campaign_id, career_id, amount)
@@ -768,6 +819,23 @@ func advance_period(command: ActionCommand) -> ResolutionResult:
 			break
 		var context: Dictionary = _context_builder.build_context(
 			campaign_id, career_id, era_id, command.actor_id, institution_id
+		)
+		var completed_challenge_rows: Array[Dictionary] = (
+			_database
+			. query(
+				"""SELECT id FROM challenges
+				WHERE campaign_id = ? AND status = 'completed'
+				ORDER BY created_tick DESC, id DESC LIMIT 1;""",
+				[campaign_id]
+			)
+		)
+		var source_challenge_id: String = (
+			str(completed_challenge_rows[0].get("id", ""))
+			if not completed_challenge_rows.is_empty()
+			else ""
+		)
+		started_epics = _world_engine.evaluate_epic_starts(
+			campaign_id, era_id, context, source_challenge_id
 		)
 		advanced = _world_engine.advance_epics(campaign_id, context)
 		if not _apply_epic_advances(campaign_id, career_id, institution_id, advanced):
@@ -786,6 +854,9 @@ func advance_period(command: ActionCommand) -> ResolutionResult:
 	result.accepted = true
 	result.result_code = &"period_advanced"
 	result.resolved_tick = _clock.tick
+	result.affected_record_ids.append_array(started_epics)
+	for advanced_epic: Dictionary in advanced:
+		result.affected_record_ids.append(str(advanced_epic.get("epic_id", "")))
 	return result
 
 
@@ -1061,4 +1132,5 @@ func _ready() -> bool:
 		and _world_engine != null
 		and _skill_service != null
 		and _challenge_preview != null
+		and _docket_service != null
 	)

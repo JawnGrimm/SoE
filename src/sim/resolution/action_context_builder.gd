@@ -55,6 +55,11 @@ func build_context(
 	if not career.is_empty():
 		context["rank_value"] = _as_int(career["rank_value"])
 		context["career_xp"] = _as_int(career["career_xp"])
+		var career_state_value: Variant = career.get("career_state", {})
+		var career_state: Dictionary = (
+			career_state_value if career_state_value is Dictionary else {}
+		)
+		context["clock_period"] = maxi(0, ActionValue.to_int(career_state.get("docket_period", 0)))
 		var ability_context: Dictionary = {}
 		if _skill_service != null:
 			ability_context = _skill_service.get_context_modifiers(campaign_id, career_id)
@@ -154,6 +159,8 @@ func build_context(
 	context["record_count"] = _count(
 		"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ?;", [campaign_id]
 	)
+	_aggregate_work_patterns(campaign_id, context)
+	context["assignment_count"] = ActionValue.to_int(context.get("assignment_count", 0))
 	context["open_challenge_count"] = _count(
 		"SELECT COUNT(*) AS count FROM challenges WHERE campaign_id = ? AND status = 'open';",
 		[campaign_id]
@@ -196,6 +203,35 @@ func build_context(
 			var forgery_payload: Dictionary = forgery_value
 			context["last_forgery_exposed"] = _as_bool(forgery_payload.get("exposed", false))
 	return context
+
+
+func _aggregate_work_patterns(campaign_id: String, context: Dictionary) -> void:
+	var rows: Array[Dictionary] = _database.query(
+		"SELECT payload_json FROM work_records WHERE campaign_id = ? ORDER BY created_tick, id;",
+		[campaign_id]
+	)
+	for row: Dictionary in rows:
+		var payload_value: Variant = JSON.parse_string(str(row.get("payload_json", "{}")))
+		if not payload_value is Dictionary:
+			continue
+		var payload: Dictionary = payload_value
+		var assignment_id: String = str(payload.get("assignment_id", ""))
+		if not assignment_id.is_empty():
+			context["assignment_count"] = ActionValue.to_int(context.get("assignment_count", 0)) + 1
+			var completed_key: String = "work_completed_%s" % assignment_id
+			context[completed_key] = ActionValue.to_int(context.get(completed_key, 0)) + 1
+		var action_type: String = str(payload.get("action_type", ""))
+		if not action_type.is_empty():
+			var action_key: String = "action_count_%s" % action_type
+			context[action_key] = ActionValue.to_int(context.get(action_key, 0)) + 1
+		var tags_value: Variant = payload.get("record_tags", [])
+		if tags_value is Array:
+			for tag_value: Variant in tags_value:
+				var tag: String = str(tag_value).strip_edges()
+				if tag.is_empty():
+					continue
+				var tag_key: String = "series_tag_%s" % tag
+				context[tag_key] = ActionValue.to_int(context.get(tag_key, 0)) + 1
 
 
 func _count(sql: String, bindings: Array) -> int:

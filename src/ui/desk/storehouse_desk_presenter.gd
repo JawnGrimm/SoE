@@ -5,6 +5,7 @@ signal pause_requested
 signal career_end_requested(dossier: Dictionary)
 
 const DOCKET_CARD_SCENE: PackedScene = preload("res://src/ui/desk/docket_card.tscn")
+const EPIC_DOSSIER_SCENE: PackedScene = preload("res://src/ui/desk/epic_dossier_panel.tscn")
 const DESK_STAGE_PATH: NodePath = ^"Scroll/Margin/Page/StageContainer/SubViewport/DeskStage"
 const ASSIGNMENT_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/AssignmentColumn/AssignmentHand"
 const ASSIGNMENT_SLOT_PATH: NodePath = ^"Scroll/Margin/Page/Columns/AssignmentColumn/AssignmentSlot"
@@ -34,6 +35,7 @@ var _career: CareerDef
 var _institution: InstitutionDef
 var _resolver: ActionResolver
 var _career_engine: CareerEngine
+var _epic_dossier_panel: EpicDossierPanel
 
 var _assignment_cards: Dictionary = {}
 var _challenge_cards: Dictionary = {}
@@ -117,12 +119,18 @@ func _ready() -> void:
 	_active_epic_hand.card_move_duration = 0.18
 	_completed_epic_hand.card_move_duration = 0.18
 	_challenge_archive.cards_focusable = false
-	_active_epic_hand.cards_focusable = false
+	_active_epic_hand.cards_focusable = true
 	_completed_epic_hand.cards_focusable = false
 	_assignment_slot.allow_swap = true
 	_assignment_slot.card_move_duration = 0.16
 	_challenge_slot.allow_swap = true
 	_challenge_slot.card_move_duration = 0.16
+
+	var dossier_node: Node = EPIC_DOSSIER_SCENE.instantiate()
+	if dossier_node is EpicDossierPanel:
+		_epic_dossier_panel = dossier_node
+		add_child(_epic_dossier_panel)
+		_epic_dossier_panel.return_requested.connect(_on_epic_dossier_return)
 
 
 func configure(context: Dictionary) -> bool:
@@ -310,24 +318,29 @@ func _refresh_all() -> void:
 
 
 func _refresh_assignments() -> void:
-	var career_path: StringName = _career.id
-	var institution_def_id: StringName = _institution.id
-	var assignment_ids: Array[StringName] = []
-	for assignment_id: StringName in _catalog.assignments:
-		var definition: AssignmentDef = _catalog.assignments[assignment_id]
-		if not definition.era_ids.has(_era.id):
-			continue
-		if not definition.career_ids.is_empty() and not definition.career_ids.has(career_path):
-			continue
-		if (
-			not definition.institution_ids.is_empty()
-			and not definition.institution_ids.has(institution_def_id)
-		):
-			continue
-		assignment_ids.append(assignment_id)
-	assignment_ids.sort()
+	var assignment_ids: Array[StringName] = _resolver.get_assignment_docket(
+		str(_context["campaign_id"]),
+		str(_context["career_id"]),
+		_era.id,
+		str(_context["actor_id"]),
+		str(_context["institution_id"])
+	)
+	var active_ids: Dictionary = {}
 	for assignment_id: StringName in assignment_ids:
-		var definition: AssignmentDef = _catalog.assignments[assignment_id]
+		active_ids[str(assignment_id)] = true
+	for existing_id: Variant in _assignment_cards.keys():
+		if active_ids.has(str(existing_id)):
+			continue
+		var stale_card_value: Variant = _assignment_cards[existing_id]
+		if stale_card_value is DocketCard:
+			var stale_card: DocketCard = stale_card_value
+			if is_instance_valid(stale_card):
+				stale_card.queue_free()
+		_assignment_cards.erase(existing_id)
+	for assignment_id: StringName in assignment_ids:
+		var definition: AssignmentDef = _catalog.assignments.get(assignment_id)
+		if definition == null:
+			continue
 		var data: DocketCardData = DocketCardData.new()
 		data.kind = &"assignment"
 		data.definition_id = assignment_id
@@ -336,17 +349,25 @@ func _refresh_assignments() -> void:
 			str(definition.metadata.get("document_type", "record")).replace("_", " ").capitalize()
 		)
 		data.body = str(definition.metadata.get("theme", "Institutional work"))
-		data.footer = "Available work · %s" % _institution.display_name
+		data.footer = (
+			"Period %d · %s"
+			% [
+				_resolver.get_assignment_period(
+					str(_context["campaign_id"]), str(_context["career_id"])
+				),
+				_institution.display_name,
+			]
+		)
 		var card: DocketCard = get_assignment_card(assignment_id)
 		if card == null:
 			card = _create_card(data, "Assignment_%s" % str(assignment_id))
 			card.card_clicked.connect(_on_assignment_card_clicked)
-			_move_card(card, _assignment_hand, 0.0)
+			_move_card(card, _assignment_hand, 0.16)
 			_assignment_cards[assignment_id] = card
 		else:
 			card.apply_data(data)
 	if assignment_ids.is_empty():
-		_status_label.text = "No assignments are authored for this career and institution."
+		_status_label.text = "No assignments are available this period. Close the period to draw again."
 
 
 func _refresh_challenges() -> void:
@@ -578,9 +599,11 @@ func _on_assignment_action_pressed(action_id: String) -> void:
 	if not result.accepted:
 		_status_label.text = result.message
 		return
+	var resolved_assignment_id: StringName = _selected_assignment_id
 	var assignment_card: Card = _assignment_slot.get_card()
 	if assignment_card != null:
-		_move_card(assignment_card, _assignment_hand, 0.0)
+		assignment_card.queue_free()
+	_assignment_cards.erase(resolved_assignment_id)
 	_selected_assignment_id = &""
 	_clear_buttons(_action_buttons)
 	_status_label.text = "The record is entered. Any resulting dispute is now on the docket."
@@ -683,8 +706,137 @@ func _on_challenge_option_pressed(option_id: String) -> void:
 	_check_career_end()
 
 
-func _on_epic_card_clicked(_card: Card) -> void:
+func _on_epic_card_clicked(card: Card) -> void:
+	if not card is DocketCard:
+		return
+	var data_value: Variant = card.card_data
+	if not data_value is DocketCardData:
+		return
+	var data: DocketCardData = data_value
+	if data.record_id.is_empty():
+		return
+	_open_epic_dossier(data.record_id)
+
+
+func _open_epic_dossier(epic_id: String) -> void:
+	var campaign_id: String = str(_context["campaign_id"])
+	var epic_rows: Array[Dictionary] = _database.query(
+		"SELECT title, state_json FROM epics WHERE campaign_id = ? AND id = ?;",
+		[campaign_id, epic_id]
+	)
+	if epic_rows.is_empty() or _epic_dossier_panel == null:
+		return
+	var state_value: Variant = JSON.parse_string(str(epic_rows[0].get("state_json", "{}")))
+	var state: Dictionary = state_value if state_value is Dictionary else {}
+	var definition_id: StringName = StringName(str(state.get("definition_id", "")))
+	var definition: EpicDef = _catalog.epics.get(definition_id)
+	if definition == null:
+		return
+	var stage_rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT stage_key, stage_order, stage_status, stage_payload_json
+		FROM epic_stages WHERE campaign_id = ? AND epic_id = ? ORDER BY stage_order;""",
+			[campaign_id, epic_id]
+		)
+	)
+	var active_stage: Dictionary = {}
+	var history: Array[String] = []
+	for stage_row: Dictionary in stage_rows:
+		var stage_value: Variant = JSON.parse_string(str(stage_row.get("stage_payload_json", "{}")))
+		if not stage_value is Dictionary:
+			continue
+		var stage_data: Dictionary = stage_value
+		var stage_status: String = str(stage_row.get("stage_status", ""))
+		var stage_name: String = str(stage_data.get("title", stage_row.get("stage_key", "Stage")))
+		if stage_status == "active":
+			active_stage = stage_data
+		elif stage_status == "completed":
+			(
+				history
+				. append(
+					(
+						"Period %s · %s\n%s — %s"
+						% [
+							str(
+								stage_data.get(
+									"completed_period", stage_data.get("completed_tick", "unknown")
+								)
+							),
+							stage_name,
+							str(stage_data.get("recorded_outcome", "completed")),
+							str(stage_data.get("recorded_consequence", "")),
+						]
+					)
+				)
+			)
+	if active_stage.is_empty() and not stage_rows.is_empty():
+		var last_value: Variant = JSON.parse_string(
+			str(stage_rows[stage_rows.size() - 1].get("stage_payload_json", "{}"))
+		)
+		if last_value is Dictionary:
+			active_stage = last_value
+	var pressures: Array[String] = []
+	var authored_pressures: Variant = active_stage.get("pressure_conditions", [])
+	if authored_pressures is Array:
+		for pressure: Variant in authored_pressures:
+			pressures.append(str(pressure))
+	var grain_rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT quantity FROM institutional_resources
+		WHERE campaign_id = ? AND institution_id = ? AND resource_key = 'grain';""",
+			[campaign_id, str(_context["institution_id"])]
+		)
+	)
+	var grain_quantity: float = (
+		_as_float(grain_rows[0].get("quantity", 0.0)) if not grain_rows.is_empty() else 0.0
+	)
+	var count_rows: Array[Dictionary] = _database.query(
+		"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ?;", [campaign_id]
+	)
+	var record_count: int = (
+		_as_int(count_rows[0].get("count", 0)) if not count_rows.is_empty() else 0
+	)
+	pressures.append(
+		(
+			"Current period: %d"
+			% _resolver.get_assignment_period(campaign_id, str(_context["career_id"]))
+		)
+	)
+	pressures.append("Current grain reserves: %s" % _format_quantity(grain_quantity))
+	pressures.append("Accumulated work records: %d" % record_count)
+	if history.is_empty():
+		history.append(
+			"No stage has yet been completed. The institution's history is still being written."
+		)
+	(
+		_epic_dossier_panel
+		. configure(
+			{
+				"title": str(epic_rows[0].get("title", definition.display_name)),
+				"background":
+				str(
+					definition.metadata.get(
+						"historical_background", definition.metadata.get("theme", "")
+					)
+				),
+				"stage_title": str(active_stage.get("title", "No active stage")),
+				"stage_narrative":
+				str(active_stage.get("narrative", active_stage.get("consequence", ""))),
+				"pressures": pressures,
+				"history": history,
+			}
+		)
+	)
 	_stage.focus_epic()
+	_epic_dossier_panel.show()
+
+
+func _on_epic_dossier_return() -> void:
+	if _epic_dossier_panel != null:
+		_epic_dossier_panel.hide()
+	_stage.focus_overview()
 
 
 func _on_advance_period_pressed() -> void:
@@ -704,9 +856,14 @@ func _on_advance_period_pressed() -> void:
 	if not result.accepted:
 		_status_label.text = result.message
 		return
-	_status_label.text = "The period closes. Ongoing epic stages have been checked."
+	_selected_assignment_id = &""
+	_clear_buttons(_action_buttons)
+	var reviewed_card: Card = _assignment_slot.get_card()
+	if reviewed_card != null:
+		reviewed_card.queue_free()
+	_status_label.text = "The period closes. A fresh assignment docket has been dealt."
 	_refresh_all()
-	_stage.focus_epic()
+	_stage.focus_overview()
 	_check_career_end()
 
 
@@ -828,7 +985,11 @@ func _refresh_hud() -> void:
 			_career.display_name,
 			rank_name,
 			str(career.get("career_xp", 0)),
-			str(_clock.tick),
+			str(
+				_resolver.get_assignment_period(
+					str(_context["campaign_id"]), str(_context["career_id"])
+				)
+			),
 		]
 	)
 	var resource_rows: Array[Dictionary] = (

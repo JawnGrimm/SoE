@@ -5,7 +5,7 @@ script = ExtResource("1")
 id = &"storehouse_dispute"
 display_name = "The Disputed Measure"
 era_ids = Array[StringName]([&"uruk"])
-trigger_expr = "record_count > 0"
+trigger_expr = "record_count >= 8"
 severity = 2
 resolution_options = Array[Dictionary]([
 {"id":"settle_loss","label":"Accept the shortfall","condition_expr":"res_grain >= 1","effects":{"resource_deltas":{"grain":-2},"xp_delta":8,"outcome":"shortfall accepted","consequence":"The storehouse records a loss and closes the account."}},

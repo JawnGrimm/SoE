@@ -547,16 +547,37 @@ func advance_epics(campaign_id: String, context: Dictionary) -> Array[Dictionary
 		var stage_rows: Array[Dictionary] = (
 			_database
 			. query(
-				"""SELECT id FROM epic_stages
+				"""SELECT id, stage_payload_json FROM epic_stages
 			WHERE campaign_id = ? AND epic_id = ? AND stage_order = ?;""",
 				[campaign_id, str(row["id"]), stage_index]
 			)
 		)
 		if stage_rows.is_empty():
 			continue
-		if not _database.execute(
-			"UPDATE epic_stages SET stage_status = 'completed' WHERE id = ?;",
-			[str(stage_rows[0]["id"])]
+		var completed_payload_value: Variant = JSON.parse_string(
+			str(stage_rows[0].get("stage_payload_json", "{}"))
+		)
+		var completed_payload: Dictionary = (
+			completed_payload_value
+			if completed_payload_value is Dictionary
+			else stage.duplicate(true)
+		)
+		var completion_effects_value: Variant = stage.get("effects", {})
+		var completion_effects: Dictionary = (
+			completion_effects_value if completion_effects_value is Dictionary else {}
+		)
+		completed_payload["completed_tick"] = _as_int(context.get("clock_tick", 0))
+		completed_payload["completed_period"] = _as_int(context.get("clock_period", 0))
+		completed_payload["recorded_outcome"] = str(
+			completion_effects.get("outcome", "stage completed")
+		)
+		completed_payload["recorded_consequence"] = str(completion_effects.get("consequence", ""))
+		if not (
+			_database
+			. execute(
+				"UPDATE epic_stages SET stage_status = 'completed', stage_payload_json = ? WHERE id = ?;",
+				[JSON.stringify(completed_payload), str(stage_rows[0]["id"])]
+			)
 		):
 			continue
 		stage_index += 1

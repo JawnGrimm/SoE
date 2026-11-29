@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AssignmentDef" load_steps=2 format=3]
+[ext_resource type="Script" path="res://src/data/assignment_def.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"watch_rotation"
+display_name = "The Night Watch Rotation"
+era_ids = Array[StringName]([&"uruk"])
+career_ids = Array[StringName]([&"martial"])
+institution_ids = Array[StringName]([&"guard_house"])
+required_skills = {}
+allowed_actions = Array[StringName]([&"stamp", &"silence"])
+forgery_allowed = false
+base_exposure_risk = 0.0
+precondition_expr = "res_beer >= 1"
+action_outcomes = {
+"stamp": {"official": {"xp_delta": 9, "skill_deltas": {"logistics": 1}, "resource_deltas": {"beer": -1}, "outcome": "rotation posted", "consequence": "The watch is reassigned and the gate receives a complete rotation."}, "hidden": {}},
+"silence": {"official": {"xp_delta": 5, "outcome": "watcher omitted", "consequence": "One watcher's absence is left out of the rotation tablet.", "record_tags": ["underworld_heat", "unrecorded_service"]}, "hidden": {}}
+}
+metadata = {"document_type":"watch_rotation", "theme":"protection and unrecorded service", "cooldown_periods":2}

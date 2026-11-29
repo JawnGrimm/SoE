@@ -5,9 +5,9 @@ script = ExtResource("1")
 id = &"storehouse_reckoning"
 display_name = "The Storehouse Reckoning"
 era_ids = Array[StringName]([&"uruk"])
-start_condition_expr = "challenge_resolved == true"
+start_condition_expr = "challenge_resolved == true and (clock_period >= 6 or res_grain <= -3)"
 stages = Array[Dictionary]([
-{"id":"account_reopened","advance_expr":"challenge_resolved == true","effects":{"resource_deltas":{"grain":2},"actor_attribute_deltas":{"institutional_trust":1},"outcome":"account reopened","consequence":"The loss is entered and the storehouse resumes issuing provisions."}},
-{"id":"household_obligation","advance_expr":"clock_tick >= 3","effects":{"actor_attribute_deltas":{"household_obligations":1},"career_status":"trusted","outcome":"obligations recorded","consequence":"The household accepts a continuing obligation to the institution."}}
+{"id":"account_reopened","title":"A Ledger Reopened","narrative":"The first dispute is no longer an isolated mistake. Years of entries have made the shortage legible to people who once preferred not to see it.","advance_expr":"clock_period >= 12","pressure_conditions":["Grain reserves: the institution has carried a prolonged shortfall.","Record history: repeated entries establish whether the shortage is systemic."],"effects":{"resource_deltas":{"grain":2},"actor_attribute_deltas":{"institutional_trust":1},"outcome":"account reopened","consequence":"The loss is entered and the storehouse resumes issuing provisions."}},
+{"id":"household_obligation","title":"An Obligation Inherited","narrative":"The people who inherit the institution inherit its paperwork too. A household must decide what can still be promised, and what must finally be written off.","advance_expr":"clock_period >= 24","pressure_conditions":["Institutional trust: prior decisions shape who will accept responsibility.","Household obligations: accumulated liabilities reach beyond the original clerk."],"effects":{"actor_attribute_deltas":{"household_obligations":1},"career_status":"trusted","outcome":"obligations recorded","consequence":"The household accepts a continuing obligation to the institution."}}
 ])
-metadata = {"theme":"administrative judgment", "completion":"The account survives, but its consequences remain with the household."}
+metadata = {"theme":"administrative judgment","historical_background":"A storehouse account is never only a count of grain. It records obligations between households, workers, officials, and institutions. Repeated shortages can outlive the clerk who first entered them; a later generation inherits both the ledger and the consequences.","completion":"The account survives, but its consequences remain with the household."}

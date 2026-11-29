@@ -1,0 +1,89 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/ui/desk/epic_dossier_panel.gd" id="1"]
+
+[node name="EpicDossierPanel" type="Control"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Scrim" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.08, 0.06, 0.04, 0.82)
+mouse_filter = 0
+
+[node name="Center" type="CenterContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dossier" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(900, 650)
+size_flags_horizontal = 4
+size_flags_vertical = 4
+
+[node name="Layout" type="VBoxContainer" parent="Center/Dossier"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="EpicTitle" type="Label" parent="Center/Dossier/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "EPIC DOSSIER"
+autowrap_mode = 3
+
+[node name="BackgroundHeading" type="Label" parent="Center/Dossier/Layout"]
+layout_mode = 2
+text = "HISTORICAL BACKGROUND"
+
+[node name="HistoricalBackground" type="Label" parent="Center/Dossier/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="StageTitle" type="Label" parent="Center/Dossier/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+autowrap_mode = 3
+
+[node name="StageNarrative" type="Label" parent="Center/Dossier/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="PressureHeading" type="Label" parent="Center/Dossier/Layout"]
+layout_mode = 2
+text = "CRISIS PRESSURES"
+
+[node name="CrisisPressures" type="Label" parent="Center/Dossier/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="HistoryHeading" type="Label" parent="Center/Dossier/Layout"]
+layout_mode = 2
+text = "HISTORICAL RECORD"
+
+[node name="HistoricalRecord" type="RichTextLabel" parent="Center/Dossier/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+fit_content = true
+scroll_active = true
+
+[node name="ReturnButton" type="Button" parent="Center/Dossier/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Return to Desk"
