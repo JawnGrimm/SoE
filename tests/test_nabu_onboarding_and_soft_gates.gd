@@ -109,6 +109,15 @@ func _find_bag_slot(
 	return -1
 
 
+func _actor_metadata_mentions(
+	catalog: ContentCatalog, actor_id: StringName, field: String, value: String
+) -> bool:
+	var actor: ActorDef = catalog.actors.get(actor_id)
+	if actor == null:
+		return false
+	return JSON.stringify(actor.metadata.get(field, [])).contains(value)
+
+
 func test_missing_witness_uses_tabatu_and_nabu_remains_mentor() -> void:
 	var catalog: ContentCatalog = _load_catalog()
 	var assignment: AssignmentDef = catalog.assignments[&"missing_witness"]
@@ -137,28 +146,29 @@ func test_era_one_actor_relationships_and_supervisor_roles_are_authored() -> voi
 	var shamash: ActorDef = catalog.actors[&"shamash_hazir"]
 	var gudea: ActorDef = catalog.actors[&"gudea"]
 	assert_str(str(ea.metadata.get("supervises_career", ""))).is_equal("commercial")
-	assert_bool(JSON.stringify(ea.metadata.get("relationships", [])).contains("shamash_hazir")).is_true()
-	assert_bool(JSON.stringify(shamash.metadata.get("relationships", [])).contains("ea_nasir")).is_true()
-	assert_bool(JSON.stringify(gudea.metadata.get("relationships", [])).contains("ea_nasir")).is_true()
+	assert_bool(_actor_metadata_mentions(catalog, &"ea_nasir", "relationships", "shamash_hazir")).is_true()
+	assert_bool(_actor_metadata_mentions(catalog, &"shamash_hazir", "relationships", "ea_nasir")).is_true()
+	assert_bool(_actor_metadata_mentions(catalog, &"gudea", "relationships", "ea_nasir")).is_true()
 	var iddin: ActorDef = catalog.actors[&"iddin_sin"]
 	var warad: ActorDef = catalog.actors[&"warad_sin"]
 	var rim: ActorDef = catalog.actors[&"rim_sin"]
 	var ahassunu: ActorDef = catalog.actors[&"ahassunu"]
-	assert_bool(JSON.stringify(iddin.metadata.get("relationships", [])).contains("warad_sin")).is_true()
-	assert_bool(JSON.stringify(iddin.metadata.get("relationships", [])).contains("rim_sin")).is_true()
-	assert_bool(JSON.stringify(warad.metadata.get("relationships", [])).contains("iddin_sin")).is_true()
-	assert_bool(JSON.stringify(rim.metadata.get("relationships", [])).contains("iddin_sin")).is_true()
-	assert_bool(JSON.stringify(ahassunu.metadata.get("relationships", [])).contains("iddin_sin")).is_true()
-	assert_bool(JSON.stringify(catalog.actors[&"sin_iddinam"].metadata.get("affiliations", [])).contains("criminal_network")).is_true()
-	assert_bool(JSON.stringify(catalog.actors[&"amar_sin"].metadata.get("relationships", [])).contains("ahat_abisha")).is_true()
-	assert_bool(JSON.stringify(catalog.actors[&"ahat_abisha"].metadata.get("relationships", [])).contains("amar_sin")).is_true()
+	assert_bool(_actor_metadata_mentions(catalog, &"iddin_sin", "relationships", "warad_sin")).is_true()
+	assert_bool(_actor_metadata_mentions(catalog, &"iddin_sin", "relationships", "rim_sin")).is_true()
+	assert_bool(_actor_metadata_mentions(catalog, &"warad_sin", "relationships", "iddin_sin")).is_true()
+	assert_bool(_actor_metadata_mentions(catalog, &"rim_sin", "relationships", "iddin_sin")).is_true()
+	assert_bool(_actor_metadata_mentions(catalog, &"ahassunu", "relationships", "iddin_sin")).is_true()
+	assert_bool(_actor_metadata_mentions(catalog, &"sin_iddinam", "affiliations", "criminal_network")).is_true()
+	assert_bool(_actor_metadata_mentions(catalog, &"amar_sin", "relationships", "ahat_abisha")).is_true()
+	assert_bool(_actor_metadata_mentions(catalog, &"ahat_abisha", "relationships", "amar_sin")).is_true()
 	assert_str(str(catalog.actors[&"ur_ningirsu"].metadata.get("supervises_career", ""))).is_equal("martial")
 	assert_bool(catalog.actors[&"kubaba"].role_keys.has(&"tavern_keeper")).is_true()
-	assert_bool(JSON.stringify(catalog.actors[&"marduk_nadin_ahhe"].metadata.get("relationships", [])).contains("riminni_ishtar")).is_true()
-	assert_bool(JSON.stringify(catalog.actors[&"riminni_ishtar"].metadata.get("relationships", [])).contains("marduk_nadin_ahhe")).is_true()
+	assert_bool(_actor_metadata_mentions(catalog, &"marduk_nadin_ahhe", "relationships", "riminni_ishtar")).is_true()
+	assert_bool(_actor_metadata_mentions(catalog, &"riminni_ishtar", "relationships", "marduk_nadin_ahhe")).is_true()
 
 
-func test_campaign_start_opens_nabu_errand_and_supervisor_lifts_curfew_after_three_periods() -> void:
+func test_campaign_start_opens_nabu_errand_and_supervisor_lifts_curfew_after_three_periods(
+) -> void:
 	var database := CampaignDB.new()
 	assert_bool(database.open_database(":memory:")).is_true()
 	var context: Dictionary = _create_campaign(database, "nabu-onboarding-sequence")
@@ -241,7 +251,8 @@ func test_curfew_blocks_routine_travel_and_counterfeit_bypass_is_logged() -> voi
 	assert_bool(ActionValue.to_bool(career_state.get("broken_curfew", false))).is_true()
 	assert_int(ActionValue.to_int(career_state.get("nabu_attitude", 0))).is_equal(-1)
 	var records: Array[Dictionary] = database.query(
-		"SELECT payload_json FROM work_records WHERE campaign_id = ? AND document_type = 'gate_watch_notice';",
+		"SELECT payload_json FROM work_records "
+		+ "WHERE campaign_id = ? AND document_type = 'gate_watch_notice';",
 		[campaign_id]
 	)
 	assert_int(records.size()).is_equal(1)
@@ -294,8 +305,10 @@ func test_marshland_authority_uses_footwear_rank_and_armed_watch_ability() -> vo
 	assert_bool(watch_engine.configure(watch_database, watch_catalog)).is_true()
 	var career: Dictionary = watch_engine.get_career(watch_campaign, watch_career)
 	var state: Dictionary = ActionValue.to_dictionary(career.get("career_state", {})).duplicate(true)
-	var ability_state: Dictionary = ActionValue.to_dictionary(state.get("skill_ability", {})).duplicate(true)
-	var tree_data: Dictionary = ActionValue.to_dictionary(ability_state.get("tree_data", {})).duplicate(true)
+	var ability_value: Variant = state.get("skill_ability", {})
+	var ability_state: Dictionary = ActionValue.to_dictionary(ability_value).duplicate(true)
+	var tree_value: Variant = ability_state.get("tree_data", {})
+	var tree_data: Dictionary = ActionValue.to_dictionary(tree_value).duplicate(true)
 	tree_data["points"] = 4
 	ability_state["tree_data"] = tree_data
 	state["skill_ability"] = ability_state
