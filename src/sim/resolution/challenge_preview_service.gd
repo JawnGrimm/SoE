@@ -98,7 +98,7 @@ func preview_options(
 									var condition: Dictionary = _evaluator.evaluate_boolean(
 										condition_expr, context
 									)
-									available = (
+									available = available and (
 										ActionValue.to_bool(condition.get("ok", false))
 										and ActionValue.to_bool(condition.get("value", false))
 									)
