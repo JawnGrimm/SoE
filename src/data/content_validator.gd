@@ -95,6 +95,7 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 					errors.append(
 						"Assignment %s has no action_outcomes for %s." % [assignment.id, action]
 					)
+			_validate_assignment_details(assignment, catalog, errors)
 
 		elif resource is ChallengeDef:
 			var challenge: ChallengeDef = resource as ChallengeDef
@@ -405,3 +406,116 @@ func _expr(source: String, label: String, errors: PackedStringArray) -> void:
 	var detail: String = _evaluator.validate_expression_detailed(source)
 	if not detail.is_empty():
 		errors.append("%s invalid: %s" % [label, detail])
+
+
+func _validate_assignment_details(
+	assignment: AssignmentDef, catalog: ContentCatalog, errors: PackedStringArray
+) -> void:
+	if assignment.size not in [&"slip", &"errand", &"commission"]:
+		errors.append("Assignment %s size must be slip, errand, or commission." % assignment.id)
+	if assignment.deadline_periods < 0:
+		errors.append("Assignment %s deadline_periods must be >= 0." % assignment.id)
+	if assignment.size != &"slip":
+		if assignment.deadline_periods < 1:
+			errors.append("Assignment %s non-Slip deadline_periods must be > 0." % assignment.id)
+		if assignment.beats.is_empty():
+			errors.append("Assignment %s non-Slip definitions require at least one beat." % assignment.id)
+
+	var beat_ids: Dictionary[String, bool] = {}
+	for beat_index: int in range(assignment.beats.size()):
+		var beat: Dictionary = assignment.beats[beat_index]
+		var prefix: String = "Assignment %s beat %d" % [assignment.id, beat_index]
+		var beat_id: String = str(beat.get("id", "")).strip_edges()
+		var label: String = str(beat.get("label", "")).strip_edges()
+		var beat_kind: String = str(beat.get("beat_kind", "")).strip_edges()
+		if beat_id.is_empty() or label.is_empty():
+			errors.append("%s requires non-empty id and label." % prefix)
+		elif beat_ids.has(beat_id):
+			errors.append("%s duplicates beat id %s." % [prefix, beat_id])
+		beat_ids[beat_id] = true
+		if beat_kind not in ["dialogue", "travel", "inspect", "check"]:
+			errors.append("%s beat_kind must be dialogue, travel, inspect, or check." % prefix)
+		var location_id: String = str(beat.get("location_id", "")).strip_edges()
+		if not location_id.is_empty() and not _assignment_has_location(
+			assignment, catalog, location_id
+		):
+			errors.append("%s references unknown location_id %s." % [prefix, location_id])
+		var dialogue_path: String = str(beat.get("dialogue_path", "")).strip_edges()
+		if not dialogue_path.is_empty() and not (
+			ResourceLoader.exists(dialogue_path) or FileAccess.file_exists(dialogue_path)
+		):
+			errors.append("%s dialogue_path does not exist: %s." % [prefix, dialogue_path])
+		var requires_value: Variant = beat.get("requires_expr", "")
+		if not requires_value is String:
+			errors.append("%s requires_expr must be a String." % prefix)
+		elif not str(requires_value).is_empty():
+			_expr(str(requires_value), "%s requires_expr" % prefix, errors)
+		var pieces_value: Variant = beat.get("grants_pieces", [])
+		if not pieces_value is Array:
+			errors.append("%s grants_pieces must be an Array." % prefix)
+		else:
+			for piece_value: Variant in pieces_value:
+				if not piece_value is String or str(piece_value).strip_edges().is_empty():
+					errors.append("%s grants_pieces entries must be non-empty Strings." % prefix)
+		if not beat.get("grants_flags", {}) is Dictionary:
+			errors.append("%s grants_flags must be a Dictionary." % prefix)
+
+	var margin_ids: Dictionary[String, bool] = {}
+	for margin_index: int in range(assignment.margin_options.size()):
+		var margin: Dictionary = assignment.margin_options[margin_index]
+		var prefix: String = "Assignment %s margin %d" % [assignment.id, margin_index]
+		var margin_id: String = str(margin.get("id", "")).strip_edges()
+		var label: String = str(margin.get("label", "")).strip_edges()
+		if margin_id.is_empty() or label.is_empty():
+			errors.append("%s requires non-empty id and label." % prefix)
+		elif margin_ids.has(margin_id):
+			errors.append("%s duplicates margin id %s." % [prefix, margin_id])
+		margin_ids[margin_id] = true
+		var requires_value: Variant = margin.get("requires_expr", "")
+		if not requires_value is String:
+			errors.append("%s requires_expr must be a String." % prefix)
+		elif not str(requires_value).is_empty():
+			_expr(str(requires_value), "%s requires_expr" % prefix, errors)
+		var effects_value: Variant = margin.get("effects", {})
+		if not effects_value is Dictionary:
+			errors.append("%s effects must be a Dictionary." % prefix)
+			continue
+		var effects: Dictionary = effects_value
+		var tags_value: Variant = effects.get("record_tags", margin.get("record_tags", []))
+		if not tags_value is Array:
+			errors.append("%s record_tags must be an Array." % prefix)
+		for delta_key: String in ["skill_deltas", "resource_deltas", "actor_attribute_deltas"]:
+			var deltas_value: Variant = effects.get(delta_key, {})
+			if not deltas_value is Dictionary:
+				errors.append("%s %s must be a Dictionary." % [prefix, delta_key])
+				continue
+			for delta: Variant in (deltas_value as Dictionary).values():
+				if not (delta is int or delta is float):
+					errors.append("%s %s values must be numeric." % [prefix, delta_key])
+		var risk_value: Variant = effects.get(
+			"exposure_risk_delta", margin.get("exposure_risk_delta", 0.0)
+		)
+		if not (risk_value is int or risk_value is float):
+			errors.append("%s exposure_risk_delta must be numeric." % prefix)
+
+
+func _assignment_has_location(
+	assignment: AssignmentDef, catalog: ContentCatalog, location_id: String
+) -> bool:
+	for era_id: StringName in assignment.era_ids:
+		var era: EraDef = catalog.eras.get(era_id)
+		if era == null:
+			continue
+		var graph_path: String = str(era.metadata.get("location_graph_path", ""))
+		if graph_path.is_empty() or not ResourceLoader.exists(graph_path):
+			continue
+		var graph: Resource = load(graph_path)
+		if graph == null:
+			continue
+		var nodes_value: Variant = graph.get("nodes")
+		if not nodes_value is Array:
+			continue
+		for node_value: Variant in nodes_value:
+			if node_value is Resource and str((node_value as Resource).get("id")) == location_id:
+				return true
+	return false
