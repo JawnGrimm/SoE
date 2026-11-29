@@ -439,9 +439,11 @@ func test_retirement_is_authored_and_desk_reentry_refreshes_generation() -> void
 	var retired_actor_payload: Dictionary = JSON.parse_string(
 		str(retired_actor_rows[0].get("actor_payload_json", "{}"))
 	)
-	assert_str(
-		str(retired_actor_payload.get("career_end_summary", {}).get("status", ""))
-	).is_equal("retired")
+	var retired_summary_value: Variant = retired_actor_payload.get("career_end_summary", {})
+	var retired_summary: Dictionary = (
+		retired_summary_value if retired_summary_value is Dictionary else {}
+	)
+	assert_str(str(retired_summary.get("status", ""))).is_equal("retired")
 	(desk.get_node("Scroll/Margin/Page/SkillsPanel") as Control).show()
 	(desk.get_node("Scroll/Margin/Page/InventoryPanel") as Control).show()
 	(desk.get_node("Scroll/Margin/Page/BazaarPanel") as Control).show()
