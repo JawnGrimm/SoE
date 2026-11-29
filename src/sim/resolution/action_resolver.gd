@@ -73,7 +73,11 @@ func get_assignment_period(campaign_id: String, career_id: String) -> int:
 
 
 func get_assignment_docket(
-	campaign_id: String, career_id: String, era_id: StringName, actor_id: String, institution_id: String
+	campaign_id: String,
+	career_id: String,
+	era_id: StringName,
+	actor_id: String,
+	institution_id: String
 ) -> Array[StringName]:
 	if not _ready():
 		return []
