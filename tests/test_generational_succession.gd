@@ -422,7 +422,6 @@ func test_app_root_dossier_continues_as_named_heir_into_fresh_desk() -> void:
 	var world_engine: WorldEngine = setup["world_engine"]
 	var career_engine: CareerEngine = setup["career_engine"]
 	_add_active_epic(database, campaign_id, gen1_actor)
-	_add_active_epic(database, campaign_id, gen1_actor)
 	var institution_id: String = "institution-" + campaign_id
 	(
 		assert_bool(
