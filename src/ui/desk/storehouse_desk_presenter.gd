@@ -20,10 +20,6 @@ const RESOURCE_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/Hud/ResourceLabel"
 const WORK_LOG_PATH: NodePath = ^"Scroll/Margin/Page/WorkLog"
 const ADVANCE_PERIOD_PATH: NodePath = ^"Scroll/Margin/Page/Header/TurnGroup/AdvancePeriod"
 const CHALLENGE_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn"
-const CHALLENGE_REVIEW_HEADING_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeReviewHeading"
-const CHALLENGE_ARCHIVE_HEADING_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeArchiveHeading"
-const ACTIVE_EPIC_HEADING_PATH: NodePath = ^"Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHeading"
-const COMPLETED_EPIC_HEADING_PATH: NodePath = ^"Scroll/Margin/Page/Columns/EpicColumn/CompletedEpicHeading"
 const EPIC_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/EpicColumn"
 const MAP_VIEW_PATH: NodePath = ^"Scroll/Margin/Page/MapView"
 const SKILLS_PANEL_PATH: NodePath = ^"Scroll/Margin/Page/SkillsPanel"
@@ -56,6 +52,8 @@ var _selected_challenge_id: String = ""
 @onready var _stage: DeskStageController = get_node(DESK_STAGE_PATH) as DeskStageController
 @onready var _assignment_hand: CardHand = get_node(ASSIGNMENT_HAND_PATH) as CardHand
 @onready var _challenge_hand: CardHand = get_node(CHALLENGE_HAND_PATH) as CardHand
+@onready var _challenge_column: VBoxContainer = get_node(CHALLENGE_COLUMN_PATH) as VBoxContainer
+@onready var _epic_column: VBoxContainer = get_node(EPIC_COLUMN_PATH) as VBoxContainer
 @onready var _challenge_slot: DocketCardSlot = get_node(CHALLENGE_SLOT_PATH) as DocketCardSlot
 @onready var _challenge_empty_label: Label = (
 	get_node(CHALLENGE_SLOT_PATH).get_node("ChallengeEmptyLabel") as Label
@@ -253,13 +251,13 @@ func _reset_desk_for_context() -> void:
 	_selected_challenge_id = ""
 	_map_view.hide()
 	_challenge_slot.hide()
-	_set_control_visible(CHALLENGE_REVIEW_HEADING_PATH, false)
+	_set_child_control_visible(_challenge_column, "ChallengeReviewHeading", false)
 	_challenge_archive.hide()
-	_set_control_visible(CHALLENGE_ARCHIVE_HEADING_PATH, false)
+	_set_child_control_visible(_challenge_column, "ChallengeArchiveHeading", false)
 	_completed_epic_hand.hide()
-	_set_control_visible(COMPLETED_EPIC_HEADING_PATH, false)
+	_set_child_control_visible(_epic_column, "CompletedEpicHeading", false)
 	_active_epic_hand.hide()
-	_set_control_visible(ACTIVE_EPIC_HEADING_PATH, false)
+	_set_child_control_visible(_epic_column, "ActiveEpicHeading", false)
 	_skills_panel.hide()
 	_inventory_panel.hide()
 	_bazaar_panel.hide()
@@ -270,8 +268,8 @@ func _reset_desk_for_context() -> void:
 
 
 
-func _set_control_visible(path: NodePath, is_visible: bool) -> void:
-	var control: Control = get_node_or_null(path) as Control
+func _set_child_control_visible(container: Node, child_name: String, is_visible: bool) -> void:
+	var control: Control = container.get_node_or_null(child_name) as Control
 	if control != null:
 		control.visible = is_visible
 
@@ -676,7 +674,7 @@ func _refresh_challenges() -> void:
 			resolved_count += 1
 	_challenge_hand.visible = open_hand_count > 0
 	_challenge_archive.visible = resolved_count > 0
-	_set_control_visible(CHALLENGE_ARCHIVE_HEADING_PATH, resolved_count > 0)
+	_set_child_control_visible(_challenge_column, "ChallengeArchiveHeading", resolved_count > 0)
 
 
 func _refresh_epics() -> void:
@@ -759,9 +757,9 @@ func _refresh_epics() -> void:
 			_move_card(card, target_hand, 0.0)
 
 	_active_epic_hand.visible = active_epic_count > 0
-	_set_control_visible(ACTIVE_EPIC_HEADING_PATH, active_epic_count > 0)
+	_set_child_control_visible(_epic_column, "ActiveEpicHeading", active_epic_count > 0)
 	_completed_epic_hand.visible = completed_epic_count > 0
-	_set_control_visible(COMPLETED_EPIC_HEADING_PATH, completed_epic_count > 0)
+	_set_child_control_visible(_epic_column, "CompletedEpicHeading", completed_epic_count > 0)
 
 func _create_card(data: DocketCardData, card_name: String) -> DocketCard:
 	var card_node: Node = DOCKET_CARD_SCENE.instantiate()
@@ -898,7 +896,7 @@ func _on_challenge_card_clicked(card: Card) -> void:
 		return
 	if _challenge_slot.get_card() != docket_card:
 		_challenge_slot.show()
-		_set_control_visible(CHALLENGE_REVIEW_HEADING_PATH, true)
+		_set_child_control_visible(_challenge_column, "ChallengeReviewHeading", true)
 		var previous: Card = _challenge_slot.get_card()
 		if previous != null:
 			_move_card(previous, _challenge_hand, 0.0)
@@ -913,7 +911,7 @@ func _on_challenge_slot_card_added(card: Card, _index: int) -> void:
 	var data: DocketCardData = data_value
 	_selected_challenge_id = data.record_id
 	_challenge_slot.show()
-	_set_control_visible(CHALLENGE_REVIEW_HEADING_PATH, true)
+	_set_child_control_visible(_challenge_column, "ChallengeReviewHeading", true)
 	_render_challenge_options()
 	_stage.focus_challenge()
 
@@ -925,7 +923,7 @@ func _on_challenge_slot_card_removed(card: Card, _index: int) -> void:
 		if data.record_id == _selected_challenge_id:
 			_selected_challenge_id = ""
 			_challenge_slot.hide()
-			_set_control_visible(CHALLENGE_REVIEW_HEADING_PATH, false)
+			_set_child_control_visible(_challenge_column, "ChallengeReviewHeading", false)
 			_close_challenge_dialogue()
 			_clear_buttons(_challenge_buttons)
 
