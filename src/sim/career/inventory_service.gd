@@ -185,8 +185,8 @@ func initialize_starter(
 
 func _default_starter_items() -> Array[Dictionary]:
 	return [
-		{"id": "reed_stylus_sharpened", "amount": 1},
-		{"id": "official_storehouse_seal", "amount": 1},
+		{"id": "reed_stylus_sharpened", "amount": 1, "equip": true},
+		{"id": "official_storehouse_seal", "amount": 1, "equip": true},
 		{"id": "silver_shekel", "amount": 3},
 	]
 
@@ -207,22 +207,42 @@ func _build_starter_inventory(starter_value: Variant) -> Dictionary:
 		if not bag.add(item_id, amount, false).ok:
 			return {}
 	var equipped: IKContainer = _container_from(inventory.get("equipped", []), &"tool_drawer")
-	var starter_equipment: Dictionary = {
-		&"seal": &"official_storehouse_seal",
-		&"stylus": &"reed_stylus_sharpened",
-	}
-	for slot_type: StringName in EQUIPMENT_SLOTS:
-		var item_id: StringName = StringName(str(starter_equipment.get(slot_type, "")))
-		if item_id.is_empty():
+	for entry_value: Variant in starter_value:
+		if not entry_value is Dictionary:
 			continue
-		var bag_slots: PackedInt32Array = bag.find_slots(item_id)
-		var target_slot: int = EQUIPMENT_SLOTS.find(slot_type)
-		if not bag_slots.is_empty() and equipped.is_slot_empty(target_slot):
-			var starter_transaction: IKTransaction = IKTransaction.new()
-			starter_transaction.move(bag, bag_slots[0], equipped, target_slot)
-			var move_result: IKResult = starter_transaction.commit()
-			if not move_result.ok:
+		var entry: Dictionary = entry_value
+		if not ActionValue.to_bool(entry.get("equip", false)):
+			continue
+		var item_id: StringName = StringName(str(entry.get("id", "")))
+		var item: ItemDef = _catalog.items.get(item_id)
+		if item == null or item.equip_slot.is_empty():
+			return {}
+		var target_slot: int = EQUIPMENT_SLOTS.find(item.equip_slot)
+		if target_slot < 0:
+			return {}
+		var existing_stack: IKItemStack = equipped.get_stack(target_slot)
+		if existing_stack != null:
+			if not ActionValue.to_bool(entry.get("replace", false)):
+				continue
+			var destination: Dictionary = bag.find_place(existing_stack)
+			if destination.is_empty():
 				return {}
+			var return_transaction: IKTransaction = IKTransaction.new()
+			return_transaction.move(
+				equipped,
+				target_slot,
+				bag,
+				ActionValue.to_int(destination.get("slot", -1))
+			)
+			if not return_transaction.commit().ok:
+				return {}
+		var bag_slots: PackedInt32Array = bag.find_slots(item_id)
+		if bag_slots.is_empty() or not equipped.is_slot_empty(target_slot):
+			return {}
+		var equip_transaction: IKTransaction = IKTransaction.new()
+		equip_transaction.move(bag, bag_slots[0], equipped, target_slot)
+		if not equip_transaction.commit().ok:
+			return {}
 	inventory["bag"] = _serialize_container(bag)
 	inventory["equipped"] = _serialize_container(equipped)
 	return inventory
