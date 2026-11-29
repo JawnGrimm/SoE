@@ -1,5 +1,16 @@
 extends GdUnitTestSuite
 
+const SHARED_CIVIC_ASSIGNMENT_IDS: Array[StringName] = [
+	&"apprentice_indenture",
+	&"boundary_stone",
+	&"canal_levy",
+	&"debt_settlement",
+	&"dowry_register",
+	&"household_registry",
+	&"market_stall_charter",
+	&"witness_deposition",
+]
+
 
 func _load_era_1_catalog() -> ContentCatalog:
 	var catalog: ContentCatalog = ContentCatalog.new()
@@ -60,6 +71,9 @@ func test_real_era_1_content_group_loads_and_validates_completely() -> void:
 
 func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 	var catalog: ContentCatalog = _load_era_1_catalog()
+	# This test covers the established Storehouse cascade, independent of the expanded civic pool.
+	for assignment_id: StringName in SHARED_CIVIC_ASSIGNMENT_IDS:
+		catalog.assignments.erase(assignment_id)
 	var database: CampaignDB = CampaignDB.new()
 	assert_bool(database.open_database()).is_true()
 	var rng: SimRng = SimRng.new()
