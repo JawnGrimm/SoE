@@ -318,7 +318,7 @@ func test_expired_open_file_creates_negligence_record_and_grudge() -> void:
 	)
 	var advanced: ResolutionResult = _advance_period(resolver, options)
 	assert_bool(advanced.accepted).is_true()
-	assert_int(service.get_open_files(campaign_id, career_id).size()).is_equal(0)
+	assert_bool(service.get_open_file(campaign_id, career_id, assignment.id).is_empty()).is_true()
 	var records: Array[Dictionary] = (
 		database
 		. query(

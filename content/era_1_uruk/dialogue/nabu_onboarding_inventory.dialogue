@@ -1,0 +1,11 @@
+~ start
+Gudea: The oxen brought up two reed mats from the lower bay. The top layer is merely wet. The lower sacks smell worse.
+Narrator: Gudea points out swelling seams, dark patches, and grain beginning to clump. A tally can distinguish what is spoiled from what might survive three days in the air.
+if read_context("skill_accounting") >= 2:
+	Gudea: You separate the wet measure from the spoiled measure without counting either twice. I will copy your figures.
+else:
+	Gudea: Count each sack once. Mark what is plainly lost, and leave the uncertain sacks for the drying inspection.
+if read_context("has_equipped_clothing") == false:
+	Gudea: Keep your tunic clear of the worst of it. The smell lingers longer than the work.
+do complete_current_beat()
+=> END

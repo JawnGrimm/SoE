@@ -235,8 +235,9 @@ func configure(context: Dictionary) -> bool:
 	var campaign_id: String = str(_context["campaign_id"])
 	var actor_id: String = str(_context["actor_id"])
 	var current_location_id: String = _database._get_current_location(campaign_id, actor_id)
+	var travel_context: Dictionary = _build_travel_context()
 	if not _map_view.configure(
-		_era, current_location_id, _route_overrides_with_inventory(campaign_id)
+		_era, current_location_id, _route_overrides_with_inventory(campaign_id), travel_context
 	):
 		return false
 	_close_assignment_dialogue()
@@ -249,6 +250,7 @@ func configure(context: Dictionary) -> bool:
 	_refresh_all()
 	_status_label.text = "The desk is ready. Select or drag a work card onto the review surface."
 	_stage.focus_overview()
+	_maybe_start_nabu_onboarding()
 	return true
 
 
@@ -478,6 +480,16 @@ func get_challenge_option_button(option_id: String) -> Button:
 	return _find_button(_challenge_buttons, "ChallengeOption_%s" % option_id)
 
 
+func _build_travel_context() -> Dictionary:
+	return _resolver._context_builder.build_context(
+		str(_context["campaign_id"]),
+		str(_context["career_id"]),
+		_era.id,
+		str(_context["actor_id"]),
+		str(_context["institution_id"])
+	)
+
+
 func _route_overrides_with_inventory(campaign_id: String) -> Dictionary:
 	var overrides: Dictionary = _database._get_route_overrides(campaign_id)
 	for route_unlock: Dictionary in _resolver.get_inventory_service().get_route_unlocks(
@@ -489,6 +501,21 @@ func _route_overrides_with_inventory(campaign_id: String) -> Dictionary:
 			overrides[route_from + "|" + route_to] = false
 			if ActionValue.to_bool(route_unlock.get("bidirectional", false)):
 				overrides[route_to + "|" + route_from] = false
+	var travel_context: Dictionary = _build_travel_context()
+	var can_bypass_curfew: bool = (
+		ActionValue.to_bool(travel_context.get("has_item_counterfeit_bronze_seal", false))
+		or ActionValue.to_bool(travel_context.get("item_equipped_counterfeit_bronze_seal", false))
+		or ActionValue.to_bool(travel_context.get("has_item_forged_gate_pass", false))
+		or ActionValue.to_int(travel_context.get("skill_negotiation", 0)) >= 3
+		or ActionValue.to_int(travel_context.get("skill_logistics", 0)) >= 3
+		or ActionValue.to_bool(travel_context.get("watch_backing", false))
+		or ActionValue.to_int(travel_context.get("item_count_silver_shekel", 0)) >= 2
+	)
+	if ActionValue.to_bool(travel_context.get("gate_curfew_active", false)) and can_bypass_curfew:
+		overrides["city_garrison|outer_village"] = false
+		overrides["outer_village|city_garrison"] = false
+		overrides["outer_village|marsh_reed_post"] = false
+		overrides["marsh_reed_post|outer_village"] = false
 	return overrides
 
 
@@ -549,14 +576,20 @@ func _on_travel_requested(destination_location_id: String) -> void:
 		"era_id": str(_era.id),
 		"institution_id": str(_context["institution_id"]),
 		"destination_location_id": destination_location_id,
+		"bribe_gate_watch": _map_view.requires_gate_bribe(),
 	}
 	var result: ResolutionResult = _resolver.resolve_travel(command)
 	if not result.accepted:
 		_status_label.text = result.message
 		return
 	var current_location_id: String = _database._get_current_location(campaign_id, actor_id)
-	_map_view.set_current_location(current_location_id, _database._get_route_overrides(campaign_id))
+	_map_view.set_current_location(
+		current_location_id, _route_overrides_with_inventory(campaign_id), _build_travel_context()
+	)
 	_refresh_all()
+	if destination_location_id in ["outer_village", "marsh_reed_post"]:
+		_maybe_start_marshland_encounter()
+	_maybe_start_pending_nabu_milestone()
 	_status_label.text = (
 		"Travel completed. Current location: %s." % current_location_id.replace("_", " ")
 	)
@@ -564,6 +597,19 @@ func _on_travel_requested(destination_location_id: String) -> void:
 
 
 func _refresh_all() -> void:
+	if (
+		_map_view != null
+		and is_instance_valid(_map_view)
+		and _resolver != null
+		and not _context.is_empty()
+	):
+		var campaign_id: String = str(_context["campaign_id"])
+		var actor_id: String = str(_context["actor_id"])
+		_map_view.set_current_location(
+			_database._get_current_location(campaign_id, actor_id),
+			_route_overrides_with_inventory(campaign_id),
+			_build_travel_context()
+		)
 	_refresh_assignments()
 	_refresh_open_files()
 	_refresh_challenges()
@@ -948,6 +994,7 @@ func _on_assignment_action_pressed(action_id: String) -> void:
 	_refresh_all()
 	if _inventory_panel.visible:
 		_inventory_panel.refresh()
+	_maybe_start_pending_nabu_milestone()
 	_stage.focus_challenge()
 	_check_career_end()
 
@@ -1106,6 +1153,7 @@ func _on_challenge_option_pressed(option_id: String) -> void:
 	_clear_buttons(_challenge_buttons)
 	_status_label.text = "The dispute is resolved. Its longer consequences are now recorded."
 	_refresh_all()
+	_maybe_start_pending_nabu_milestone()
 	_stage.focus_epic()
 	_check_career_end()
 
@@ -1786,6 +1834,7 @@ func _refresh_open_files() -> void:
 		_open_files_list.add_child(file_panel)
 
 
+# gdlint: disable=max-returns
 func _on_open_file_work_beat_pressed(
 	file_id: String, assignment_id: StringName, beat_id: String
 ) -> void:
@@ -1818,6 +1867,13 @@ func _on_open_file_work_beat_pressed(
 		str(_context["actor_id"]),
 		str(_context["institution_id"])
 	)
+	if (
+		str(context.get("current_location_id", "")) in ["outer_village", "marsh_reed_post"]
+		and not is_instance_valid(_open_file_dialogue_balloon)
+	):
+		_maybe_start_marshland_encounter()
+		if is_instance_valid(_open_file_dialogue_balloon):
+			return
 	var gate: Dictionary = service.can_complete_beat(
 		str(_context["campaign_id"]),
 		str(_context["career_id"]),
@@ -1905,13 +1961,287 @@ func _complete_open_file_dialogue_beat(
 	)
 
 
+func _show_narrative_dialogue(
+	dialogue_path: String, context: Dictionary, callback: Callable, status_message: String
+) -> bool:
+	if is_instance_valid(_open_file_dialogue_balloon):
+		return false
+	var dialogue_resource: DialogueResource = load(dialogue_path) as DialogueResource
+	if dialogue_resource == null:
+		_status_label.text = "The authored conversation could not be loaded: %s" % dialogue_path
+		return false
+	var state := OpenFileDialogueState.new()
+	state.configure(context, callback)
+	var balloon_node: Node = DialogueManager.show_dialogue_balloon_scene(
+		OPEN_FILE_DIALOGUE_BALLOON_SCENE, dialogue_resource, "start", [state]
+	)
+	if not balloon_node is SoeDialogueBalloon:
+		if balloon_node != null:
+			balloon_node.queue_free()
+		_status_label.text = "Dialogue Manager could not create the SoE balloon."
+		return false
+	var typed_balloon: SoeDialogueBalloon = balloon_node as SoeDialogueBalloon
+	_open_file_dialogue_state = state
+	_open_file_dialogue_balloon = typed_balloon
+	typed_balloon.finished.connect(_on_open_file_dialogue_finished.bind(typed_balloon))
+	_status_label.text = status_message
+	return true
+
+
+func _maybe_start_nabu_onboarding() -> void:
+	if _resolver == null or _era == null or is_instance_valid(_open_file_dialogue_balloon):
+		return
+	var assignment_id: StringName = StringName(
+		str(_era.metadata.get("onboarding_assignment_id", ""))
+	)
+	if assignment_id.is_empty():
+		return
+	var career: Dictionary = _career_engine.get_career(
+		str(_context["campaign_id"]), str(_context["career_id"])
+	)
+	var career_state: Dictionary = ActionValue.to_dictionary(career.get("career_state", {}))
+	if (
+		ActionValue.to_bool(career_state.get("nabu_onboarding_seen", false))
+		or ActionValue.to_bool(career_state.get("nabu_onboarding_completed", false))
+	):
+		return
+	var service: OpenFileService = _resolver.get_open_file_service()
+	var open_file: Dictionary = service.get_open_file(
+		str(_context["campaign_id"]), str(_context["career_id"]), assignment_id
+	)
+	if open_file.is_empty():
+		return
+	_on_open_file_work_beat_pressed(str(open_file.get("file_id", "")), assignment_id, "arrival")
+
+
+func _maybe_start_pending_nabu_milestone() -> void:
+	if _resolver == null or _era == null or is_instance_valid(_open_file_dialogue_balloon):
+		return
+	var campaign_id: String = str(_context["campaign_id"])
+	var career_id: String = str(_context["career_id"])
+	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
+	var career_state: Dictionary = ActionValue.to_dictionary(career.get("career_state", {}))
+	var milestone_id: String = str(career_state.get("pending_nabu_milestone", ""))
+	if milestone_id.is_empty():
+		var queued_value: Variant = career_state.get("pending_nabu_milestones", [])
+		var queued: Array = queued_value if queued_value is Array else []
+		if queued.is_empty():
+			return
+		milestone_id = str(queued[0])
+		if not _career_engine.set_career_state_value(
+			campaign_id, career_id, "pending_nabu_milestone", milestone_id
+		):
+			return
+	var dialogue_path: String = str(_era.metadata.get("mentor_milestone_dialogue_path", ""))
+	if dialogue_path.is_empty():
+		return
+	var context: Dictionary = _build_travel_context()
+	context["mentor_milestone_kind"] = milestone_id
+	_show_narrative_dialogue(
+		dialogue_path,
+		context,
+		Callable(self, "_acknowledge_nabu_milestone").bind(milestone_id),
+		"Nabu has come to speak with you about a career milestone."
+	)
+
+
+func _acknowledge_nabu_milestone(milestone_id: String) -> bool:
+	var campaign_id: String = str(_context["campaign_id"])
+	var career_id: String = str(_context["career_id"])
+	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
+	if career.is_empty():
+		return false
+	var career_state: Dictionary = (
+		ActionValue.to_dictionary(career.get("career_state", {})).duplicate(true)
+	)
+	var queued_value: Variant = career_state.get("pending_nabu_milestones", [])
+	var queued: Array = []
+	if queued_value is Array:
+		var stored_queue: Array = queued_value
+		queued = stored_queue.duplicate()
+	queued.erase(milestone_id)
+	career_state["pending_nabu_milestones"] = queued
+	career_state["pending_nabu_milestone"] = str(queued[0]) if not queued.is_empty() else ""
+	return _database.execute(
+		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+		[JSON.stringify(career_state), campaign_id, career_id]
+	)
+
+
+func _maybe_start_marshland_encounter() -> void:
+	if _resolver == null or _era == null or is_instance_valid(_open_file_dialogue_balloon):
+		return
+	var campaign_id: String = str(_context["campaign_id"])
+	var career_id: String = str(_context["career_id"])
+	var actor_id: String = str(_context["actor_id"])
+	var location_id: String = _database._get_current_location(campaign_id, actor_id)
+	if location_id not in ["outer_village", "marsh_reed_post"]:
+		return
+	var period: int = _database._get_campaign_period(campaign_id)
+	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
+	var career_state: Dictionary = ActionValue.to_dictionary(career.get("career_state", {}))
+	if ActionValue.to_int(career_state.get("last_marshland_encounter_period", -1)) == period:
+		return
+	var dialogue_path: String = str(_era.metadata.get("marshland_encounter_dialogue_path", ""))
+	if dialogue_path.is_empty():
+		return
+	var context: Dictionary = _build_travel_context()
+	context["marshland_authority"] = (
+		ActionValue.to_bool(context.get("has_equipped_footwear", false))
+		or ActionValue.to_int(context.get("rank_value", 0)) >= 1
+		or ActionValue.to_int(context.get("skill_negotiation", 0)) >= 3
+		or ActionValue.to_int(context.get("skill_logistics", 0)) >= 3
+		or ActionValue.to_bool(context.get("watch_backing", false))
+	)
+	_show_narrative_dialogue(
+		dialogue_path,
+		context,
+		Callable(self, "_resolve_marshland_encounter"),
+		"Iddin-Sin and his brothers have noticed your arrival."
+	)
+
+
+# gdlint: disable=max-returns
+func _resolve_marshland_encounter(choice_id: String) -> bool:
+	var campaign_id: String = str(_context["campaign_id"])
+	var career_id: String = str(_context["career_id"])
+	var actor_id: String = str(_context["actor_id"])
+	var institution_id: String = str(_context["institution_id"])
+	var era_id: StringName = _era.id
+	var period: int = _database._get_campaign_period(campaign_id)
+	var context: Dictionary = _build_travel_context()
+	var authority: bool = (
+		ActionValue.to_bool(context.get("has_equipped_footwear", false))
+		or ActionValue.to_int(context.get("rank_value", 0)) >= 1
+		or ActionValue.to_int(context.get("skill_negotiation", 0)) >= 3
+		or ActionValue.to_int(context.get("skill_logistics", 0)) >= 3
+		or ActionValue.to_bool(context.get("watch_backing", false))
+	)
+	if choice_id == "authority" and not authority:
+		return false
+	if (
+		choice_id == "pay_toll"
+		and (authority or ActionValue.to_int(context.get("item_count_silver_shekel", 0)) < 1)
+	):
+		return false
+	if (
+		choice_id == "surrender_ration"
+		and (authority or ActionValue.to_int(context.get("item_count_barley_rations", 0)) < 1)
+	):
+		return false
+	if choice_id not in ["authority", "pay_toll", "surrender_ration", "retreat"]:
+		return false
+	if not _database.begin_transaction():
+		return false
+	var outcome: String = "held the crossing by authority"
+	var action_type: String = "authority"
+	var consequence: String = (
+		"Iddin-Sin and his brothers accepted the scribe's standing " + "and cleared the crossing."
+	)
+	var record_tags: Array[String] = ["marshland_authority_shown"]
+	var beneficiary_id: String = ""
+	var victim_id: String = ""
+	var retreat: bool = false
+	var inventory: InventoryService = _resolver.get_inventory_service()
+	if choice_id == "pay_toll":
+		if not inventory.consume_item(campaign_id, career_id, &"silver_shekel", 1, true):
+			_database.rollback_transaction()
+			return false
+		outcome = "paid a marshland toll"
+		action_type = "pay_toll"
+		consequence = "The barefoot junior clerk surrendered a silver shekel to cross the marsh path."
+		record_tags = ["marshland_toll_paid", "underworld_heat"]
+		beneficiary_id = "iddin_sin"
+		victim_id = actor_id
+	elif choice_id == "surrender_ration":
+		if not inventory.consume_item(campaign_id, career_id, &"barley_rations", 1, true):
+			_database.rollback_transaction()
+			return false
+		outcome = "surrendered a ration"
+		action_type = "surrender_ration"
+		consequence = "The scribe surrendered a ration rather than risk a fight on the muddy path."
+		record_tags = ["marshland_toll_paid", "rations_lost", "underworld_heat"]
+		beneficiary_id = "iddin_sin"
+		victim_id = actor_id
+	elif choice_id == "retreat":
+		outcome = "retreated to the city gate"
+		action_type = "retreat"
+		consequence = (
+			"The scribe left the marsh crossing without paying or trying to "
+			+ "intimidate the brothers."
+		)
+		record_tags = ["marshland_retreat"]
+		victim_id = actor_id
+		retreat = true
+	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
+	if career.is_empty():
+		_database.rollback_transaction()
+		return false
+	var career_state: Dictionary = (
+		ActionValue.to_dictionary(career.get("career_state", {})).duplicate(true)
+	)
+	career_state["last_marshland_encounter_period"] = period
+	career_state["marshland_encounter_resolved"] = true
+	career_state["marshland_humiliated"] = (
+		not authority and choice_id in ["pay_toll", "surrender_ration", "retreat"]
+	)
+	if not _database.execute(
+		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+		[JSON.stringify(career_state), campaign_id, career_id]
+	):
+		_database.rollback_transaction()
+		return false
+	if retreat and not _database._set_current_location(campaign_id, actor_id, "city_garrison"):
+		_database.rollback_transaction()
+		return false
+	var record_id: String = "marshland-encounter-%s-%d" % [campaign_id, period]
+	var record: Dictionary = {
+		"campaign_id": campaign_id,
+		"actor_id": actor_id,
+		"institution_id": institution_id,
+		"document_type": "marshland_encounter",
+		"subject": "Iddin-Sin's marshland toll",
+		"outcome": outcome,
+		"consequence": consequence,
+		"created_tick": _clock.tick,
+		"source_work_record_id": "",
+		"is_forged": false,
+		"action_type": action_type,
+		"payload":
+		{
+			"record_tags": record_tags,
+			"beneficiary_actor_id": beneficiary_id,
+			"victim_actor_id": victim_id,
+			"location_id": "outer_village",
+		},
+		"consequences": {"record_tags": record_tags},
+		"record_id": record_id,
+		"era_id": str(era_id),
+		"petitioner_id": "iddin_sin",
+		"created_period": period,
+	}
+	if not _career_engine.append_work_record(record):
+		_database.rollback_transaction()
+		return false
+	if not _database.commit_transaction():
+		_database.rollback_transaction()
+		return false
+	if retreat:
+		_map_view.set_current_location(
+			"city_garrison", _route_overrides_with_inventory(campaign_id), _build_travel_context()
+		)
+	_refresh_all()
+	return true
+
+
 func _on_open_file_dialogue_finished(balloon: SoeDialogueBalloon) -> void:
 	if _open_file_dialogue_balloon != balloon:
 		return
 	_open_file_dialogue_balloon = null
 	_open_file_dialogue_state = null
-	_refresh_open_files()
+	_refresh_all()
 	_status_label.text = "The dialogue beat is recorded in the file."
+	_maybe_start_pending_nabu_milestone()
 
 
 func _close_open_file_dialogue() -> void:

@@ -55,10 +55,10 @@ func test_real_era_1_content_group_loads_and_validates_completely() -> void:
 	assert_int(catalog.eras.size()).is_equal(1)
 	assert_int(catalog.careers.size()).is_equal(4)
 	assert_int(catalog.institutions.size()).is_equal(4)
-	assert_int(catalog.assignments.size()).is_equal(19)
+	assert_int(catalog.assignments.size()).is_equal(20)
 	assert_int(catalog.challenges.size()).is_equal(3)
 	assert_int(catalog.epics.size()).is_equal(1)
-	assert_int(catalog.actors.size()).is_equal(45)
+	assert_int(catalog.actors.size()).is_equal(50)
 	assert_str(str(catalog.challenges[&"high_audit"].dynamic_narrative_template)).is_not_empty()
 	var era: EraDef = catalog.eras[&"uruk"]
 	assert_that(era.metadata["choice_markers"]).is_equal(["𒁹", "𒈫", "𒐈", "𒐉"])
@@ -147,7 +147,7 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 		"SELECT id FROM actors WHERE campaign_id = ? AND id LIKE ? ORDER BY id;",
 		["uruk-content-campaign", "uruk-content-campaign::%"]
 	)
-	assert_int(authored_actor_rows.size()).is_equal(45)
+	assert_int(authored_actor_rows.size()).is_equal(50)
 	var era_rows: Array[Dictionary] = database.query(
 		"SELECT meta_value FROM schema_meta WHERE meta_key = ?;",
 		["campaign_era:uruk-content-campaign"]
@@ -343,7 +343,7 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 	var record_rows: Array[Dictionary] = database.query(
 		"SELECT id FROM work_records WHERE campaign_id = ?;", ["uruk-content-campaign"]
 	)
-	assert_int(record_rows.size()).is_equal(36)
+	assert_int(record_rows.size()).is_equal(37)
 	assert_bool(database.close_database()).is_true()
 
 

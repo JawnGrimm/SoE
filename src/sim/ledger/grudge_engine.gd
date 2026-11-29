@@ -92,6 +92,8 @@ func prepare_encounter(
 					"campaign_id": campaign_id,
 					"work_record_id": work_record_id,
 					"petitioner_id": petitioner_id,
+					"beneficiary_actor_id": str(record_payload.get("beneficiary_actor_id", "")),
+					"victim_actor_id": str(record_payload.get("victim_actor_id", "")),
 					"institution_id": institution_id,
 					"event_kind": event_kind,
 					"grudge_weight": event_weight,

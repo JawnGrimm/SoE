@@ -1,9 +1,9 @@
 ~ start
-Nabu-kudurri-usur: I have walked three days with this indenture. The seal is ready, but the second witness mark is missing.
+Tabatu: I have walked three days with this indenture. The seal is ready, but the second witness mark is missing.
 Narrator: The petitioner does not ask you to invent a witness. He asks you to find out whether the witness was ever present.
 if read_context("skill_administration") >= 2:
-	Nabu-kudurri-usur: You understand the form. The witness line was filled in on the copy I carried here.
+	Tabatu: You understand the form. The witness line was filled in on the copy I carried here.
 else:
-	Nabu-kudurri-usur: I can show you the copy. I cannot tell you whose mark is missing.
+	Tabatu: I can show you the copy. I cannot tell you whose mark is missing.
 do complete_current_beat()
 => END

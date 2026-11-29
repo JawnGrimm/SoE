@@ -1,0 +1,15 @@
+~ start
+Narrator: Oxen drag a reed mat from the old storage bay. Damp grain slumps against the threshold, dark with river water and the smell of sour chaff.
+Nabu-kudurri-usur: Do not step in it yet. First count what is here. Then mark what can be dried for three days, and clean the bay before you leave.
+Nabu-kudurri-usur: You will wait for the senior scribe of your own office. Until that person has inspected this place, you do not go beyond the city gates. I am not asking twice.
+if read_context("career_path") == "civil":
+	Nabu-kudurri-usur: Kushim will come for the civil office. He counts a crooked measure as a personal insult.
+elseif read_context("career_path") == "religious":
+	Nabu-kudurri-usur: Ur-Nammu will come from the temple. Keep the record clean enough for him to read aloud.
+elseif read_context("career_path") == "martial":
+	Nabu-kudurri-usur: Ur-Ningirsu will inspect for the watch. He will want the usable stores separated from the spoiled.
+else:
+	Nabu-kudurri-usur: Ea-nasir will come for the commercial office. Do not let a neat total become a false one.
+Narrator: The gate watch has already heard Nabu's instruction. The rule is in force, whether you agree with it or not.
+do complete_current_beat()
+=> END

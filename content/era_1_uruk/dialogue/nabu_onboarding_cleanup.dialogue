@@ -1,0 +1,6 @@
+~ start
+Gudea: We have cleared the drain and hauled out the black straw. The floor still needs scraping where the old sacks sat.
+Narrator: You and Gudea lift the broken mat, scrape the bay floor, and leave the new drying space open to the air.
+Gudea: I will keep the next tally beside the drying notice. No one should have to guess what was moved.
+do complete_current_beat()
+=> END

@@ -126,6 +126,42 @@ func initialize_campaign(rng: SimRng, clock: SimClock, options: Dictionary) -> b
 	if success:
 		success = _apply_modifiers(campaign_id, actor_id, career_id, institution_id, modifiers)
 	if success:
+		var onboarding_assignment_id: StringName = StringName(
+			str(era.metadata.get("onboarding_assignment_id", ""))
+		)
+		if not onboarding_assignment_id.is_empty():
+			var career_record: Dictionary = _career.get_career(campaign_id, career_id)
+			var career_state: Dictionary = (
+				ActionValue.to_dictionary(career_record.get("career_state", {})).duplicate(true)
+			)
+			career_state["gate_curfew_active"] = ActionValue.to_bool(
+				era.metadata.get("gate_curfew_active_on_start", true)
+			)
+			career_state["broken_curfew"] = false
+			career_state["nabu_attitude"] = 0
+			career_state["nabu_onboarding_seen"] = false
+			career_state["nabu_onboarding_completed"] = false
+			career_state["nabu_milestones"] = {
+				"first_rank_promotion": false,
+				"first_challenge_warning": false,
+			}
+			career_state["pending_nabu_milestone"] = ""
+			career_state["pending_nabu_milestones"] = []
+			career_state["last_marshland_encounter_period"] = -1
+			success = _database.execute(
+				"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+				[JSON.stringify(career_state), campaign_id, career_id]
+			)
+			if success:
+				var onboarding_service: OpenFileService = OpenFileService.new()
+				success = onboarding_service.configure(_database, _catalog, _career)
+				if success:
+					success = not (
+						onboarding_service
+						. accept_system_open_file(campaign_id, career_id, onboarding_assignment_id)
+						. is_empty()
+					)
+	if success:
 		var actor_rows: Array[Dictionary] = _database.query(
 			"SELECT actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;",
 			[campaign_id, actor_id]

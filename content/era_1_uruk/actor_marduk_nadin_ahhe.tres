@@ -12,4 +12,4 @@ lineage_id = &"marduk_nadin_household"
 lineage_name = "Marduk-nadin-ahhe Household"
 lineage_type = "household"
 role_keys = Array[StringName]([&"npc"])
-metadata = {"personality":"Wealthy benefactor; genuinely giving, but accustomed to being thanked and obeyed.","source_note":"Character concept supplied by the game director; names are used in a representational Mesopotamian setting, not as a strict single-date cast.","relationships":[]}
+metadata = {"personality":"Wealthy benefactor; genuinely giving, but accustomed to being thanked and obeyed.","source_note":"Character concept supplied by the game director; names are used in a representational Mesopotamian setting, not as a strict single-date cast.","relationships":[{"kind":"husband_of","actor_id":"riminni_ishtar"}]}

@@ -532,6 +532,7 @@ func get_route_unlocks(campaign_id: String, career_id: String) -> Array[Dictiona
 func get_context_flags(campaign_id: String, career_id: String) -> Dictionary:
 	var result: Dictionary = {}
 	var contraband_heat: int = 0
+	var equipped_slots: Dictionary = {"footwear": "", "clothing": "", "seal": ""}
 	for item_id: StringName in _catalog.items:
 		var key: String = str(item_id)
 		var amount: int = item_count(campaign_id, career_id, item_id)
@@ -539,9 +540,18 @@ func get_context_flags(campaign_id: String, career_id: String) -> Dictionary:
 		result["item_count_%s" % key] = amount
 		result["item_equipped_%s" % key] = is_equipped(campaign_id, career_id, item_id)
 		var item: ItemDef = _catalog.items[item_id]
+		if is_equipped(campaign_id, career_id, item_id):
+			var slot_name: String = str(item.equip_slot)
+			if equipped_slots.has(slot_name) and str(equipped_slots[slot_name]).is_empty():
+				equipped_slots[slot_name] = key
 		if item.item_kind == &"contraband":
 			contraband_heat += ActionValue.to_int(item.metadata.get("heat", 0)) * amount
 	result["contraband_heat"] = contraband_heat
+	for slot_name: String in ["footwear", "clothing", "seal"]:
+		var equipped_id: String = str(equipped_slots.get(slot_name, ""))
+		result["has_equipped_%s" % slot_name] = not equipped_id.is_empty()
+		result["item_equipped_slot_%s" % slot_name] = not equipped_id.is_empty()
+		result["equipped_%s_id" % slot_name] = equipped_id
 	return result
 
 

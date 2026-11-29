@@ -1,0 +1,17 @@
+~ start
+if read_context("mentor_milestone_kind") == "first_rank_promotion":
+	Nabu-kudurri-usur: A new rank. It changes which doors open for you; it does not make your figures more truthful.
+else:
+	Nabu-kudurri-usur: An audit warning already? The first warning is a chance to correct a record, not a license to make the next one worse.
+if read_context("broken_curfew") == true:
+	Nabu-kudurri-usur: You were told to stay inside the gate. I will not pretend I did not hear what the watch said about you.
+else:
+	Nabu-kudurri-usur: You listened when a rule was inconvenient. That is a kind of judgment too.
+if read_context("heavy_cooked_books") == true:
+	Nabu-kudurri-usur: I have seen the cooked books. Do not confuse a quiet Margin with a quiet conscience.
+elseif read_context("underworld_heat") >= 2:
+	Nabu-kudurri-usur: The wrong people are beginning to know your name. You can still decide what they learn from you.
+else:
+	Nabu-kudurri-usur: Keep the work legible. People will remember the consequence longer than the wording.
+do complete_current_beat()
+=> END

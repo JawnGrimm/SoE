@@ -1,0 +1,9 @@
+~ start
+Nabu-kudurri-usur: Three days. Write the day and the measure on the drying notice. No one gets to call damp grain dry because the next delivery is late.
+Narrator: The notice is tied to the storehouse tally. The drying period begins with this mark; it will not be complete until three periods have passed.
+if read_context("skill_logistics") >= 2:
+	Nabu-kudurri-usur: You have made a place for air to move between the mats. That may save more than a clever total.
+else:
+	Nabu-kudurri-usur: Keep the mats apart. If they sweat against each other, the rot will travel.
+do complete_current_beat()
+=> END

@@ -11,5 +11,5 @@ actor_kind = "person"
 lineage_id = &"kubaba_household"
 lineage_name = "Kubaba's Household"
 lineage_type = "household"
-role_keys = Array[StringName]([&"npc"])
+role_keys = Array[StringName]([&"npc", &"tavern_keeper"])
 metadata = {"personality":"Tavern keeper; practical, entertaining, and a formidable judge of character.","source_note":"Character concept supplied by the game director; names are used in a representational Mesopotamian setting, not as a strict single-date cast.","relationships":[]}

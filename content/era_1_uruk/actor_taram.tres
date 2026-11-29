@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ActorDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/actor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"taram"
+display_name = "Taram"
+era_ids = Array[StringName]([&"uruk"])
+actor_kind = "person"
+lineage_id = &"taram_household"
+lineage_name = "Taram's Household"
+lineage_type = "household"
+role_keys = Array[StringName]([&"petitioner", &"family_advocate"])
+metadata = {"personality":"A potter's sister who wants her younger brother's apprenticeship terms witnessed and enforced.","relationships":[{"kind":"sister_of","actor_id":"potters_apprentice"}]}

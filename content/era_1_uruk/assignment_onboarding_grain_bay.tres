@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="AssignmentDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/assignment_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"onboarding_grain_bay"
+display_name = "The Damp-Grain Bay Errand"
+era_ids = Array[StringName]([&"uruk"])
+allowed_actions = Array[StringName]([&"stamp", &"ally", &"silence"])
+forgery_allowed = false
+base_exposure_risk = 0.0
+precondition_expr = ""
+size = &"errand"
+deadline_periods = 6
+beats = Array[Dictionary]([
+	{"id":"arrival","label":"Hear Nabu's instructions","beat_kind":"dialogue","location_id":"storehouse","dialogue_path":"res://content/era_1_uruk/dialogue/nabu_onboarding_arrival.dialogue","actor_ids":["nabu_kudurri_usur"],"grants_pieces":["bay_order"],"grants_flags":{"nabu_onboarding_started":true},"grants_career_flags":{"nabu_onboarding_seen":true}},
+	{"id":"inventory_grain","label":"Inventory the damp grain","beat_kind":"dialogue","location_id":"storehouse","dialogue_path":"res://content/era_1_uruk/dialogue/nabu_onboarding_inventory.dialogue","actor_ids":["gudea"],"requires_expr":"file_flag_nabu_onboarding_started == true","grants_pieces":["grain_tally"],"grants_flags":{"grain_inventory_counted":true,"rot_count_recorded":true}},
+	{"id":"mark_drying","label":"Mark the grain for three days of drying","beat_kind":"dialogue","location_id":"storehouse","dialogue_path":"res://content/era_1_uruk/dialogue/nabu_onboarding_drying.dialogue","actor_ids":["nabu_kudurri_usur"],"requires_expr":"piece_grain_tally == true && file_flag_grain_inventory_counted == true","grants_pieces":["drying_notice"],"grants_flags":{"drying_marked":true}},
+	{"id":"clean_bay","label":"Clean the old storage bay","beat_kind":"dialogue","location_id":"storehouse","dialogue_path":"res://content/era_1_uruk/dialogue/nabu_onboarding_cleanup.dialogue","actor_ids":["gudea"],"requires_expr":"file_flag_drying_marked == true","grants_flags":{"bay_cleaned":true}},
+	{"id":"supervisor_inspection","label":"Wait for the senior scribe's inspection","beat_kind":"dialogue","location_id":"storehouse","dialogue_path":"res://content/era_1_uruk/dialogue/nabu_onboarding_supervisor.dialogue","actor_ids":["kushim","ur_nammu","ur_ningirsu","ea_nasir"],"requires_expr":"file_flag_bay_cleaned == true && clock_period >= open_file_opened_period + 3","grants_pieces":["supervisor_inspection"],"grants_flags":{"supervisor_inspected_bay":true},"grants_career_flags":{"gate_curfew_active":false,"nabu_onboarding_completed":true}}
+])
+margin_options = Array[Dictionary]([
+	{"id":"honest_rot_count","label":"Record the visible rot honestly","description":"Separate spoiled grain from grain that can still be dried; the loss is entered plainly.","locked_reason":"Inventory the damp grain first.","requires_expr":"file_flag_rot_count_recorded == true","effects":{"record_tags":["honest_rot_count","storehouse_loss_recorded"],"skill_deltas":{"accounting":1}}},
+	{"id":"quiet_margin_padding","label":"Pad the drying estimate in a quiet Margin","description":"Count less rot on the tablet and give the storehouse three days to make the figures look better.","locked_reason":"Inventory the damp grain first; a little administrative nerve helps.","requires_expr":"file_flag_rot_count_recorded == true && skill_negotiation >= 2","effects":{"record_tags":["cooked_books","underworld_heat","padded_drying_estimate"],"actor_attribute_deltas":{"risk_taking":1}}}
+])
+action_outcomes = {
+	"stamp":{"official":{"xp_delta":4,"outcome":"bay inspected and assigned","consequence":"The damp grain is tallied, the bay is cleaned, and the senior scribe accepts the inspection record.","skill_deltas":{"administration":1}},"hidden":{}},
+	"ally":{"official":{"xp_delta":3,"outcome":"inspection witnessed","consequence":"The bay inspection is recorded with a second steward's acknowledgment.","skill_deltas":{"negotiation":1}},"hidden":{}},
+	"silence":{"official":{"xp_delta":1,"outcome":"inspection filed without comment","consequence":"The errand is closed, but the storehouse keeps no explanation for the loss.","record_tags":["unexplained_storehouse_loss"]},"hidden":{}}
+}
+metadata = {"system_open_file":true,"petitioner_id":"","beneficiary_actor_id":"gudea","victim_actor_id":"","document_type":"storehouse_inspection","theme":"care, candor, and the first small judgment of a new career","petitioner_name":"Nabu-kudurri-usur, mentor","case_brief":"Oxen drag a reed mat of damp grain out of an old storage bay. The apprentice must inventory it, record the rot, mark what can be dried for three days, clean the bay, and wait for the career path's senior scribe. The city gate curfew remains active until the inspection is complete.","judgment_options":{"stamp":"File the inspection honestly","ally":"File the inspection with a second witness","silence":"Close the errand without explanation"},"pay_profile":"quartermaster_supplies"}

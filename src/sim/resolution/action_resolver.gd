@@ -743,6 +743,72 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 			failure_code = &"travel_location_missing"
 			failure_message = "The current location or destination is not in this era's graph."
 			break
+		var travel_context: Dictionary = _context_builder.build_context(
+			campaign_id, career_id, era_id, command.actor_id, institution_id
+		)
+		var is_outer_destination: bool = destination_id in ["outer_village", "marsh_reed_post"]
+		if (
+			is_outer_destination
+			and ActionValue.to_bool(travel_context.get("gate_curfew_active", false))
+		):
+			var carries_counterfeit_seal: bool = (
+				ActionValue.to_bool(travel_context.get("has_item_counterfeit_bronze_seal", false))
+				or ActionValue.to_bool(
+					travel_context.get("item_equipped_counterfeit_bronze_seal", false)
+				)
+			)
+			var carries_forged_pass: bool = ActionValue.to_bool(
+				travel_context.get("has_item_forged_gate_pass", false)
+			)
+			var has_authority: bool = (
+				ActionValue.to_int(travel_context.get("skill_negotiation", 0)) >= 3
+				or ActionValue.to_int(travel_context.get("skill_logistics", 0)) >= 3
+				or ActionValue.to_bool(travel_context.get("watch_backing", false))
+			)
+			var can_bribe: bool = (
+				ActionValue.to_bool(command.payload.get("bribe_gate_watch", false))
+				and ActionValue.to_int(travel_context.get("item_count_silver_shekel", 0)) >= 2
+			)
+			var bypass_forbidden: bool = (
+				not carries_counterfeit_seal
+				and not carries_forged_pass
+				and not has_authority
+				and not can_bribe
+			)
+			if bypass_forbidden:
+				failure_code = &"gate_curfew_active"
+				failure_message = "Nabu's curfew is still in force. The city gate watch will not let you pass."
+				break
+			var bypass_method: String = "authority"
+			if carries_counterfeit_seal:
+				bypass_method = "counterfeit_bronze_seal"
+			elif carries_forged_pass:
+				bypass_method = "forged_gate_pass"
+			elif not has_authority:
+				bypass_method = "bribe"
+				if not _inventory_service.consume_item(
+					campaign_id, career_id, &"silver_shekel", 2, true
+				):
+					failure_code = &"gate_bribe_failed"
+					failure_message = "The gate watch's two-shekel price could not be paid."
+					break
+			if not _record_broken_curfew(
+				campaign_id,
+				career_id,
+				command.actor_id,
+				era_id,
+				institution_id,
+				destination_id,
+				bypass_method
+			):
+				failure_code = &"curfew_record_failed"
+				failure_message = "The gate passage could not be entered in the work record."
+				break
+			runtime.unlock_edge("city_garrison", "outer_village")
+			runtime.unlock_edge("outer_village", "city_garrison")
+			if destination_id == "marsh_reed_post":
+				runtime.unlock_edge("outer_village", "marsh_reed_post")
+				runtime.unlock_edge("marsh_reed_post", "outer_village")
 		var path: Array[String] = runtime.find_path_bfs(current_id, destination_id)
 		if path.is_empty():
 			failure_code = &"route_locked_or_unreachable"
@@ -781,6 +847,11 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 		context["travel_destination_location_id"] = destination_id
 		context["travel_hops"] = maxi(0, path.size() - 1)
 		created_challenges = _world_engine.evaluate_challenge_triggers(campaign_id, era_id, context)
+		if not created_challenges.is_empty():
+			if not _queue_nabu_milestone(campaign_id, career_id, "first_challenge_warning"):
+				failure_code = &"mentor_milestone_failed"
+				failure_message = "The first challenge warning could not be recorded."
+				break
 		created_epics = _world_engine.evaluate_epic_starts(
 			campaign_id,
 			era_id,
@@ -818,6 +889,95 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 	for advanced: Dictionary in advanced_epics:
 		result.affected_record_ids.append(str(advanced.get("epic_id", "")))
 	return result
+
+
+func _queue_nabu_milestone(campaign_id: String, career_id: String, milestone_id: String) -> bool:
+	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
+	if career.is_empty() or milestone_id.is_empty():
+		return false
+	var career_state: Dictionary = (
+		ActionValue.to_dictionary(career.get("career_state", {})).duplicate(true)
+	)
+	if not career_state.has("nabu_milestones"):
+		return true
+	var milestone_value: Variant = career_state.get("nabu_milestones", {})
+	var milestones: Dictionary = ActionValue.to_dictionary(milestone_value).duplicate(true)
+	if ActionValue.to_bool(milestones.get(milestone_id, false)):
+		return true
+	milestones[milestone_id] = true
+	career_state["nabu_milestones"] = milestones
+	var pending_value: Variant = career_state.get("pending_nabu_milestones", [])
+	var pending: Array = []
+	if pending_value is Array:
+		var stored_pending: Array = pending_value
+		pending = stored_pending.duplicate()
+	if not pending.has(milestone_id):
+		pending.append(milestone_id)
+	career_state["pending_nabu_milestones"] = pending
+	if str(career_state.get("pending_nabu_milestone", "")).is_empty():
+		career_state["pending_nabu_milestone"] = str(pending[0])
+	return _database.execute(
+		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+		[JSON.stringify(career_state), campaign_id, career_id]
+	)
+
+
+func _record_broken_curfew(
+	campaign_id: String,
+	career_id: String,
+	actor_id: String,
+	era_id: StringName,
+	institution_id: String,
+	destination_id: String,
+	bypass_method: String
+) -> bool:
+	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
+	if career.is_empty():
+		return false
+	var career_state: Dictionary = (
+		ActionValue.to_dictionary(career.get("career_state", {})).duplicate(true)
+	)
+	career_state["broken_curfew"] = true
+	career_state["nabu_attitude"] = mini(
+		-1, ActionValue.to_int(career_state.get("nabu_attitude", 0)) - 1
+	)
+	if not _database.execute(
+		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+		[JSON.stringify(career_state), campaign_id, career_id]
+	):
+		return false
+	var record_tags: Array[String] = ["broken_curfew", "underworld_heat"]
+	var period: int = _database._get_campaign_period(campaign_id)
+	var record_id: String = "broken-curfew-%s-%d" % [campaign_id, _clock.tick]
+	var record: Dictionary = {
+		"campaign_id": campaign_id,
+		"actor_id": actor_id,
+		"institution_id": institution_id,
+		"document_type": "gate_watch_notice",
+		"subject": "Passage beyond the city gate during curfew",
+		"outcome": "passed without permission",
+		"consequence":
+		(
+			"The scribe crossed the gate while Nabu's restriction was active. "
+			+ "The watch recorded the bypass method: %s." % bypass_method
+		),
+		"created_tick": _clock.tick,
+		"source_work_record_id": "",
+		"is_forged": bypass_method in ["counterfeit_bronze_seal", "forged_gate_pass"],
+		"action_type": bypass_method,
+		"payload":
+		{
+			"destination_location_id": destination_id,
+			"bypass_method": bypass_method,
+			"record_tags": record_tags,
+		},
+		"consequences": {"record_tags": record_tags, "grudge_weight": 1},
+		"record_id": record_id,
+		"era_id": str(era_id),
+		"petitioner_id": "nabu_kudurri_usur",
+		"created_period": period,
+	}
+	return _career_engine.append_work_record(record)
 
 
 func resolve_assignment(command: ActionCommand) -> ResolutionResult:
@@ -1028,6 +1188,12 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 		var petitioner_name: String = str(assignment.metadata.get("petitioner_name", ""))
 		record_payload["petitioner_id"] = petitioner_id
 		record_payload["petitioner_name"] = petitioner_name
+		record_payload["beneficiary_actor_id"] = str(
+			effects.get("beneficiary_actor_id", assignment.metadata.get("beneficiary_actor_id", ""))
+		)
+		record_payload["victim_actor_id"] = str(
+			effects.get("victim_actor_id", assignment.metadata.get("victim_actor_id", ""))
+		)
 		var record: Dictionary = {
 			"campaign_id": campaign_id,
 			"actor_id": command.actor_id,
@@ -1070,6 +1236,11 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 		)
 		context["source_work_record_id"] = record_id
 		challenges = _world_engine.evaluate_challenge_triggers(campaign_id, era_id, context)
+		if not challenges.is_empty():
+			if not _queue_nabu_milestone(campaign_id, career_id, "first_challenge_warning"):
+				failure_code = &"mentor_milestone_failed"
+				failure_message = "The first challenge warning could not be recorded."
+				break
 		epics = _world_engine.evaluate_epic_starts(
 			campaign_id, era_id, context, challenges[0] if not challenges.is_empty() else ""
 		)
@@ -1484,7 +1655,13 @@ func _apply_effects(
 	if xp_delta < 0:
 		success = false
 	elif xp_delta > 0:
+		var career_before_xp: Dictionary = _career_engine.get_career(campaign_id, career_id)
+		var rank_before_xp: int = ActionValue.to_int(career_before_xp.get("rank_value", 0))
 		success = _career_engine.add_xp(campaign_id, career_id, xp_delta)
+		if success:
+			var career_after_xp: Dictionary = _career_engine.get_career(campaign_id, career_id)
+			if ActionValue.to_int(career_after_xp.get("rank_value", 0)) > rank_before_xp:
+				success = _queue_nabu_milestone(campaign_id, career_id, "first_rank_promotion")
 	var skill_deltas: Variant = effects.get("skill_deltas", {})
 	if success and skill_deltas is Dictionary:
 		var skill_dictionary: Dictionary = skill_deltas

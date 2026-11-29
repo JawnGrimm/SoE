@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ActorDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/actor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ninsun_niece"
+display_name = "Ninsun's Niece"
+era_ids = Array[StringName]([&"uruk"])
+actor_kind = "person"
+lineage_id = &"ninsun_household"
+lineage_name = "Ninsun's Household"
+lineage_type = "household"
+role_keys = Array[StringName]([&"ordinary_citizen", &"bride"])
+metadata = {"personality":"A young woman whose new household's property agreement depends on an accurate dowry register.","relationships":[{"kind":"niece_of","actor_id":"ninsun"}]}
