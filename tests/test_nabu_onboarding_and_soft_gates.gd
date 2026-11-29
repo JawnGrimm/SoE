@@ -38,6 +38,7 @@ func _create_campaign(
 		"created_at": "nabu_test",
 	}
 	assert_bool(setup.initialize_campaign(rng, clock, options)).is_true()
+	assert_bool(setup.ensure_era_actors(campaign_id, &"uruk")).is_true()
 	var result: Dictionary = options.duplicate(true)
 	result["catalog"] = catalog
 	result["setup"] = setup
@@ -311,7 +312,7 @@ func test_marshland_authority_uses_footwear_rank_and_armed_watch_ability() -> vo
 	assert_bool(watch_database.close_database()).is_true()
 
 
-func test_grudge_templates_persist_beneficiary_and_victim_actor_ids() -> void:
+func test_grudge_engine_registers_assignment_beneficiary_and_victim_from_work_records() -> void:
 	var database := CampaignDB.new()
 	assert_bool(database.open_database(":memory:")).is_true()
 	var context: Dictionary = _create_campaign(database, "nabu-grudge-provenance")
@@ -332,46 +333,45 @@ func test_grudge_templates_persist_beneficiary_and_victim_actor_ids() -> void:
 	var career_engine := CareerEngine.new()
 	assert_bool(career_engine.configure(database, catalog)).is_true()
 	var campaign_id: String = str(context["campaign_id"])
-	var record_id: String = campaign_id + "-grudge-work"
-	assert_bool(career_engine.append_work_record({
-		"campaign_id": campaign_id,
-		"actor_id": str(context["actor_id"]),
-		"institution_id": str(context["institution_id"]),
-		"document_type": "boundary_deed",
-		"subject": "A disputed boundary",
-		"outcome": "entered",
-		"consequence": "One household was denied its claim.",
-		"created_tick": 1,
-		"source_work_record_id": "",
-		"is_forged": false,
-		"action_type": "stamp",
-		"payload": {"beneficiary_actor_id": "amar_sin", "victim_actor_id": "ninkalla_date_grower"},
-		"consequences": {"record_tags": ["unfair_allocation"]},
-		"record_id": record_id,
-		"era_id": "uruk",
-		"petitioner_id": "amar_sin",
-		"created_period": 0,
-	})).is_true()
-	var ledger := GrudgeLedgerRepository.new()
-	assert_bool(ledger.configure(database)).is_true()
-	assert_bool(ledger.register_grudge({
-		"id": campaign_id + "-grudge",
-		"campaign_id": campaign_id,
-		"work_record_id": record_id,
-		"petitioner_id": "amar_sin",
-		"beneficiary_actor_id": "amar_sin",
-		"victim_actor_id": "ninkalla_date_grower",
-		"institution_id": str(context["institution_id"]),
-		"event_kind": "unfair_allocation",
-		"grudge_weight": 2,
-		"created_period": 0,
-	})).is_true()
+	var institution_id: String = str(context["institution_id"])
+	for index: int in range(24):
+		var tags: Array[String] = ["cooked_books"] if index == 23 else []
+		assert_bool(career_engine.append_work_record({
+			"campaign_id": campaign_id,
+			"actor_id": str(context["actor_id"]),
+			"institution_id": institution_id,
+			"document_type": "boundary_deed",
+			"subject": "The Boundary Stone Dispute",
+			"outcome": "entered",
+			"consequence": "A household's claim was written into the record.",
+			"created_tick": index,
+			"source_work_record_id": "",
+			"is_forged": false,
+			"action_type": "stamp",
+			"payload": {
+				"assignment_id": "boundary_stone",
+				"beneficiary_actor_id": "amar_sin",
+				"victim_actor_id": "ninkalla_date_grower",
+			},
+			"consequences": {"record_tags": tags},
+			"record_id": "%s-grudge-work-%d" % [campaign_id, index],
+			"era_id": "uruk",
+			"petitioner_id": "amar_sin",
+			"created_period": 10,
+		})).is_true()
+	assert_bool(database._set_campaign_period(campaign_id, 10)).is_true()
+	var grudge_engine := GrudgeEngine.new()
+	assert_bool(grudge_engine.configure(database, catalog)).is_true()
+	var result: Dictionary = grudge_engine.prepare_encounter(
+		campaign_id, &"uruk", catalog.challenges[&"high_audit"], 10
+	)
+	assert_bool(ActionValue.to_bool(result.get("eligible", false))).is_true()
+	var ledger: GrudgeLedgerRepository = database.get_grudge_ledger_repository()
 	var grudges: Array[Dictionary] = ledger.get_unresolved_grudges(campaign_id)
 	assert_int(grudges.size()).is_equal(1)
 	assert_str(str(grudges[0].get("beneficiary_actor_id", ""))).is_equal("amar_sin")
 	assert_str(str(grudges[0].get("victim_actor_id", ""))).is_equal("ninkalla_date_grower")
 	assert_bool(database.close_database()).is_true()
-
 
 func test_nabu_milestones_are_one_shot_and_survive_save_reload() -> void:
 	var manager := SaveManager.new()
