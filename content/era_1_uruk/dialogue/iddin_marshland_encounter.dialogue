@@ -3,11 +3,26 @@ if read_context("marshland_authority") == true:
 	Iddin-Sin: That is a proper pair of sandals, or a proper seal, or a proper reason to be here. Which is it?
 	Warad-Sin: He has someone behind him. Best ask what he needs before we name a price.
 	Rim-Sin: Hah. At least this clerk knows where the mud ends.
-	Narrator: Iddin-Sin and his brothers weigh your footing, standing, and backing. They decide that this visit will not be an easy toll.
+	Narrator: You have enough standing to answer the brothers rather than accept their measure of you.
+	- [Order them to clear the crossing.]
+		do resolve_marshland_choice("authority")
+		=> END
+	- [Leave the marsh without paying.]
+		do resolve_marshland_choice("retreat")
+		=> END
 else:
 	Iddin-Sin: Look at this. A barefoot tablet-carrier with a city seal and no sense about where to put his feet.
 	Warad-Sin: Rank zero, no sandals, no watch at his back. The marsh has its own measure.
 	Rim-Sin: Pay the crossing toll or turn around before the reeds take your sandals—which you do not have.
-	Narrator: Their intimidation is not a command you can answer. You can lose a ration, pay a toll, or retreat to the city gate.
-do complete_current_beat()
-=> END
+	Narrator: They do not offer you a way to command them. You can pay a toll, surrender a ration, or retreat.
+	if read_context("item_count_silver_shekel") > 0:
+		- [Pay one silver shekel for the crossing.]
+			do resolve_marshland_choice("pay_toll")
+			=> END
+	if read_context("item_count_barley_rations") > 0:
+		- [Surrender a barley ration.]
+			do resolve_marshland_choice("surrender_ration")
+			=> END
+	- [Retreat to the city gate.]
+		do resolve_marshland_choice("retreat")
+		=> END
