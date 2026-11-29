@@ -1,6 +1,5 @@
 extends GdUnitTestSuite
 
-
 var _probe_callback_called: bool = false
 
 
