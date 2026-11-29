@@ -116,6 +116,8 @@ func test_docket_removes_resolved_work_and_obeys_two_period_cooldown() -> void:
 		"campaign_id": campaign_id,
 		"current_location_id": "",
 		"res_grain": 20,
+		"has_item_barley_rations": true,
+		"item_count_barley_rations": 1,
 	}
 	var first_docket: Array[StringName] = docket_service.get_current_docket(
 		campaign_id, career_id, &"uruk", institution_id, context
