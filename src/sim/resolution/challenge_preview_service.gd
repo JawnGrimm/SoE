@@ -205,7 +205,11 @@ func _ability_preview(context: Dictionary) -> Dictionary:
 	return {
 		"id": str(ability.id),
 		"name": ability.display_name,
-		"summary": " · ".join(effects) if not effects.is_empty() else str(ability.effect_kind).capitalize(),
+		"summary": (
+			" · ".join(effects)
+			if not effects.is_empty()
+			else str(ability.effect_kind).capitalize()
+		),
 		"effect_kind": str(ability.effect_kind),
 	}
 
