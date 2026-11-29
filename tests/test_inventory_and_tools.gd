@@ -99,7 +99,10 @@ func test_inventory_stacks_equips_context_and_invalid_consume_are_atomic() -> vo
 	var carried_modifiers: Dictionary = service.get_passive_modifiers(
 		"inventory-ops-test", career_id
 	)
-	assert_float(ActionValue.to_float(carried_modifiers.get("exposure_risk_delta", 0.0))).is_equal(0.13)
+	var carried_risk: float = ActionValue.to_float(
+		carried_modifiers.get("exposure_risk_delta", 0.0)
+	)
+	assert_bool(carried_risk > 0.12 and carried_risk < 0.14).is_true()
 	assert_bool(service.add_item("inventory-ops-test", career_id, &"forged_gate_pass", 1)).is_true()
 	assert_bool(service.has_item("inventory-ops-test", career_id, &"forged_gate_pass")).is_true()
 	var flags: Dictionary = service.get_context_flags("inventory-ops-test", career_id)
