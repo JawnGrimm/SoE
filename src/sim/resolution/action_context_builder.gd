@@ -63,6 +63,26 @@ func build_context(
 		var career_state: Dictionary = (
 			career_state_value if career_state_value is Dictionary else {}
 		)
+		var open_files_value: Variant = career_state.get("open_files", [])
+		var open_files: Array = open_files_value if open_files_value is Array else []
+		context["open_file_count"] = open_files.size()
+		for open_file_value: Variant in open_files:
+			if not open_file_value is Dictionary:
+				continue
+			var open_file: Dictionary = open_file_value
+			context["open_file_%s_active" % str(open_file.get("assignment_id", ""))] = true
+			var pieces_value: Variant = open_file.get("collected_pieces", [])
+			if pieces_value is Array:
+				for piece_value: Variant in pieces_value:
+					context["piece_%s" % str(piece_value)] = true
+			var flags_value: Variant = open_file.get("file_flags", {})
+			if flags_value is Dictionary:
+				for flag_key: Variant in flags_value:
+					context["file_flag_%s" % str(flag_key)] = flags_value[flag_key]
+			var completed_value: Variant = open_file.get("completed_beats", [])
+			if completed_value is Array:
+				for beat_value: Variant in completed_value:
+					context["beat_complete_%s" % str(beat_value)] = true
 		context["clock_period"] = _database._get_campaign_period(campaign_id)
 		var ability_context: Dictionary = {}
 		if _skill_service != null:
