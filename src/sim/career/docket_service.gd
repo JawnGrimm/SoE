@@ -36,7 +36,9 @@ func get_current_docket(
 			if _catalog.assignments.has(assignment_id):
 				stored.append(assignment_id)
 		return stored
-	var drawn: Array[StringName] = _draw_docket(career, period, era_id, institution_id, context)
+	var draw_context: Dictionary = context.duplicate(true)
+	draw_context["clock_period"] = period
+	var drawn: Array[StringName] = _draw_docket(career, period, era_id, institution_id, draw_context)
 	state["docket_period"] = period
 	state["current_docket"] = _to_strings(drawn)
 	return drawn if _save_state(campaign_id, career_id, state) else []
@@ -93,7 +95,6 @@ func _draw_docket(
 	var candidates: Array[StringName] = []
 	var career_path: StringName = StringName(str(career.get("career_path", "")))
 	var campaign_id: String = str(context.get("campaign_id", ""))
-	var career_id: String = str(career.get("id", ""))
 	var state: Dictionary = career.get("career_state", {})
 	var history_value: Variant = state.get("docket_history", {})
 	var history: Dictionary = history_value if history_value is Dictionary else {}
