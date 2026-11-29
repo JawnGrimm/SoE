@@ -125,8 +125,9 @@ func _draw_docket(
 			):
 				continue
 		var location_ids_value: Variant = definition.metadata.get("location_ids", [])
-		if location_ids_value is Array and not location_ids_value.is_empty():
-			if not location_ids_value.has(str(context.get("current_location_id", ""))):
+		var location_ids: Array = location_ids_value if location_ids_value is Array else []
+		if not location_ids.is_empty():
+			if not location_ids.has(str(context.get("current_location_id", ""))):
 				continue
 		var last_period: int = ActionValue.to_int(history.get(str(assignment_id), -100000))
 		var one_shot: bool = ActionValue.to_bool(definition.metadata.get("one_shot", false))
