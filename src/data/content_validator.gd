@@ -345,11 +345,18 @@ func _validate_assignment_metadata(
 			if era == null:
 				continue
 			var profiles_value: Variant = era.metadata.get("pay_profiles", {})
-			if not profiles_value is Dictionary or not profiles_value.has(pay_profile_id):
+			if not profiles_value is Dictionary:
 				errors.append(
-					"Assignment %s references unknown pay_profile %s for era %s."
-					% [assignment.id, pay_profile_id, era_id]
+					"Era %s pay_profiles must be a Dictionary to validate Assignment %s."
+					% [era_id, assignment.id]
 				)
+			else:
+				var profiles: Dictionary = profiles_value
+				if not profiles.has(pay_profile_id):
+					errors.append(
+						"Assignment %s references unknown pay_profile %s for era %s."
+						% [assignment.id, pay_profile_id, era_id]
+					)
 	for actor_field: String in [
 		"petitioner_id", "beneficiary_actor_id", "victim_actor_id"
 	]:
