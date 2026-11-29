@@ -1078,6 +1078,11 @@ func _refresh_hud() -> void:
 					str(_context["campaign_id"]), str(_context["career_id"])
 				)
 			),
+			str(
+				_database.get_grudge_ledger_repository().get_cumulative_audit_heat(
+					str(_context["campaign_id"])
+				)
+			),
 		]
 	)
 	var resource_rows: Array[Dictionary] = (
