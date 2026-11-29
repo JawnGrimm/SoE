@@ -108,19 +108,20 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 				_expr(challenge.trigger_expr, "Challenge.trigger_expr", errors)
 			if not challenge.dynamic_narrative_template.strip_edges().is_empty():
 				var ledger_value: Variant = challenge.metadata.get("grudge_ledger", null)
-				if not ledger_value is Dictionary:
+				var ledger: Dictionary = (
+					ledger_value if ledger_value is Dictionary else {}
+				)
+				if ledger.is_empty():
 					errors.append(
 						"Challenge %s dynamic narrative requires grudge_ledger configuration."
 						% challenge.id
 					)
-				else:
-					var ledger: Dictionary = ledger_value
-					var history_periods: int = ActionValue.to_int(
-						ledger.get("history_periods", 0)
-					)
+				var history_periods: int = ActionValue.to_int(
+					ledger.get("history_periods", 0)
+				)
 				var max_grudges: int = ActionValue.to_int(
-						ledger.get("max_unresolved_grudges", 0)
-					)
+					ledger.get("max_unresolved_grudges", 0)
+				)
 				var auditor_id: StringName = StringName(
 					str(ledger.get("auditor_actor_id", ""))
 				)
@@ -146,22 +147,31 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 							% challenge.id
 						)
 				var weights_value: Variant = ledger.get("event_weights", null)
-				if not weights_value is Dictionary or weights_value.is_empty():
+				var weights: Dictionary = (
+					weights_value if weights_value is Dictionary else {}
+				)
+				if weights.is_empty():
 					errors.append(
 						"Challenge %s grudge event_weights must be a non-empty Dictionary."
 						% challenge.id
 					)
 				else:
-					var weights: Dictionary = weights_value
 					for event_key: Variant in weights:
 						var weight: Variant = weights[event_key]
-						if str(event_key).strip_edges().is_empty() or not weight is int or weight <= 0:
+						if (
+							str(event_key).strip_edges().is_empty()
+							or not weight is int
+							or weight <= 0
+						):
 							errors.append(
 								"Challenge %s grudge weights require non-empty keys and positive integers."
 							% challenge.id
-						)
+							)
 				var relationship_terms_value: Variant = ledger.get("relationship_terms", null)
-				if not relationship_terms_value is Dictionary or relationship_terms_value.is_empty():
+				var relationship_terms: Dictionary = (
+					relationship_terms_value if relationship_terms_value is Dictionary else {}
+				)
+				if relationship_terms.is_empty():
 					errors.append(
 						"Challenge %s requires authored relationship_terms." % challenge.id
 					)
