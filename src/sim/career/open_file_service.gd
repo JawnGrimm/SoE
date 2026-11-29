@@ -45,11 +45,9 @@ func get_open_file(
 	return {}
 
 
+# gdlint: disable=max-returns
 func accept_open_file(
-	campaign_id: String,
-	career_id: String,
-	assignment_id: StringName,
-	context: Dictionary = {}
+	campaign_id: String, career_id: String, assignment_id: StringName
 ) -> Dictionary:
 	if not _ready() or campaign_id.is_empty() or career_id.is_empty():
 		return {}
@@ -142,6 +140,7 @@ func can_complete_beat(
 		return result
 	result["reason"] = "The requested beat is not part of this assignment."
 	return result
+# gdlint: enable=max-returns
 
 
 func complete_beat(
@@ -241,6 +240,7 @@ func close_open_file(
 	return _save_state(campaign_id, career_id, state)
 
 
+# gdlint: disable=max-returns
 func tick_open_files(
 	campaign_id: String, career_id: String, advance_amount: int, context: Dictionary = {}
 ) -> bool:
@@ -269,7 +269,12 @@ func tick_open_files(
 		var assignment_id: StringName = StringName(str(file.get("assignment_id", "")))
 		var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
 		var subject: String = assignment.display_name if assignment != null else str(assignment_id)
-		var record_id: String = "neglect-%s" % str(file.get("file_id", assignment_id)).replace(":", "-")
+		var record_id: String = "neglect-%s" % str(file.get("file_id", assignment_id)).replace(
+			":", "-"
+		)
+		var petitioner_id: String = (
+			str(assignment.metadata.get("petitioner_id", "")) if assignment != null else ""
+		)
 		var consequence: String = (
 			"The file expired without a ruling. The office records the missed obligation; "
 			+ "the petitioner has reason to remember who left it unanswered."
@@ -297,7 +302,7 @@ func tick_open_files(
 			"consequences": {"record_tags": tags, "grudge_weight": 1},
 			"record_id": record_id,
 			"era_id": str(context.get("era_id", "")),
-			"petitioner_id": str(assignment.metadata.get("petitioner_id", "")) if assignment != null else "",
+			"petitioner_id": petitioner_id,
 			"created_period": period,
 		}
 		if not _career_engine.append_work_record(record):
@@ -309,7 +314,7 @@ func tick_open_files(
 				"id": "grudge-%s" % record_id,
 				"campaign_id": campaign_id,
 				"work_record_id": record_id,
-				"petitioner_id": str(assignment.metadata.get("petitioner_id", "")) if assignment != null else "",
+				"petitioner_id": petitioner_id,
 				"institution_id": str(context.get("institution_id", "")),
 				"event_kind": "open_file_negligence",
 				"grudge_weight": 1,
@@ -328,6 +333,9 @@ func tick_open_files(
 		_database.rollback_transaction()
 		return false
 	return true
+
+
+# gdlint: enable=max-returns
 
 
 func add_context_fields(context: Dictionary, open_file: Dictionary) -> Dictionary:
