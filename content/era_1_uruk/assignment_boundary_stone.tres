@@ -11,8 +11,8 @@ base_exposure_risk = 0.25
 precondition_expr = "res_grain >= 1"
 action_outcomes = {
 "stamp":{"official":{"xp_delta":14,"grant_item":{"id":"silver_shekel","amount":1},"outcome":"entered","consequence":"The clerk's seal makes the entry part of the civic record.","skill_deltas":{"administration":1}},"hidden":{}},
-"forge":{"official":{"xp_delta":7,"grant_item":{"id":"silver_shekel","amount":1},"outcome":"amended","consequence":"A changed figure enters the record under a borrowed mark.","record_tags":["altered_measure","underworld_heat"],"actor_attribute_deltas":{"risk_taking":1}},"hidden":{}},
-"silence":{"official":{"xp_delta":5,"grant_item":{"id":"silver_shekel","amount":1},"outcome":"omitted","consequence":"The petitioner leaves without a public entry.","record_tags":["omission"]},"hidden":{}},
-"ally":{"official":{"xp_delta":11,"grant_item":{"id":"silver_shekel","amount":1},"outcome":"witnessed","consequence":"A second party stands beside the petition and shares its risk.","skill_deltas":{"negotiation":1},"actor_attribute_deltas":{"patronage":1}},"hidden":{}}
+"forge":{"official":{"xp_delta":7,"outcome":"amended","consequence":"A changed figure enters the record under a borrowed mark.","record_tags":["altered_measure","underworld_heat"],"actor_attribute_deltas":{"risk_taking":1}},"hidden":{}},
+"silence":{"official":{"xp_delta":5,"outcome":"omitted","consequence":"The petitioner leaves without a public entry.","record_tags":["omission"]},"hidden":{}},
+"ally":{"official":{"xp_delta":11,"outcome":"witnessed","consequence":"A second party stands beside the petition and shares its risk.","skill_deltas":{"negotiation":1},"actor_attribute_deltas":{"patronage":1}},"hidden":{}}
 }
 metadata = {"document_type":"boundary_deed","theme":"land, memory, and a contested furrow","cooldown_periods":2,"petitioner_name":"Ahu-ili, fieldholder","petitioner_speech":"The boundary stone was moved after the last flood. My neighbor says the furrow is his now, but my father planted it for twenty years. I need the boundary entered before the next sowing.","tablet_text":"𒂍 𒆳 𒀀𒈾\n𒁹 𒄑 𒐈\n𒈫 𒊕 𒐉"}
