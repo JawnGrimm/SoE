@@ -130,6 +130,34 @@ func _learn_civil_witness(context: Dictionary) -> bool:
 	return service.learn_skill(campaign_id, career_id, &"civil_discretion")
 
 
+func _append_history_records(
+	career_engine: CareerEngine,
+	campaign_id: String,
+	actor_id: String,
+	institution_id: String,
+	count: int
+) -> void:
+	for index: int in range(count):
+		var record: Dictionary = {
+			"campaign_id": campaign_id,
+			"actor_id": actor_id,
+			"institution_id": institution_id,
+			"document_type": "ration_ledger",
+			"subject": "Archived household tally %d" % index,
+			"outcome": "entered",
+			"consequence": "The earlier tally remains in the archive.",
+			"created_tick": index,
+			"source_work_record_id": "",
+			"is_forged": false,
+			"action_type": "stamp",
+			"payload": {"assignment_id": "grain_reckoning", "action_type": "stamp"},
+			"consequences": {},
+			"record_id": "%s-history-%d" % [campaign_id, index],
+			"era_id": "uruk",
+		}
+		assert_bool(career_engine.append_work_record(record)).is_true()
+
+
 func test_skill_tree_kit_and_bundled_inventory_addon_load() -> void:
 	var skill_plugin: ConfigFile = ConfigFile.new()
 	var inventory_plugin: ConfigFile = ConfigFile.new()
@@ -431,6 +459,13 @@ func test_descendant_succession_starts_with_fresh_skill_tree() -> void:
 		. is_true()
 	)
 	var resolver: ActionResolver = context["resolver"]
+	_append_history_records(
+		context["career_engine"],
+		"skill_succession",
+		"skill_succession_actor",
+		"skill_succession_institution",
+		7
+	)
 	assert_bool(resolver.resolve_assignment(_assignment_command(context)).accepted).is_true()
 	var rows: Array[Dictionary] = database.query(
 		"SELECT id FROM challenges WHERE campaign_id = ?;", ["skill_succession"]

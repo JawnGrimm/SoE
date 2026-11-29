@@ -788,6 +788,7 @@ func advance_period(command: ActionCommand) -> ResolutionResult:
 	var failure_code: StringName = &""
 	var failure_message: String = ""
 	var advanced: Array[Dictionary] = []
+	var started_epics: Array[String] = []
 	while true:
 		if amount < 1 or campaign_id.is_empty():
 			failure_code = &"invalid_period"
@@ -830,7 +831,7 @@ func advance_period(command: ActionCommand) -> ResolutionResult:
 			if not completed_challenge_rows.is_empty()
 			else ""
 		)
-		var started_epics: Array[String] = _world_engine.evaluate_epic_starts(
+		started_epics = _world_engine.evaluate_epic_starts(
 			campaign_id, era_id, context, source_challenge_id
 		)
 		advanced = _world_engine.advance_epics(campaign_id, context)

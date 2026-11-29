@@ -162,7 +162,7 @@ func test_completed_non_repeatable_challenge_does_not_retrigger() -> void:
 	next_assignment.issued_tick = 3
 	next_assignment.payload["subject"] = "Second grain tally"
 	var next_result: ResolutionResult = resolver.resolve_assignment(next_assignment)
-	assert_bool(next_result.accepted).is_true()
+	assert_bool(next_result.accepted).override_failure_message(next_result.message).is_true()
 	var final_rows: Array[Dictionary] = database.query(
 		"SELECT id, status FROM challenges WHERE campaign_id = ?;", ["cascade-campaign"]
 	)
