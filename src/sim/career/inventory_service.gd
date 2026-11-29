@@ -228,11 +228,18 @@ func transfer_heirlooms(
 		var equip_slot: int = (
 			EQUIPMENT_SLOTS.find(definition.equip_slot) if definition != null else -1
 		)
+		var equipped_target_value: Variant = (
+			destination_equipped[equip_slot]
+			if equip_slot >= 0 and equip_slot < destination_equipped.size()
+			else null
+		)
+		var equipped_target: Dictionary = (
+			equipped_target_value if equipped_target_value is Dictionary else {}
+		)
 		if (
 			equip_slot >= 0
 			and equip_slot < destination_equipped.size()
-			and destination_equipped[equip_slot] is Dictionary
-			and (destination_equipped[equip_slot] as Dictionary).is_empty()
+			and equipped_target.is_empty()
 		):
 			destination_equipped[equip_slot] = stack.duplicate(true)
 		else:
