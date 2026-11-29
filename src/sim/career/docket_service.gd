@@ -170,6 +170,8 @@ func _draw_docket(
 	var history: Dictionary = history_value if history_value is Dictionary else {}
 	for assignment_id: StringName in _catalog.assignments:
 		var definition: AssignmentDef = _catalog.assignments[assignment_id]
+		if ActionValue.to_bool(definition.metadata.get("system_open_file", false)):
+			continue
 		if not definition.era_ids.has(era_id):
 			continue
 		if not definition.career_ids.is_empty() and not definition.career_ids.has(career_path):
