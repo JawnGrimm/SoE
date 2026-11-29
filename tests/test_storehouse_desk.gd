@@ -168,28 +168,35 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 	var epic_data: DocketCardData = epic_data_value
 	assert_int(epic_data.progress).is_equal(0)
 	for index: int in range(24, 30):
-		assert_bool(
-			desk._career_engine.append_work_record(
-				{
-					"campaign_id": campaign_id,
-					"actor_id": str(context["actor_id"]),
-					"institution_id": str(context["institution_id"]),
-					"document_type": "grain_ledger",
-					"subject": "Honest archive entry %d" % index,
-					"outcome": "entered",
-					"consequence": "The measure is faithfully recorded.",
-					"created_tick": index,
-					"source_work_record_id": "",
-					"is_forged": false,
-					"action_type": "stamp",
-					"payload": {"assignment_id": "grain_reckoning", "action_type": "stamp"},
-					"consequences": {},
-					"record_id": "desk-honest-extra-%s-%d" % [career_id, index],
-					"era_id": "uruk",
-					"created_period": 24,
-				}
+		(
+			assert_bool(
+				(
+					desk
+					. _career_engine
+					. append_work_record(
+						{
+							"campaign_id": campaign_id,
+							"actor_id": str(context["actor_id"]),
+							"institution_id": str(context["institution_id"]),
+							"document_type": "grain_ledger",
+							"subject": "Honest archive entry %d" % index,
+							"outcome": "entered",
+							"consequence": "The measure is faithfully recorded.",
+							"created_tick": index,
+							"source_work_record_id": "",
+							"is_forged": false,
+						"action_type": "stamp",
+						"payload": {"assignment_id": "grain_reckoning", "action_type": "stamp"},
+						"consequences": {},
+						"record_id": "desk-honest-extra-%s-%d" % [career_id, index],
+						"era_id": "uruk",
+						"created_period": 24,
+					}
+					)
+				)
 			)
-		).is_true()
+			. is_true()
+		)
 	var current_period: int = desk._resolver.get_assignment_period(campaign_id, career_id)
 	while current_period < 32:
 		desk._advance_period_button.pressed.emit()
