@@ -22,21 +22,21 @@ mouse_filter = 2
 [node name="Title" type="Label" parent="Face/Content"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
 mouse_filter = 2
 
 [node name="Subtitle" type="Label" parent="Face/Content"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 autowrap_mode = 3
 mouse_filter = 2
 
 [node name="Body" type="Label" parent="Face/Content"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 11
 autowrap_mode = 3
 size_flags_vertical = 3
 mouse_filter = 2
@@ -44,6 +44,6 @@ mouse_filter = 2
 [node name="Footer" type="Label" parent="Face/Content"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 10
 autowrap_mode = 3
 mouse_filter = 2
