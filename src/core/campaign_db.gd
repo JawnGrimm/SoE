@@ -66,11 +66,11 @@ func rollback_transaction() -> bool:
 	return rolled_back
 
 
-func is_transaction_active() -> bool:
+func _is_transaction_active() -> bool:
 	return _transaction_active
 
 
-func get_campaign_period(campaign_id: String) -> int:
+func _get_campaign_period(campaign_id: String) -> int:
 	if not _is_open or campaign_id.is_empty():
 		return 0
 	var stored: String = _get_campaign_meta(campaign_id, "clock_period")
@@ -88,10 +88,10 @@ func get_campaign_period(campaign_id: String) -> int:
 	return period
 
 
-func set_campaign_period(campaign_id: String, period: int) -> bool:
+func _set_campaign_period(campaign_id: String, period: int) -> bool:
 	if not _is_open or campaign_id.is_empty() or period < 0:
 		return false
-	if period < get_campaign_period(campaign_id):
+	if period < _get_campaign_period(campaign_id):
 		return false
 	return _set_campaign_meta(campaign_id, "clock_period", str(period))
 
