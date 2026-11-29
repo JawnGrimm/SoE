@@ -86,47 +86,50 @@ func create_actor(
 	)
 
 
-func _record_career_end_summary(
-	campaign_id: String, actor_id: String, career_id: String
-) -> bool:
+func _record_career_end_summary(campaign_id: String, actor_id: String, career_id: String) -> bool:
 	var actor_rows: Array[Dictionary] = _database.query(
 		"SELECT lineage_id, actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;",
 		[campaign_id, actor_id]
 	)
-	var career_rows: Array[Dictionary] = _database.query(
-		"""SELECT career_path, rank_value, career_state_json FROM careers
+	var career_rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT career_path, rank_value, career_state_json FROM careers
 		WHERE campaign_id = ? AND id = ? AND actor_id = ?;""",
-		[campaign_id, career_id, actor_id]
+			[campaign_id, career_id, actor_id]
+		)
 	)
 	if actor_rows.is_empty() or career_rows.is_empty():
 		return false
 	var actor_payload_value: Variant = JSON.parse_string(
 		str(actor_rows[0].get("actor_payload_json", "{}"))
 	)
-	var actor_payload: Dictionary = (
-		actor_payload_value if actor_payload_value is Dictionary else {}
-	)
+	var actor_payload: Dictionary = actor_payload_value if actor_payload_value is Dictionary else {}
 	var generation_index: int = maxi(
 		1, ActionValue.to_int(actor_payload.get("generation_index", 1))
 	)
 	var career_state_value: Variant = JSON.parse_string(
 		str(career_rows[0].get("career_state_json", "{}"))
 	)
-	var career_state: Dictionary = (
-		career_state_value if career_state_value is Dictionary else {}
-	)
-	var record_rows: Array[Dictionary] = _database.query(
-		"""SELECT COUNT(*) AS records, COALESCE(SUM(is_forged), 0) AS forgeries
+	var career_state: Dictionary = career_state_value if career_state_value is Dictionary else {}
+	var record_rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT COUNT(*) AS records, COALESCE(SUM(is_forged), 0) AS forgeries
 		FROM work_records WHERE campaign_id = ? AND actor_id = ?;""",
-		[campaign_id, actor_id]
+			[campaign_id, actor_id]
+		)
 	)
 	var record_summary: Dictionary = (
 		record_rows[0] if not record_rows.is_empty() else {"records": 0, "forgeries": 0}
 	)
-	var epic_rows: Array[Dictionary] = _database.query(
-		"""SELECT outcome, COUNT(*) AS count FROM epics
+	var epic_rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT outcome, COUNT(*) AS count FROM epics
 		WHERE campaign_id = ? AND actor_id = ? GROUP BY outcome;""",
-		[campaign_id, actor_id]
+			[campaign_id, actor_id]
+		)
 	)
 	var active_epics: int = 0
 	var completed_epics: int = 0
@@ -145,9 +148,8 @@ func _record_career_end_summary(
 		"forgeries": ActionValue.to_int(record_summary.get("forgeries", 0)),
 		"active_epics": active_epics,
 		"completed_epics": completed_epics,
-		"periods_served": maxi(
-			0, current_period - ActionValue.to_int(actor_payload.get("career_start_period", 0))
-		),
+		"periods_served":
+		maxi(0, current_period - ActionValue.to_int(actor_payload.get("career_start_period", 0))),
 		"end_period": current_period,
 	}
 	actor_payload["generation_index"] = generation_index
