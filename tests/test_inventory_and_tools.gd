@@ -21,7 +21,12 @@ func _create_inventory_campaign(
 	var career_engine: CareerEngine = CareerEngine.new()
 	assert_bool(career_engine.configure(database, catalog)).is_true()
 	assert_bool(
-		career_engine.create_career(campaign_id, "career-" + campaign_id, "actor-" + campaign_id, &"civil")
+		career_engine.create_career(
+		campaign_id,
+		"career-" + campaign_id,
+		"actor-" + campaign_id,
+		&"civil"
+	)
 	).is_true()
 	assert_bool(
 		database.set_active_career(campaign_id, "actor-" + campaign_id, "career-" + campaign_id)
@@ -56,11 +61,13 @@ func test_inventory_kit_classes_and_starter_tools_work_headlessly() -> void:
 	assert_bool(database.open_database()).is_true()
 	var setup: Dictionary = _create_inventory_campaign(database, catalog, "inventory-kit-test")
 	var service: InventoryService = setup["service"]
-	assert_bool(service.has_item("inventory-kit-test", "career-inventory-kit-test", &"silver_shekel")).is_true()
-	assert_int(service.item_count("inventory-kit-test", "career-inventory-kit-test", &"silver_shekel")).is_equal(3)
-	assert_bool(service.is_equipped("inventory-kit-test", "career-inventory-kit-test", &"official_storehouse_seal")).is_true()
-	assert_bool(service.is_equipped("inventory-kit-test", "career-inventory-kit-test", &"reed_stylus_sharpened")).is_true()
-	var modifiers: Dictionary = service.get_passive_modifiers("inventory-kit-test", "career-inventory-kit-test")
+	var campaign_id: String = "inventory-kit-test"
+	var career_id: String = "career-inventory-kit-test"
+	assert_bool(service.has_item(campaign_id, career_id, &"silver_shekel")).is_true()
+	assert_int(service.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(3)
+	assert_bool(service.is_equipped(campaign_id, career_id, &"official_storehouse_seal")).is_true()
+	assert_bool(service.is_equipped(campaign_id, career_id, &"reed_stylus_sharpened")).is_true()
+	var modifiers: Dictionary = service.get_passive_modifiers(campaign_id, career_id)
 	assert_float(float(modifiers.get("exposure_risk_delta", 0.0))).is_equal(-0.12)
 	assert_int(int(modifiers.get("skill_bonus_accounting", 0))).is_equal(1)
 	assert_bool(database.close_database()).is_true()
@@ -76,7 +83,10 @@ func test_inventory_stacks_equips_context_and_invalid_consume_are_atomic() -> vo
 	assert_bool(service.add_item("inventory-ops-test", career_id, &"silver_shekel", 2)).is_true()
 	assert_int(service.item_count("inventory-ops-test", career_id, &"silver_shekel")).is_equal(5)
 	assert_bool(database.begin_transaction()).is_true()
-	assert_bool(service.consume_item("inventory-ops-test", career_id, &"silver_shekel", 99, true)).is_false()
+	var invalid_consume: bool = service.consume_item(
+		"inventory-ops-test", career_id, &"silver_shekel", 99, true
+	)
+	assert_bool(invalid_consume).is_false()
 	assert_bool(database.rollback_transaction()).is_true()
 	assert_int(service.item_count("inventory-ops-test", career_id, &"silver_shekel")).is_equal(5)
 	assert_bool(service.consume_item("inventory-ops-test", career_id, &"silver_shekel", 1)).is_true()
