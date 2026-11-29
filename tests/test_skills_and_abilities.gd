@@ -442,6 +442,8 @@ func test_save_manager_restores_learned_ranks_and_points() -> void:
 	var options: Dictionary = context["options"]
 	var campaign_id: String = str(options["campaign_id"])
 	var career_id: String = str(options["career_id"])
+	var career_engine: CareerEngine = context["career_engine"]
+	assert_bool(career_engine.add_xp(campaign_id, career_id, 340)).is_true()
 	assert_bool(service.learn_skill(campaign_id, career_id, &"civil_accounting")).is_true()
 	assert_bool(service.learn_skill(campaign_id, career_id, &"civil_accounting")).is_true()
 	assert_bool(manager.finalize_new_campaign(campaign_id)).is_true()
