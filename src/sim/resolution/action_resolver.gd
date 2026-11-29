@@ -22,7 +22,13 @@ var _evaluator: ConditionEvaluator = ConditionEvaluator.new()
 
 
 func configure(database: CampaignDB, catalog: ContentCatalog, rng: SimRng, clock: SimClock) -> bool:
-	if database == null or not database.is_open() or catalog == null or rng == null or clock == null:
+	if (
+		database == null
+		or not database.is_open()
+		or catalog == null
+		or rng == null
+		or clock == null
+	):
 		return false
 	_database = database
 	_catalog = catalog
@@ -276,7 +282,9 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 			failure_message = "The era location graph could not be loaded."
 			break
 		LocationGraphState.apply_overrides(runtime, _database._get_route_overrides(campaign_id))
-		for route_unlock: Dictionary in _inventory_service.get_route_unlocks(campaign_id, career_id):
+		for route_unlock: Dictionary in _inventory_service.get_route_unlocks(
+			campaign_id, career_id
+		):
 			var route_from: String = str(route_unlock.get("from_id", ""))
 			var route_to: String = str(route_unlock.get("to_id", ""))
 			if not route_from.is_empty() and not route_to.is_empty():
