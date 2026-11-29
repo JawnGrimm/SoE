@@ -91,8 +91,8 @@ func retire_succession(campaign_id: String, career_id: String, actor_id: String)
 		career_definition.metadata.get("retirement_enabled", false)
 	):
 		return false
-	var minimum_periods: int = maxi(
-		0, ActionValue.to_int(career_definition.metadata.get("retirement_min_periods", -1))
+	var minimum_periods: int = ActionValue.to_int(
+		career_definition.metadata.get("retirement_min_periods", -1)
 	)
 	if minimum_periods < 0 or _database.get_campaign_period(campaign_id) < minimum_periods:
 		return false
