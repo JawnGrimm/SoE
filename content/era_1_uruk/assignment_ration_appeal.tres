@@ -11,7 +11,7 @@ required_skills = {}
 allowed_actions = Array[StringName]([&"stamp", &"forge"])
 forgery_allowed = true
 base_exposure_risk = 0.25
-precondition_expr = "res_grain >= 1 and has_item_barley_rations == true"
+precondition_expr = "res_grain >= 1 and item_count_barley_rations >= 1"
 action_outcomes = {
 "stamp": {"official": { "consume_item": {"id":"barley_rations","amount":1}, "xp_delta": 9, "skill_deltas": {"administration": 1}, "outcome": "petition entered", "consequence": "The household's ration appeal is entered beside the storehouse allocation."}, "hidden": {}},
 "forge": {"official": {"xp_delta":9, "outcome": "appeal amended", "consequence": "A revised household claim is entered without a supporting witness."}, "hidden": {"record_tags": ["cooked_books", "altered_measure"]}}
