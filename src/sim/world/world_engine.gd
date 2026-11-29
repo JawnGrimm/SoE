@@ -219,6 +219,11 @@ func _spawn_descendant_career_in_transaction(
 		"forgeries": ActionValue.to_int(record_summary.get("forgeries", 0)),
 		"active_epics": active_epics,
 		"completed_epics": completed_epics,
+		"periods_served": maxi(
+			0,
+			_database._get_campaign_period(campaign_id)
+			- ActionValue.to_int(parent_actor_payload.get("career_start_period", 0))
+		),
 		"end_period": _database._get_campaign_period(campaign_id),
 	}
 	var predecessor_payload_value: Variant = JSON.parse_string(
