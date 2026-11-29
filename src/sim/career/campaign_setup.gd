@@ -29,6 +29,20 @@ func preview_modifiers(era_id: StringName, origin_id: String, answers: Dictionar
 	return _resolve_modifiers(era, origin_id, answers).duplicate(true)
 
 
+func preview_starting_items(
+	era_id: StringName, career_def: CareerDef, origin_id: String, answers: Dictionary
+) -> Array[Dictionary]:
+	if _catalog == null or career_def == null:
+		return []
+	var era: EraDef = _catalog.eras.get(era_id)
+	if era == null:
+		return []
+	var modifiers: Dictionary = _resolve_modifiers(era, origin_id, answers)
+	if modifiers.is_empty():
+		return []
+	return _starting_items(era, career_def, modifiers)
+
+
 func initialize_campaign(rng: SimRng, clock: SimClock, options: Dictionary) -> bool:
 	if not _ready() or rng == null or clock == null:
 		return false
@@ -98,7 +112,11 @@ func initialize_campaign(rng: SimRng, clock: SimClock, options: Dictionary) -> b
 		success = (
 			inventory_service.configure(_database, _catalog)
 			and inventory_service.initialize_starter(
-				campaign_id, career_id, career_def, true, era.metadata.get("starting_items", [])
+				campaign_id,
+				career_id,
+				career_def,
+				true,
+				_starting_items(era, career_def, modifiers)
 			)
 		)
 	if success:
@@ -134,6 +152,49 @@ func initialize_campaign(rng: SimRng, clock: SimClock, options: Dictionary) -> b
 		rng.load_state(rng_snapshot)
 		clock.load_state(clock_snapshot)
 	return success
+
+
+func _starting_items(
+	era: EraDef, career_def: CareerDef, modifiers: Dictionary
+) -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	for source_value: Variant in [
+		era.metadata.get("starting_items", []),
+		career_def.metadata.get("starting_items", []),
+		modifiers.get("starting_item_add", []),
+	]:
+		if not source_value is Array:
+			continue
+		for entry_value: Variant in source_value:
+			if not entry_value is Dictionary:
+				continue
+			var entry: Dictionary = entry_value.duplicate(true)
+			var item_id: String = str(entry.get("id", ""))
+			if item_id.is_empty():
+				continue
+			var found_index: int = -1
+			for index: int in entries.size():
+				if str(entries[index].get("id", "")) == item_id:
+					found_index = index
+					break
+			if found_index < 0:
+				entries.append(entry)
+			else:
+				var merged: Dictionary = entries[found_index]
+				merged["amount"] = (
+					ActionValue.to_int(merged.get("amount", 1))
+					+ ActionValue.to_int(entry.get("amount", 1))
+				)
+				merged["equip"] = (
+					ActionValue.to_bool(merged.get("equip", false))
+					or ActionValue.to_bool(entry.get("equip", false))
+				)
+				merged["replace"] = (
+					ActionValue.to_bool(merged.get("replace", false))
+					or ActionValue.to_bool(entry.get("replace", false))
+				)
+				entries[found_index] = merged
+	return entries
 
 
 func _resolve_modifiers(era: EraDef, origin_id: String, answers: Dictionary) -> Dictionary:
@@ -235,12 +296,11 @@ func _merge_effects(target: Dictionary, value: Variant) -> void:
 					for obligation_key: Variant in incoming_obligation:
 						merged_obligation[obligation_key] = incoming_obligation[obligation_key]
 					target[key] = merged_obligation
-		elif key == "record_tags" and incoming is Array:
-			var current_tags: Array = current if current is Array else []
-			var incoming_tags: Array = incoming
-			var merged_tags: Array = current_tags.duplicate(true)
-			merged_tags.append_array(incoming_tags)
-			target[key] = merged_tags
+		elif key in ["record_tags", "starting_item_add"] and incoming is Array:
+			var current_entries: Array = current if current is Array else []
+			var merged_entries: Array = current_entries.duplicate(true)
+			merged_entries.append_array(incoming)
+			target[key] = merged_entries
 		elif key == "xp_delta":
 			if (
 				(incoming is int or incoming is float)
