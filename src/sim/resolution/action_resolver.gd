@@ -18,6 +18,7 @@ var _context_builder: ActionContextBuilder
 var _skill_service: SkillAbilityService
 var _inventory_service: InventoryService
 var _challenge_preview: ChallengePreviewService
+var _docket_service: DocketService
 var _evaluator: ConditionEvaluator = ConditionEvaluator.new()
 
 
@@ -47,6 +48,9 @@ func configure(database: CampaignDB, catalog: ContentCatalog, rng: SimRng, clock
 		and _inventory_service.configure(database, catalog)
 	):
 		return false
+	_docket_service = DocketService.new()
+	if not _docket_service.configure(database, catalog, _career_engine):
+		return false
 	_context_builder = ActionContextBuilder.new()
 	if not _context_builder.configure(
 		database, catalog, _career_engine, clock, _skill_service, _inventory_service
@@ -62,6 +66,20 @@ func get_skill_ability_service() -> SkillAbilityService:
 
 func get_inventory_service() -> InventoryService:
 	return _inventory_service
+
+
+func get_assignment_docket(
+	campaign_id: String, career_id: String, era_id: StringName, actor_id: String, institution_id: String
+) -> Array[StringName]:
+	if not _ready():
+		return []
+	var context: Dictionary = _context_builder.build_context(
+		campaign_id, career_id, era_id, actor_id, institution_id
+	)
+	context["campaign_id"] = campaign_id
+	return _docket_service.get_current_docket(
+		campaign_id, career_id, era_id, institution_id, context
+	)
 
 
 func dispose() -> void:
@@ -548,6 +566,10 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			failure_code = &"record_failed"
 			failure_message = "Could not append work record."
 			break
+		if not _docket_service.mark_resolved(campaign_id, career_id, assignment_id):
+			failure_code = &"docket_update_failed"
+			failure_message = "Could not update the current assignment docket."
+			break
 		_clock.advance()
 		var context: Dictionary = _context_builder.build_context(
 			campaign_id, career_id, era_id, command.actor_id, institution_id
@@ -759,6 +781,17 @@ func advance_period(command: ActionCommand) -> ResolutionResult:
 			failure_message = "Command era does not match the active campaign era."
 			break
 		_clock.advance(amount)
+		if not career_id.is_empty():
+			var docket_context: Dictionary = _context_builder.build_context(
+				campaign_id, career_id, era_id, command.actor_id, institution_id
+			)
+			docket_context["campaign_id"] = campaign_id
+			if not _docket_service.advance_period(
+				campaign_id, career_id, era_id, institution_id, docket_context
+			):
+				failure_code = &"docket_advance_failed"
+				failure_message = "The next assignment docket could not be dealt."
+				break
 		if (
 			not career_id.is_empty()
 			and not _skill_service.advance_cooldowns(campaign_id, career_id, amount)
