@@ -51,7 +51,10 @@ func configure(
 		add_child(_skills)
 	if not _service.state_changed.is_connected(_on_service_state_changed):
 		_service.state_changed.connect(_on_service_state_changed)
-	_status_label.text = "Each node shows its current and next rank. Follow the connectors to specialize."
+	_status_label.text = (
+		"Each node shows its current and next rank. "
+		+ "Follow the connectors to specialize."
+	)
 	_refresh_all()
 	return true
 
@@ -267,7 +270,11 @@ func _render_character_sheet() -> void:
 	lines.append("APPRENTICESHIP")
 	var backgrounds_value: Variant = profile.get("backgrounds", [])
 	var backgrounds: Array = backgrounds_value if backgrounds_value is Array else []
-	lines.append(" · ".join(PackedStringArray(backgrounds)) if not backgrounds.is_empty() else "No background selected")
+	lines.append(
+		" · ".join(PackedStringArray(backgrounds))
+		if not backgrounds.is_empty()
+		else "No background selected"
+	)
 	var traits_value: Variant = profile.get("traits", [])
 	var traits: Array = traits_value if traits_value is Array else []
 	if not traits.is_empty():
