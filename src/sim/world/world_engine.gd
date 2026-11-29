@@ -64,9 +64,11 @@ func create_actor(
 				display_name,
 				actor_kind,
 				lineage_id if not lineage_id.is_empty() else null,
-				lineage_role
-				if not lineage_role.is_empty()
-				else ("descendant" if not parent_actor_id.is_empty() else ""),
+				(
+					lineage_role
+					if not lineage_role.is_empty()
+					else ("descendant" if not parent_actor_id.is_empty() else "")
+				),
 				JSON.stringify(payload),
 			]
 		)
@@ -424,17 +426,23 @@ func evaluate_challenge_triggers(
 		var repeatable: bool = _as_bool(definition.metadata.get("repeatable", false))
 		var existing: Array[Dictionary] = []
 		if repeatable:
-			existing = _database.query(
-				"""SELECT id FROM challenges
+			existing = (
+				_database
+				. query(
+					"""SELECT id FROM challenges
 				WHERE campaign_id = ? AND payload_json LIKE ?
 				AND source_work_record_id = ? LIMIT 1;""",
-				[campaign_id, definition_pattern, source_work_record_id]
+					[campaign_id, definition_pattern, source_work_record_id]
+				)
 			)
 		else:
-			existing = _database.query(
-				"""SELECT id FROM challenges
+			existing = (
+				_database
+				. query(
+					"""SELECT id FROM challenges
 				WHERE campaign_id = ? AND payload_json LIKE ? LIMIT 1;""",
-				[campaign_id, definition_pattern]
+					[campaign_id, definition_pattern]
+				)
 			)
 		if not existing.is_empty():
 			continue
@@ -442,11 +450,14 @@ func evaluate_challenge_triggers(
 			0, ActionValue.to_int(definition.metadata.get("repeat_cooldown_periods", 0))
 		)
 		if repeatable and cooldown_periods > 0:
-			var previous_rows: Array[Dictionary] = _database.query(
-				"""SELECT payload_json FROM challenges
+			var previous_rows: Array[Dictionary] = (
+				_database
+				. query(
+					"""SELECT payload_json FROM challenges
 				WHERE campaign_id = ? AND payload_json LIKE ?
 				ORDER BY created_tick DESC, id DESC LIMIT 1;""",
-				[campaign_id, definition_pattern]
+					[campaign_id, definition_pattern]
+				)
 			)
 			if not previous_rows.is_empty():
 				var previous_payload: Variant = JSON.parse_string(
@@ -462,8 +473,8 @@ func evaluate_challenge_triggers(
 					if previous_period >= 0 and current_period - previous_period < cooldown_periods:
 						continue
 		var challenge_id: String = _stable_id(
-				"challenge", [campaign_id, str(definition.id), source_work_record_id]
-			)
+			"challenge", [campaign_id, str(definition.id), source_work_record_id]
+		)
 		var payload: Dictionary = {
 			"definition_id": str(definition.id),
 			"era_id": str(era_id),
@@ -474,25 +485,30 @@ func evaluate_challenge_triggers(
 			encounter["challenge_definition_id"] = str(definition.id)
 			payload["encounter"] = encounter.duplicate(true)
 			payload["grudge_id"] = str(encounter.get("grudge_id", ""))
-		var inserted: bool = _database.execute(
-			"""INSERT INTO challenges(
+		var inserted: bool = (
+			_database
+			. execute(
+				"""INSERT INTO challenges(
 			id, campaign_id, actor_id, source_work_record_id, status, created_tick,
 			institution_id, conditions_json, payload_json
 		) VALUES (?, ?, ?, ?, 'open', ?, ?, '[]', ?);""",
-			[
-				challenge_id,
-				campaign_id,
-				actor_id,
-				source_work_record_id,
-				_as_int(context.get("clock_tick", 0)),
-				institution_id if not institution_id.is_empty() else null,
-				JSON.stringify(payload),
-			]
+				[
+					challenge_id,
+					campaign_id,
+					actor_id,
+					source_work_record_id,
+					_as_int(context.get("clock_tick", 0)),
+					institution_id if not institution_id.is_empty() else null,
+					JSON.stringify(payload),
+				]
+			)
 		)
 		if inserted:
 			if not encounter.is_empty():
 				var grudge_id: String = str(encounter.get("grudge_id", ""))
-				if not _grudge_ledger.link_grudge_to_challenge(campaign_id, grudge_id, challenge_id):
+				if not _grudge_ledger.link_grudge_to_challenge(
+					campaign_id, grudge_id, challenge_id
+				):
 					_database.execute(
 						"DELETE FROM challenges WHERE campaign_id = ? AND id = ?;",
 						[campaign_id, challenge_id]
@@ -694,12 +710,7 @@ func _stable_id(prefix: String, parts: Array) -> String:
 
 
 func _ready() -> bool:
-	return (
-		_database != null
-		and _database.is_open()
-		and _catalog != null
-		and _grudge_engine != null
-	)
+	return _database != null and _database.is_open() and _catalog != null and _grudge_engine != null
 
 
 func _as_int(value: Variant) -> int:
