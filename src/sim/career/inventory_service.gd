@@ -409,13 +409,13 @@ func _container_from(saved_value: Variant, container_id: StringName) -> IKContai
 			continue
 		restored_slots[index] = stack
 		restore_transaction.add(container, item_id, amount, false, stack.data)
-	var restore_result: IKResult = (
-		restore_transaction.rearrange(container, restored_slots).commit()
-	)
+	var restore_result: IKResult = restore_transaction.rearrange(container, restored_slots).commit()
 	if not restore_result.ok:
 		push_warning(
-			"Inventory %s could not restore saved slots: %s"
-			% [container_id, restore_result.message]
+			(
+				"Inventory %s could not restore saved slots: %s"
+				% [container_id, restore_result.message]
+			)
 		)
 	return container
 
