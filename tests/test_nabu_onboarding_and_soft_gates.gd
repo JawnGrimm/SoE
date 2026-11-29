@@ -113,7 +113,7 @@ func test_missing_witness_uses_tabatu_and_nabu_remains_mentor() -> void:
 	var petitioner_seen: bool = false
 	for beat: Dictionary in assignment.beats:
 		for actor_value: Variant in beat.get("actor_ids", []):
-			assert_str(str(actor_value)).is_not_equal("nabu_kudurri_usur")
+			assert_bool(str(actor_value) != "nabu_kudurri_usur").is_true()
 			if str(actor_value) == "tabatu":
 				petitioner_seen = true
 	assert_bool(petitioner_seen).is_true()
@@ -230,7 +230,7 @@ func test_curfew_blocks_routine_travel_and_counterfeit_bypass_is_logged() -> voi
 	var career: Dictionary = resolver._career_engine.get_career(campaign_id, career_id)
 	var career_state: Dictionary = career.get("career_state", {})
 	assert_bool(ActionValue.to_bool(career_state.get("broken_curfew", false))).is_true()
-	assert_int(ActionValue.to_int(career_state.get("nabu_attitude", 0))).is_less(0)
+	assert_int(ActionValue.to_int(career_state.get("nabu_attitude", 0))).is_equal(-1)
 	var records: Array[Dictionary] = database.query(
 		"SELECT payload_json FROM work_records WHERE campaign_id = ? AND document_type = 'gate_watch_notice';",
 		[campaign_id]
