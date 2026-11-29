@@ -1,0 +1,451 @@
+extends GdUnitTestSuite
+
+
+func _load_catalog() -> ContentCatalog:
+	var catalog := ContentCatalog.new()
+	assert_bool(catalog.load_from_group_path("res://content/content_group.tres")).is_true()
+	return catalog
+
+
+func _create_campaign(
+	database: CampaignDB, campaign_id: String, career_path: String = "civil"
+) -> Dictionary:
+	var catalog: ContentCatalog = _load_catalog()
+	var career: CareerDef = catalog.careers[StringName(career_path)]
+	var institution_id: StringName = StringName(
+		str(career.metadata.get("starting_institution_id", "storehouse"))
+	)
+	var institution: InstitutionDef = catalog.institutions[institution_id]
+	var rng := SimRng.new()
+	rng.seed_rng(30030)
+	var clock := SimClock.new()
+	var setup := CampaignSetup.new()
+	assert_bool(setup.configure(database, catalog)).is_true()
+	var options: Dictionary = {
+		"campaign_id": campaign_id,
+		"actor_id": campaign_id + "_actor",
+		"actor_name": "Test Scribe",
+		"lineage_id": campaign_id + "_lineage",
+		"lineage_name": "Household of the Record",
+		"career_id": campaign_id + "_career",
+		"career_def_id": career_path,
+		"institution_id": campaign_id + "_institution",
+		"institution_def_id": str(institution.id),
+		"era_id": "uruk",
+		"origin_id": "city",
+		"backstory_answers": {"household_trade": "grain", "first_lesson": "elder"},
+		"rng_seed": 30030,
+		"created_at": "nabu_test",
+	}
+	assert_bool(setup.initialize_campaign(rng, clock, options)).is_true()
+	var result: Dictionary = options.duplicate(true)
+	result["catalog"] = catalog
+	result["setup"] = setup
+	result["career_def"] = career
+	result["institution_def"] = institution
+	result["rng"] = rng
+	result["clock"] = clock
+	result["database"] = database
+	return result
+
+
+func _create_resolver(context: Dictionary) -> ActionResolver:
+	var resolver := ActionResolver.new()
+	assert_bool(
+		resolver.configure(
+			context["database"], context["catalog"], context["rng"], context["clock"]
+		)
+	).is_true()
+	return resolver
+
+
+func _build_context(context: Dictionary, resolver: ActionResolver) -> Dictionary:
+	var options: Dictionary = context
+	var result: Dictionary = resolver._context_builder.build_context(
+		str(options["campaign_id"]),
+		str(options["career_id"]),
+		&"uruk",
+		str(options["actor_id"]),
+		str(options["institution_id"])
+	)
+	result["clock_period"] = options["database"]._get_campaign_period(
+		str(options["campaign_id"])
+	)
+	return result
+
+
+func _travel_command(context: Dictionary, destination_id: String) -> ActionCommand:
+	var command := ActionCommand.new()
+	command.command_id = "%s-travel-%s" % [str(context["campaign_id"]), destination_id]
+	command.actor_id = str(context["actor_id"])
+	command.action_type = &"travel"
+	command.issued_tick = context["clock"].tick
+	command.payload = {
+		"campaign_id": str(context["campaign_id"]),
+		"career_id": str(context["career_id"]),
+		"era_id": "uruk",
+		"institution_id": str(context["institution_id"]),
+		"destination_location_id": destination_id,
+	}
+	return command
+
+
+func _find_bag_slot(
+	inventory: InventoryService, campaign_id: String, career_id: String, item_id: StringName
+) -> int:
+	var bag_value: Variant = inventory.get_inventory(campaign_id, career_id).get("bag", [])
+	if not bag_value is Array:
+		return -1
+	var bag: Array = bag_value
+	for index: int in bag.size():
+		if not bag[index] is Dictionary:
+			continue
+		if str(bag[index].get("id", "")) == str(item_id):
+			return index
+	return -1
+
+
+func test_missing_witness_uses_tabatu_and_nabu_remains_mentor() -> void:
+	var catalog: ContentCatalog = _load_catalog()
+	var assignment: AssignmentDef = catalog.assignments[&"missing_witness"]
+	assert_str(str(assignment.metadata.get("petitioner_id", ""))).is_equal("tabatu")
+	assert_str(str(assignment.metadata.get("petitioner_name", ""))).is_equal("Tabatu")
+	var petitioner_seen: bool = false
+	for beat: Dictionary in assignment.beats:
+		for actor_value: Variant in beat.get("actor_ids", []):
+			assert_str(str(actor_value)).is_not_equal("nabu_kudurri_usur")
+			if str(actor_value) == "tabatu":
+				petitioner_seen = true
+	assert_bool(petitioner_seen).is_true()
+	var dialogue_text: String = FileAccess.get_file_as_string(
+		"res://content/era_1_uruk/dialogue/missing_petitioner.dialogue"
+	)
+	assert_bool(dialogue_text.contains("Tabatu:")).is_true()
+	assert_bool(dialogue_text.contains("Nabu-kudurri-usur:")).is_false()
+	var nabu: ActorDef = catalog.actors[&"nabu_kudurri_usur"]
+	assert_bool(nabu.role_keys.has(&"mentor")).is_true()
+	assert_str(str(nabu.metadata.get("role", ""))).is_equal("player_mentor")
+
+
+func test_campaign_start_opens_nabu_errand_and_supervisor_lifts_curfew_after_three_periods() -> void:
+	var database := CampaignDB.new()
+	assert_bool(database.open_database(":memory:")).is_true()
+	var context: Dictionary = _create_campaign(database, "nabu-onboarding-sequence")
+	var resolver: ActionResolver = _create_resolver(context)
+	var service: OpenFileService = resolver.get_open_file_service()
+	var campaign_id: String = str(context["campaign_id"])
+	var career_id: String = str(context["career_id"])
+	var career: Dictionary = resolver._career_engine.get_career(campaign_id, career_id)
+	var career_state: Dictionary = career.get("career_state", {})
+	assert_bool(ActionValue.to_bool(career_state.get("gate_curfew_active", false))).is_true()
+	assert_bool(ActionValue.to_bool(career_state.get("nabu_onboarding_completed", false))).is_false()
+	var open_file: Dictionary = service.get_open_file(
+		campaign_id, career_id, &"onboarding_grain_bay"
+	)
+	assert_bool(open_file.is_empty()).is_false()
+	assert_bool(service.is_ready_to_resolve(
+		campaign_id, career_id, &"onboarding_grain_bay", str(open_file.get("file_id", ""))
+	)).is_false()
+	var file_id: String = str(open_file["file_id"])
+	for beat_id: String in ["arrival", "inventory_grain", "mark_drying", "clean_bay"]:
+		var beat_context: Dictionary = _build_context(context, resolver)
+		assert_bool(service.complete_beat(
+			campaign_id, career_id, &"onboarding_grain_bay", beat_id, beat_context, file_id
+		)).is_true()
+	var opened_period: int = ActionValue.to_int(open_file.get("opened_period", 0))
+	var early_context: Dictionary = _build_context(context, resolver)
+	var early_gate: Dictionary = service.can_complete_beat(
+		campaign_id, career_id, &"onboarding_grain_bay",
+		"supervisor_inspection", early_context, file_id
+	)
+	assert_bool(ActionValue.to_bool(early_gate.get("ok", false))).is_false()
+	assert_bool(database._set_campaign_period(campaign_id, opened_period + 3)).is_true()
+	var inspection_context: Dictionary = _build_context(context, resolver)
+	var inspection_gate: Dictionary = service.can_complete_beat(
+		campaign_id, career_id, &"onboarding_grain_bay",
+		"supervisor_inspection", inspection_context, file_id
+	)
+	assert_bool(ActionValue.to_bool(inspection_gate.get("ok", false))).is_true()
+	assert_bool(service.complete_beat(
+		campaign_id, career_id, &"onboarding_grain_bay",
+		"supervisor_inspection", inspection_context, file_id
+	)).is_true()
+	career = resolver._career_engine.get_career(campaign_id, career_id)
+	career_state = career.get("career_state", {})
+	assert_bool(ActionValue.to_bool(career_state.get("gate_curfew_active", true))).is_false()
+	assert_bool(ActionValue.to_bool(career_state.get("nabu_onboarding_completed", false))).is_true()
+	assert_bool(database.close_database()).is_true()
+
+
+func test_curfew_blocks_routine_travel_and_counterfeit_bypass_is_logged() -> void:
+	var database := CampaignDB.new()
+	assert_bool(database.open_database(":memory:")).is_true()
+	var context: Dictionary = _create_campaign(database, "nabu-curfew-bypass")
+	var resolver: ActionResolver = _create_resolver(context)
+	var campaign_id: String = str(context["campaign_id"])
+	var career_id: String = str(context["career_id"])
+	var inventory: InventoryService = resolver.get_inventory_service()
+	assert_bool(inventory.consume_item(
+		campaign_id, career_id, &"silver_shekel", 3, true
+	)).is_true()
+	var blocked: ResolutionResult = resolver.resolve_travel(
+		_travel_command(context, "outer_village")
+	)
+	assert_bool(blocked.accepted).is_false()
+	assert_str(str(blocked.result_code)).is_equal("gate_curfew_active")
+	assert_bool(inventory.add_item(
+		campaign_id, career_id, &"counterfeit_bronze_seal", 1, true
+	)).is_true()
+	var bypassed: ResolutionResult = resolver.resolve_travel(
+		_travel_command(context, "outer_village")
+	)
+	assert_bool(bypassed.accepted).is_true()
+	var career: Dictionary = resolver._career_engine.get_career(campaign_id, career_id)
+	var career_state: Dictionary = career.get("career_state", {})
+	assert_bool(ActionValue.to_bool(career_state.get("broken_curfew", false))).is_true()
+	assert_int(ActionValue.to_int(career_state.get("nabu_attitude", 0))).is_less(0)
+	var records: Array[Dictionary] = database.query(
+		"SELECT payload_json FROM work_records WHERE campaign_id = ? AND document_type = 'gate_watch_notice';",
+		[campaign_id]
+	)
+	assert_int(records.size()).is_equal(1)
+	assert_bool(str(records[0].get("payload_json", "")).contains("broken_curfew")).is_true()
+	assert_bool(database.close_database()).is_true()
+
+
+func test_marshland_authority_uses_footwear_rank_and_armed_watch_ability() -> void:
+	var database := CampaignDB.new()
+	assert_bool(database.open_database(":memory:")).is_true()
+	var context: Dictionary = _create_campaign(database, "nabu-marshland-gear")
+	var resolver: ActionResolver = _create_resolver(context)
+	var campaign_id: String = str(context["campaign_id"])
+	var career_id: String = str(context["career_id"])
+	var gear_context: Dictionary = _build_context(context, resolver)
+	assert_bool(ActionValue.to_bool(gear_context.get("has_equipped_footwear", false))).is_false()
+	assert_bool(ActionValue.to_bool(gear_context.get("marshland_authority", true))).is_false()
+	var inventory: InventoryService = resolver.get_inventory_service()
+	assert_bool(inventory.add_item(
+		campaign_id, career_id, &"reinforced_reed_sandals", 1, true
+	)).is_true()
+	var sandals_slot: int = _find_bag_slot(
+		inventory, campaign_id, career_id, &"reinforced_reed_sandals"
+	)
+	assert_bool(sandals_slot >= 0).is_true()
+	assert_bool(inventory.equip(campaign_id, career_id, sandals_slot)).is_true()
+	gear_context = _build_context(context, resolver)
+	assert_bool(ActionValue.to_bool(gear_context.get("has_equipped_footwear", false))).is_true()
+	assert_bool(ActionValue.to_bool(gear_context.get("marshland_authority", false))).is_true()
+	assert_bool(inventory.unequip(campaign_id, career_id, &"footwear")).is_true()
+	assert_bool(database.execute(
+		"UPDATE careers SET rank_value = 1 WHERE campaign_id = ? AND id = ?;",
+		[campaign_id, career_id]
+	)).is_true()
+	gear_context = _build_context(context, resolver)
+	assert_int(ActionValue.to_int(gear_context.get("rank_value", 0))).is_equal(1)
+	assert_bool(ActionValue.to_bool(gear_context.get("marshland_authority", false))).is_true()
+	assert_bool(database.close_database()).is_true()
+
+	var watch_database := CampaignDB.new()
+	assert_bool(watch_database.open_database(":memory:")).is_true()
+	var watch_context: Dictionary = _create_campaign(
+		watch_database, "nabu-marshland-watch", "martial"
+	)
+	var watch_resolver: ActionResolver = _create_resolver(watch_context)
+	var watch_campaign: String = str(watch_context["campaign_id"])
+	var watch_career: String = str(watch_context["career_id"])
+	var watch_engine: CareerEngine = CareerEngine.new()
+	assert_bool(watch_engine.configure(watch_database, watch_context["catalog"])).is_true()
+	var career: Dictionary = watch_engine.get_career(watch_campaign, watch_career)
+	var state: Dictionary = ActionValue.to_dictionary(career.get("career_state", {})).duplicate(true)
+	var ability_state: Dictionary = ActionValue.to_dictionary(state.get("skill_ability", {})).duplicate(true)
+	var tree_data: Dictionary = ActionValue.to_dictionary(ability_state.get("tree_data", {})).duplicate(true)
+	tree_data["points"] = 4
+	ability_state["tree_data"] = tree_data
+	state["skill_ability"] = ability_state
+	assert_bool(watch_database.execute(
+		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+		[JSON.stringify(state), watch_campaign, watch_career]
+	)).is_true()
+	var skill_service: SkillAbilityService = watch_resolver.get_skill_ability_service()
+	for index: int in 3:
+		assert_bool(skill_service.learn_skill(
+			watch_campaign, watch_career, &"military_records"
+		)).is_true()
+	assert_bool(skill_service.learn_skill(
+		watch_campaign, watch_career, &"military_testimony"
+	)).is_true()
+	assert_bool(skill_service.arm_ability(
+		watch_campaign, watch_career, &"ability_military_witness",
+		str(watch_context["institution_id"])
+	)).is_true()
+	var watch_flags: Dictionary = _build_context(watch_context, watch_resolver)
+	assert_bool(ActionValue.to_bool(watch_flags.get("watch_backing", false))).is_true()
+	assert_bool(ActionValue.to_bool(watch_flags.get("marshland_authority", false))).is_true()
+	assert_bool(watch_database.close_database()).is_true()
+
+
+func test_grudge_templates_persist_beneficiary_and_victim_actor_ids() -> void:
+	var database := CampaignDB.new()
+	assert_bool(database.open_database(":memory:")).is_true()
+	var context: Dictionary = _create_campaign(database, "nabu-grudge-provenance")
+	var catalog: ContentCatalog = context["catalog"]
+	for assignment_id: StringName in [
+		&"boundary_stone", &"requisition_shortfall", &"missing_witness",
+		&"apprentice_indenture", &"dowry_register", &"muster",
+	]:
+		var assignment: AssignmentDef = catalog.assignments[assignment_id]
+		var beneficiary_id: StringName = StringName(
+			str(assignment.metadata.get("beneficiary_actor_id", ""))
+		)
+		var victim_id: StringName = StringName(
+			str(assignment.metadata.get("victim_actor_id", ""))
+		)
+		assert_bool(catalog.actors.has(beneficiary_id)).is_true()
+		assert_bool(catalog.actors.has(victim_id)).is_true()
+	var career_engine := CareerEngine.new()
+	assert_bool(career_engine.configure(database, catalog)).is_true()
+	var campaign_id: String = str(context["campaign_id"])
+	var record_id: String = campaign_id + "-grudge-work"
+	assert_bool(career_engine.append_work_record({
+		"campaign_id": campaign_id,
+		"actor_id": str(context["actor_id"]),
+		"institution_id": str(context["institution_id"]),
+		"document_type": "boundary_deed",
+		"subject": "A disputed boundary",
+		"outcome": "entered",
+		"consequence": "One household was denied its claim.",
+		"created_tick": 1,
+		"source_work_record_id": "",
+		"is_forged": false,
+		"action_type": "stamp",
+		"payload": {"beneficiary_actor_id": "amar_sin", "victim_actor_id": "ninkalla_date_grower"},
+		"consequences": {"record_tags": ["unfair_allocation"]},
+		"record_id": record_id,
+		"era_id": "uruk",
+		"petitioner_id": "amar_sin",
+		"created_period": 0,
+	})).is_true()
+	var ledger := GrudgeLedgerRepository.new()
+	assert_bool(ledger.configure(database)).is_true()
+	assert_bool(ledger.register_grudge({
+		"id": campaign_id + "-grudge",
+		"campaign_id": campaign_id,
+		"work_record_id": record_id,
+		"petitioner_id": "amar_sin",
+		"beneficiary_actor_id": "amar_sin",
+		"victim_actor_id": "ninkalla_date_grower",
+		"institution_id": str(context["institution_id"]),
+		"event_kind": "unfair_allocation",
+		"grudge_weight": 2,
+		"created_period": 0,
+	})).is_true()
+	var grudges: Array[Dictionary] = ledger.get_unresolved_grudges(campaign_id)
+	assert_int(grudges.size()).is_equal(1)
+	assert_str(str(grudges[0].get("beneficiary_actor_id", ""))).is_equal("amar_sin")
+	assert_str(str(grudges[0].get("victim_actor_id", ""))).is_equal("ninkalla_date_grower")
+	assert_bool(database.close_database()).is_true()
+
+
+func test_nabu_milestones_are_one_shot_and_survive_save_reload() -> void:
+	var manager := SaveManager.new()
+	var database: CampaignDB = manager.prepare_new_campaign()
+	assert_object(database).is_not_null()
+	if database == null:
+		return
+	var catalog: ContentCatalog = _load_catalog()
+	var setup := CampaignSetup.new()
+	assert_bool(setup.configure(database, catalog)).is_true()
+	var career: CareerDef = catalog.careers[&"civil"]
+	var institution: InstitutionDef = catalog.institutions[StringName(
+		str(career.metadata.get("starting_institution_id", "storehouse"))
+	)]
+	var rng := SimRng.new()
+	rng.seed_rng(30031)
+	var clock := SimClock.new()
+	var campaign_id := "nabu-milestone-save"
+	var career_id := "nabu-milestone-career"
+	var actor_id := "nabu-milestone-actor"
+	var options: Dictionary = {
+		"campaign_id": campaign_id,
+		"actor_id": actor_id,
+		"actor_name": "Test Scribe",
+		"lineage_id": "nabu-milestone-lineage",
+		"lineage_name": "Household of the Record",
+		"career_id": career_id,
+		"career_def_id": "civil",
+		"institution_id": "nabu-milestone-institution",
+		"institution_def_id": str(institution.id),
+		"era_id": "uruk",
+		"origin_id": "city",
+		"backstory_answers": {"household_trade": "grain", "first_lesson": "elder"},
+		"rng_seed": 30031,
+		"created_at": "nabu_milestone_save",
+	}
+	assert_bool(setup.initialize_campaign(rng, clock, options)).is_true()
+	var resolver := ActionResolver.new()
+	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
+	assert_bool(resolver._queue_nabu_milestone(
+		campaign_id, career_id, "first_rank_promotion"
+	)).is_true()
+	assert_bool(resolver._queue_nabu_milestone(
+		campaign_id, career_id, "first_rank_promotion"
+	)).is_true()
+	var career_engine := CareerEngine.new()
+	assert_bool(career_engine.configure(database, catalog)).is_true()
+	var current: Dictionary = career_engine.get_career(campaign_id, career_id)
+	var career_state: Dictionary = current.get("career_state", {})
+	var pending_value: Variant = career_state.get("pending_nabu_milestones", [])
+	var pending: Array = pending_value if pending_value is Array else []
+	assert_int(pending.size()).is_equal(1)
+	assert_str(str(career_state.get("pending_nabu_milestone", ""))).is_equal(
+		"first_rank_promotion"
+	)
+	career_state["broken_curfew"] = true
+	career_state["nabu_attitude"] = -1
+	career_state["heavy_cooked_books"] = true
+	assert_bool(database.execute(
+		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+		[JSON.stringify(career_state), campaign_id, career_id]
+	)).is_true()
+	assert_bool(manager.finalize_new_campaign(campaign_id)).is_true()
+	assert_bool(manager.close_database()).is_true()
+	database = manager.load_campaign(campaign_id)
+	assert_object(database).is_not_null()
+	if database != null:
+		var restored := CareerEngine.new()
+		assert_bool(restored.configure(database, catalog)).is_true()
+		var restored_career: Dictionary = restored.get_career(campaign_id, career_id)
+		var restored_state: Dictionary = restored_career.get("career_state", {})
+		assert_bool(ActionValue.to_bool(restored_state.get("gate_curfew_active", false))).is_true()
+		assert_bool(ActionValue.to_bool(restored_state.get("broken_curfew", false))).is_true()
+		assert_bool(ActionValue.to_bool(restored_state.get("heavy_cooked_books", false))).is_true()
+		assert_bool(ActionValue.to_bool(
+			ActionValue.to_dictionary(restored_state.get("nabu_milestones", {})).get(
+				"first_rank_promotion", false
+			)
+		)).is_true()
+		assert_str(str(restored_state.get("pending_nabu_milestone", ""))).is_equal(
+			"first_rank_promotion"
+		)
+	assert_bool(manager.close_database()).is_true()
+	assert_bool(manager.delete_save(campaign_id)).is_true()
+
+
+func test_open_file_dialogue_teardown_leaves_no_orphan_nodes() -> void:
+	var catalog: ContentCatalog = _load_catalog()
+	var database := CampaignDB.new()
+	assert_bool(database.open_database(":memory:")).is_true()
+	var context: Dictionary = _create_campaign(database, "nabu-dialogue-teardown")
+	var desk_scene: PackedScene = load("res://src/ui/desk/storehouse_desk.tscn") as PackedScene
+	assert_object(desk_scene).is_not_null()
+	var desk := desk_scene.instantiate() as StorehouseDeskPresenter
+	add_child(desk)
+	await get_tree().process_frame
+	assert_bool(desk.configure(context)).is_true()
+	assert_bool(is_instance_valid(desk._open_file_dialogue_balloon)).is_true()
+	desk._close_open_file_dialogue()
+	desk.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_bool(database.close_database()).is_true()
+	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
