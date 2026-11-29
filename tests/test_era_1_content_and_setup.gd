@@ -144,11 +144,7 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 	var career_engine: CareerEngine = CareerEngine.new()
 	assert_bool(career_engine.configure(database, catalog)).is_true()
 	_append_history_records(
-		career_engine,
-		"uruk-content-campaign",
-		"uruk-content-scribe",
-		"uruk-content-storehouse",
-		7
+		career_engine, "uruk-content-campaign", "uruk-content-scribe", "uruk-content-storehouse", 7
 	)
 	for period_index: int in range(6):
 		var early_period: ActionCommand = ActionCommand.new()

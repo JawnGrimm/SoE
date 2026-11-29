@@ -164,8 +164,10 @@ func test_completed_non_repeatable_challenge_does_not_retrigger() -> void:
 	var next_result: ResolutionResult = resolver.resolve_assignment(next_assignment)
 	if not next_result.accepted:
 		push_error(
-			"Second assignment failed: %s — %s"
-			% [str(next_result.result_code), next_result.message]
+			(
+				"Second assignment failed: %s — %s"
+				% [str(next_result.result_code), next_result.message]
+			)
 		)
 	assert_bool(next_result.accepted).is_true()
 	var final_rows: Array[Dictionary] = database.query(

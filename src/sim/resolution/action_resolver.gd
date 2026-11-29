@@ -820,11 +820,14 @@ func advance_period(command: ActionCommand) -> ResolutionResult:
 		var context: Dictionary = _context_builder.build_context(
 			campaign_id, career_id, era_id, command.actor_id, institution_id
 		)
-		var completed_challenge_rows: Array[Dictionary] = _database.query(
-			"""SELECT id FROM challenges
-			WHERE campaign_id = ? AND status = 'completed'
-			ORDER BY created_tick DESC, id DESC LIMIT 1;""",
-			[campaign_id]
+		var completed_challenge_rows: Array[Dictionary] = (
+			_database
+			. query(
+				"""SELECT id FROM challenges
+				WHERE campaign_id = ? AND status = 'completed'
+				ORDER BY created_tick DESC, id DESC LIMIT 1;""",
+				[campaign_id]
+			)
 		)
 		var source_challenge_id: String = (
 			str(completed_challenge_rows[0].get("id", ""))
