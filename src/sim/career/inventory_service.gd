@@ -184,9 +184,7 @@ func unequip(campaign_id: String, career_id: String, slot_type: StringName) -> b
 	if destination.is_empty():
 		return false
 	var transaction: IKTransaction = IKTransaction.new()
-	transaction.move(
-		equipped, target_slot, bag, ActionValue.to_int(destination.get("slot", -1))
-	)
+	transaction.move(equipped, target_slot, bag, ActionValue.to_int(destination.get("slot", -1)))
 	var result: IKResult = transaction.commit()
 	if not result.ok:
 		return false
