@@ -248,7 +248,7 @@ func _spawn_descendant_career_in_transaction(
 	)
 	lineage_payload["generation_index"] = generation_index + 1
 	lineage_payload["last_predecessor_generation_index"] = generation_index
-	lineage_payload["last_predecessor_actor_id" = parent_actor_id
+	lineage_payload["last_predecessor_actor_id"] = parent_actor_id
 	lineage_payload["last_career_end_summary"] = end_summary
 	if not _database.execute(
 		"UPDATE lineages SET lineage_payload_json = ? WHERE campaign_id = ? AND id = ?;",
