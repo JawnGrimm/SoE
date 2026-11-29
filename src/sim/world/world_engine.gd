@@ -270,16 +270,29 @@ func _spawn_descendant_career_in_transaction(
 	var descendant_era: EraDef = null
 	if career_definition != null and not career_definition.available_era_ids.is_empty():
 		descendant_era = _catalog.eras.get(career_definition.available_era_ids[0])
-	var starter_items: Variant = (
+	var starter_items_value: Variant = (
 		descendant_era.metadata.get("starting_items", []) if descendant_era != null else []
 	)
+	var descendant_starter_items: Array[Dictionary] = []
+	if starter_items_value is Array:
+		for starter_entry_value: Variant in starter_items_value:
+			if not starter_entry_value is Dictionary:
+				return false
+			var starter_entry: Dictionary = starter_entry_value
+			var starter_item_id: StringName = StringName(str(starter_entry.get("id", "")))
+			var starter_item: ItemDef = _catalog.items.get(starter_item_id)
+			if starter_item == null:
+				return false
+			if ActionValue.to_bool(starter_item.metadata.get("heirloom", false)):
+				continue
+			descendant_starter_items.append(starter_entry.duplicate(true))
 	if not (
 		location_inherited
 		and career_engine.configure(_database, _catalog)
 		and career_engine.create_career(campaign_id, career_id, descendant_id, career_path)
 		and inventory_service.configure(_database, _catalog)
 		and inventory_service.inherit_clean_starter(
-			campaign_id, career_id, career_definition, true, starter_items
+			campaign_id, career_id, career_definition, true, descendant_starter_items
 		)
 	):
 		return false
