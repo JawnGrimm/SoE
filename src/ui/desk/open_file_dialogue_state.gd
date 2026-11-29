@@ -43,6 +43,17 @@ func complete_current_beat() -> bool:
 	return _completion_result
 
 
+func resolve_marshland_choice(choice_id: String) -> bool:
+	if _completion_attempted:
+		return _completion_result
+	_completion_attempted = true
+	if not _completion_callback.is_valid():
+		return false
+	var callback_result: Variant = _completion_callback.call(choice_id)
+	_completion_result = ActionValue.to_bool(callback_result)
+	return _completion_result
+
+
 func _is_readable_context_key(key: String) -> bool:
 	return (
 		key == "well_fed"
