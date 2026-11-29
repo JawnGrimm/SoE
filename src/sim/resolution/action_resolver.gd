@@ -850,15 +850,13 @@ func _unlock_gate_route(
 ) -> void:
 	runtime.unlock_edge("city_garrison", "outer_village")
 	runtime.unlock_edge("outer_village", "city_garrison")
-	if not overrides.is_empty():
-		overrides["city_garrison|outer_village"] = false
-		overrides["outer_village|city_garrison"] = false
+	overrides["city_garrison|outer_village"] = false
+	overrides["outer_village|city_garrison"] = false
 	if destination_id == "marsh_reed_post":
 		runtime.unlock_edge("outer_village", "marsh_reed_post")
 		runtime.unlock_edge("marsh_reed_post", "outer_village")
-		if not overrides.is_empty():
-			overrides["outer_village|marsh_reed_post"] = false
-			overrides["marsh_reed_post|outer_village"] = false
+		overrides["outer_village|marsh_reed_post"] = false
+		overrides["marsh_reed_post|outer_village"] = false
 
 
 # gdlint: disable=max-returns

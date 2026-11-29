@@ -512,13 +512,15 @@ func _route_overrides_with_inventory(campaign_id: String) -> Dictionary:
 
 
 func _build_travel_preview_callable() -> Callable:
-	return Callable(_resolver, "preview_travel").bind(
-		str(_context["campaign_id"]),
-		str(_context["career_id"]),
-		str(_context["actor_id"]),
-		_era.id,
-		str(_context["institution_id"])
-	)
+	var campaign_id: String = str(_context["campaign_id"])
+	var career_id: String = str(_context["career_id"])
+	var actor_id: String = str(_context["actor_id"])
+	var era_id: StringName = _era.id
+	var institution_id: String = str(_context["institution_id"])
+	return func(destination_id: String, bribe_gate_watch: bool) -> Dictionary:
+		return _resolver.preview_travel(
+			campaign_id, career_id, actor_id, era_id, institution_id, destination_id, bribe_gate_watch
+		)
 
 
 func _on_map_toggle_pressed() -> void:

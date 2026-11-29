@@ -347,9 +347,13 @@ func test_travel_map_preview_requires_explicit_two_shekel_bribe() -> void:
 	assert_object(travel_map).is_not_null()
 	add_child(travel_map)
 	await get_tree().process_frame
-	var preview_callable: Callable = Callable(resolver, "preview_travel").bind(
-		campaign_id, career_id, str(context["actor_id"]), &"uruk", str(context["institution_id"])
-	)
+	var actor_id: String = str(context["actor_id"])
+	var era_id: StringName = &"uruk"
+	var institution_id: String = str(context["institution_id"])
+	var preview_callable: Callable = func(destination_id: String, bribe_gate_watch: bool) -> Dictionary:
+		return resolver.preview_travel(
+			campaign_id, career_id, actor_id, era_id, institution_id, destination_id, bribe_gate_watch
+		)
 	assert_bool(
 		travel_map.configure(context["era_def"], "city_garrison", {}, {}, preview_callable)
 	).is_true()
