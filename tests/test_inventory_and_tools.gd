@@ -116,6 +116,70 @@ func test_inventory_state_survives_save_manager_close_and_reload() -> void:
 	assert_bool(manager.delete_save(campaign_id)).is_true()
 
 
+func test_forged_gate_pass_unlocks_city_gate_travel() -> void:
+	var catalog: ContentCatalog = _load_catalog()
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database()).is_true()
+	var setup: Dictionary = _create_inventory_campaign(database, catalog, "inventory-gate-test")
+	var campaign_id: String = "inventory-gate-test"
+	var career_id: String = "career-inventory-gate-test"
+	var actor_id: String = "actor-inventory-gate-test"
+	assert_bool(database._set_current_location(campaign_id, actor_id, "city_garrison")).is_true()
+	var resolver: ActionResolver = ActionResolver.new()
+	var rng: SimRng = SimRng.new()
+	var clock: SimClock = SimClock.new()
+	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
+	var command: ActionCommand = ActionCommand.new()
+	command.command_id = "inventory-gate-travel"
+	command.actor_id = actor_id
+	command.action_type = &"travel"
+	command.issued_tick = clock.tick
+	command.payload = {
+		"campaign_id": campaign_id,
+		"career_id": career_id,
+		"era_id": "uruk",
+		"institution_id": "institution-inventory-gate-test",
+		"destination_location_id": "outer_village",
+	}
+	var blocked: ResolutionResult = resolver.resolve_travel(command)
+	assert_bool(blocked.accepted).is_false()
+	assert_str(str(blocked.result_code)).is_equal("route_locked_or_unreachable")
+	assert_bool(
+		(setup["service"] as InventoryService).add_item(
+			campaign_id, career_id, &"forged_gate_pass", 1
+		)
+	).is_true()
+	command.command_id = "inventory-gate-travel-with-pass"
+	command.issued_tick = clock.tick
+	var permitted: ResolutionResult = resolver.resolve_travel(command)
+	assert_bool(permitted.accepted).is_true()
+	assert_str(database._get_current_location(campaign_id, actor_id)).is_equal("outer_village")
+	assert_bool(database.close_database()).is_true()
+
+
+func test_counterfeit_seal_reduces_forgery_exposure_modifier() -> void:
+	var catalog: ContentCatalog = _load_catalog()
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database()).is_true()
+	var setup: Dictionary = _create_inventory_campaign(database, catalog, "inventory-counterfeit-test")
+	var service: InventoryService = setup["service"]
+	var campaign_id: String = "inventory-counterfeit-test"
+	var career_id: String = "career-inventory-counterfeit-test"
+	assert_bool(service.unequip(campaign_id, career_id, &"seal")).is_true()
+	assert_bool(service.add_item(campaign_id, career_id, &"counterfeit_bronze_seal", 1)).is_true()
+	var inventory: Dictionary = service.get_inventory(campaign_id, career_id)
+	var bag: Array = inventory["bag"]
+	var counterfeit_slot: int = -1
+	for index: int in bag.size():
+		if str(bag[index].get("id", "")) == "counterfeit_bronze_seal":
+			counterfeit_slot = index
+	assert_int(counterfeit_slot).is_greater_equal(0)
+	assert_bool(service.equip(campaign_id, career_id, counterfeit_slot)).is_true()
+	var modifiers: Dictionary = service.get_passive_modifiers(campaign_id, career_id)
+	assert_float(float(modifiers.get("forgery_risk_delta", 0.0))).is_equal(-0.18)
+	assert_bool(database.close_database()).is_true()
+
+
 func test_inventory_panel_teardown_leaves_no_orphan_nodes() -> void:
 	var catalog: ContentCatalog = _load_catalog()
 	var database: CampaignDB = CampaignDB.new()
