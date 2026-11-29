@@ -60,6 +60,9 @@ layout_mode = 2
 text = "Close period"
 tooltip_text = "Advance one simulation period and update ongoing epics."
 
+[node name="TurnDivider" type="VSeparator" parent="Scroll/Margin/Page/Header"]
+layout_mode = 2
+
 [node name="DrawerGroup" type="HBoxContainer" parent="Scroll/Margin/Page/Header"]
 layout_mode = 2
 theme_override_constants/separation = 4
@@ -83,6 +86,9 @@ text = "Show Satchel / Tools"
 unique_name_in_owner = true
 layout_mode = 2
 text = "Show Bazaar"
+
+[node name="DrawerDivider" type="VSeparator" parent="Scroll/Margin/Page/Header"]
+layout_mode = 2
 
 [node name="SystemGroup" type="HBoxContainer" parent="Scroll/Margin/Page/Header"]
 layout_mode = 2
@@ -186,7 +192,7 @@ text = "Challenge review"
 [node name="ChallengeSlot" type="Panel" parent="Scroll/Margin/Page/Columns/ChallengeColumn"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 440)
+custom_minimum_size = Vector2(0, 156)
 size_flags_horizontal = 3
 script = ExtResource("3")
 accepted_kind = &"challenge"
