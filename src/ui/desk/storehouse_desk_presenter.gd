@@ -2092,7 +2092,7 @@ func _maybe_start_marshland_encounter() -> void:
 	)
 
 
-func _resolve_marshland_encounter() -> bool:
+func _resolve_marshland_encounter(choice_id: String) -> bool:
 	var campaign_id: String = str(_context["campaign_id"])
 	var career_id: String = str(_context["career_id"])
 	var actor_id: String = str(_context["actor_id"])
@@ -2107,48 +2107,59 @@ func _resolve_marshland_encounter() -> bool:
 		or ActionValue.to_int(context.get("skill_logistics", 0)) >= 3
 		or ActionValue.to_bool(context.get("watch_backing", false))
 	)
+	if choice_id == "authority" and not authority:
+		return false
+	if choice_id == "pay_toll" and (
+		authority or ActionValue.to_int(context.get("item_count_silver_shekel", 0)) < 1
+	):
+		return false
+	if choice_id == "surrender_ration" and (
+		authority or ActionValue.to_int(context.get("item_count_barley_rations", 0)) < 1
+	):
+		return false
+	if choice_id not in ["authority", "pay_toll", "surrender_ration", "retreat"]:
+		return false
 	if not _database.begin_transaction():
 		return false
-	var outcome: String = "held the crossing without paying"
+	var outcome: String = "held the crossing by authority"
 	var action_type: String = "authority"
-	var consequence: String = "Iddin-Sin and his brothers accepted the scribe's standing and did not collect a toll."
+	var consequence: String = "Iddin-Sin and his brothers accepted the scribe's standing and cleared the crossing."
 	var record_tags: Array[String] = ["marshland_authority_shown"]
 	var beneficiary_id: String = ""
 	var victim_id: String = ""
 	var retreat: bool = false
 	var inventory: InventoryService = _resolver.get_inventory_service()
-	if not authority:
-		if ActionValue.to_int(context.get("item_count_silver_shekel", 0)) > 0:
-			if not inventory.consume_item(
-				campaign_id, career_id, &"silver_shekel", 1, true
-			):
-				_database.rollback_transaction()
-				return false
-			outcome = "paid a marshland toll"
-			action_type = "pay_toll"
-			consequence = "The barefoot junior clerk surrendered a silver shekel to cross the marsh path."
-			record_tags = ["marshland_toll_paid", "underworld_heat"]
-			beneficiary_id = "iddin_sin"
-			victim_id = actor_id
-		elif ActionValue.to_int(context.get("item_count_barley_rations", 0)) > 0:
-			if not inventory.consume_item(
-				campaign_id, career_id, &"barley_rations", 1, true
-			):
-				_database.rollback_transaction()
-				return false
-			outcome = "surrendered a ration"
-			action_type = "surrender_ration"
-			consequence = "The scribe surrendered a ration rather than risk a fight on the muddy path."
-			record_tags = ["marshland_toll_paid", "rations_lost", "underworld_heat"]
-			beneficiary_id = "iddin_sin"
-			victim_id = actor_id
-		else:
-			outcome = "retreated to the city gate"
-			action_type = "retreat"
-			consequence = "Without coin or ration, the barefoot junior clerk retreated rather than face the brothers."
-			record_tags = ["marshland_retreat", "underworld_heat"]
-			victim_id = actor_id
-			retreat = true
+	if choice_id == "pay_toll":
+		if not inventory.consume_item(
+			campaign_id, career_id, &"silver_shekel", 1, true
+		):
+			_database.rollback_transaction()
+			return false
+		outcome = "paid a marshland toll"
+		action_type = "pay_toll"
+		consequence = "The barefoot junior clerk surrendered a silver shekel to cross the marsh path."
+		record_tags = ["marshland_toll_paid", "underworld_heat"]
+		beneficiary_id = "iddin_sin"
+		victim_id = actor_id
+	elif choice_id == "surrender_ration":
+		if not inventory.consume_item(
+			campaign_id, career_id, &"barley_rations", 1, true
+		):
+			_database.rollback_transaction()
+			return false
+		outcome = "surrendered a ration"
+		action_type = "surrender_ration"
+		consequence = "The scribe surrendered a ration rather than risk a fight on the muddy path."
+		record_tags = ["marshland_toll_paid", "rations_lost", "underworld_heat"]
+		beneficiary_id = "iddin_sin"
+		victim_id = actor_id
+	elif choice_id == "retreat":
+		outcome = "retreated to the city gate"
+		action_type = "retreat"
+		consequence = "The scribe left the marsh crossing without paying or trying to intimidate the brothers."
+		record_tags = ["marshland_retreat"]
+		victim_id = actor_id
+		retreat = true
 	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
 	if career.is_empty():
 		_database.rollback_transaction()
@@ -2158,7 +2169,9 @@ func _resolve_marshland_encounter() -> bool:
 	).duplicate(true)
 	career_state["last_marshland_encounter_period"] = period
 	career_state["marshland_encounter_resolved"] = true
-	career_state["marshland_humiliated"] = not authority
+	career_state["marshland_humiliated"] = (
+		not authority and choice_id in ["pay_toll", "surrender_ration", "retreat"]
+	)
 	if not _database.execute(
 		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
 		[JSON.stringify(career_state), campaign_id, career_id]
@@ -2205,7 +2218,6 @@ func _resolve_marshland_encounter() -> bool:
 		)
 	_refresh_all()
 	return true
-
 
 func _on_open_file_dialogue_finished(balloon: SoeDialogueBalloon) -> void:
 	if _open_file_dialogue_balloon != balloon:
