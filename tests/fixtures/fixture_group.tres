@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1")
 base_folder = "res://tests/fixtures"
-paths = Array[String](["res://tests/fixtures/era.tres", "res://tests/fixtures/career.tres", "res://tests/fixtures/institution.tres", "res://tests/fixtures/assignment.tres", "res://tests/fixtures/challenge.tres", "res://tests/fixtures/epic.tres"])
 excludes = Array[String](["fixture_group.tres"])
+paths = Array[String](["res://tests/fixtures/assignment.tres", "res://tests/fixtures/career.tres", "res://tests/fixtures/challenge.tres", "res://tests/fixtures/epic.tres", "res://tests/fixtures/era.tres", "res://tests/fixtures/institution.tres"])
