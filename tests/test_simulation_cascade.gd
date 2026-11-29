@@ -155,9 +155,11 @@ func test_completed_non_repeatable_challenge_does_not_retrigger() -> void:
 		["cascade-campaign"]
 	)
 	assert_int(completed_rows.size()).is_equal(1)
+	var period_result: ResolutionResult = resolver.advance_period(_period_command(2))
+	assert_bool(period_result.accepted).is_true()
 	var next_assignment: ActionCommand = _assignment_command()
 	next_assignment.command_id = "cascade-work-record-second"
-	next_assignment.issued_tick = 2
+	next_assignment.issued_tick = 3
 	next_assignment.payload["subject"] = "Second grain tally"
 	var next_result: ResolutionResult = resolver.resolve_assignment(next_assignment)
 	assert_bool(next_result.accepted).is_true()
