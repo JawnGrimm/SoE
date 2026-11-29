@@ -79,8 +79,10 @@ func test_real_era_1_content_group_loads_and_validates_completely() -> void:
 			origin.get("modifiers", {})
 		)
 		for origin_item_value: Variant in origin_modifiers.get("starting_item_add", []):
-			if origin_item_value is Dictionary:
-				origin_and_backstory_item_ids.append(str(origin_item_value.get("id", "")))
+			if not origin_item_value is Dictionary:
+				continue
+			var origin_item: Dictionary = origin_item_value
+			origin_and_backstory_item_ids.append(str(origin_item.get("id", "")))
 	for question_value: Variant in questions:
 		if not question_value is Dictionary:
 			continue
@@ -93,8 +95,10 @@ func test_real_era_1_content_group_loads_and_validates_completely() -> void:
 				option.get("modifiers", {})
 			)
 			for option_item_value: Variant in option_modifiers.get("starting_item_add", []):
-				if option_item_value is Dictionary:
-					origin_and_backstory_item_ids.append(str(option_item_value.get("id", "")))
+				if not option_item_value is Dictionary:
+					continue
+				var option_item: Dictionary = option_item_value
+				origin_and_backstory_item_ids.append(str(option_item.get("id", "")))
 	for thematic_item_id: String in [
 		"barley_rations",
 		"beer_ration",

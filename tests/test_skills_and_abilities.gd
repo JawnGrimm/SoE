@@ -1,5 +1,8 @@
 extends GdUnitTestSuite
 
+const ASSIGNMENT_MODAL_SCENE: PackedScene = preload(
+	"res://src/ui/desk/assignment_dialogue_modal.tscn"
+)
 const SHARED_CIVIC_ASSIGNMENT_IDS: Array[StringName] = [
 	&"apprentice_indenture",
 	&"boundary_stone",
@@ -670,9 +673,7 @@ func test_character_creation_kit_gear_ration_and_skill_check_stack_live() -> voi
 	var trait_labels: Array = profile.get("traits", [])
 	assert_bool(trait_labels.has("Urban Connections +2.0")).is_true()
 	assert_bool(trait_labels.has("Trade Connections +1.0")).is_true()
-	var modal_scene: PackedScene = (
-		load("res://src/ui/desk/assignment_dialogue_modal.tscn") as PackedScene
-	)
+	var modal_scene: PackedScene = ASSIGNMENT_MODAL_SCENE
 	var modal: AssignmentDialogueModal = modal_scene.instantiate() as AssignmentDialogueModal
 	add_child(modal)
 	assert_bool(modal.configure(assignment, after)).is_true()
@@ -717,9 +718,7 @@ func test_assignment_preview_and_dialogue_show_item_payouts_with_xp() -> void:
 	assert_bool(stamp_summary.contains("+2 Fresh Clay Tablets")).is_true()
 	assert_bool(ally_summary.contains("−2 Silver")).is_true()
 	assert_bool(ally_summary.contains("+1 Counterfeit Bronze Seal")).is_true()
-	var modal_scene: PackedScene = (
-		load("res://src/ui/desk/assignment_dialogue_modal.tscn") as PackedScene
-	)
+	var modal_scene: PackedScene = ASSIGNMENT_MODAL_SCENE
 	var modal: AssignmentDialogueModal = modal_scene.instantiate() as AssignmentDialogueModal
 	add_child(modal)
 	assert_bool(modal.configure(quartermaster, preview)).is_true()
@@ -735,8 +734,11 @@ func test_assignment_preview_and_dialogue_show_item_payouts_with_xp() -> void:
 	)
 	var ration_summary: String = ""
 	for action_value: Variant in storehouse_preview.get("actions", []):
-		if action_value is Dictionary and str(action_value.get("id", "")) == "stamp":
-			ration_summary = str(action_value.get("payout_summary", ""))
+		if not action_value is Dictionary:
+			continue
+		var storehouse_action: Dictionary = action_value
+		if str(storehouse_action.get("id", "")) == "stamp":
+			ration_summary = str(storehouse_action.get("payout_summary", ""))
 	assert_bool(ration_summary.contains("+1 Barley Rations")).is_true()
 	modal.queue_free()
 	await get_tree().process_frame
