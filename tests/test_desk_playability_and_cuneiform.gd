@@ -78,7 +78,10 @@ func test_shared_civic_docket_rotates_through_eight_assignments_for_all_careers(
 		assert_bool(assignment.career_ids.is_empty()).is_true()
 		assert_bool(assignment.institution_ids.is_empty()).is_true()
 		assert_int(ActionValue.to_int(assignment.metadata.get("cooldown_periods", -1))).is_equal(2)
-		assert_bool(assignment.precondition_expr in ["res_grain >= 1", "res_silver >= 1"]).is_true()
+		assert_bool(assignment.precondition_expr in ["res_grain >= 1", "res_silver >= 1", "res_grain >= 1 and item_count_barley_rations >= 1"]).is_true()
+		assert_bool(assignment.metadata.has("pay_profile")).is_true()
+		var profile_id: String = str(assignment.metadata.get("pay_profile", ""))
+		assert_bool(profile_id in ["civic_mixed", "merchant_silver"]).is_true()
 		var stamp_value: Variant = assignment.action_outcomes.get("stamp", {})
 		assert_bool(stamp_value is Dictionary).is_true()
 		if stamp_value is Dictionary:
@@ -87,12 +90,7 @@ func test_shared_civic_docket_rotates_through_eight_assignments_for_all_careers(
 			assert_bool(official_value is Dictionary).is_true()
 			if official_value is Dictionary:
 				var official: Dictionary = official_value
-				var reward_value: Variant = official.get("grant_item", {})
-				assert_bool(reward_value is Dictionary).is_true()
-				if reward_value is Dictionary:
-					var reward: Dictionary = reward_value
-					assert_str(str(reward.get("id", ""))).is_equal("silver_shekel")
-					assert_int(ActionValue.to_int(reward.get("amount", 0))).is_greater(0)
+				assert_bool(official.has("grant_item")).is_false()
 		for action_id: StringName in assignment.action_outcomes:
 			if action_id == &"stamp":
 				continue
@@ -187,7 +185,7 @@ func test_assignment_card_opens_cuneiform_dialogue_and_stamp_grants_shekel() -> 
 	stamp_button.pressed.emit()
 	await get_tree().process_frame
 	var after_count: int = inventory.item_count(campaign_id, career_record_id, &"silver_shekel")
-	assert_int(after_count).is_equal(before_count + 1)
+	assert_int(after_count).is_greater(before_count)
 	assert_bool(desk._assignment_dialogue_modal == null).is_true()
 	desk.queue_free()
 	await get_tree().process_frame
