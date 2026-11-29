@@ -240,10 +240,15 @@ func test_resolved_challenge_is_archived_and_deleted_rows_are_freed() -> void:
 	assert_bool(card.get_parent() != desk._challenge_hand).is_true()
 	assert_bool(card.get_parent() != desk._challenge_slot).is_true()
 	assert_bool(card.undraggable).is_true()
-	assert_bool(database.execute(
-		"""DELETE FROM challenges WHERE campaign_id = ? AND id = ?;""",
-		[str(context["campaign_id"]), challenge_id]
-	)).is_true()
+	(
+		assert_bool(
+			database.execute(
+				"""DELETE FROM challenges WHERE campaign_id = ? AND id = ?;""",
+				[str(context["campaign_id"]), challenge_id]
+			)
+		)
+		. is_true()
+	)
 	desk._refresh_challenges()
 	await get_tree().process_frame
 	assert_bool(desk.get_challenge_card(challenge_id) == null).is_true()
