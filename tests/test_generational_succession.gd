@@ -363,12 +363,18 @@ func test_save_reload_mid_succession_and_after_descendant_activation() -> void:
 	assert_int(database._get_campaign_period(campaign_id)).is_equal(24)
 	var reloaded_inventory: InventoryService = InventoryService.new()
 	assert_bool(reloaded_inventory.configure(database, catalog)).is_true()
-	assert_int(
-		reloaded_inventory.item_count(campaign_id, gen2_career, &"official_storehouse_seal")
-	).is_equal(1)
+	(
+		assert_int(
+			reloaded_inventory.item_count(campaign_id, gen2_career, &"official_storehouse_seal")
+		)
+		. is_equal(1)
+	)
 	var restored_rng: SimRng = SimRng.new()
 	var restored_clock: SimClock = SimClock.new()
-	assert_bool(database.restore_simulation_state(campaign_id, restored_rng, restored_clock)).is_true()
+	(
+		assert_bool(database.restore_simulation_state(campaign_id, restored_rng, restored_clock))
+		. is_true()
+	)
 	assert_int(restored_clock.tick).is_equal(24)
 	assert_bool(manager.close_database()).is_true()
 	assert_bool(manager.delete_save(campaign_id)).is_true()
@@ -422,9 +428,7 @@ func test_retirement_is_authored_and_desk_reentry_refreshes_generation() -> void
 		"institution_def": catalog.institutions[&"storehouse"],
 	}
 	assert_bool(desk.configure(context)).is_true()
-	var retire_button: Button = desk.find_child(
-		"RetireSuccessionButton", true, false
-	) as Button
+	var retire_button: Button = desk.find_child("RetireSuccessionButton", true, false) as Button
 	assert_object(retire_button).is_not_null()
 	assert_bool(retire_button.disabled).is_false()
 	retire_button.pressed.emit()
