@@ -26,8 +26,8 @@ var _skills: TKSkills
 @onready var _status_label: Label = %SkillStatus
 @onready var _skill_points_label: Label = %SkillPointsLabel
 @onready var _reset_tree_button: Button = %ResetTreeButton
-@onready var _sheet_panel: PanelContainer = $Margin/Column/Body/SheetPanel
-@onready var _sheet_heading: Label = $Margin/Column/Body/SheetPanel/SheetMargin/SheetColumn/SheetHeading
+@onready var _sheet_panel: PanelContainer = %SheetPanel
+@onready var _sheet_heading: Label = %SheetHeading
 @onready var _sheet_text: RichTextLabel = %SheetText
 
 
