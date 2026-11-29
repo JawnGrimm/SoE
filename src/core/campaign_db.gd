@@ -82,8 +82,8 @@ func _get_campaign_period(campaign_id: String) -> int:
 	)
 	for row: Dictionary in rows:
 		var parsed: Variant = JSON.parse_string(str(row.get("career_state_json", "{}")))
-		if parsed is Dictionary:
-			period = maxi(period, ActionValue.to_int(parsed.get("docket_period", 0)))
+		var career_state: Dictionary = parsed if parsed is Dictionary else {}
+		period = maxi(period, ActionValue.to_int(career_state.get("docket_period", 0)))
 	_set_campaign_meta(campaign_id, "clock_period", str(period))
 	return period
 
