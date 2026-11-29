@@ -457,6 +457,19 @@ func test_slip_margin_requires_skill_and_equipped_stylus_and_records_effects() -
 				break
 	assert_int(stylus_slot).is_greater_equal(0)
 	assert_bool(inventory.equip(campaign_id, career_id, stylus_slot)).is_true()
+	assert_bool(inventory.is_equipped(campaign_id, career_id, &"reed_stylus_sharpened")).is_true()
+	var equipped_context: Dictionary = resolver._context_builder.build_context(
+		campaign_id, career_id, &"uruk", str(options["actor_id"]), institution_id
+	)
+	assert_int(ActionValue.to_int(equipped_context.get("skill_accounting", 0))).is_greater_equal(3)
+	assert_bool(
+		ActionValue.to_bool(equipped_context.get("item_equipped_reed_stylus_sharpened", false))
+	).is_true()
+	var margin_condition: Dictionary = ConditionEvaluator.new().evaluate_boolean(
+		str(assignment.margin_options[0].get("requires_expr", "")), equipped_context
+	)
+	assert_bool(ActionValue.to_bool(margin_condition.get("ok", false))).is_true()
+	assert_bool(ActionValue.to_bool(margin_condition.get("value", false))).is_true()
 	var available_preview: Dictionary = resolver.preview_assignment_actions(
 		campaign_id, career_id, str(options["actor_id"]), &"uruk", institution_id, assignment.id
 	)
