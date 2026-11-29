@@ -446,9 +446,12 @@ func evaluate_challenge_triggers(
 				var previous_payload: Variant = JSON.parse_string(
 					str(previous_rows[0].get("payload_json", "{}"))
 				)
-				if previous_payload is Dictionary:
+				var previous_payload_data: Dictionary = (
+					previous_payload if previous_payload is Dictionary else {}
+				)
+				if not previous_payload_data.is_empty():
 					var previous_period: int = ActionValue.to_int(
-						previous_payload.get("created_period", -1)
+						previous_payload_data.get("created_period", -1)
 					)
 					if previous_period >= 0 and current_period - previous_period < cooldown_periods:
 						continue
