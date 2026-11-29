@@ -241,6 +241,23 @@ func test_pay_profiles_and_ration_appeal_resolve_end_to_end() -> void:
 	)
 	assert_bool(ActionValue.to_bool(condition.get("ok", false))).is_true()
 	assert_bool(ActionValue.to_bool(condition.get("value", false))).is_true()
+	var career_rows: Array[Dictionary] = database.query(
+		"SELECT career_state_json FROM careers WHERE campaign_id = ? AND id = ?;",
+		[campaign_id, career_id]
+	)
+	var state_value: Variant = JSON.parse_string(str(career_rows[0].get("career_state_json", "{}")))
+	var career_state: Dictionary = state_value if state_value is Dictionary else {}
+	career_state["current_docket"] = ["ration_appeal"]
+	career_state["docket_period"] = database._get_campaign_period(campaign_id)
+	career_state["docket_era_id"] = "uruk"
+	career_state["docket_institution_id"] = institution_id
+	career_state["docket_location_id"] = str(context.get("current_location_id", ""))
+	assert_bool(
+		database.execute(
+			"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+			[JSON.stringify(career_state), campaign_id, career_id]
+		)
+	).is_true()
 	(
 		assert_bool(
 			(
