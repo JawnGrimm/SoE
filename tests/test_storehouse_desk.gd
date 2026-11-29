@@ -459,7 +459,6 @@ func test_work_record_period_uses_campaign_period_not_sim_clock_tick() -> void:
 	var setup: CampaignSetup = setup_data["setup"]
 	var context: Dictionary = _create_campaign_context(catalog, database, setup, &"civil")
 	var campaign_id: String = str(context["campaign_id"])
-	var career_id: String = str(context["career_id"])
 	assert_bool(database._set_campaign_period(campaign_id, 6)).is_true()
 	var engine: CareerEngine = CareerEngine.new()
 	assert_bool(engine.configure(database, catalog)).is_true()
