@@ -298,9 +298,7 @@ func test_challenges_wait_for_sustained_paper_trails_and_pattern_counts() -> voi
 	assert_int(context.get("record_count", 0)).is_equal(24)
 	assert_int(context.get("assignment_count", 0)).is_equal(24)
 	context["source_work_record_id"] = "record-%s-23" % campaign_id
-	var created: Array = world_engine.evaluate_challenge_triggers(
-		campaign_id, &"uruk", context
-	)
+	var created: Array = world_engine.evaluate_challenge_triggers(campaign_id, &"uruk", context)
 	assert_int(created.size()).is_greater_equal(2)
 	var high_audit_found: bool = false
 	var storehouse_found: bool = false
@@ -344,9 +342,7 @@ func test_wharf_challenge_requires_sustained_records_and_repeated_heat() -> void
 	assert_int(context.get("record_count", 0)).is_equal(24)
 	assert_int(context.get("series_tag_underworld_heat", 0)).is_equal(2)
 	context["source_work_record_id"] = "record-%s-23" % campaign_id
-	var created: Array = world_engine.evaluate_challenge_triggers(
-		campaign_id, &"uruk", context
-	)
+	var created: Array = world_engine.evaluate_challenge_triggers(campaign_id, &"uruk", context)
 	assert_bool(not created.is_empty()).is_true()
 	var wharf_found: bool = false
 	for payload_row: Dictionary in database.query(
