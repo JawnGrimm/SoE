@@ -259,6 +259,24 @@ func _spawn_descendant_career_in_transaction(
 		descendant_payload
 	):
 		return false
+	var inherited_location: String = _database._get_current_location(campaign_id, parent_actor_id)
+	var location_inherited: bool = (
+		inherited_location.is_empty()
+		or _database._set_current_location(campaign_id, descendant_id, inherited_location)
+	)
+	var parent_career_rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT id, career_path, rank_value, career_state_json FROM careers
+			WHERE campaign_id = ? AND actor_id = ? ORDER BY rowid DESC LIMIT 1;""",
+			[campaign_id, parent_actor_id]
+		)
+	)
+	if parent_career_rows.is_empty():
+		return false
+	var parent_career_id: String = str(parent_career_rows[0].get("id", ""))
+	if not _record_career_end_summary(campaign_id, parent_actor_id, parent_career_id):
+		return false
 	var lineage_rows: Array[Dictionary] = _database.query(
 		"SELECT lineage_payload_json FROM lineages WHERE campaign_id = ? AND id = ?;",
 		[campaign_id, lineage_id]
@@ -279,24 +297,6 @@ func _spawn_descendant_career_in_transaction(
 		"UPDATE lineages SET lineage_payload_json = ? WHERE campaign_id = ? AND id = ?;",
 		[JSON.stringify(lineage_payload), campaign_id, lineage_id]
 	):
-		return false
-	var inherited_location: String = _database._get_current_location(campaign_id, parent_actor_id)
-	var location_inherited: bool = (
-		inherited_location.is_empty()
-		or _database._set_current_location(campaign_id, descendant_id, inherited_location)
-	)
-	var parent_career_rows: Array[Dictionary] = (
-		_database
-		. query(
-			"""SELECT id, career_path, rank_value, career_state_json FROM careers
-			WHERE campaign_id = ? AND actor_id = ? ORDER BY rowid DESC LIMIT 1;""",
-			[campaign_id, parent_actor_id]
-		)
-	)
-	if parent_career_rows.is_empty():
-		return false
-	var parent_career_id: String = str(parent_career_rows[0].get("id", ""))
-	if not _record_career_end_summary(campaign_id, parent_actor_id, parent_career_id):
 		return false
 	var requested_career_path: String = str(spec.get("career_path", "")).strip_edges()
 	var career_path: StringName = StringName(
