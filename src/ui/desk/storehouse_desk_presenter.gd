@@ -1247,7 +1247,7 @@ func _refresh_hud() -> void:
 	if rank_index >= 0 and rank_index < _career.ranks.size():
 		rank_name = str(_career.ranks[rank_index].get("display_name", rank_name))
 	_career_label.text = (
-		"%s · Gen %s · %s · %s XP · Period %s · Audit Heat %s"
+		"%s · Gen %s · %s · %s · %s XP · Period %s · Audit Heat %s"
 		% [
 			scribe_name,
 			_generation_roman(generation_index),
@@ -1356,6 +1356,8 @@ func _find_button(container: VBoxContainer, button_name: String) -> Button:
 
 func _clear_buttons(container: VBoxContainer) -> void:
 	for child: Node in container.get_children():
+		if not child is Card:
+			continue
 		container.remove_child(child)
 		child.queue_free()
 
