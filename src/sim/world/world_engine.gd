@@ -277,6 +277,24 @@ func _spawn_descendant_career_in_transaction(
 	var parent_career_id: String = str(parent_career_rows[0].get("id", ""))
 	if not _record_career_end_summary(campaign_id, parent_actor_id, parent_career_id):
 		return false
+	# Successors are fresh careers, not continuations of a predecessor's Day-1 onboarding.
+	# Close transient parent files and gates in this transaction; no onboarding state is copied.
+	var parent_career_state_value: Variant = JSON.parse_string(
+		str(parent_career_rows[0].get("career_state_json", "{}"))
+	)
+	var parent_career_state: Dictionary = (
+		parent_career_state_value if parent_career_state_value is Dictionary else {}
+	)
+	parent_career_state["open_files"] = []
+	parent_career_state["current_docket"] = []
+	parent_career_state["gate_curfew_active"] = false
+	parent_career_state["pending_nabu_milestone"] = ""
+	parent_career_state["pending_nabu_milestones"] = []
+	if not _database.execute(
+		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+		[JSON.stringify(parent_career_state), campaign_id, parent_career_id]
+	):
+		return false
 	var lineage_rows: Array[Dictionary] = _database.query(
 		"SELECT lineage_payload_json FROM lineages WHERE campaign_id = ? AND id = ?;",
 		[campaign_id, lineage_id]
