@@ -121,8 +121,10 @@ func _append_honest_record(
 	index: int,
 	period: int
 ) -> bool:
-	return career_engine.append_work_record(
-		{
+	return (
+		career_engine
+		. append_work_record(
+			{
 			"campaign_id": campaign_id,
 			"actor_id": actor_id,
 			"institution_id": institution_id,
@@ -139,7 +141,8 @@ func _append_honest_record(
 			"record_id": "honest-epic-record-%d" % index,
 			"era_id": "uruk",
 			"created_period": period,
-		}
+			}
+		)
 	)
 
 
@@ -158,9 +161,12 @@ func test_pay_profiles_and_ration_appeal_resolve_end_to_end() -> void:
 	var rations_before: int = inventory.item_count(campaign_id, career_id, &"barley_rations")
 	var storehouse: AssignmentDef = catalog.assignments[&"grain_reckoning"]
 	assert_str(PayProfileHelper.compensation_label(era, storehouse)).is_equal("Pay: Rations")
-	assert_bool(
-		PayProfileHelper.apply(era, storehouse, &"stamp", inventory, campaign_id, career_id)
-	).is_true()
+	(
+		assert_bool(
+			PayProfileHelper.apply(era, storehouse, &"stamp", inventory, campaign_id, career_id)
+		)
+		. is_true()
+	)
 	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(
 		silver_before
 	)
@@ -169,9 +175,12 @@ func test_pay_profiles_and_ration_appeal_resolve_end_to_end() -> void:
 	)
 	var merchant: AssignmentDef = catalog.assignments[&"market_stall_charter"]
 	assert_str(PayProfileHelper.compensation_label(era, merchant)).is_equal("Pay: Silver")
-	assert_bool(
-		PayProfileHelper.apply(era, merchant, &"stamp", inventory, campaign_id, career_id)
-	).is_true()
+	(
+		assert_bool(
+			PayProfileHelper.apply(era, merchant, &"stamp", inventory, campaign_id, career_id)
+		)
+		. is_true()
+	)
 	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(
 		silver_before + 2
 	)
@@ -181,17 +190,21 @@ func test_pay_profiles_and_ration_appeal_resolve_end_to_end() -> void:
 	var civic: AssignmentDef = catalog.assignments[&"canal_levy"]
 	assert_str(PayProfileHelper.compensation_label(era, civic)).is_equal("Pay: Mixed")
 	civic.metadata["silver_delta"] = 1
-	assert_bool(
-		PayProfileHelper.apply(era, civic, &"stamp", inventory, campaign_id, career_id)
-	).is_true()
+	(
+		assert_bool(
+			PayProfileHelper.apply(era, civic, &"stamp", inventory, campaign_id, career_id)
+			)
+		. is_true()
+	)
 	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(
 		silver_before + 4
 	)
 	civic.metadata.erase("silver_delta")
 	var world_engine: WorldEngine = setup["world_engine"]
-	assert_bool(
-		world_engine.apply_resource_deltas(campaign_id, institution_id, {"grain": 5})
-	).is_true()
+	(
+		assert_bool(world_engine.apply_resource_deltas(campaign_id, institution_id, {"grain": 5}))
+		. is_true()
+	)
 	assert_bool(inventory.add_item(campaign_id, career_id, &"barley_rations", 1)).is_true()
 	var rng: SimRng = SimRng.new()
 	rng.seed_rng(41)
@@ -200,12 +213,19 @@ func test_pay_profiles_and_ration_appeal_resolve_end_to_end() -> void:
 	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
 	var context_builder: ActionContextBuilder = ActionContextBuilder.new()
 	var career_engine: CareerEngine = setup["career_engine"]
-	assert_bool(
-		context_builder.configure(
-			database, catalog, career_engine, clock, resolver.get_skill_ability_service(),
-			resolver.get_inventory_service()
+	(
+		assert_bool(
+			context_builder.configure(
+				database,
+				catalog,
+				career_engine,
+				clock,
+				resolver.get_skill_ability_service(),
+				resolver.get_inventory_service()
+			)
 		)
-	).is_true()
+		. is_true()
+	)
 	var context: Dictionary = context_builder.build_context(
 		campaign_id, career_id, &"uruk", actor_id, institution_id
 	)
@@ -217,17 +237,18 @@ func test_pay_profiles_and_ration_appeal_resolve_end_to_end() -> void:
 	)
 	assert_bool(ActionValue.to_bool(condition.get("ok", false))).is_true()
 	assert_bool(ActionValue.to_bool(condition.get("value", false))).is_true()
-	assert_bool(
-		resolver.get_assignment_docket(
-			campaign_id, career_id, &"uruk", actor_id, institution_id
-		).has(&"ration_appeal")
-	).is_true()
-	var ration_count_before: int = inventory.item_count(
-		campaign_id, career_id, &"barley_rations"
+	(
+		assert_bool(
+			(
+				resolver
+				. get_assignment_docket(campaign_id, career_id, &"uruk", actor_id, institution_id)
+				. has(&"ration_appeal")
+			)
+		)
+		. is_true()
 	)
-	var silver_count_before: int = inventory.item_count(
-		campaign_id, career_id, &"silver_shekel"
-	)
+	var ration_count_before: int = inventory.item_count(campaign_id, career_id, &"barley_rations")
+	var silver_count_before: int = inventory.item_count(campaign_id, career_id, &"silver_shekel")
 	var command: ActionCommand = ActionCommand.new()
 	command.command_id = "resolve-ration-appeal"
 	command.actor_id = actor_id
@@ -267,11 +288,14 @@ func test_honest_final_rank_scribe_starts_and_advances_storehouse_epic() -> void
 	var career_engine: CareerEngine = setup["career_engine"]
 	assert_bool(career_engine.add_xp(campaign_id, career_id, 1200)).is_true()
 	for index: int in range(24):
-		assert_bool(
-			_append_honest_record(
-				career_engine, campaign_id, actor_id, institution_id, index, 24
+		(
+			assert_bool(
+				_append_honest_record(
+					career_engine, campaign_id, actor_id, institution_id, index, 24
+				)
 			)
-		).is_true()
+			. is_true()
+		)
 	assert_bool(database._set_campaign_period(campaign_id, 24)).is_true()
 	var clock: SimClock = SimClock.new()
 	var builder: ActionContextBuilder = ActionContextBuilder.new()
@@ -288,20 +312,26 @@ func test_honest_final_rank_scribe_starts_and_advances_storehouse_epic() -> void
 	)
 	assert_int(started.size()).is_equal(1)
 	for index: int in range(24, 30):
-		assert_bool(
-			_append_honest_record(
-				career_engine, campaign_id, actor_id, institution_id, index, 32
+		(
+			assert_bool(
+				_append_honest_record(
+					career_engine, campaign_id, actor_id, institution_id, index, 32
+				)
 			)
-		).is_true()
+			. is_true()
+		)
 	assert_bool(database._set_campaign_period(campaign_id, 32)).is_true()
 	context = builder.build_context(campaign_id, career_id, &"uruk", actor_id, institution_id)
 	assert_int(world_engine.advance_epics(campaign_id, context).size()).is_equal(1)
 	for index: int in range(30, 36):
-		assert_bool(
-			_append_honest_record(
-				career_engine, campaign_id, actor_id, institution_id, index, 40
+		(
+			assert_bool(
+				_append_honest_record(
+					career_engine, campaign_id, actor_id, institution_id, index, 40
+				)
 			)
-		).is_true()
+			. is_true()
+		)
 	assert_bool(database._set_campaign_period(campaign_id, 40)).is_true()
 	context = builder.build_context(campaign_id, career_id, &"uruk", actor_id, institution_id)
 	assert_int(world_engine.advance_epics(campaign_id, context).size()).is_equal(1)
