@@ -12,6 +12,6 @@ precondition_expr = "res_grain >= 1"
 action_outcomes = {
 "stamp":{"official":{"xp_delta":14,"outcome":"entered","consequence":"The clerk's seal makes the entry part of the civic record.","skill_deltas":{"literacy":1}},"hidden":{}},
 "ally":{"official":{"xp_delta":11,"outcome":"witnessed","consequence":"A second party stands beside the petition and shares its risk.","skill_deltas":{"negotiation":1},"actor_attribute_deltas":{"patronage":1}},"hidden":{}},
-"silence":{"official":{"xp_delta":5,"outcome":"omitted","consequence":"The petitioner leaves without a public entry.","record_tags":["omission"]},"hidden":{}}
+"silence":{"official":{"xp_delta":8,"outcome":"omitted","consequence":"The petitioner leaves without a public entry.","record_tags":["omission"]},"hidden":{}}
 }
 metadata = {"document_type":"indenture_tablet","theme":"work, care, and the terms of an apprenticeship","cooldown_periods":2,"petitioner_name":"Taram, potter's sister","petitioner_speech":"My younger brother has been promised to a potter for three years. The contract says he will be fed and taught, but it says nothing about the beatings or the days he is sent home without bread. I want the terms witnessed.","tablet_text":"𒂍 𒉡 𒄑𒈪\n𒁹 𒌑𒌌 𒐈\n𒈫 𒊕 𒐉","pay_profile":"civic_mixed"}
