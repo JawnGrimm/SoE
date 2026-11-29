@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="TKSkillTree" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="TKSkillTree" load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://addons/skill_tree_kit/core/skill_tree.gd" id="1"]
 [ext_resource type="Script" path="res://addons/skill_tree_kit/core/skill.gd" id="2"]
@@ -7,8 +7,8 @@
 script = ExtResource("2")
 id = &"temple_literacy"
 title = "Temple Texts"
-description = ""
-position = Vector2i(0, 0)
+description = "Read ritual formulas, offerings lists, foundation records, and inherited temple accounts."
+position = Vector2i(1, 0)
 max_rank = 3
 cost = 1
 requires = {}
@@ -21,8 +21,8 @@ exclusive_group = &""
 script = ExtResource("2")
 id = &"temple_calendar"
 title = "Ritual Calendar"
-description = ""
-position = Vector2i(0, 1)
+description = "Coordinate observances with storehouse deliveries, labor, and seasonal obligations."
+position = Vector2i(1, 1)
 max_rank = 2
 cost = 1
 requires = {&"temple_literacy":2}
@@ -35,7 +35,7 @@ exclusive_group = &""
 script = ExtResource("2")
 id = &"temple_omens"
 title = "Signs and Omens"
-description = ""
+description = "Interpret an uncertain sign and record its implications with appropriate caution."
 position = Vector2i(0, 2)
 max_rank = 1
 cost = 1
@@ -49,19 +49,47 @@ exclusive_group = &"temple_method"
 script = ExtResource("2")
 id = &"temple_counsel"
 title = "Sacred Counsel"
-description = ""
+description = "Apply ritual knowledge when an offering, oath, or temple obligation is disputed."
 position = Vector2i(2, 2)
 max_rank = 1
 cost = 1
 requires = {&"temple_literacy":3}
-effects = {&"skill_persuasion":1.0}
+effects = {&"skill_ritual_knowledge":1.0}
 ability = &"ability_temple_counsel"
 ability_rank = 1
 exclusive_group = &"temple_method"
+
+[sub_resource type="Resource" id="TKSkill_5"]
+script = ExtResource("2")
+id = &"temple_archive"
+title = "Archive Custody"
+description = "Preserve earlier tablets and make the source of a temple ruling easy to verify."
+position = Vector2i(0, 3)
+max_rank = 1
+cost = 1
+requires = {&"temple_omens":1}
+effects = {&"skill_literacy":1.0}
+ability = &""
+ability_rank = 1
+exclusive_group = &""
+
+[sub_resource type="Resource" id="TKSkill_6"]
+script = ExtResource("2")
+id = &"temple_liturgy"
+title = "Liturgy and Obligation"
+description = "Recognize the ritual duties attached to a person, household, or institution."
+position = Vector2i(2, 3)
+max_rank = 1
+cost = 1
+requires = {&"temple_counsel":1}
+effects = {&"skill_ritual_knowledge":1.0,"skill_administration":1.0}
+ability = &""
+ability_rank = 1
+exclusive_group = &""
 
 [resource]
 script = ExtResource("1")
 id = &"tree_religious"
 title = "Religious Scribe"
-skills = Array[TKSkill]([SubResource("TKSkill_1"), SubResource("TKSkill_2"), SubResource("TKSkill_3"), SubResource("TKSkill_4")])
+skills = Array[TKSkill]([SubResource("TKSkill_1"), SubResource("TKSkill_2"), SubResource("TKSkill_3"), SubResource("TKSkill_4"), SubResource("TKSkill_5"), SubResource("TKSkill_6")])
 points_per_row = 2

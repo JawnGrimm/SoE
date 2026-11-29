@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://src/ui/skills/skills_panel.gd" id="1"]
 
 [node name="SkillsPanel" type="PanelContainer"]
-custom_minimum_size = Vector2(0, 480)
+custom_minimum_size = Vector2(0, 500)
 size_flags_horizontal = 3
 script = ExtResource("1")
 
@@ -44,11 +44,57 @@ theme_override_constants/separation = 8
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
-text = "Skills and unlocked abilities will appear here."
+text = "Skills, skill checks, and abilities will appear here."
 
-[node name="TreeHost" type="Control" parent="Margin/Column"]
+[node name="Body" type="HBoxContainer" parent="Margin/Column"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="TreeHost" type="ScrollContainer" parent="Margin/Column/Body"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 390)
 size_flags_horizontal = 3
 size_flags_vertical = 3
+horizontal_scroll_mode = 1
+vertical_scroll_mode = 1
+
+[node name="TreeCanvas" type="Control" parent="Margin/Column/Body/TreeHost"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(900, 620)
+
+[node name="SheetPanel" type="PanelContainer" parent="Margin/Column/Body"]
+layout_mode = 2
+custom_minimum_size = Vector2(330, 0)
+size_flags_vertical = 3
+
+[node name="SheetMargin" type="MarginContainer" parent="Margin/Column/Body/SheetPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
+
+[node name="SheetColumn" type="VBoxContainer" parent="Margin/Column/Body/SheetPanel/SheetMargin"]
+layout_mode = 2
+
+[node name="SheetHeading" type="Label" parent="Margin/Column/Body/SheetPanel/SheetMargin/SheetColumn"]
+layout_mode = 2
+text = "PC SCRIBE SHEET"
+
+[node name="SheetScroll" type="ScrollContainer" parent="Margin/Column/Body/SheetPanel/SheetMargin/SheetColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+vertical_scroll_mode = 1
+
+[node name="SheetText" type="RichTextLabel" parent="Margin/Column/Body/SheetPanel/SheetMargin/SheetColumn/SheetScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(300, 600)
+size_flags_horizontal = 3
+size_flags_vertical = 3
+fit_content = false
+scroll_active = false
+selection_enabled = true
+autowrap_mode = 2

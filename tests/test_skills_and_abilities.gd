@@ -16,7 +16,10 @@ func _create_campaign(
 	database: CampaignDB,
 	campaign_id: String,
 	career_def_id: String = "civil",
-	institution_def_id: String = "storehouse"
+	institution_def_id: String = "storehouse",
+	origin_id: String = "city",
+	household_trade: String = "grain",
+	first_lesson: String = "elder"
 ) -> Dictionary:
 	var catalog: ContentCatalog = ContentCatalog.new()
 	assert_bool(catalog.load_from_group_path("res://content/content_group.tres")).is_true()
@@ -40,8 +43,12 @@ func _create_campaign(
 		"institution_id": campaign_id + "_institution",
 		"institution_def_id": institution_def_id,
 		"era_id": "uruk",
-		"origin_id": "city",
-		"backstory_answers": {"household_trade": "grain", "first_lesson": "elder"},
+		"origin_id": origin_id,
+		"backstory_answers":
+		{
+			"household_trade": household_trade,
+			"first_lesson": first_lesson,
+		},
 		"rng_seed": 81273,
 		"created_at": "skills_test",
 	}
@@ -358,6 +365,25 @@ func test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks() -> void:
 	)
 	assert_int(rows.size()).is_equal(1)
 	var challenge_id: String = str(rows[0]["id"])
+	var blocked_preview: Dictionary = resolver.preview_challenge_options(
+		campaign_id, challenge_id, career_id, actor_id, &"uruk"
+	)
+	var blocked_options: Array = blocked_preview.get("options", [])
+	var logistics_gate_seen: bool = false
+	for blocked_option_value: Variant in blocked_options:
+		if not blocked_option_value is Dictionary:
+			continue
+		var blocked_option: Dictionary = blocked_option_value
+		if str(blocked_option.get("id", "")) == "settle_loss":
+			logistics_gate_seen = true
+			assert_bool(ActionValue.to_bool(blocked_option.get("available", true))).is_false()
+			assert_bool(str(blocked_option.get("reason", "")).contains("Logistics 2")).is_true()
+	assert_bool(logistics_gate_seen).is_true()
+	var blocked_resolution: ResolutionResult = resolver.resolve_challenge(
+		_challenge_command(context, challenge_id, "settle_loss")
+	)
+	assert_bool(blocked_resolution.accepted).is_false()
+	assert_that(blocked_resolution.result_code).is_equal(&"skill_check_failed")
 	(
 		assert_bool(
 			resolver.arm_ability(
@@ -521,7 +547,135 @@ func test_descendant_succession_starts_with_fresh_skill_tree() -> void:
 	assert_bool(database.close_database()).is_true()
 
 
-func test_skills_panel_instantiates_tree_view_without_orphan_nodes() -> void:
+func test_all_career_trees_branch_and_unlock_all_authored_abilities() -> void:
+	var tree_paths: Array[String] = [
+		"res://content/era_1_uruk/tree_civil.tres",
+		"res://content/era_1_uruk/tree_religious.tres",
+		"res://content/era_1_uruk/tree_martial.tres",
+		"res://content/era_1_uruk/tree_commercial.tres",
+	]
+	var unlocked_abilities: Dictionary = {}
+	for tree_path: String in tree_paths:
+		var tree: TKSkillTree = load(tree_path) as TKSkillTree
+		assert_object(tree).is_not_null()
+		assert_int(tree.skills.size()).is_equal(6)
+		var node_ids: Dictionary = {}
+		for node: TKSkill in tree.skills:
+			node_ids[str(node.id)] = true
+			if not node.ability.is_empty():
+				unlocked_abilities[str(node.ability)] = true
+		for node: TKSkill in tree.skills:
+			for prerequisite_id: Variant in node.requires:
+				assert_bool(node_ids.has(str(prerequisite_id))).is_true()
+	assert_int(unlocked_abilities.size()).is_equal(8)
+	for ability_id: String in [
+		"ability_civil_audit",
+		"ability_civil_witness",
+		"ability_temple_counsel",
+		"ability_temple_omen",
+		"ability_merchant_ledger",
+		"ability_merchant_bargain",
+		"ability_military_witness",
+		"ability_military_dispatch",
+	]:
+		assert_bool(unlocked_abilities.has(ability_id)).is_true()
+
+
+func test_character_creation_kit_gear_ration_and_skill_check_stack_live() -> void:
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database(":memory:")).is_true()
+	var context: Dictionary = _create_campaign(
+		database, "skill_sheet_gear", "civil", "storehouse", "city", "craft", "merchant"
+	)
+	var options: Dictionary = context["options"]
+	var campaign_id: String = str(options["campaign_id"])
+	var career_id: String = str(options["career_id"])
+	var actor_id: String = str(options["actor_id"])
+	var institution_id: String = str(options["institution_id"])
+	var resolver: ActionResolver = context["resolver"]
+	var inventory: InventoryService = resolver.get_inventory_service()
+	assert_bool(inventory.is_equipped(campaign_id, career_id, &"ox_bone_stylus")).is_true()
+	assert_bool(inventory.is_equipped(campaign_id, career_id, &"counterfeit_bronze_seal")).is_true()
+	assert_int(inventory.item_count(campaign_id, career_id, &"barley_rations")).is_equal(1)
+	var career_engine: CareerEngine = context["career_engine"]
+	var service: SkillAbilityService = context["service"]
+	assert_bool(career_engine.add_xp(campaign_id, career_id, 340)).is_true()
+	assert_bool(service.learn_skill(campaign_id, career_id, &"civil_accounting")).is_true()
+	var catalog: ContentCatalog = context["catalog"]
+	var assignment: AssignmentDef = catalog.assignments[&"grain_reckoning"]
+	assignment.required_skills = {&"accounting": 4}
+	var before: Dictionary = resolver.preview_assignment_actions(
+		campaign_id, career_id, actor_id, &"uruk", institution_id, &"grain_reckoning"
+	)
+	var actions_before: Array = before.get("actions", [])
+	var first_action_before: Dictionary = actions_before[0]
+	assert_bool(ActionValue.to_bool(first_action_before.get("available", false))).is_false()
+	assert_str(str(before["skill_checks"][0]["text"])).is_equal("[Accounting 4 — Need 1 more]")
+	var command: ActionCommand = ActionCommand.new()
+	command.command_id = "eat-ration-skill-sheet"
+	command.actor_id = actor_id
+	command.action_type = &"consume_item"
+	command.issued_tick = 0
+	command.payload = {
+		"campaign_id": campaign_id,
+		"career_id": career_id,
+		"item_id": "barley_rations",
+		"amount": 1,
+	}
+	assert_bool(resolver.consume_item(command).accepted).is_true()
+	var after: Dictionary = resolver.preview_assignment_actions(
+		campaign_id, career_id, actor_id, &"uruk", institution_id, &"grain_reckoning"
+	)
+	var actions_after: Array = after.get("actions", [])
+	var first_action_after: Dictionary = actions_after[0]
+	assert_bool(ActionValue.to_bool(first_action_after.get("available", false))).is_true()
+	assert_str(str(after["skill_checks"][0]["text"])).is_equal("[Accounting 4 ✓]")
+	var profile: Dictionary = resolver.build_character_sheet(
+		campaign_id, career_id, &"uruk", actor_id, institution_id
+	)
+	assert_bool(ActionValue.to_bool(profile.get("well_fed", false))).is_true()
+	var accounting_sources: Array = []
+	for skill_value: Variant in profile.get("skills", []):
+		if not skill_value is Dictionary:
+			continue
+		var skill: Dictionary = skill_value
+		if str(skill.get("id", "")) == "accounting":
+			accounting_sources = skill.get("sources", [])
+	assert_int(accounting_sources.size()).is_greater(2)
+	var source_labels: PackedStringArray = []
+	for source_value: Variant in accounting_sources:
+		if source_value is Dictionary:
+			var source: Dictionary = source_value
+			source_labels.append(str(source.get("label", "")))
+	assert_bool(source_labels.has("Gear · Ox-Bone Stylus")).is_true()
+	assert_bool(source_labels.has("Well Fed")).is_true()
+	var live_context: Dictionary = resolver._context_builder.build_context(
+		campaign_id, career_id, &"uruk", actor_id, institution_id
+	)
+	(
+		assert_bool(ActionValue.to_bool(live_context.get("item_equipped_ox_bone_stylus", false)))
+		. is_true()
+	)
+	assert_bool(profile.get("origin_name", "") != "").is_true()
+	var background_labels: Array = profile.get("backgrounds", [])
+	assert_int(background_labels.size()).is_equal(2)
+	var trait_labels: Array = profile.get("traits", [])
+	assert_bool(trait_labels.has("Urban Connections +2.0")).is_true()
+	assert_bool(trait_labels.has("Trade Connections +1.0")).is_true()
+	var modal_scene: PackedScene = (
+		load("res://src/ui/desk/assignment_dialogue_modal.tscn") as PackedScene
+	)
+	var modal: AssignmentDialogueModal = modal_scene.instantiate() as AssignmentDialogueModal
+	add_child(modal)
+	assert_bool(modal.configure(assignment, after)).is_true()
+	var check_label: Label = modal.get_node("%SkillCheckSummary")
+	assert_bool(check_label.text.contains("[Accounting 4 ✓]")).is_true()
+	modal.queue_free()
+	await get_tree().process_frame
+	assert_bool(database.close_database()).is_true()
+
+
+func test_skills_panel_instantiates_native_tree_and_sheet_without_orphans() -> void:
 	var database: CampaignDB = CampaignDB.new()
 	assert_bool(database.open_database(":memory:")).is_true()
 	var context: Dictionary = _create_campaign(database, "skill_ui")
@@ -546,9 +700,23 @@ func test_skills_panel_instantiates_tree_view_without_orphan_nodes() -> void:
 		. is_true()
 	)
 	await get_tree().process_frame
-	var tree_host: Control = panel.get_node("Margin/Column/TreeHost")
+	var tree_host: ScrollContainer = panel.get_node("Margin/Column/Body/TreeHost")
 	assert_int(tree_host.get_child_count()).is_equal(1)
-	assert_bool(tree_host.get_child(0) is TKTreeView).is_true()
+	var tree_canvas: Control = tree_host.get_child(0) as Control
+	assert_int(tree_canvas.get_child_count()).is_greater(10)
+	var sheet: RichTextLabel = panel.get_node(
+		"Margin/Column/Body/SheetPanel/SheetMargin/SheetColumn/SheetScroll/SheetText"
+	)
+	for skill_label: String in [
+		"Accounting:",
+		"Administration:",
+		"Logistics:",
+		"Negotiation:",
+		"Literacy:",
+		"Ritual Knowledge:",
+	]:
+		assert_bool(sheet.text.contains(skill_label)).is_true()
+	assert_bool(sheet.text.contains("ORIGIN")).is_true()
 	panel.queue_free()
 	await get_tree().process_frame
 	(
