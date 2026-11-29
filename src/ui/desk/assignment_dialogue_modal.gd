@@ -6,6 +6,8 @@ const ACTION_MARKERS: Dictionary = {"stamp": "𒁹", "forge": "𒈫", "silence":
 const PETITIONER_FONT: FontFile = preload("res://assets/fonts/AtkinsonHyperlegible-Regular.ttf")
 const CUNEIFORM_FONT: FontFile = preload("res://assets/fonts/NotoSansCuneiform-Regular.ttf")
 var _action_buttons: Dictionary = {}
+var _margin_buttons: Dictionary = {}
+var _margin_group: ButtonGroup = ButtonGroup.new()
 
 @onready var _dialog_title: Label = %DialogTitle
 @onready var _petitioner_name: Label = %PetitionerName
@@ -16,6 +18,9 @@ var _action_buttons: Dictionary = {}
 @onready var _message_label: Label = %MessageLabel
 @onready var _skill_check_summary: Label = %SkillCheckSummary
 @onready var _ability_preview: Label = %AbilityPreview
+@onready var _margin_heading: Label = %MarginHeading
+@onready var _margin_options: VBoxContainer = %MarginOptions
+@onready var _evidence_summary: Label = %EvidenceSummary
 @onready var _close_button: Button = %CloseButton
 
 
@@ -30,7 +35,7 @@ func _ready() -> void:
 	_ability_preview.add_theme_font_override("font", PETITIONER_FONT)
 
 
-func configure(assignment: AssignmentDef, preview: Dictionary) -> bool:
+func configure(assignment: AssignmentDef, preview: Dictionary, open_file: Dictionary = {}) -> bool:
 	if assignment == null or not ActionValue.to_bool(preview.get("ok", false)):
 		return false
 	var petitioner_name: String = str(assignment.metadata.get("petitioner_name", "")).strip_edges()
@@ -59,6 +64,8 @@ func configure(assignment: AssignmentDef, preview: Dictionary) -> bool:
 			if action_labels.has(action_id):
 				action["label"] = str(action_labels[action_id])
 	_render_preview_context(preview, actions_value)
+	_render_margin_options(preview.get("margin_options", []))
+	_render_open_file_evidence(open_file)
 	_render_actions(actions_value)
 	return not _action_buttons.is_empty()
 
@@ -96,6 +103,75 @@ func get_action_button(action_id: String) -> Button:
 	if value is Button:
 		return value
 	return null
+
+
+func get_margin_option_button(margin_id: String) -> Button:
+	var value: Variant = _margin_buttons.get(margin_id)
+	if value is Button:
+		return value
+	return null
+
+
+func get_selected_margin_id() -> String:
+	for margin_id: Variant in _margin_buttons:
+		var button_value: Variant = _margin_buttons[margin_id]
+		if button_value is Button and is_instance_valid(button_value):
+			if button_value.button_pressed:
+				return str(margin_id)
+	return ""
+
+
+func _render_margin_options(options_value: Variant) -> void:
+	for child: Node in _margin_options.get_children():
+		_margin_options.remove_child(child)
+		child.queue_free()
+	_margin_buttons.clear()
+	_margin_group.allow_unpress = true
+	var options: Array = options_value if options_value is Array else []
+	_margin_heading.visible = not options.is_empty()
+	_margin_options.visible = not options.is_empty()
+	for option_value: Variant in options:
+		if not option_value is Dictionary:
+			continue
+		var option: Dictionary = option_value
+		var margin_id: String = str(option.get("id", ""))
+		if margin_id.is_empty():
+			continue
+		var available: bool = ActionValue.to_bool(option.get("available", false))
+		var button := Button.new()
+		button.name = "Margin_%s" % margin_id
+		button.toggle_mode = true
+		button.button_group = _margin_group
+		button.disabled = not available
+		var description: String = str(option.get("description", "")).strip_edges()
+		var label: String = str(option.get("label", margin_id.replace("_", " ").capitalize()))
+		button.text = label if description.is_empty() else "%s — %s" % [label, description]
+		if not available:
+			var reason: String = str(option.get("reason", "This Margin is locked."))
+			button.text += "\nLocked: " + reason
+			button.tooltip_text = reason
+		button.custom_minimum_size = Vector2(0.0, 42.0)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_margin_options.add_child(button)
+		_margin_buttons[margin_id] = button
+
+
+func _render_open_file_evidence(open_file: Dictionary) -> void:
+	_evidence_summary.visible = not open_file.is_empty()
+	if open_file.is_empty():
+		_evidence_summary.text = ""
+		return
+	var evidence_lines: PackedStringArray = []
+	var pieces_value: Variant = open_file.get("collected_pieces", [])
+	if pieces_value is Array:
+		for piece_value: Variant in pieces_value:
+			evidence_lines.append("Piece · %s" % str(piece_value).replace("_", " ").capitalize())
+	var flags_value: Variant = open_file.get("file_flags", {})
+	if flags_value is Dictionary:
+		for flag_key: Variant in flags_value:
+			if ActionValue.to_bool(flags_value[flag_key]):
+				evidence_lines.append("Finding · %s" % str(flag_key).replace("_", " ").capitalize())
+	_evidence_summary.text = "COLLECTED FILE EVIDENCE\n" + "\n".join(evidence_lines)
 
 
 func show_message(message: String) -> void:

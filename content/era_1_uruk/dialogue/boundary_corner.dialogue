@@ -1,0 +1,11 @@
+~ start
+Amar-Sin: Here. This is where the corner mark used to meet the irrigation cut.
+Ninkalla: The mud slid after the last hard rain. I never touched the stone.
+if read_context("item_equipped_reed_stylus_sharpened") == true:
+	Narrator: Your sharpened reed catches the shallow wedge marks without scraping away the clay.
+else:
+	Narrator: You trace the surviving groove with a damp reed and leave the broken edge untouched.
+if read_context("piece_petition_copy") == true:
+	Amar-Sin: Keep the old copy with the mark. A memory is not a boundary, but the two may point in the same direction.
+do complete_current_beat()
+=> END

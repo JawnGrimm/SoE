@@ -1,0 +1,10 @@
+~ start
+Kushim: The register copy is three harvests old. It lists the ditch, the palms, and a measure that neither claimant mentioned.
+if read_context("skill_accounting") >= 2:
+	Kushim: You notice the measure is repeated in the margin, not added to the total. That is not a clerical error.
+else:
+	Kushim: Read the line slowly. The number is a note about the ditch, not a second parcel.
+if read_context("piece_boundary_mark") == true:
+	Kushim: The mark at the village corner is consistent with this copy, but the tablet does not say who moved the mud.
+do complete_current_beat()
+=> END

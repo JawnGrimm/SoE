@@ -1,0 +1,9 @@
+~ start
+Gudea: Kushim sent you back? Then the petitioner did pass through the granary. I saw him waiting beside the tally shelves.
+Narrator: Gudea can verify the route, not the missing witness's identity. That distinction will matter when the tablet is sealed.
+if read_context("piece_witness_statement") == true:
+	Gudea: Attach Kushim’s statement. I will mark that the petitioner was here, not that the absent witness signed.
+if read_context("well_fed") == true:
+	Gudea: A clear head helps. Do not write more than either of us can swear to.
+do complete_current_beat()
+=> END

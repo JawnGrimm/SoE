@@ -306,7 +306,8 @@ func preview_assignment_actions(
 	actor_id: String,
 	era_id: StringName,
 	institution_id: String,
-	assignment_id: StringName
+	assignment_id: StringName,
+	open_file_id: String = ""
 ) -> Dictionary:
 	var preview: Dictionary = {"ok": false, "message": "", "actions": []}
 	var failure_message: String = ""
@@ -340,6 +341,15 @@ func preview_assignment_actions(
 		var context: Dictionary = _context_builder.build_context(
 			campaign_id, career_id, era_id, actor_id, institution_id
 		)
+		if assignment.size != &"slip" and not open_file_id.is_empty():
+			var open_file: Dictionary = _open_file_service.get_open_file(
+				campaign_id, career_id, assignment.id, open_file_id
+			)
+			if open_file.is_empty():
+				failure_message = "This Open File is no longer active."
+				unavailable_reason = failure_message
+			else:
+				context = _open_file_service.add_context_fields(context, open_file)
 		var skill_checks: Array[Dictionary] = _build_skill_checks(
 			assignment.required_skills, context
 		)
@@ -493,9 +503,18 @@ func _preview_margin_options(assignment: AssignmentDef, context: Dictionary) -> 
 				{
 					"id": str(margin.get("id", "")),
 					"label": str(margin.get("label", margin.get("id", "Margin"))),
+					"description": str(margin.get("description", margin.get("summary", ""))),
 					"available": available,
 					"reason":
-					"" if available else "Requires a skill, tool, or circumstance you lack.",
+					(
+						""
+						if available
+						else str(
+							margin.get(
+								"locked_reason", "Requires a skill, tool, or circumstance you lack."
+							)
+						)
+					),
 				}
 			)
 		)

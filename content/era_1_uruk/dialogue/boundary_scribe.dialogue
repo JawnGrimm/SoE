@@ -1,0 +1,9 @@
+~ start
+Gudea: I was the lowest hand in the storehouse then. I copied the register, but I did not witness the sale.
+Narrator: Gudea remembers the copy being checked before it left the storehouse. He will attest to the register, not to either household’s claim.
+if read_context("piece_register_copy") == true:
+	Gudea: Keep the copy with my statement. If you separate them, someone will say you changed the record.
+if read_context("well_fed") == true:
+	Gudea: You have the patience for a full reading. Most people stop at the number.
+do complete_current_beat()
+=> END
