@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ActorDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/actor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"nin_banda"
+display_name = "Nin-banda"
+era_ids = Array[StringName]([&"uruk"])
+actor_kind = "person"
+lineage_id = &"nin_banda_household"
+lineage_name = "Nin-banda's Household"
+lineage_type = "household"
+role_keys = Array[StringName]([&"npc"])
+metadata = {"personality":"Fierce and independent; refuses to be treated as a marriage arrangement rather than a person.","source_note":"Character concept supplied by the game director; names are used in a representational Mesopotamian setting, not as a strict single-date cast.","relationships":[]}
