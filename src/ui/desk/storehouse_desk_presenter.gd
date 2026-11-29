@@ -40,6 +40,8 @@ var _career_engine: CareerEngine
 var _epic_dossier_panel: EpicDossierPanel
 var _assignment_dialogue_modal: AssignmentDialogueModal
 var _challenge_dialogue_modal: AssignmentDialogueModal
+var _retire_button: Button
+var _lineage_ledger_window: Window
 
 var _assignment_cards: Dictionary = {}
 var _challenge_cards: Dictionary = {}
@@ -121,6 +123,19 @@ func _ready() -> void:
 		add_child(_epic_dossier_panel)
 		_epic_dossier_panel.return_requested.connect(_on_epic_dossier_return)
 
+	var header: Control = get_node_or_null("Scroll/Margin/Page/Header") as Control
+	if header != null:
+		var lineage_button: Button = Button.new()
+		lineage_button.name = "DynastyLedgerButton"
+		lineage_button.text = "Dynasty Ledger"
+		lineage_button.pressed.connect(open_lineage_ledger)
+		header.add_child(lineage_button)
+		_retire_button = Button.new()
+		_retire_button.name = "RetireSuccessionButton"
+		_retire_button.text = "Retire & Pass the Stylus"
+		_retire_button.pressed.connect(_on_retire_pressed)
+		header.add_child(_retire_button)
+
 
 func configure(context: Dictionary) -> bool:
 	var database_value: Variant = context.get("database")
@@ -147,6 +162,7 @@ func configure(context: Dictionary) -> bool:
 		or str(context.get("institution_id", "")).is_empty()
 	):
 		return false
+	_reset_desk_for_context()
 	_database = database_value
 	_catalog = catalog_value
 	_rng = rng_value
@@ -206,6 +222,165 @@ func configure(context: Dictionary) -> bool:
 	_status_label.text = "The desk is ready. Select or drag a work card onto the review surface."
 	_stage.focus_overview()
 	return true
+
+
+func _reset_desk_for_context() -> void:
+	_close_assignment_dialogue()
+	_close_challenge_dialogue()
+	if is_instance_valid(_epic_dossier_panel):
+		_epic_dossier_panel.hide()
+	if is_instance_valid(_lineage_ledger_window):
+		_lineage_ledger_window.queue_free()
+		_lineage_ledger_window = null
+	for container: Node in [
+		_assignment_hand,
+		_challenge_hand,
+		_challenge_slot,
+		_challenge_archive,
+		_active_epic_hand,
+		_completed_epic_hand,
+	]:
+		_clear_card_nodes(container)
+	_clear_buttons(_challenge_buttons)
+	_assignment_cards.clear()
+	_challenge_cards.clear()
+	_epic_cards.clear()
+	_selected_assignment_id = &""
+	_selected_challenge_id = ""
+	_map_view.hide()
+	_skills_panel.hide()
+	_inventory_panel.hide()
+	_bazaar_panel.hide()
+	_map_toggle_button.text = "Map / Travel"
+	_skills_toggle_button.text = "Skills & Abilities"
+	_inventory_toggle_button.text = "Inventory"
+	_bazaar_toggle_button.text = "Quartermaster / Bazaar"
+
+
+func _clear_card_nodes(container: Node) -> void:
+	if container == null:
+		return
+	for child: Node in container.get_children():
+		if not child is Card:
+			continue
+		container.remove_child(child)
+		child.queue_free()
+
+
+func open_lineage_ledger() -> void:
+	if _database == null or not _database.is_open():
+		return
+	if is_instance_valid(_lineage_ledger_window):
+		_lineage_ledger_window.position = Vector2i(24, 24)
+		_lineage_ledger_window.popup()
+		return
+	var campaign_id: String = str(_context.get("campaign_id", ""))
+	var actor_id: String = str(_context.get("actor_id", ""))
+	var lineage_rows: Array[Dictionary] = _database.query(
+		"SELECT lineage_id FROM actors WHERE campaign_id = ? AND id = ?;", [campaign_id, actor_id]
+	)
+	if lineage_rows.is_empty():
+		return
+	var lineage_id: String = str(lineage_rows[0].get("lineage_id", ""))
+	if lineage_id.is_empty():
+		return
+	_lineage_ledger_window = Window.new()
+	_lineage_ledger_window.name = "DynastyLineageLedger"
+	_lineage_ledger_window.title = "Dynasty / Lineage Ledger"
+	_lineage_ledger_window.size = Vector2i(680, 480)
+	_lineage_ledger_window.close_requested.connect(
+		func() -> void:
+			_lineage_ledger_window.queue_free()
+			_lineage_ledger_window = null
+	)
+	var layout: VBoxContainer = VBoxContainer.new()
+	_lineage_ledger_window.add_child(layout)
+	var ledger_text: RichTextLabel = RichTextLabel.new()
+	ledger_text.name = "LineageEntries"
+	ledger_text.fit_content = false
+	ledger_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	ledger_text.scroll_active = true
+	layout.add_child(ledger_text)
+	var close_button: Button = Button.new()
+	close_button.text = "Close"
+	close_button.pressed.connect(
+		func() -> void:
+			_lineage_ledger_window.queue_free()
+			_lineage_ledger_window = null
+	)
+	layout.add_child(close_button)
+	var rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT a.id, a.display_name, a.actor_payload_json, ca.id AS career_id,
+		ca.career_path, ca.rank_value, ca.career_state_json,
+		(SELECT COUNT(*) FROM work_records wr WHERE wr.campaign_id = a.campaign_id
+		AND wr.actor_id = a.id) AS record_count,
+		(SELECT COUNT(*) FROM work_records wr WHERE wr.campaign_id = a.campaign_id
+		AND wr.actor_id = a.id AND wr.is_forged = 1) AS forgery_count
+		FROM actors a LEFT JOIN careers ca
+		ON ca.campaign_id = a.campaign_id AND ca.actor_id = a.id
+		WHERE a.campaign_id = ? AND a.lineage_id = ?
+		ORDER BY a.rowid, ca.rowid;""",
+			[campaign_id, lineage_id]
+		)
+	)
+	var lines: PackedStringArray = ["DYNASTY RECORD", ""]
+	for row: Dictionary in rows:
+		var actor_payload_value: Variant = JSON.parse_string(
+			str(row.get("actor_payload_json", "{}"))
+		)
+		var actor_payload: Dictionary = (
+			actor_payload_value if actor_payload_value is Dictionary else {}
+		)
+		var career_state_value: Variant = JSON.parse_string(str(row.get("career_state_json", "{}")))
+		var career_state: Dictionary = (
+			career_state_value if career_state_value is Dictionary else {}
+		)
+		var generation: int = maxi(1, ActionValue.to_int(actor_payload.get("generation_index", 1)))
+		(
+			lines
+			. append(
+				(
+					"Gen %s · %s · %s · Rank %s · %s records / %s forgeries"
+					% [
+						_generation_roman(generation),
+						str(row.get("display_name", "Unnamed Scribe")),
+						str(row.get("career_path", "No career")),
+						str(row.get("rank_value", 0)),
+						str(row.get("record_count", 0)),
+						str(row.get("forgery_count", 0)),
+					]
+				)
+			)
+		)
+		lines.append("Career status: %s" % str(career_state.get("status", "unknown")).capitalize())
+		lines.append("")
+	ledger_text.text = "\n".join(lines)
+	add_child(_lineage_ledger_window)
+	_lineage_ledger_window.position = Vector2i(24, 24)
+	_lineage_ledger_window.popup()
+
+
+func _generation_roman(generation: int) -> String:
+	var numerals: Array[String] = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
+	if generation >= 1 and generation <= numerals.size():
+		return numerals[generation - 1]
+	return str(generation)
+
+
+func _on_retire_pressed() -> void:
+	if _resolver == null:
+		return
+	var campaign_id: String = str(_context.get("campaign_id", ""))
+	var career_id: String = str(_context.get("career_id", ""))
+	var actor_id: String = str(_context.get("actor_id", ""))
+	if not _resolver.retire_succession(campaign_id, career_id, actor_id):
+		_status_label.text = "Retirement is not yet eligible or could not be recorded."
+		return
+	_status_label.text = "The stylus is laid down. Your successor may now continue the family record."
+	_refresh_all()
+	_check_career_end()
 
 
 func get_assignment_card(assignment_id: StringName) -> DocketCard:
@@ -467,8 +642,9 @@ func _refresh_epics() -> void:
 		_database
 		. query(
 			"""SELECT id, title, outcome, created_tick, state_json
-		FROM epics WHERE campaign_id = ? AND actor_id = ?
-		ORDER BY created_tick, id;""",
+			FROM epics WHERE campaign_id = ?
+			AND (actor_id = ? OR outcome = 'active')
+			ORDER BY created_tick, id;""",
 			[str(_context["campaign_id"]), str(_context["actor_id"])]
 		)
 	)
@@ -968,9 +1144,11 @@ func _check_career_end() -> void:
 	var terminal: bool = status in ["ended", "exiled", "executed", "retired"]
 	var successor_actor_id: String = ""
 	var successor_career_id: String = ""
+	var successor_name: String = ""
 	var descendant_spawned_this_action: bool = false
 	var actor_rows: Array[Dictionary] = _database.query(
-		"SELECT id, actor_payload_json FROM actors WHERE campaign_id = ?;", [campaign_id]
+		"SELECT id, display_name, actor_payload_json FROM actors WHERE campaign_id = ?;",
+		[campaign_id]
 	)
 	for actor_row: Dictionary in actor_rows:
 		var payload_value: Variant = JSON.parse_string(
@@ -995,6 +1173,7 @@ func _check_career_end() -> void:
 		if not career_rows.is_empty():
 			successor_actor_id = successor_id
 			successor_career_id = str(career_rows[0].get("id", ""))
+			successor_name = str(actor_row.get("display_name", ""))
 			break
 	if status == "demoted":
 		return
@@ -1028,14 +1207,111 @@ func _check_career_end() -> void:
 		)
 	if record_rows.is_empty():
 		legacy_lines.append("No work records were preserved.")
+	var actor_detail_rows: Array[Dictionary] = _database.query(
+		"SELECT display_name, actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;",
+		[campaign_id, actor_id]
+	)
+	var scribe_name: String = "Scribe"
+	var generation_index: int = 1
+	var career_start_period: int = 0
+	if not actor_detail_rows.is_empty():
+		scribe_name = str(actor_detail_rows[0].get("display_name", scribe_name))
+		var actor_payload_value: Variant = JSON.parse_string(
+			str(actor_detail_rows[0].get("actor_payload_json", "{}"))
+		)
+		if actor_payload_value is Dictionary:
+			var actor_payload: Dictionary = actor_payload_value
+			generation_index = maxi(1, ActionValue.to_int(actor_payload.get("generation_index", 1)))
+			career_start_period = ActionValue.to_int(actor_payload.get("career_start_period", 0))
+	var record_tally_rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT COUNT(*) AS record_count, COALESCE(SUM(is_forged), 0) AS forgery_count
+		FROM work_records WHERE campaign_id = ? AND actor_id = ?;""",
+			[campaign_id, actor_id]
+		)
+	)
+	var record_tally: Dictionary = record_tally_rows[0] if not record_tally_rows.is_empty() else {}
+	var epic_tally_rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT outcome, COUNT(*) AS count FROM epics
+		WHERE campaign_id = ? AND actor_id = ? GROUP BY outcome;""",
+			[campaign_id, actor_id]
+		)
+	)
+	var active_epic_count: int = 0
+	var completed_epic_count: int = 0
+	for epic_row: Dictionary in epic_tally_rows:
+		if str(epic_row.get("outcome", "")) == "active":
+			active_epic_count = ActionValue.to_int(epic_row.get("count", 0))
+		elif str(epic_row.get("outcome", "")) in ["completed", "resolved"]:
+			completed_epic_count = ActionValue.to_int(epic_row.get("count", 0))
+	var heirlooms: Array[String] = []
+	var inventory: Dictionary = _resolver.get_inventory_service().get_inventory(
+		campaign_id, career_id
+	)
+	for container_key: String in ["bag", "equipped"]:
+		var slots_value: Variant = inventory.get(container_key, [])
+		if not slots_value is Array:
+			continue
+		for stack_value: Variant in slots_value:
+			if not stack_value is Dictionary:
+				continue
+			var stack: Dictionary = stack_value
+			var item_id: StringName = StringName(str(stack.get("id", "")))
+			var item: ItemDef = _catalog.items.get(item_id)
+			if item != null and ActionValue.to_bool(item.metadata.get("heirloom", false)):
+				if not heirlooms.has(item.display_name):
+					heirlooms.append(item.display_name)
+	var periods_served: int = maxi(
+		0, _database._get_campaign_period(campaign_id) - career_start_period
+	)
+	legacy_lines.append("")
+	legacy_lines.append(
+		"Scribe: %s · Generation %s" % [scribe_name, _generation_roman(generation_index)]
+	)
+	legacy_lines.append(
+		(
+			"Career: %s · Final rank %s"
+			% [str(career.get("career_path", "")), str(career.get("rank_value", 0))]
+		)
+	)
+	legacy_lines.append(
+		"Career ended: %s · Periods served: %s" % [status.capitalize(), periods_served]
+	)
+	legacy_lines.append(
+		(
+			"Records: %s · Forgeries: %s"
+			% [str(record_tally.get("record_count", 0)), str(record_tally.get("forgery_count", 0))]
+		)
+	)
+	legacy_lines.append(
+		"Epics: %s active · %s completed" % [active_epic_count, completed_epic_count]
+	)
+	legacy_lines.append(
+		"Heirlooms: %s" % (", ".join(heirlooms) if not heirlooms.is_empty() else "None carried")
+	)
 	(
 		career_end_requested
 		. emit(
 			{
 				"status": status,
 				"legacy": "\n".join(legacy_lines),
+				"scribe_name": scribe_name,
+				"generation_index": generation_index,
+				"career_path": str(career.get("career_path", "")),
+				"final_rank": ActionValue.to_int(career.get("rank_value", 0)),
+				"periods_served": periods_served,
+				"record_count": ActionValue.to_int(record_tally.get("record_count", 0)),
+				"forgery_count": ActionValue.to_int(record_tally.get("forgery_count", 0)),
+				"active_epic_count": active_epic_count,
+				"completed_epic_count": completed_epic_count,
+				"heirlooms": heirlooms,
+				"parent_actor_id": actor_id,
 				"successor_actor_id": successor_actor_id,
 				"successor_career_id": successor_career_id,
+				"successor_name": successor_name,
 			}
 		)
 	)
@@ -1063,13 +1339,30 @@ func _refresh_hud() -> void:
 	var career: Dictionary = _career_engine.get_career(
 		str(_context["campaign_id"]), str(_context["career_id"])
 	)
+	var actor_rows: Array[Dictionary] = _database.query(
+		"SELECT display_name, actor_payload_json FROM actors WHERE campaign_id = ? AND id = ?;",
+		[str(_context["campaign_id"]), str(_context["actor_id"])]
+	)
+	var scribe_name: String = "Scribe"
+	var generation_index: int = 1
+	if not actor_rows.is_empty():
+		scribe_name = str(actor_rows[0].get("display_name", scribe_name))
+		var actor_payload_value: Variant = JSON.parse_string(
+			str(actor_rows[0].get("actor_payload_json", "{}"))
+		)
+		var actor_payload: Dictionary = (
+			actor_payload_value if actor_payload_value is Dictionary else {}
+		)
+		generation_index = maxi(1, ActionValue.to_int(actor_payload.get("generation_index", 1)))
 	var rank_index: int = _as_int(career.get("rank_value", 0))
 	var rank_name: String = "Unranked"
 	if rank_index >= 0 and rank_index < _career.ranks.size():
 		rank_name = str(_career.ranks[rank_index].get("display_name", rank_name))
 	_career_label.text = (
-		"%s · %s · %s XP · Period %s · Audit Heat %s"
+		"%s · Gen %s · %s · %s · %s XP · Period %s · Audit Heat %s"
 		% [
+			scribe_name,
+			_generation_roman(generation_index),
 			_career.display_name,
 			rank_name,
 			str(career.get("career_xp", 0)),
@@ -1108,6 +1401,26 @@ func _refresh_hud() -> void:
 			)
 		)
 	_resource_label.text = "%s: %s" % [_institution.display_name, " · ".join(resources)]
+	if _retire_button != null:
+		var minimum_periods: int = ActionValue.to_int(
+			_career.metadata.get("retirement_min_periods", -1)
+		)
+		var retirement_enabled: bool = ActionValue.to_bool(
+			_career.metadata.get("retirement_enabled", false)
+		)
+		var status_value: Variant = career.get("career_state", {})
+		var career_state: Dictionary = status_value if status_value is Dictionary else {}
+		_retire_button.disabled = (
+			not retirement_enabled
+			or minimum_periods < 0
+			or (
+				_resolver.get_assignment_period(
+					str(_context["campaign_id"]), str(_context["career_id"])
+				)
+				< minimum_periods
+			)
+			or str(career_state.get("status", "active")) != "active"
+		)
 
 
 func _refresh_work_log() -> void:
@@ -1157,6 +1470,8 @@ func _find_button(container: VBoxContainer, button_name: String) -> Button:
 
 
 func _clear_buttons(container: VBoxContainer) -> void:
+	if container == null:
+		return
 	for child: Node in container.get_children():
 		container.remove_child(child)
 		child.queue_free()

@@ -73,6 +73,160 @@ func _configure_docket_services() -> bool:
 	return _challenge_preview.configure(_database, _catalog, _career_engine, _context_builder)
 
 
+# gdlint: disable=max-returns
+func retire_succession(campaign_id: String, career_id: String, actor_id: String) -> bool:
+	if not _ready() or campaign_id.is_empty() or career_id.is_empty() or actor_id.is_empty():
+		return false
+	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
+	if career.is_empty() or str(career.get("actor_id", "")) != actor_id:
+		return false
+	var state_value: Variant = career.get("career_state", {})
+	var state: Dictionary = state_value if state_value is Dictionary else {}
+	if str(state.get("status", "active")) != "active":
+		return false
+	var career_definition: CareerDef = _catalog.careers.get(
+		StringName(str(career.get("career_path", "")))
+	)
+	if (
+		career_definition == null
+		or not ActionValue.to_bool(career_definition.metadata.get("retirement_enabled", false))
+	):
+		return false
+	var minimum_periods: int = ActionValue.to_int(
+		career_definition.metadata.get("retirement_min_periods", -1)
+	)
+	if minimum_periods < 0 or _database._get_campaign_period(campaign_id) < minimum_periods:
+		return false
+	if not _database.begin_transaction():
+		return false
+	if not _career_engine.set_status(campaign_id, career_id, "retired"):
+		_database.rollback_transaction()
+		return false
+	if not _world_engine._record_career_end_summary(campaign_id, actor_id, career_id):
+		_database.rollback_transaction()
+		return false
+	if not _database.save_simulation_state(campaign_id, _rng, _clock):
+		_database.rollback_transaction()
+		return false
+	if not _database.commit_transaction():
+		_database.rollback_transaction()
+		return false
+	return true
+
+
+# gdlint: enable=max-returns
+func spawn_successor(
+	campaign_id: String, parent_actor_id: String, display_name: String, career_path: String = ""
+) -> Dictionary:
+	var request: Dictionary = _prepare_successor_request(
+		campaign_id, parent_actor_id, display_name, career_path
+	)
+	if request.is_empty() or not _database.begin_transaction():
+		return {}
+	var successor: Dictionary = _spawn_successor_in_transaction(
+		campaign_id, parent_actor_id, request
+	)
+	if successor.is_empty():
+		_database.rollback_transaction()
+		return {}
+	if not _database.commit_transaction():
+		_database.rollback_transaction()
+		return {}
+	return successor
+
+
+func _prepare_successor_request(
+	campaign_id: String, parent_actor_id: String, display_name: String, career_path: String
+) -> Dictionary:
+	if not _ready() or campaign_id.is_empty() or parent_actor_id.is_empty():
+		return {}
+	var parent_rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT career_path, career_state_json FROM careers
+		WHERE campaign_id = ? AND actor_id = ? ORDER BY rowid DESC LIMIT 1;""",
+			[campaign_id, parent_actor_id]
+		)
+	)
+	if parent_rows.is_empty():
+		return {}
+	var state_value: Variant = JSON.parse_string(str(parent_rows[0].get("career_state_json", "{}")))
+	var state: Dictionary = state_value if state_value is Dictionary else {}
+	if str(state.get("status", "active")) not in ["ended", "exiled", "executed", "retired"]:
+		return {}
+	var heir_name: String = display_name.strip_edges()
+	if heir_name.is_empty():
+		return {}
+	var requested_path: String = career_path.strip_edges()
+	if requested_path.is_empty():
+		requested_path = str(parent_rows[0].get("career_path", ""))
+	return {"display_name": heir_name, "career_path": requested_path}
+
+
+func _spawn_successor_in_transaction(
+	campaign_id: String, parent_actor_id: String, request: Dictionary
+) -> Dictionary:
+	var heir_name: String = str(request.get("display_name", ""))
+	var requested_path: String = str(request.get("career_path", ""))
+	if not _world_engine.spawn_descendant_career(
+		campaign_id, parent_actor_id, {"display_name": heir_name, "career_path": requested_path}
+	):
+		return {}
+	var actor_rows: Array[Dictionary] = _database.query(
+		"SELECT id, actor_payload_json FROM actors WHERE campaign_id = ?;", [campaign_id]
+	)
+	var successor_actor_id: String = ""
+	var successor_generation: int = -1
+	for actor_row: Dictionary in actor_rows:
+		var payload_value: Variant = JSON.parse_string(
+			str(actor_row.get("actor_payload_json", "{}"))
+		)
+		var payload: Dictionary = payload_value if payload_value is Dictionary else {}
+		if str(payload.get("parent_actor_id", "")) != parent_actor_id:
+			continue
+		var generation: int = ActionValue.to_int(payload.get("generation_index", 0))
+		if generation > successor_generation:
+			successor_generation = generation
+			successor_actor_id = str(actor_row.get("id", ""))
+	if successor_actor_id.is_empty():
+		return {}
+	var career_rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT id FROM careers WHERE campaign_id = ? AND actor_id = ?
+		ORDER BY rowid DESC LIMIT 1;""",
+			[campaign_id, successor_actor_id]
+		)
+	)
+	if career_rows.is_empty():
+		return {}
+	var successor_career_id: String = str(career_rows[0].get("id", ""))
+	if not _database.set_active_career(campaign_id, successor_actor_id, successor_career_id):
+		return {}
+	if not _database.save_simulation_state(campaign_id, _rng, _clock):
+		return {}
+	return {
+		"actor_id": successor_actor_id,
+		"career_id": successor_career_id,
+		"display_name": heir_name,
+		"generation_index": successor_generation,
+	}
+
+
+func _record_terminal_career_summary(
+	campaign_id: String, career_id: String, actor_id: String
+) -> bool:
+	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
+	if career.is_empty() or str(career.get("actor_id", "")) != actor_id:
+		return false
+	var state_value: Variant = career.get("career_state", {})
+	var state: Dictionary = state_value if state_value is Dictionary else {}
+	var status: String = str(state.get("status", "active"))
+	if status not in ["ended", "exiled", "executed", "retired"]:
+		return true
+	return _world_engine._record_career_end_summary(campaign_id, actor_id, career_id)
+
+
 func get_skill_ability_service() -> SkillAbilityService:
 	return _skill_service
 
@@ -640,6 +794,12 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 			failure_message = "Armed ability could not be consumed."
 			break
 		break
+	if (
+		failure_code.is_empty()
+		and not _record_terminal_career_summary(campaign_id, career_id, command.actor_id)
+	):
+		failure_code = &"career_legacy_failed"
+		failure_message = "Could not preserve the career-end legacy."
 	if not failure_code.is_empty():
 		return _fail(result, snapshot, failure_code, failure_message)
 	if not _database.save_simulation_state(campaign_id, _rng, _clock):
@@ -805,6 +965,12 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 			failure_message = "Armed ability could not be consumed."
 			break
 		break
+	if (
+		failure_code.is_empty()
+		and not _record_terminal_career_summary(campaign_id, career_id, command.actor_id)
+	):
+		failure_code = &"career_legacy_failed"
+		failure_message = "Could not preserve the career-end legacy."
 	if not failure_code.is_empty():
 		return _fail(result, snapshot, failure_code, failure_message)
 	if not _database.save_simulation_state(campaign_id, _rng, _clock):
@@ -852,11 +1018,18 @@ func advance_period(command: ActionCommand) -> ResolutionResult:
 				campaign_id, career_id, era_id, command.actor_id, institution_id
 			)
 			docket_context["campaign_id"] = campaign_id
+			docket_context["period_advance_amount"] = amount
 			if not _docket_service.advance_period(
 				campaign_id, career_id, era_id, institution_id, docket_context
 			):
 				failure_code = &"docket_advance_failed"
 				failure_message = "The next assignment docket could not be dealt."
+				break
+		else:
+			var next_period: int = _database._get_campaign_period(campaign_id) + amount
+			if not _database._set_campaign_period(campaign_id, next_period):
+				failure_code = &"campaign_period_advance_failed"
+				failure_message = "The campaign period could not be advanced."
 				break
 		if (
 			not career_id.is_empty()
