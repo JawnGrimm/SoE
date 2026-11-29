@@ -784,9 +784,15 @@ func _open_epic_dossier(epic_id: String) -> void:
 		history.append("No stage has yet been completed. The institution's history is still being written.")
 	_epic_dossier_panel.configure({
 		"title": str(epic_rows[0].get("title", definition.display_name)),
-		"background": str(definition.metadata.get("historical_background", definition.metadata.get("theme", ""))),
+		"background": str(
+			definition.metadata.get(
+				"historical_background", definition.metadata.get("theme", "")
+			)
+		),
 		"stage_title": str(active_stage.get("title", "No active stage")),
-		"stage_narrative": str(active_stage.get("narrative", active_stage.get("consequence", ""))),
+		"stage_narrative": str(
+			active_stage.get("narrative", active_stage.get("consequence", ""))
+		),
 		"pressures": pressures,
 		"history": history,
 	})
