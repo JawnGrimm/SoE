@@ -157,6 +157,7 @@ func test_pay_profiles_and_ration_appeal_resolve_end_to_end() -> void:
 	var silver_before: int = inventory.item_count(campaign_id, career_id, &"silver_shekel")
 	var rations_before: int = inventory.item_count(campaign_id, career_id, &"barley_rations")
 	var storehouse: AssignmentDef = catalog.assignments[&"grain_reckoning"]
+	assert_str(PayProfileHelper.compensation_label(era, storehouse)).is_equal("Pay: Rations")
 	assert_bool(
 		PayProfileHelper.apply(era, storehouse, &"stamp", inventory, campaign_id, career_id)
 	).is_true()
@@ -167,6 +168,7 @@ func test_pay_profiles_and_ration_appeal_resolve_end_to_end() -> void:
 		rations_before + 1
 	)
 	var merchant: AssignmentDef = catalog.assignments[&"market_stall_charter"]
+	assert_str(PayProfileHelper.compensation_label(era, merchant)).is_equal("Pay: Silver")
 	assert_bool(
 		PayProfileHelper.apply(era, merchant, &"stamp", inventory, campaign_id, career_id)
 	).is_true()
@@ -177,6 +179,7 @@ func test_pay_profiles_and_ration_appeal_resolve_end_to_end() -> void:
 		rations_before + 1
 	)
 	var civic: AssignmentDef = catalog.assignments[&"canal_levy"]
+	assert_str(PayProfileHelper.compensation_label(era, civic)).is_equal("Pay: Mixed")
 	civic.metadata["silver_delta"] = 1
 	assert_bool(
 		PayProfileHelper.apply(era, civic, &"stamp", inventory, campaign_id, career_id)
