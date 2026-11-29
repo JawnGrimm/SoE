@@ -114,7 +114,8 @@ func _render_preview_context(preview: Dictionary, actions_value: Variant) -> voi
 	if preview_checks is Array:
 		for check_value: Variant in preview_checks:
 			if check_value is Dictionary:
-				lines.append(str(check_value.get("text", "")))
+				var check: Dictionary = check_value
+				lines.append(str(check.get("text", "")))
 	if lines.is_empty() and actions_value is Array:
 		var by_action: PackedStringArray = []
 		for action_value: Variant in actions_value:
@@ -122,12 +123,16 @@ func _render_preview_context(preview: Dictionary, actions_value: Variant) -> voi
 				continue
 			var action: Dictionary = action_value
 			var action_checks: Variant = action.get("skill_checks", [])
-			if not action_checks is Array or action_checks.is_empty():
+			if not action_checks is Array:
+				continue
+			var check_array: Array = action_checks
+			if check_array.is_empty():
 				continue
 			var checks: PackedStringArray = []
-			for check_value: Variant in action_checks:
+			for check_value: Variant in check_array:
 				if check_value is Dictionary:
-					checks.append(str(check_value.get("text", "")))
+					var check: Dictionary = check_value
+					checks.append(str(check.get("text", "")))
 			var label: String = str(action.get("label", action.get("id", "Choice")))
 			by_action.append("%s: %s" % [label, " · ".join(checks)])
 		lines.append_array(by_action)
@@ -136,8 +141,11 @@ func _render_preview_context(preview: Dictionary, actions_value: Variant) -> voi
 	else:
 		_skill_check_summary.text = "SKILL CHECKS: " + "   ".join(lines)
 	var ability_value: Variant = preview.get("ability_preview", {})
-	if ability_value is Dictionary and not ability_value.is_empty():
+	if ability_value is Dictionary:
 		var ability: Dictionary = ability_value
+		if ability.is_empty():
+			_ability_preview.text = "ARMED ABILITY: None armed."
+			return
 		_ability_preview.text = "ARMED ABILITY: %s — %s" % [
 			str(ability.get("name", "Active Ability")),
 			str(ability.get("summary", "Effect applies to this resolution.")),
@@ -178,7 +186,8 @@ func _render_actions(actions_value: Variant) -> void:
 		if action_checks_value is Array:
 			for check_value: Variant in action_checks_value:
 				if check_value is Dictionary:
-					tooltip_parts.append(str(check_value.get("text", "")))
+					var check: Dictionary = check_value
+					tooltip_parts.append(str(check.get("text", "")))
 		button.tooltip_text = "\n".join(tooltip_parts)
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -200,7 +209,8 @@ func _render_actions(actions_value: Variant) -> void:
 			var check_labels: PackedStringArray = []
 			for check_value: Variant in checks_value:
 				if check_value is Dictionary:
-					check_labels.append(str(check_value.get("text", "")))
+					var check: Dictionary = check_value
+					check_labels.append(str(check.get("text", "")))
 			if not check_labels.is_empty():
 				description.text += "  ·  " + " ".join(check_labels)
 		description.add_theme_font_override("font", PETITIONER_FONT)
