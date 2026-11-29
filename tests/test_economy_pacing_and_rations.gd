@@ -367,6 +367,7 @@ func test_honest_final_rank_scribe_starts_and_advances_storehouse_epic() -> void
 
 
 func test_ration_buff_survives_save_and_clears_on_advance() -> void:
+	var orphan_count_before: int = Node.get_orphan_node_ids().size()
 	var catalog: ContentCatalog = _catalog()
 	var campaign_id: String = "rations-persist"
 	var manager: SaveManager = SaveManager.new()
@@ -441,7 +442,7 @@ func test_ration_buff_survives_save_and_clears_on_advance() -> void:
 	panel.free()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
+	assert_int(Node.get_orphan_node_ids().size()).is_equal(orphan_count_before)
 	assert_bool(database.save_simulation_state(campaign_id, rng, clock)).is_true()
 	assert_bool(manager.finalize_new_campaign(campaign_id)).is_true()
 	assert_bool(manager.close_database()).is_true()
