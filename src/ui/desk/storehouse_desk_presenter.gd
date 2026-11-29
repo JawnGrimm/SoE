@@ -234,11 +234,15 @@ func get_challenge_option_button(option_id: String) -> Button:
 
 func _route_overrides_with_inventory(campaign_id: String) -> Dictionary:
 	var overrides: Dictionary = _database._get_route_overrides(campaign_id)
-	if _resolver.get_inventory_service().has_item(
-		campaign_id, str(_context["career_id"]), &"forged_gate_pass"
+	for route_unlock: Dictionary in _resolver.get_inventory_service().get_route_unlocks(
+		campaign_id, str(_context["career_id"])
 	):
-		overrides["city_garrison|outer_village"] = false
-		overrides["outer_village|city_garrison"] = false
+		var route_from: String = str(route_unlock.get("from_id", ""))
+		var route_to: String = str(route_unlock.get("to_id", ""))
+		if not route_from.is_empty() and not route_to.is_empty():
+			overrides[route_from + "|" + route_to] = false
+			if bool(route_unlock.get("bidirectional", false)):
+				overrides[route_to + "|" + route_from] = false
 	return overrides
 
 
