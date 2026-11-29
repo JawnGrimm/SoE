@@ -230,10 +230,7 @@ func _build_starter_inventory(starter_value: Variant) -> Dictionary:
 				return {}
 			var return_transaction: IKTransaction = IKTransaction.new()
 			return_transaction.move(
-				equipped,
-				target_slot,
-				bag,
-				ActionValue.to_int(destination.get("slot", -1))
+				equipped, target_slot, bag, ActionValue.to_int(destination.get("slot", -1))
 			)
 			if not return_transaction.commit().ok:
 				return {}
