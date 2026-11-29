@@ -73,7 +73,6 @@ func _configure_docket_services() -> bool:
 	return _challenge_preview.configure(_database, _catalog, _career_engine, _context_builder)
 
 
-
 # gdlint: disable=max-returns
 func retire_succession(campaign_id: String, career_id: String, actor_id: String) -> bool:
 	if not _ready() or campaign_id.is_empty() or career_id.is_empty() or actor_id.is_empty():
@@ -88,8 +87,9 @@ func retire_succession(campaign_id: String, career_id: String, actor_id: String)
 	var career_definition: CareerDef = _catalog.careers.get(
 		StringName(str(career.get("career_path", "")))
 	)
-	if career_definition == null or not ActionValue.to_bool(
-		career_definition.metadata.get("retirement_enabled", false)
+	if (
+		career_definition == null
+		or not ActionValue.to_bool(career_definition.metadata.get("retirement_enabled", false))
 	):
 		return false
 	var minimum_periods: int = ActionValue.to_int(
@@ -137,16 +137,17 @@ func _prepare_successor_request(
 ) -> Dictionary:
 	if not _ready() or campaign_id.is_empty() or parent_actor_id.is_empty():
 		return {}
-	var parent_rows: Array[Dictionary] = _database.query(
-		"""SELECT career_path, career_state_json FROM careers
+	var parent_rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT career_path, career_state_json FROM careers
 		WHERE campaign_id = ? AND actor_id = ? ORDER BY rowid DESC LIMIT 1;""",
-		[campaign_id, parent_actor_id]
+			[campaign_id, parent_actor_id]
+		)
 	)
 	if parent_rows.is_empty():
 		return {}
-	var state_value: Variant = JSON.parse_string(
-		str(parent_rows[0].get("career_state_json", "{}"))
-	)
+	var state_value: Variant = JSON.parse_string(str(parent_rows[0].get("career_state_json", "{}")))
 	var state: Dictionary = state_value if state_value is Dictionary else {}
 	if str(state.get("status", "active")) not in ["ended", "exiled", "executed", "retired"]:
 		return {}
@@ -165,14 +166,11 @@ func _spawn_successor_in_transaction(
 	var heir_name: String = str(request.get("display_name", ""))
 	var requested_path: String = str(request.get("career_path", ""))
 	if not _world_engine.spawn_descendant_career(
-		campaign_id,
-		parent_actor_id,
-		{"display_name": heir_name, "career_path": requested_path}
+		campaign_id, parent_actor_id, {"display_name": heir_name, "career_path": requested_path}
 	):
 		return {}
 	var actor_rows: Array[Dictionary] = _database.query(
-		"SELECT id, actor_payload_json FROM actors WHERE campaign_id = ?;",
-		[campaign_id]
+		"SELECT id, actor_payload_json FROM actors WHERE campaign_id = ?;", [campaign_id]
 	)
 	var successor_actor_id: String = ""
 	var successor_generation: int = -1
@@ -189,10 +187,13 @@ func _spawn_successor_in_transaction(
 			successor_actor_id = str(actor_row.get("id", ""))
 	if successor_actor_id.is_empty():
 		return {}
-	var career_rows: Array[Dictionary] = _database.query(
-		"""SELECT id FROM careers WHERE campaign_id = ? AND actor_id = ?
+	var career_rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT id FROM careers WHERE campaign_id = ? AND actor_id = ?
 		ORDER BY rowid DESC LIMIT 1;""",
-		[campaign_id, successor_actor_id]
+			[campaign_id, successor_actor_id]
+		)
 	)
 	if career_rows.is_empty():
 		return {}
