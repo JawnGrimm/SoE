@@ -18,7 +18,7 @@ const STATUS_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/StatusPanel/StatusLabel
 const CAREER_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/Hud/CareerLabel"
 const RESOURCE_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/Hud/ResourceLabel"
 const WORK_LOG_PATH: NodePath = ^"Scroll/Margin/Page/WorkLog"
-const ADVANCE_PERIOD_PATH: NodePath = ^"Scroll/Margin/Page/Header/AdvancePeriod"
+const ADVANCE_PERIOD_PATH: NodePath = ^"Scroll/Margin/Page/Header/TurnGroup/AdvancePeriod"
 const CHALLENGE_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn"
 const EPIC_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/EpicColumn"
 const MAP_VIEW_PATH: NodePath = ^"Scroll/Margin/Page/MapView"
@@ -101,11 +101,11 @@ func _ready() -> void:
 			if _challenge_slot.is_empty():
 				_challenge_empty_label.show()
 	)
-	_assignment_hand.shape = LineShape.new()
-	_challenge_hand.shape = LineShape.new()
-	_challenge_archive.shape = LineShape.new()
-	_active_epic_hand.shape = LineShape.new()
-	_completed_epic_hand.shape = LineShape.new()
+	_assignment_hand.shape = GridShape.new(2, 3, 204.0, 145.0)
+	_challenge_hand.shape = GridShape.new(2, 2, 204.0, 145.0)
+	_challenge_archive.shape = GridShape.new(2, 3, 204.0, 145.0)
+	_active_epic_hand.shape = GridShape.new(2, 2, 204.0, 145.0)
+	_completed_epic_hand.shape = GridShape.new(2, 3, 204.0, 145.0)
 	_assignment_hand.card_move_duration = 0.18
 	_challenge_hand.card_move_duration = 0.18
 	_challenge_archive.card_move_duration = 0.18
@@ -123,7 +123,7 @@ func _ready() -> void:
 		add_child(_epic_dossier_panel)
 		_epic_dossier_panel.return_requested.connect(_on_epic_dossier_return)
 
-	var header: Control = get_node_or_null("Scroll/Margin/Page/Header") as Control
+	var header: Control = get_node_or_null("Scroll/Margin/Page/Header/DrawerGroup") as Control
 	if header != null:
 		var lineage_button: Button = Button.new()
 		lineage_button.name = "DynastyLedgerButton"
@@ -134,7 +134,7 @@ func _ready() -> void:
 		_retire_button.name = "RetireSuccessionButton"
 		_retire_button.text = "Retire & Pass the Stylus"
 		_retire_button.pressed.connect(_on_retire_pressed)
-		header.add_child(_retire_button)
+		get_node("Scroll/Margin/Page/Header/TurnGroup").add_child(_retire_button)
 
 
 func configure(context: Dictionary) -> bool:
@@ -248,13 +248,21 @@ func _reset_desk_for_context() -> void:
 	_selected_assignment_id = &""
 	_selected_challenge_id = ""
 	_map_view.hide()
+	_challenge_slot.hide()
+	get_node("Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeReviewHeading").hide()
+	_challenge_archive.hide()
+	get_node("Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeArchiveHeading").hide()
+	_completed_epic_hand.hide()
+	get_node("Scroll/Margin/Page/Columns/EpicColumn/CompletedEpicHeading").hide()
+	_active_epic_hand.hide()
+	get_node("Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHeading").hide()
 	_skills_panel.hide()
 	_inventory_panel.hide()
 	_bazaar_panel.hide()
-	_map_toggle_button.text = "Map / Travel"
-	_skills_toggle_button.text = "Skills & Abilities"
+	_map_toggle_button.text = "Show Map / Travel"
+	_skills_toggle_button.text = "Show Skills"
 	_inventory_toggle_button.text = "Inventory"
-	_bazaar_toggle_button.text = "Quartermaster / Bazaar"
+	_bazaar_toggle_button.text = "Show Bazaar"
 
 
 func _clear_card_nodes(container: Node) -> void:
@@ -436,12 +444,12 @@ func _route_overrides_with_inventory(campaign_id: String) -> Dictionary:
 
 func _on_map_toggle_pressed() -> void:
 	_map_view.visible = not _map_view.visible
-	_map_toggle_button.text = "Hide Map" if _map_view.visible else "Map / Travel"
+	_map_toggle_button.text = "Hide Map / Travel" if _map_view.visible else "Show Map / Travel"
 
 
 func _on_skills_toggle_pressed() -> void:
 	_skills_panel.visible = not _skills_panel.visible
-	_skills_toggle_button.text = "Hide Skills" if _skills_panel.visible else "Skills & Abilities"
+	_skills_toggle_button.text = "Hide Skills" if _skills_panel.visible else "Show Skills"
 	if _map_view.visible:
 		var campaign_id: String = str(_context["campaign_id"])
 		var actor_id: String = str(_context["actor_id"])
@@ -452,7 +460,7 @@ func _on_skills_toggle_pressed() -> void:
 func _on_inventory_toggle_pressed() -> void:
 	_inventory_panel.visible = not _inventory_panel.visible
 	_inventory_toggle_button.text = (
-		"Hide Satchel / Tool Drawer" if _inventory_panel.visible else "Satchel / Tool Drawer"
+		"Hide Satchel / Tools" if _inventory_panel.visible else "Show Satchel / Tools"
 	)
 	if _inventory_panel.visible:
 		_inventory_panel.refresh()
@@ -461,7 +469,7 @@ func _on_inventory_toggle_pressed() -> void:
 func _on_bazaar_toggle_pressed() -> void:
 	_bazaar_panel.visible = not _bazaar_panel.visible
 	_bazaar_toggle_button.text = (
-		"Hide Quartermaster / Bazaar" if _bazaar_panel.visible else "Quartermaster / Bazaar"
+		"Hide Bazaar" if _bazaar_panel.visible else "Show Bazaar"
 	)
 	if _bazaar_panel.visible:
 		_bazaar_panel.refresh()
@@ -636,8 +644,31 @@ func _refresh_challenges() -> void:
 				stale_card.queue_free()
 		_challenge_cards.erase(existing_id)
 
+	var open_count: int = 0
+	var resolved_count: int = 0
+	for card_value: Variant in _challenge_cards.values():
+		if not card_value is DocketCard:
+			continue
+		var card_data_value: Variant = card_value.card_data
+		if not card_data_value is DocketCardData:
+			continue
+		var card_data: DocketCardData = card_data_value
+		var status_rows: Array[Dictionary] = _database.query(
+			"SELECT status FROM challenges WHERE campaign_id = ? AND id = ?;",
+			[str(_context["campaign_id"]), card_data.record_id]
+		)
+		if not status_rows.is_empty() and str(status_rows[0].get("status", "")) == "open":
+			open_count += 1
+		else:
+			resolved_count += 1
+	_challenge_hand.visible = open_count > 0
+	_challenge_archive.visible = resolved_count > 0
+	get_node("Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeArchiveHeading").visible = resolved_count > 0
+
 
 func _refresh_epics() -> void:
+	var active_count: int = 0
+	var completed_count: int = 0
 	var rows: Array[Dictionary] = (
 		_database
 		. query(
@@ -678,6 +709,10 @@ func _refresh_epics() -> void:
 				if stage_value is Dictionary:
 					active_stage = stage_value
 		var outcome: String = str(row.get("outcome", "active"))
+		if outcome == "active":
+			active_count += 1
+		else:
+			completed_count += 1
 		var data: DocketCardData = DocketCardData.new()
 		data.kind = &"epic"
 		data.definition_id = definition_id
@@ -845,6 +880,8 @@ func _on_challenge_card_clicked(card: Card) -> void:
 	if data.record_id.is_empty():
 		return
 	if _challenge_slot.get_card() != docket_card:
+		_challenge_slot.show()
+		get_node("Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeReviewHeading").show()
 		var previous: Card = _challenge_slot.get_card()
 		if previous != null:
 			_move_card(previous, _challenge_hand, 0.0)
@@ -858,6 +895,8 @@ func _on_challenge_slot_card_added(card: Card, _index: int) -> void:
 		return
 	var data: DocketCardData = data_value
 	_selected_challenge_id = data.record_id
+	_challenge_slot.show()
+	get_node("Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeReviewHeading").show()
 	_render_challenge_options()
 	_stage.focus_challenge()
 
@@ -868,6 +907,8 @@ func _on_challenge_slot_card_removed(card: Card, _index: int) -> void:
 		var data: DocketCardData = data_value
 		if data.record_id == _selected_challenge_id:
 			_selected_challenge_id = ""
+			_challenge_slot.hide()
+			get_node("Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeReviewHeading").hide()
 			_close_challenge_dialogue()
 			_clear_buttons(_challenge_buttons)
 
@@ -1427,14 +1468,18 @@ func _refresh_work_log() -> void:
 	var rows: Array[Dictionary] = (
 		_database
 		. query(
-			"""SELECT document_type, subject, outcome, consequence, created_tick, is_forged
+			"""SELECT document_type, subject, outcome, consequence, created_tick, created_period, is_forged
 		FROM work_records WHERE campaign_id = ?
 		ORDER BY created_tick DESC, id DESC LIMIT 8;""",
 			[str(_context["campaign_id"])]
 		)
 	)
 	var lines: PackedStringArray = []
+	var entry_index: int = 0
 	for row: Dictionary in rows:
+		entry_index += 1
+		var created_period: int = _as_int(row.get("created_period", -1), -1)
+		var period_label: String = "Period %d" % created_period if created_period >= 0 else "Period —"
 		var forged_marker: String = " · altered" if _as_int(row.get("is_forged", 0)) == 1 else ""
 		(
 			lines
@@ -1502,3 +1547,8 @@ func _as_float(value: Variant, default_value: float = 0.0) -> float:
 func _as_bool(value: Variant) -> bool:
 	var normalized: String = str(value).to_lower()
 	return normalized == "true" or normalized == "1"
+	_active_epic_hand.visible = active_count > 0
+	get_node("Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHeading").visible = active_count > 0
+	_completed_epic_hand.visible = completed_count > 0
+	get_node("Scroll/Margin/Page/Columns/EpicColumn/CompletedEpicHeading").visible = completed_count > 0
+
