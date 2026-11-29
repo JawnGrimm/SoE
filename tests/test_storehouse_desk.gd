@@ -112,10 +112,19 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 		await get_tree().process_frame
 		challenge_period = desk._resolver.get_assignment_period(campaign_id, career_id)
 	var open_challenges: Array[Dictionary] = database.query(
-		"SELECT id FROM challenges WHERE campaign_id = ? AND status = 'open';", [campaign_id]
+		"SELECT id, payload_json FROM challenges WHERE campaign_id = ? AND status = 'open';",
+		[campaign_id]
 	)
 	assert_int(open_challenges.size()).is_greater(0)
-	var challenge_id: String = str(open_challenges[0]["id"])
+	var challenge_id: String = ""
+	for challenge_row: Dictionary in open_challenges:
+		var payload_value: Variant = JSON.parse_string(str(challenge_row.get("payload_json", "{}")))
+		var payload: Dictionary = payload_value if payload_value is Dictionary else {}
+		if str(payload.get("definition_id", "")) == "storehouse_dispute":
+			challenge_id = str(challenge_row.get("id", ""))
+			break
+	if challenge_id.is_empty():
+		challenge_id = str(open_challenges[0]["id"])
 	var challenge_card: DocketCard = desk.get_challenge_card(challenge_id)
 	assert_object(challenge_card).is_not_null()
 	challenge_card.card_clicked.emit(challenge_card)
