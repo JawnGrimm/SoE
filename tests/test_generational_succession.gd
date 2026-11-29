@@ -310,11 +310,11 @@ func test_save_reload_mid_succession_and_after_descendant_activation() -> void:
 	var world_engine: WorldEngine = setup["world_engine"]
 	var gen1_actor: String = str(setup["actor_id"])
 	var gen1_career: String = str(setup["career_id"])
-	assert_bool(database._set_campaign_period(campaign_id, 24)).is_true()
+	assert_bool(database._set_campaign_period(campaign_id, 60)).is_true()
 	var rng: SimRng = SimRng.new()
 	rng.seed_rng(811)
 	var clock: SimClock = SimClock.new()
-	clock.tick = 24
+	clock.tick = 60
 	var resolver: ActionResolver = ActionResolver.new()
 	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
 	assert_bool(resolver.retire_succession(campaign_id, gen1_career, gen1_actor)).is_true()
@@ -327,7 +327,7 @@ func test_save_reload_mid_succession_and_after_descendant_activation() -> void:
 	)
 	var ended_summary: Dictionary = ended_actor_payload.get("career_end_summary", {})
 	assert_str(str(ended_summary.get("status", ""))).is_equal("retired")
-	assert_int(ActionValue.to_int(ended_summary.get("periods_served", -1))).is_equal(24)
+	assert_int(ActionValue.to_int(ended_summary.get("periods_served", -1))).is_equal(60)
 	var ended_lineage_rows: Array[Dictionary] = database.query(
 		"SELECT lineage_payload_json FROM lineages WHERE campaign_id = ? AND id = ?;",
 		[campaign_id, str(setup["lineage_id"])]
