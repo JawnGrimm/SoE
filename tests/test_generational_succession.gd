@@ -510,7 +510,7 @@ func test_app_root_dossier_continues_as_named_heir_into_fresh_desk() -> void:
 		)
 		. is_true()
 	)
-	assert_bool(database._set_campaign_period(campaign_id, 24)).is_true()
+	assert_bool(database._set_campaign_period(campaign_id, 60)).is_true()
 	assert_bool(career_engine.set_status(campaign_id, gen1_career, "retired")).is_true()
 
 	var app_scene: PackedScene = load("res://src/ui/app_root.tscn") as PackedScene
