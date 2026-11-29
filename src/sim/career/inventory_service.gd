@@ -188,6 +188,27 @@ func get_passive_modifiers(campaign_id: String, career_id: String) -> Dictionary
 	return modifiers
 
 
+func get_route_unlocks(campaign_id: String, career_id: String) -> Array[Dictionary]:
+	var unlocks: Array[Dictionary] = []
+	for item_id: StringName in _catalog.items:
+		if not has_item(campaign_id, career_id, item_id):
+			continue
+		var item: ItemDef = _catalog.items[item_id]
+		if not item.metadata.has("unlocks_route"):
+			continue
+		var from_id: String = str(item.metadata.get("route_from", ""))
+		var to_id: String = str(item.metadata.get("route_to", ""))
+		if from_id.is_empty() or to_id.is_empty():
+			continue
+		unlocks.append({
+			"route_id": str(item.metadata.get("unlocks_route", "")),
+			"from_id": from_id,
+			"to_id": to_id,
+			"bidirectional": bool(item.metadata.get("bidirectional", false)),
+		})
+	return unlocks
+
+
 func get_context_flags(campaign_id: String, career_id: String) -> Dictionary:
 	var result: Dictionary = {}
 	for item_id: StringName in _catalog.items:
