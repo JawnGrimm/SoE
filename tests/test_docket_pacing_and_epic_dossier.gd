@@ -319,7 +319,9 @@ func test_epic_dossier_focus_return_and_teardown_leave_no_orphans() -> void:
 	assert_bool(panel.visible).is_true()
 	assert_str((panel.get_node("%EpicTitle") as Label).text).is_equal("The Storehouse Reckoning")
 	assert_str((panel.get_node("%StageTitle") as Label).text).is_equal("An Obligation Inherited")
-	assert_bool((panel.get_node("%HistoricalRecord") as RichTextLabel).text.contains("account reopened")).is_true()
+	assert_bool(
+		(panel.get_node("%HistoricalRecord") as RichTextLabel).text.contains("account reopened")
+	).is_true()
 	(panel.get_node("Center/Dossier/Layout/ReturnButton") as Button).pressed.emit()
 	assert_bool(panel.visible).is_false()
 	assert_int((stage.get_node("OverviewCamera") as PhantomCamera2D).priority).is_equal(1)
