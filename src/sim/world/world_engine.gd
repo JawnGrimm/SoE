@@ -49,9 +49,9 @@ func create_actor(
 		var parent_payload: Dictionary = (
 			parent_payload_value if parent_payload_value is Dictionary else {}
 		)
-		payload["generation_index"] = maxi(
-			1, ActionValue.to_int(parent_payload.get("generation_index", 1))
-		) + 1
+		payload["generation_index"] = (
+			maxi(1, ActionValue.to_int(parent_payload.get("generation_index", 1))) + 1
+		)
 		if lineage_id.is_empty():
 			lineage_id = parent_lineage
 		payload["parent_actor_id"] = parent_actor_id
@@ -109,10 +109,13 @@ func spawn_descendant_career(
 func _spawn_descendant_career_in_transaction(
 	campaign_id: String, parent_actor_id: String, spec: Dictionary
 ) -> bool:
-	var parent_rows: Array[Dictionary] = _database.query(
-		"""SELECT actor_kind, lineage_id, display_name, actor_payload_json
+	var parent_rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT actor_kind, lineage_id, display_name, actor_payload_json
 		FROM actors WHERE campaign_id = ? AND id = ?;""",
-		[campaign_id, parent_actor_id]
+			[campaign_id, parent_actor_id]
+		)
 	)
 	if parent_rows.is_empty():
 		return false
@@ -181,16 +184,22 @@ func _spawn_descendant_career_in_transaction(
 		parent_career_state_value if parent_career_state_value is Dictionary else {}
 	)
 	var end_status: String = str(parent_career_state.get("status", "ended"))
-	var record_rows: Array[Dictionary] = _database.query(
-		"""SELECT COUNT(*) AS records,
+	var record_rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT COUNT(*) AS records,
 		COALESCE(SUM(is_forged), 0) AS forgeries
 		FROM work_records WHERE campaign_id = ? AND actor_id = ?;""",
-		[campaign_id, parent_actor_id]
+			[campaign_id, parent_actor_id]
+		)
 	)
-	var epic_rows: Array[Dictionary] = _database.query(
-		"""SELECT outcome, COUNT(*) AS count FROM epics
+	var epic_rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT outcome, COUNT(*) AS count FROM epics
 		WHERE campaign_id = ? AND actor_id = ? GROUP BY outcome;""",
-		[campaign_id, parent_actor_id]
+			[campaign_id, parent_actor_id]
+		)
 	)
 	var active_epics: int = 0
 	var completed_epics: int = 0
@@ -314,9 +323,7 @@ func _spawn_descendant_career_in_transaction(
 		return false
 	if not career_engine.set_career_state_value(campaign_id, career_id, "current_docket", []):
 		return false
-	if not inventory_service.transfer_heirlooms(
-		campaign_id, parent_career_id, career_id, true
-	):
+	if not inventory_service.transfer_heirlooms(campaign_id, parent_career_id, career_id, true):
 		return false
 	return true
 
