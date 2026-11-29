@@ -301,24 +301,18 @@ func test_gate_bribe_requires_explicit_choice_and_costs_two_shekels() -> void:
 	var campaign_id: String = str(context["campaign_id"])
 	var career_id: String = str(context["career_id"])
 	var inventory: InventoryService = resolver.get_inventory_service()
-	assert_bool(
-		inventory.add_item(campaign_id, career_id, &"silver_shekel", 2, true)
-	).is_true()
+	assert_bool(inventory.add_item(campaign_id, career_id, &"silver_shekel", 2, true)).is_true()
 	var before: int = inventory.item_count(campaign_id, career_id, &"silver_shekel")
 	var unchosen: ResolutionResult = resolver.resolve_travel(
 		_travel_command(context, "outer_village")
 	)
 	assert_bool(unchosen.accepted).is_false()
-	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(
-		before
-	)
+	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(before)
 	var chosen: ResolutionResult = resolver.resolve_travel(
 		_travel_command(context, "outer_village", true)
 	)
 	assert_bool(chosen.accepted).is_true()
-	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(
-		before - 2
-	)
+	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(before - 2)
 	var career: Dictionary = resolver._career_engine.get_career(campaign_id, career_id)
 	var career_state: Dictionary = career.get("career_state", {})
 	assert_bool(ActionValue.to_bool(career_state.get("broken_curfew", false))).is_true()
@@ -400,14 +394,17 @@ func test_marshland_authority_uses_footwear_rank_and_armed_watch_ability() -> vo
 		. is_true()
 	)
 	var skill_service: SkillAbilityService = watch_resolver.get_skill_ability_service()
-	assert_bool(
-		skill_service.arm_ability(
-			watch_campaign,
-			watch_career,
-			&"ability_military_witness",
-			str(watch_context["institution_id"])
+	(
+		assert_bool(
+			skill_service.arm_ability(
+				watch_campaign,
+				watch_career,
+				&"ability_military_witness",
+				str(watch_context["institution_id"])
+			)
 		)
-	).is_true()
+		. is_true()
+	)
 
 	var watch_flags: Dictionary = _build_context(watch_context, watch_resolver)
 	assert_bool(ActionValue.to_bool(watch_flags.get("watch_backing", false))).is_true()
