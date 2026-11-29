@@ -255,6 +255,24 @@ func test_three_generation_cascade_preserves_period_world_and_moves_heirlooms() 
 		)
 		. is_equal(3)
 	)
+	var failed_actor_id: String = "failed-heir-" + campaign_id
+	var failed_spawn: bool = world_engine.spawn_descendant_career(
+		campaign_id,
+		gen3_actor,
+		{"actor_id": failed_actor_id, "display_name": "Failed Heir", "career_path": "missing"}
+	)
+	assert_bool(failed_spawn).is_false()
+	var failed_actor_rows: Array[Dictionary] = database.query(
+		"SELECT id FROM actors WHERE campaign_id = ? AND id = ?;",
+		[campaign_id, failed_actor_id]
+	)
+	assert_int(failed_actor_rows.size()).is_equal(0)
+	var career_count_rows: Array[Dictionary] = database.query(
+		"SELECT COUNT(*) AS count FROM careers WHERE campaign_id = ?;",
+		[campaign_id]
+	)
+	assert_int(ActionValue.to_int(career_count_rows[0].get("count", 0))).is_equal(3)
+	assert_int(database._get_campaign_period(campaign_id)).is_equal(13)
 	assert_bool(database.close_database()).is_true()
 
 
