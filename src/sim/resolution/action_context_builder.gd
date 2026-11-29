@@ -2,6 +2,7 @@ class_name ActionContextBuilder
 extends RefCounted
 
 var _database: CampaignDB
+var _grudge_ledger: GrudgeLedgerRepository
 var _catalog: ContentCatalog
 var _career_engine: CareerEngine
 var _clock: SimClock
@@ -20,6 +21,9 @@ func configure(
 	if database == null or catalog == null or career_engine == null or clock == null:
 		return false
 	_database = database
+	_grudge_ledger = database.get_grudge_ledger_repository() as GrudgeLedgerRepository
+	if _grudge_ledger == null:
+		return false
 	_catalog = catalog
 	_career_engine = career_engine
 	_clock = clock
@@ -205,10 +209,10 @@ func build_context(
 		if forgery_value is Dictionary:
 			var forgery_payload: Dictionary = forgery_value
 			context["last_forgery_exposed"] = _as_bool(forgery_payload.get("exposed", false))
-	var audit_heat: int = _database.get_cumulative_audit_heat(campaign_id)
+	var audit_heat: int = _grudge_ledger.get_cumulative_audit_heat(campaign_id)
 	context["audit_heat"] = audit_heat
 	context["cumulative_audit_heat"] = audit_heat
-	context["outstanding_grudge_count"] = _database.get_unresolved_grudge_count(campaign_id)
+	context["outstanding_grudge_count"] = _grudge_ledger.get_unresolved_grudge_count(campaign_id)
 	context["audit_heat_difficulty_modifier"] = _audit_heat_difficulty_modifier(era, audit_heat)
 	context["challenge_difficulty_modifier"] = context["audit_heat_difficulty_modifier"]
 	context["recent_grudge_weight"] = 0
