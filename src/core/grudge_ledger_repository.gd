@@ -51,14 +51,16 @@ func register_grudge(entry: Dictionary) -> bool:
 		_database
 		. execute(
 			"""INSERT OR IGNORE INTO grudge_ledger(
-			id, campaign_id, work_record_id, petitioner_id, institution_id,
-			event_kind, grudge_weight, status, created_period
-		) VALUES (?, ?, ?, ?, ?, ?, ?, 'outstanding', ?);""",
+			id, campaign_id, work_record_id, petitioner_id, beneficiary_actor_id,
+			victim_actor_id, institution_id, event_kind, grudge_weight, status, created_period
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'outstanding', ?);""",
 			[
 				grudge_id,
 				campaign_id,
 				work_record_id,
 				str(entry.get("petitioner_id", "")),
+				str(entry.get("beneficiary_actor_id", "")),
+				str(entry.get("victim_actor_id", "")),
 				str(entry.get("institution_id", "")),
 				event_kind,
 				weight,
@@ -84,7 +86,8 @@ func get_unresolved_grudges(
 		_database
 		. query(
 			"""SELECT g.id AS grudge_id, g.work_record_id, g.petitioner_id,
-		g.institution_id, g.event_kind, g.grudge_weight, g.created_period,
+		g.beneficiary_actor_id, g.victim_actor_id, g.institution_id,
+		g.event_kind, g.grudge_weight, g.created_period,
 		g.challenged_by_challenge_id, w.actor_id, w.document_type, w.subject,
 		w.outcome, w.consequence, w.created_tick, w.payload_json
 		FROM grudge_ledger g
