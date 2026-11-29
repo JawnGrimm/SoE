@@ -512,6 +512,7 @@ func test_slip_margin_requires_skill_and_equipped_stylus_and_records_effects() -
 		"margin_id": "quiet_recount",
 	}
 	var result: ResolutionResult = resolver.resolve_assignment(command)
+	print("SLIP_MARGIN_RESOLVE: ", result.result_code, " / ", result.message)
 	assert_bool(result.accepted).is_true()
 	var record_rows: Array[Dictionary] = database.query(
 		"SELECT payload_json FROM work_records WHERE campaign_id = ? AND id = ?;",
