@@ -10,8 +10,8 @@ forgery_allowed = true
 base_exposure_risk = 0.35
 precondition_expr = "res_silver >= 1"
 action_outcomes = {
-"stamp":{"official":{"xp_delta":14,"grant_item":{"id":"silver_shekel","amount":1},"outcome":"entered","consequence":"The clerk's seal makes the entry part of the civic record.","skill_deltas":{"accounting":1}},"hidden":{}},
+"stamp":{"official":{"xp_delta":14,"outcome":"entered","consequence":"The clerk's seal makes the entry part of the civic record.","skill_deltas":{"accounting":1}},"hidden":{}},
 "forge":{"official":{"xp_delta":7,"outcome":"amended","consequence":"A changed figure enters the record under a borrowed mark.","record_tags":["altered_measure","underworld_heat"],"actor_attribute_deltas":{"risk_taking":1}},"hidden":{}},
 "ally":{"official":{"xp_delta":11,"outcome":"witnessed","consequence":"A second party stands beside the petition and shares its risk.","skill_deltas":{"negotiation":1},"actor_attribute_deltas":{"patronage":1}},"hidden":{}}
 }
-metadata = {"document_type":"debt_tablet","theme":"credit, hunger, and a debt that outlived its season","cooldown_periods":2,"petitioner_name":"Shulgi, tenant farmer","petitioner_speech":"The barley loan was taken before the locusts came. I have repaid the seed and most of the measure, but the lender keeps adding interest. Please record what has actually changed hands.","tablet_text":"𒊕 𒄘 𒀀𒈾\n𒁹 𒊕 𒐈\n𒈫 𒄑 𒐉"}
+metadata = {"document_type":"debt_tablet","theme":"credit, hunger, and a debt that outlived its season","cooldown_periods":2,"petitioner_name":"Shulgi, tenant farmer","petitioner_speech":"The barley loan was taken before the locusts came. I have repaid the seed and most of the measure, but the lender keeps adding interest. Please record what has actually changed hands.","tablet_text":"𒊕 𒄘 𒀀𒈾\n𒁹 𒊕 𒐈\n𒈫 𒄑 𒐉","pay_profile":"civic_mixed"}
