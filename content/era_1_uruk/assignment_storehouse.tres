@@ -14,6 +14,6 @@ base_exposure_risk = 0.35
 precondition_expr = "res_grain >= 1"
 action_outcomes = {
 "stamp": {"official": {"xp_delta": 12, "skill_deltas": {"accounting": 1}, "resource_deltas": {"grain": -1}, "outcome": "reconciled", "consequence": "The storehouse account bears your seal."}, "hidden": {}},
-"forge": {"official": {"xp_delta": 8, "outcome": "altered", "consequence": "A replacement total enters the record."}, "hidden": {"actor_attribute_deltas": {"risk_taking": 1}, "record_tags": ["altered_measure"]}}
+"forge": {"official": {"xp_delta": 8, "outcome": "altered", "consequence": "A replacement total enters the record."}, "hidden": {"actor_attribute_deltas": {"risk_taking": 1}, "record_tags": ["altered_measure", "cooked_books"]}}
 }
-metadata = {"document_type":"ration_ledger", "theme":"public obligation"}
+metadata = {"document_type":"ration_ledger", "theme":"public obligation", "cooldown_periods":2}
