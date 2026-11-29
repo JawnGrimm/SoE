@@ -525,6 +525,14 @@ func _show_career_dossier(dossier: Dictionary) -> void:
 	legacy.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	legacy.text = str(dossier.get("legacy", "No work records were preserved."))
 	layout.add_child(legacy)
+	var transition_note: Label = Label.new()
+	transition_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	transition_note.text = (
+		"New career: Rank 0, 0 Career XP, and a fresh skill tree. "
+		+ "Campaign world, institutions, work records, epics, campaign period, "
+		+ "lineage, and carried heirlooms persist."
+	)
+	layout.add_child(transition_note)
 	var successor_id: String = str(dossier.get("successor_actor_id", ""))
 	var successor_career_id: String = str(dossier.get("successor_career_id", ""))
 	var parent_actor_id: String = str(dossier.get("parent_actor_id", ""))
@@ -609,6 +617,10 @@ func _continue_as_descendant(
 	_desk.show()
 	if not _desk.configure(active_campaign_context):
 		return
+	if _dossier != null:
+		_dossier.queue_free()
+		_dossier = null
+	_dossier_name_input = null
 
 
 # gdlint: enable=max-returns
