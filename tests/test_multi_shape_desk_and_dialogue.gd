@@ -333,8 +333,10 @@ func test_dialogue_beats_gate_by_place_collect_evidence_and_resolve_with_margin(
 	await get_tree().process_frame
 	var database: CampaignDB = context["database"]
 	var records: Array[Dictionary] = database.query(
-		"SELECT payload_json FROM work_records "
-		+ "WHERE campaign_id = ? AND document_type = 'boundary_deed';",
+		(
+			"SELECT payload_json FROM work_records "
+			+ "WHERE campaign_id = ? AND document_type = 'boundary_deed';"
+		),
 		[campaign_id]
 	)
 	assert_bool(not records.is_empty()).is_true()
