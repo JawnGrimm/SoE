@@ -59,6 +59,7 @@ jobs:
             src/ui/desk/assignment_dialogue_modal.gd
             src/ui/skills/skills_panel.gd
             tests/test_skills_and_abilities.gd
+            tests/test_era_1_content_and_setup.gd
           )
           gdformat "${files[@]}"
           for file in "${files[@]}"; do
