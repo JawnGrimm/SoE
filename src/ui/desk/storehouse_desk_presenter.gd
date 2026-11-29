@@ -259,9 +259,9 @@ func _reset_desk_for_context() -> void:
 	_skills_panel.hide()
 	_inventory_panel.hide()
 	_bazaar_panel.hide()
-	_map_toggle_button.text = "Show Map / Travel"
+	_map_toggle_button.text = "Show Map"
 	_skills_toggle_button.text = "Show Skills"
-	_inventory_toggle_button.text = "Show Satchel / Tools"
+	_inventory_toggle_button.text = "Show Satchel"
 	_bazaar_toggle_button.text = "Show Bazaar"
 
 
@@ -444,7 +444,7 @@ func _route_overrides_with_inventory(campaign_id: String) -> Dictionary:
 
 func _on_map_toggle_pressed() -> void:
 	_map_view.visible = not _map_view.visible
-	_map_toggle_button.text = "Hide Map / Travel" if _map_view.visible else "Show Map / Travel"
+	_map_toggle_button.text = "Hide Map" if _map_view.visible else "Show Map"
 
 
 func _on_skills_toggle_pressed() -> void:
@@ -460,7 +460,7 @@ func _on_skills_toggle_pressed() -> void:
 func _on_inventory_toggle_pressed() -> void:
 	_inventory_panel.visible = not _inventory_panel.visible
 	_inventory_toggle_button.text = (
-		"Hide Satchel / Tools" if _inventory_panel.visible else "Show Satchel / Tools"
+		"Hide Satchel" if _inventory_panel.visible else "Show Satchel"
 	)
 	if _inventory_panel.visible:
 		_inventory_panel.refresh()
@@ -1548,4 +1548,9 @@ func _as_bool(value: Variant) -> bool:
 	get_node("Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHeading").visible = active_count > 0
 	_completed_epic_hand.visible = completed_count > 0
 	get_node("Scroll/Margin/Page/Columns/EpicColumn/CompletedEpicHeading").visible = completed_count > 0
+
+	_active_epic_hand.visible = active_epic_count > 0
+	get_node("Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHeading").visible = active_epic_count > 0
+	_completed_epic_hand.visible = completed_epic_count > 0
+	get_node("Scroll/Margin/Page/Columns/EpicColumn/CompletedEpicHeading").visible = completed_epic_count > 0
 
