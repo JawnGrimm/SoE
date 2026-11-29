@@ -496,13 +496,20 @@ func _ability_preview(context: Dictionary) -> Dictionary:
 		+ ActionValue.to_float(ability.modifiers.get("exposure_risk_delta", 0.0))
 	)
 	if exposure != 0.0:
-		effects.append("%s%d%% Exposure Risk" % ["−" if exposure < 0.0 else "+", roundi(absf(exposure) * 100.0)])
+		effects.append(
+			"%s%d%% Exposure Risk"
+			% ["−" if exposure < 0.0 else "+", roundi(absf(exposure) * 100.0)]
+		)
 	if not ability.unlocks_action_tag.is_empty():
 		effects.append("Enables %s action" % str(ability.unlocks_action_tag).replace("_", " "))
 	return {
 		"id": str(ability.id),
 		"name": ability.display_name,
-		"summary": " · ".join(effects) if not effects.is_empty() else str(ability.effect_kind).capitalize(),
+		"summary": (
+			" · ".join(effects)
+			if not effects.is_empty()
+			else str(ability.effect_kind).capitalize()
+		),
 		"effect_kind": str(ability.effect_kind),
 	}
 
