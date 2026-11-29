@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="TKSkillTree" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="TKSkillTree" load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://addons/skill_tree_kit/core/skill_tree.gd" id="1"]
 [ext_resource type="Script" path="res://addons/skill_tree_kit/core/skill.gd" id="2"]
@@ -7,8 +7,8 @@
 script = ExtResource("2")
 id = &"military_records"
 title = "Field Records"
-description = ""
-position = Vector2i(0, 0)
+description = "Keep reliable rolls of personnel, supplies, watches, and movement."
+position = Vector2i(1, 0)
 max_rank = 3
 cost = 1
 requires = {}
@@ -21,12 +21,12 @@ exclusive_group = &""
 script = ExtResource("2")
 id = &"military_command"
 title = "Command Orders"
-description = ""
-position = Vector2i(0, 1)
+description = "Translate a commander's intention into workable routes, loads, and instructions."
+position = Vector2i(1, 1)
 max_rank = 2
 cost = 1
 requires = {&"military_records":2}
-effects = {&"skill_command":1.0}
+effects = {&"skill_logistics":1.0}
 ability = &""
 ability_rank = 1
 exclusive_group = &""
@@ -35,7 +35,7 @@ exclusive_group = &""
 script = ExtResource("2")
 id = &"military_dispatch"
 title = "Verified Dispatch"
-description = ""
+description = "Check an order against its source before it leaves the garrison."
 position = Vector2i(0, 2)
 max_rank = 1
 cost = 1
@@ -49,19 +49,47 @@ exclusive_group = &"military_method"
 script = ExtResource("2")
 id = &"military_testimony"
 title = "Witness Protection"
-description = ""
+description = "Take a statement in a way that protects its source and preserves its usefulness."
 position = Vector2i(2, 2)
 max_rank = 1
 cost = 1
 requires = {&"military_records":3}
-effects = {&"skill_persuasion":1.0}
+effects = {&"skill_negotiation":1.0}
 ability = &"ability_military_witness"
 ability_rank = 1
 exclusive_group = &"military_method"
+
+[sub_resource type="Resource" id="TKSkill_5"]
+script = ExtResource("2")
+id = &"military_logistics"
+title = "Supply Routing"
+description = "Compare stores and routes before assigning men, animals, or provisions."
+position = Vector2i(0, 3)
+max_rank = 1
+cost = 1
+requires = {&"military_dispatch":1}
+effects = {&"skill_logistics":1.0}
+ability = &""
+ability_rank = 1
+exclusive_group = &""
+
+[sub_resource type="Resource" id="TKSkill_6"]
+script = ExtResource("2")
+id = &"military_muster"
+title = "Muster Authority"
+description = "Record a levy or watch rotation with a defensible chain of responsibility."
+position = Vector2i(2, 3)
+max_rank = 1
+cost = 1
+requires = {&"military_testimony":1}
+effects = {&"skill_administration":1.0,"exposure_risk_reduction":0.04}
+ability = &""
+ability_rank = 1
+exclusive_group = &""
 
 [resource]
 script = ExtResource("1")
 id = &"tree_martial"
 title = "Military Scribe"
-skills = Array[TKSkill]([SubResource("TKSkill_1"), SubResource("TKSkill_2"), SubResource("TKSkill_3"), SubResource("TKSkill_4")])
+skills = Array[TKSkill]([SubResource("TKSkill_1"), SubResource("TKSkill_2"), SubResource("TKSkill_3"), SubResource("TKSkill_4"), SubResource("TKSkill_5"), SubResource("TKSkill_6")])
 points_per_row = 2
