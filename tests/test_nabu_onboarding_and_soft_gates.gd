@@ -267,7 +267,7 @@ func test_marshland_authority_uses_footwear_rank_and_armed_watch_ability() -> vo
 		[JSON.stringify(state), watch_campaign, watch_career]
 	)).is_true()
 	var skill_service: SkillAbilityService = watch_resolver.get_skill_ability_service()
-	for index: int in 3:
+	for index: int in range(3):
 		assert_bool(skill_service.learn_skill(
 			watch_campaign, watch_career, &"military_records"
 		)).is_true()
@@ -432,7 +432,6 @@ func test_nabu_milestones_are_one_shot_and_survive_save_reload() -> void:
 
 
 func test_open_file_dialogue_teardown_leaves_no_orphan_nodes() -> void:
-	var catalog: ContentCatalog = _load_catalog()
 	var database := CampaignDB.new()
 	assert_bool(database.open_database(":memory:")).is_true()
 	var context: Dictionary = _create_campaign(database, "nabu-dialogue-teardown")
