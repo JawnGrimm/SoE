@@ -102,6 +102,9 @@ func retire_succession(campaign_id: String, career_id: String, actor_id: String)
 	if not _career_engine.set_status(campaign_id, career_id, "retired"):
 		_database.rollback_transaction()
 		return false
+	if not _world_engine._record_career_end_summary(campaign_id, actor_id, career_id):
+		_database.rollback_transaction()
+		return false
 	if not _database.save_simulation_state(campaign_id, _rng, _clock):
 		_database.rollback_transaction()
 		return false
@@ -208,6 +211,20 @@ func _spawn_successor_in_transaction(
 		"display_name": heir_name,
 		"generation_index": successor_generation,
 	}
+
+
+func _record_terminal_career_summary(
+	campaign_id: String, career_id: String, actor_id: String
+) -> bool:
+	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
+	if career.is_empty() or str(career.get("actor_id", "")) != actor_id:
+		return false
+	var state_value: Variant = career.get("career_state", {})
+	var state: Dictionary = state_value if state_value is Dictionary else {}
+	var status: String = str(state.get("status", "active"))
+	if status not in ["ended", "exiled", "executed", "retired"]:
+		return true
+	return _world_engine._record_career_end_summary(campaign_id, actor_id, career_id)
 
 
 func get_skill_ability_service() -> SkillAbilityService:
@@ -779,6 +796,10 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 		break
 	if not failure_code.is_empty():
 		return _fail(result, snapshot, failure_code, failure_message)
+	if not _record_terminal_career_summary(campaign_id, career_id, command.actor_id):
+		return _fail(
+			result, snapshot, &"career_legacy_failed", "Could not preserve the career-end legacy."
+		)
 	if not _database.save_simulation_state(campaign_id, _rng, _clock):
 		return _fail(result, snapshot, &"state_save_failed", "Could not save simulation state.")
 	if not _database.commit_transaction():
@@ -944,6 +965,10 @@ func resolve_challenge(command: ActionCommand) -> ResolutionResult:
 		break
 	if not failure_code.is_empty():
 		return _fail(result, snapshot, failure_code, failure_message)
+	if not _record_terminal_career_summary(campaign_id, career_id, command.actor_id):
+		return _fail(
+			result, snapshot, &"career_legacy_failed", "Could not preserve the career-end legacy."
+		)
 	if not _database.save_simulation_state(campaign_id, _rng, _clock):
 		return _fail(result, snapshot, &"state_save_failed", "Could not save simulation state.")
 	if not _database.commit_transaction():
