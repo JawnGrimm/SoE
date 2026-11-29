@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://bu2mjky51e6nv"
+path="res://.godot/imported/boundary_scribe.dialogue-3a3616dd49e00302a2dbf82fa883d5cc.tres"
+
+[deps]
+
+source_file="res://content/era_1_uruk/dialogue/boundary_scribe.dialogue"
+dest_files=["res://.godot/imported/boundary_scribe.dialogue-3a3616dd49e00302a2dbf82fa883d5cc.tres"]
+
+[params]
+
+defaults=true

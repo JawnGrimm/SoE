@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://bx0ns4msva07"
+path="res://.godot/imported/missing_petitioner.dialogue-53b25660fd4bd1bf39a5ba8084e78121.tres"
+
+[deps]
+
+source_file="res://content/era_1_uruk/dialogue/missing_petitioner.dialogue"
+dest_files=["res://.godot/imported/missing_petitioner.dialogue-53b25660fd4bd1bf39a5ba8084e78121.tres"]
+
+[params]
+
+defaults=true

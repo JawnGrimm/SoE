@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://b46gduv3fb8ru"
+path="res://.godot/imported/boundary_hearing.dialogue-7af8f75ca58e9f21a51e0f130716ca19.tres"
+
+[deps]
+
+source_file="res://content/era_1_uruk/dialogue/boundary_hearing.dialogue"
+dest_files=["res://.godot/imported/boundary_hearing.dialogue-7af8f75ca58e9f21a51e0f130716ca19.tres"]
+
+[params]
+
+defaults=true

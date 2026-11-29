@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dyvy0w4jg4707"
+path="res://.godot/imported/boundary_corner.dialogue-ff53c790e3cc9364045782607d9f1ffc.tres"
+
+[deps]
+
+source_file="res://content/era_1_uruk/dialogue/boundary_corner.dialogue"
+dest_files=["res://.godot/imported/boundary_corner.dialogue-ff53c790e3cc9364045782607d9f1ffc.tres"]
+
+[params]
+
+defaults=true

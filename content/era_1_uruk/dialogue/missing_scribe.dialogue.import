@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dm3e1n15ri7kk"
+path="res://.godot/imported/missing_scribe.dialogue-036fd87d87d6a40f825ac487d78edec6.tres"
+
+[deps]
+
+source_file="res://content/era_1_uruk/dialogue/missing_scribe.dialogue"
+dest_files=["res://.godot/imported/missing_scribe.dialogue-036fd87d87d6a40f825ac487d78edec6.tres"]
+
+[params]
+
+defaults=true

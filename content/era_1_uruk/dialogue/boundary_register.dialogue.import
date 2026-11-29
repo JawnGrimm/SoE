@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://2ojcmwl46sv8"
+path="res://.godot/imported/boundary_register.dialogue-44ddfc818c7c98f6e704006105344da7.tres"
+
+[deps]
+
+source_file="res://content/era_1_uruk/dialogue/boundary_register.dialogue"
+dest_files=["res://.godot/imported/boundary_register.dialogue-44ddfc818c7c98f6e704006105344da7.tres"]
+
+[params]
+
+defaults=true

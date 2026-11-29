@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://cvp5hyo5502s"
+path="res://.godot/imported/missing_verification.dialogue-f99eba929f5a963b20b421ca3d81e1eb.tres"
+
+[deps]
+
+source_file="res://content/era_1_uruk/dialogue/missing_verification.dialogue"
+dest_files=["res://.godot/imported/missing_verification.dialogue-f99eba929f5a963b20b421ca3d81e1eb.tres"]
+
+[params]
+
+defaults=true
