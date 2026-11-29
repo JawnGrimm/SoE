@@ -512,7 +512,6 @@ func test_slip_margin_requires_skill_and_equipped_stylus_and_records_effects() -
 		"margin_id": "quiet_recount",
 	}
 	var result: ResolutionResult = resolver.resolve_assignment(command)
-	print("SLIP_MARGIN_RESOLVE: ", result.result_code, " / ", result.message)
 	assert_bool(result.accepted).is_true()
 	var record_rows: Array[Dictionary] = database.query(
 		"SELECT payload_json FROM work_records WHERE campaign_id = ? AND id = ?;",
@@ -528,18 +527,6 @@ func test_slip_margin_requires_skill_and_equipped_stylus_and_records_effects() -
 	assert_bool(consequence_tags.has("margin:quiet_recount")).is_true()
 	var consequences: Dictionary = ActionValue.to_dictionary(record_payload.get("consequences", {}))
 	assert_float(ActionValue.to_float(consequences.get("exposure_risk_delta", 0.0))).is_equal(-0.10)
+	resolver.dispose()
 	assert_bool(database.close_database()).is_true()
-	var orphan_ids: PackedInt64Array = Node.get_orphan_node_ids()
-	for orphan_id: int in orphan_ids:
-		var orphan_object: Object = instance_from_id(orphan_id)
-		if orphan_object is Node:
-			var orphan_node: Node = orphan_object
-			print(
-				"OPEN_FILE_MARGIN_ORPHAN: ",
-				orphan_id,
-				" | ",
-				orphan_node.get_class(),
-				" | ",
-				orphan_node.name
-			)
-	assert_int(orphan_ids.size()).is_equal(0)
+	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
