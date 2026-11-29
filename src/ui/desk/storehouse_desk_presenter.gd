@@ -1481,20 +1481,16 @@ func _refresh_work_log() -> void:
 		var created_period: int = _as_int(row.get("created_period", -1), -1)
 		var period_label: String = "Period %d" % created_period if created_period >= 0 else "Period —"
 		var forged_marker: String = " · altered" if _as_int(row.get("is_forged", 0)) == 1 else ""
-		(
-			lines
-			. append(
-				(
-					"[b]Period %s · %s[/b] — %s%s\n%s"
-					% [
-						str(row.get("created_tick", 0)),
-						str(row.get("subject", row.get("document_type", "Record"))),
-						str(row.get("outcome", "resolved")),
-						forged_marker,
-						str(row.get("consequence", "")),
-					]
-				)
-			)
+		lines.append(
+			"[b]%s · Entry #%d · %s[/b] — %s%s\\n%s"
+			% [
+				period_label,
+				entry_index,
+				str(row.get("subject", row.get("document_type", "Record"))),
+				str(row.get("outcome", "resolved")),
+				forged_marker,
+				str(row.get("consequence", "")),
+			]
 		)
 	_work_log.text = "\n\n".join(lines) if not lines.is_empty() else "No work has been entered yet."
 
