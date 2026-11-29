@@ -177,7 +177,10 @@ func test_docket_cards_show_shape_and_open_files_persist_across_periods() -> voi
 	assert_int(service.get_open_files(campaign_id, career_id).size()).is_equal(2)
 	var commission_id: String = str(commission_file.get("file_id", ""))
 	var errand_id: String = str(errand_file.get("file_id", ""))
-	assert_bool(desk.get_open_file_final_ruling_button(commission_id).disabled).is_true()
+	var commission_ruling_button: Button = desk.get_open_file_final_ruling_button(commission_id)
+	assert_object(commission_ruling_button).is_not_null()
+	if commission_ruling_button != null:
+		assert_bool(commission_ruling_button.disabled).is_true()
 	desk._advance_period_button.pressed.emit()
 	await get_tree().process_frame
 	commission_file = service.get_open_file(

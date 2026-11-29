@@ -58,6 +58,7 @@ var _selected_challenge_id: String = ""
 @onready var _stage: DeskStageController = get_node(DESK_STAGE_PATH) as DeskStageController
 @onready var _assignment_hand: CardHand = get_node(ASSIGNMENT_HAND_PATH) as CardHand
 @onready var _open_files_list: VBoxContainer = %OpenFilesList
+@onready var _open_files_panel: PanelContainer = %OpenFilesPanel
 @onready var _challenge_hand: CardHand = get_node(CHALLENGE_HAND_PATH) as CardHand
 @onready var _challenge_column: VBoxContainer = get_node(CHALLENGE_COLUMN_PATH) as VBoxContainer
 @onready var _epic_column: VBoxContainer = get_node(EPIC_COLUMN_PATH) as VBoxContainer
@@ -98,7 +99,8 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
-	_advance_period_button.pressed.connect(_on_advance_period_pressed)
+	_apply_open_files_theme()
+	_advance_period_button.pressed.connect(_on_advance_period_pressed
 	_pause_button.pressed.connect(func() -> void: pause_requested.emit())
 	_map_toggle_button.pressed.connect(_on_map_toggle_pressed)
 	_skills_toggle_button.pressed.connect(_on_skills_toggle_pressed)
@@ -1641,6 +1643,21 @@ func _as_bool(value: Variant) -> bool:
 	return normalized == "true" or normalized == "1"
 
 
+func _apply_open_files_theme() -> void:
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color("#1E1610")
+	panel_style.border_color = Color("#D8B98E")
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(8)
+	panel_style.content_margin_left = 10.0
+	panel_style.content_margin_top = 8.0
+	panel_style.content_margin_right = 10.0
+	panel_style.content_margin_bottom = 8.0
+	_open_files_panel.add_theme_stylebox_override("panel", panel_style)
+	var heading: Label = _open_files_panel.get_node("OpenFilesMargin/OpenFilesContent/OpenFilesHeading")
+	heading.add_theme_color_override("font_color", Color("#D8B98E"))
+
+
 func _clear_open_file_rows() -> void:
 	_open_file_beat_buttons.clear()
 	_open_file_final_buttons.clear()
@@ -1674,6 +1691,16 @@ func _refresh_open_files() -> void:
 		var file_id: String = str(open_file.get("file_id", ""))
 		var file_panel := PanelContainer.new()
 		file_panel.name = "OpenFile_%s" % str(assignment_id)
+		var file_style := StyleBoxFlat.new()
+		file_style.bg_color = Color("#D8B98E")
+		file_style.border_color = Color("#5B3B25")
+		file_style.set_border_width_all(1)
+		file_style.set_corner_radius_all(6)
+		file_style.content_margin_left = 8.0
+		file_style.content_margin_top = 6.0
+		file_style.content_margin_right = 8.0
+		file_style.content_margin_bottom = 6.0
+		file_panel.add_theme_stylebox_override("panel", file_style)
 		var file_content := VBoxContainer.new()
 		file_content.add_theme_constant_override("separation", 5)
 		file_panel.add_child(file_content)
@@ -1684,6 +1711,7 @@ func _refresh_open_files() -> void:
 			ActionValue.to_int(open_file.get("remaining_periods", 0)),
 		]
 		file_heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		file_heading.add_theme_color_override("font_color", Color("#1E1610"))
 		file_content.add_child(file_heading)
 		var completed_value: Variant = open_file.get("completed_beats", [])
 		var completed_beats: Array = completed_value if completed_value is Array else []
@@ -1698,6 +1726,7 @@ func _refresh_open_files() -> void:
 			var status_label := Label.new()
 			status_label.custom_minimum_size = Vector2(125.0, 0.0)
 			status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			status_label.add_theme_color_override("font_color", Color("#1E1610"))
 			status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var work_button := Button.new()
 			work_button.text = "Work Beat"

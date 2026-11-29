@@ -153,7 +153,6 @@ func _render_margin_options(options_value: Variant) -> void:
 			button.tooltip_text = reason
 		button.custom_minimum_size = Vector2(0.0, 42.0)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_margin_options.add_child(button)
 		_margin_buttons[margin_id] = button
 
