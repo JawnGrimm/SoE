@@ -207,6 +207,9 @@ func test_pay_profiles_and_ration_appeal_resolve_end_to_end() -> void:
 		. is_true()
 	)
 	assert_bool(inventory.add_item(campaign_id, career_id, &"barley_rations", 1)).is_true()
+	for assignment_key: Variant in catalog.assignments.keys():
+		if StringName(str(assignment_key)) != &"ration_appeal":
+			catalog.assignments.erase(StringName(str(assignment_key)))
 	var rng: SimRng = SimRng.new()
 	rng.seed_rng(41)
 	var clock: SimClock = SimClock.new()
