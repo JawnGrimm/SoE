@@ -261,7 +261,9 @@ func test_challenges_wait_for_sustained_paper_trails_and_pattern_counts() -> voi
 	var career_id: String = str(setup["career_id"])
 	var institution_id: String = str(setup["institution_id"])
 	for index: int in range(23):
-		var tags: Array[String] = ["cooked_books"] if index < 3 else []
+		var tags: Array[String] = []
+		if index < 3:
+			tags.append("cooked_books")
 		var action_type: String = "forge" if index < 2 else "stamp"
 		_insert_test_record(
 			database, campaign_id, actor_id, institution_id, index, action_type, tags
@@ -329,7 +331,9 @@ func test_wharf_challenge_requires_sustained_records_and_repeated_heat() -> void
 	var institution_id: String = str(setup["institution_id"])
 	var world_engine: WorldEngine = setup["world_engine"]
 	for index: int in range(24):
-		var tags: Array[String] = ["underworld_heat"] if index < 2 else []
+		var tags: Array[String] = []
+		if index < 2:
+			tags.append("underworld_heat")
 		_insert_test_record(database, campaign_id, actor_id, institution_id, index, "stamp", tags)
 	assert_bool(database._set_campaign_period(campaign_id, 10)).is_true()
 	var builder: ActionContextBuilder = ActionContextBuilder.new()
