@@ -112,16 +112,6 @@ label = "Canal path"
 travel_cost = 1
 bidirectional = true
 
-[sub_resource type="Resource" id="Edge_Storehouse_Garrison"]
-script = ExtResource("3_edge")
-from_node_id = &"storehouse"
-to_node_id = &"city_garrison"
-from_id = &"storehouse"
-to_id = &"city_garrison"
-label = "Storehouse road"
-travel_cost = 1
-bidirectional = true
-
 [sub_resource type="Resource" id="Edge_Garrison_Wharf"]
 script = ExtResource("3_edge")
 from_node_id = &"city_garrison"
@@ -139,7 +129,8 @@ to_node_id = &"outer_village"
 from_id = &"city_garrison"
 to_id = &"outer_village"
 label = "City gate"
-travel_cost = 2
+travel_cost = 1
+locked = true
 bidirectional = true
 
 [sub_resource type="Resource" id="Edge_Village_Marsh"]
@@ -150,6 +141,7 @@ from_id = &"outer_village"
 to_id = &"marsh_reed_post"
 label = "Marsh causeway"
 travel_cost = 1
+locked = true
 bidirectional = true
 
 [sub_resource type="Resource" id="Edge_Marsh_UrukGate"]
@@ -195,5 +187,5 @@ bidirectional = true
 [resource]
 script = ExtResource("1_graph")
 nodes = [SubResource("Node_Garrison"), SubResource("Node_Wharf"), SubResource("Node_BitAkitu"), SubResource("Node_RoyalPalace"), SubResource("Node_Storehouse"), SubResource("Node_TempleGranary"), SubResource("Node_Village"), SubResource("Node_MarshShrine"), SubResource("Node_UrukGate")]
-edges = [SubResource("Edge_Storehouse_TempleGranary"), SubResource("Edge_Storehouse_Wharf"), SubResource("Edge_Storehouse_Garrison"), SubResource("Edge_Garrison_Wharf"), SubResource("Edge_Garrison_Village"), SubResource("Edge_Village_Marsh"), SubResource("Edge_Marsh_UrukGate"), SubResource("Edge_Wharf_BitAkitu"), SubResource("Edge_Wharf_Palace"), SubResource("Edge_Palace_TempleGranary")]
+edges = [SubResource("Edge_Storehouse_TempleGranary"), SubResource("Edge_Storehouse_Wharf"), SubResource("Edge_Garrison_Wharf"), SubResource("Edge_Garrison_Village"), SubResource("Edge_Village_Marsh"), SubResource("Edge_Marsh_UrukGate"), SubResource("Edge_Wharf_BitAkitu"), SubResource("Edge_Wharf_Palace"), SubResource("Edge_Palace_TempleGranary")]
 start_node_id = &"storehouse"
