@@ -198,6 +198,9 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 	var obligation_rows: Array[Dictionary] = database.query(
 		"SELECT obligations_json FROM careers WHERE campaign_id = ?;", ["uruk-content-campaign"]
 	)
+	assert_bool(obligation_rows.is_empty()).is_false()
+	if obligation_rows.is_empty():
+		return
 	var persisted_obligations: Variant = JSON.parse_string(
 		str(obligation_rows[0]["obligations_json"])
 	)
@@ -247,7 +250,7 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 	assignment_command.payload = {
 		"campaign_id": "uruk-content-campaign",
 		"career_id": "uruk-content-career",
-		"assignment_id": "grain_reckoning",
+		"assignment_id": "storehouse",
 		"era_id": "uruk",
 		"action_type": "stamp",
 		"institution_id": "uruk-content-storehouse",
@@ -355,6 +358,7 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 	var record_rows: Array[Dictionary] = database.query(
 		"SELECT id FROM work_records WHERE campaign_id = ?;", ["uruk-content-campaign"]
 	)
+	assert_bool(record_rows.is_empty()).is_false()
 	assert_int(record_rows.size()).is_equal(37)
 	assert_bool(database.close_database()).is_true()
 
@@ -386,6 +390,9 @@ func test_origin_and_backstory_modifiers_are_data_driven_and_transactional() -> 
 	var actor_rows: Array[Dictionary] = database.query(
 		"SELECT actor_payload_json FROM actors WHERE campaign_id = ?;", ["uruk-marsh-campaign"]
 	)
+	assert_bool(actor_rows.is_empty()).is_false()
+	if actor_rows.is_empty():
+		return
 	var actor_payload_value: Variant = JSON.parse_string(str(actor_rows[0]["actor_payload_json"]))
 	var actor_payload: Dictionary = actor_payload_value if actor_payload_value is Dictionary else {}
 	var attributes_value: Variant = actor_payload.get("attributes", {})
