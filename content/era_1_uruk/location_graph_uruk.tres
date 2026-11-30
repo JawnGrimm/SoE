@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="LocationGraphDef" load_steps=16 format=3]
+[gd_resource type="Resource" script_class="LocationGraphDef" load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://src/data/location_graph_def.gd" id="1_graph"]
 [ext_resource type="Script" path="res://src/data/location_node_def.gd" id="2_node"]
@@ -7,49 +7,80 @@
 [sub_resource type="Resource" id="Node_Storehouse"]
 script = ExtResource("2_node")
 id = &"storehouse"
-display_name = "Storehouse"
+display_name = "Temple of Inanna / Storehouse"
+aliases = PackedStringArray("Storehouse", "Temple Inanna")
 position = Vector2(50, 50)
-map_coords = Vector2(0.166667, 0.25)
+map_coords = Vector2(0.38, 0.48)
 size = Vector2(180, 100)
 
 [sub_resource type="Resource" id="Node_Temple"]
 script = ExtResource("2_node")
 id = &"temple_granary"
-display_name = "Temple Granary"
+display_name = "Temple of Anu"
+aliases = PackedStringArray("Temple Granary")
 position = Vector2(150, 50)
-map_coords = Vector2(0.5, 0.25)
+map_coords = Vector2(0.68, 0.42)
 size = Vector2(180, 100)
 
 [sub_resource type="Resource" id="Node_Garrison"]
 script = ExtResource("2_node")
 id = &"city_garrison"
-display_name = "City Garrison"
+display_name = "North Gate"
+aliases = PackedStringArray("City Garrison", "Garrison")
 position = Vector2(250, 50)
-map_coords = Vector2(0.833333, 0.25)
+map_coords = Vector2(0.18, 0.12)
 size = Vector2(180, 100)
 
 [sub_resource type="Resource" id="Node_Wharf"]
 script = ExtResource("2_node")
 id = &"caravan_wharf"
-display_name = "Caravan Wharf"
+display_name = "Canal Quays / Wharf"
+aliases = PackedStringArray("Caravan Wharf", "Wharf", "Canal Quays")
 position = Vector2(50, 150)
-map_coords = Vector2(0.166667, 0.75)
+map_coords = Vector2(0.20, 0.48)
 size = Vector2(180, 100)
 
 [sub_resource type="Resource" id="Node_Village"]
 script = ExtResource("2_node")
 id = &"outer_village"
-display_name = "Outer Village"
+display_name = "Craft Quarters"
+aliases = PackedStringArray("Outer Village", "Craft Quarter")
 position = Vector2(150, 150)
-map_coords = Vector2(0.5, 0.75)
+map_coords = Vector2(0.66, 0.66)
 size = Vector2(180, 100)
 
 [sub_resource type="Resource" id="Node_Marsh"]
 script = ExtResource("2_node")
 id = &"marsh_reed_post"
-display_name = "Marsh Reed Post"
+display_name = "Southern Precinct"
+aliases = PackedStringArray("Marsh Reed Post", "Southern Precinct")
 position = Vector2(250, 150)
-map_coords = Vector2(0.833333, 0.75)
+map_coords = Vector2(0.50, 0.82)
+size = Vector2(180, 100)
+
+[sub_resource type="Resource" id="Node_BitAkitu"]
+script = ExtResource("2_node")
+id = &"bit_akitu"
+display_name = "Bīt Akītu"
+aliases = PackedStringArray("Bit Akitu", "Akitu House")
+position = Vector2(320, 30)
+map_coords = Vector2(0.82, 0.16)
+size = Vector2(180, 100)
+
+[sub_resource type="Resource" id="Node_RoyalPalace"]
+script = ExtResource("2_node")
+id = &"royal_palace"
+display_name = "Royal Palace"
+position = Vector2(320, 100)
+map_coords = Vector2(0.52, 0.30)
+size = Vector2(180, 100)
+
+[sub_resource type="Resource" id="Node_UrukGate"]
+script = ExtResource("2_node")
+id = &"uruk_gate"
+display_name = "Uruk Gate"
+position = Vector2(320, 180)
+map_coords = Vector2(0.50, 0.95)
 size = Vector2(180, 100)
 
 [sub_resource type="Resource" id="Edge_Storehouse_Temple"]
@@ -96,9 +127,30 @@ label = "Marsh causeway"
 bidirectional = true
 locked = true
 
+[sub_resource type="Resource" id="Edge_Storehouse_Palace"]
+script = ExtResource("3_edge")
+from_node_id = &"storehouse"
+to_node_id = &"royal_palace"
+label = "Palace road"
+bidirectional = true
+
+[sub_resource type="Resource" id="Edge_Palace_BitAkitu"]
+script = ExtResource("3_edge")
+from_node_id = &"royal_palace"
+to_node_id = &"bit_akitu"
+label = "Ceremonial way"
+bidirectional = true
+
+[sub_resource type="Resource" id="Edge_South_UrukGate"]
+script = ExtResource("3_edge")
+from_node_id = &"marsh_reed_post"
+to_node_id = &"uruk_gate"
+label = "Southern approach"
+bidirectional = true
+
 [resource]
 script = ExtResource("1_graph")
-nodes = Array[LocationNodeDef]([SubResource("Node_Storehouse"), SubResource("Node_Temple"), SubResource("Node_Garrison"), SubResource("Node_Wharf"), SubResource("Node_Village"), SubResource("Node_Marsh")])
-edges = Array[LocationEdgeDef]([SubResource("Edge_Storehouse_Temple"), SubResource("Edge_Storehouse_Garrison"), SubResource("Edge_Storehouse_Wharf"), SubResource("Edge_Wharf_Village"), SubResource("Edge_Garrison_Village"), SubResource("Edge_Village_Marsh")])
+nodes = Array[LocationNodeDef]([SubResource("Node_Storehouse"), SubResource("Node_Temple"), SubResource("Node_Garrison"), SubResource("Node_Wharf"), SubResource("Node_Village"), SubResource("Node_Marsh"), SubResource("Node_BitAkitu"), SubResource("Node_RoyalPalace"), SubResource("Node_UrukGate")])
+edges = Array[LocationEdgeDef]([SubResource("Edge_Storehouse_Temple"), SubResource("Edge_Storehouse_Garrison"), SubResource("Edge_Storehouse_Wharf"), SubResource("Edge_Wharf_Village"), SubResource("Edge_Garrison_Village"), SubResource("Edge_Village_Marsh"), SubResource("Edge_Storehouse_Palace"), SubResource("Edge_Palace_BitAkitu"), SubResource("Edge_South_UrukGate")])
 start_node_id = &"storehouse"
 version = 1
