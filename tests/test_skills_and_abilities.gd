@@ -460,6 +460,9 @@ func test_invalid_assignment_rolls_back_armed_ability_rng_and_clock() -> void:
 	var record_rows: Array[Dictionary] = database.query(
 		"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ?;", [campaign_id]
 	)
+	assert_bool(record_rows.is_empty()).is_false()
+	if record_rows.is_empty():
+		return
 	assert_int(ActionValue.to_int(record_rows[0]["count"])).is_equal(0)
 	assert_bool(database.close_database()).is_true()
 
