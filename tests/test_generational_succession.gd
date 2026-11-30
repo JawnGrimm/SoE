@@ -580,9 +580,7 @@ func test_retirement_is_authored_and_desk_reentry_refreshes_generation() -> void
 	assert_bool(satchel_drawer.visible).is_false()
 	assert_bool(bazaar_drawer.visible).is_false()
 	(
-		assert_bool(
-			(desk.get_node("Margin/Page/Hud/CareerLabel") as Label).text.contains("Gen II")
-		)
+		assert_bool((desk.get_node("Margin/Page/Hud/CareerLabel") as Label).text.contains("Gen II"))
 		. is_true()
 	)
 	desk.open_lineage_ledger()
@@ -704,9 +702,7 @@ func test_app_root_dossier_continues_as_named_heir_into_fresh_desk() -> void:
 	assert_int(database._get_campaign_period(campaign_id)).is_equal(60)
 	(
 		assert_bool(
-			(app._desk.get_node("Margin/Page/Hud/CareerLabel") as Label).text.contains(
-				"Gen II"
-			)
+			(app._desk.get_node("Margin/Page/Hud/CareerLabel") as Label).text.contains("Gen II")
 		)
 		. is_true()
 	)
