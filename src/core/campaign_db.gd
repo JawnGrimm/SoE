@@ -477,7 +477,13 @@ func persist_minor_actor(campaign_id: String, actor: Dictionary) -> bool:
 			id, campaign_id, display_name, actor_kind, lineage_id, lineage_role,
 			actor_payload_json
 		) VALUES (?, ?, ?, 'minor_citizen', NULL, ?, ?);""",
-		[actor_id, campaign_id, display_name, str(actor.get("lineage_role", "")), JSON.stringify(payload)]
+		[
+			actor_id,
+			campaign_id,
+			display_name,
+			str(actor.get("lineage_role", "")),
+			JSON.stringify(payload)
+		]
 	)
 
 
