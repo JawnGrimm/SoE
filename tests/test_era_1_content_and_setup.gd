@@ -267,6 +267,7 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 	assert_int(challenge_rows.size()).is_equal(1)
 	if challenge_rows.is_empty():
 		return
+	var challenge_id: String = str(challenge_rows[0]["id"])
 	assert_str(str(challenge_rows[0]["source_work_record_id"])).is_equal(
 		"uruk-content-grain-record"
 	)
@@ -283,7 +284,7 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 	challenge_command.payload = {
 		"campaign_id": "uruk-content-campaign",
 		"career_id": "uruk-content-career",
-		"challenge_id": str(challenge_rows[0]["id"]),
+		"challenge_id": challenge_id,
 		"option_id": "settle_loss",
 		"era_id": "uruk"
 	}
