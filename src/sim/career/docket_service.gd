@@ -272,6 +272,8 @@ func _draw_docket(
 			for size_key: String in ["slip", "errand", "commission"]:
 				var quota: int = maxi(0, ActionValue.to_int(mix.get(size_key, 0)))
 				var selected_for_size: int = 0
+				var selected_dynamic_slip: bool = false
+				var selected_authored_slip: bool = false
 				for candidate_id: StringName in rotated:
 					if dealt.size() >= docket_size or selected_for_size >= quota:
 						break
@@ -282,8 +284,34 @@ func _draw_docket(
 						or dealt.has(candidate_id)
 					):
 						continue
+					var is_dynamic_slip: bool = ActionValue.to_bool(
+						candidate.metadata.get("dynamic_slip", false)
+					)
+					if size_key == "slip":
+						if is_dynamic_slip and selected_dynamic_slip:
+							continue
+						if not is_dynamic_slip and selected_authored_slip:
+							continue
 					dealt.append(candidate_id)
 					selected_for_size += 1
+					if size_key == "slip":
+						if is_dynamic_slip:
+							selected_dynamic_slip = true
+						else:
+							selected_authored_slip = true
+				if selected_for_size < quota:
+					for candidate_id: StringName in rotated:
+						if dealt.size() >= docket_size or selected_for_size >= quota:
+							break
+						var candidate: AssignmentDef = _catalog.assignments.get(candidate_id)
+						if (
+							candidate == null
+							or str(candidate.size) != size_key
+							or dealt.has(candidate_id)
+						):
+							continue
+						dealt.append(candidate_id)
+						selected_for_size += 1
 	for candidate_id: StringName in rotated:
 		if dealt.size() >= docket_size:
 			break
