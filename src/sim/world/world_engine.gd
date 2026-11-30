@@ -238,7 +238,7 @@ func _spawn_descendant_career_in_transaction(
 	while not (
 		_database
 		. query(
-			"SELECT id FROM actors WHERE campaign_id = ? AND id = ?;", [campaign_id, descendant_id]
+			"SELECT id FROM actors WHERE id = ?;", [descendant_id]
 		)
 		. is_empty()
 	):
