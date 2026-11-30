@@ -42,7 +42,7 @@ func generate_minor_actor(
 	var district: String = str(districts[rng.next_int(0, districts.size() - 1)])
 	var disposition: String = str(dispositions[rng.next_int(0, dispositions.size() - 1)])
 	return {
-		"id": "actor_minor_%s" % str(abs(identity.hash())),
+		"id": "actor_minor_%s" % identity.sha256_text().substr(0, 20),
 		"display_name": display_name,
 		"actor_kind": "minor_citizen",
 		"lineage_id": "",
