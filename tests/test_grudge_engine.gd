@@ -9,6 +9,7 @@ func test_campaign_db_close_releases_grudge_repository_back_reference() -> void:
 	assert_bool(database.close_database()).is_true()
 	assert_bool(repository.get_recent_history("closed-campaign", 1, 1).is_empty()).is_true()
 	assert_int(repository.get_cumulative_audit_heat("closed-campaign")).is_equal(0)
+	assert_int(repository.get_unresolved_grudge_count("closed-campaign")).is_equal(0)
 	assert_bool(database.get_grudge_ledger_repository() == null).is_true()
 	assert_bool(database.open_database()).is_true()
 	var reopened_repository: GrudgeLedgerRepository = database.get_grudge_ledger_repository()
