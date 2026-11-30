@@ -226,7 +226,7 @@ func test_flagship_errand_and_commission_collect_evidence_and_resolve() -> void:
 	var career_id: String = str(options["career_id"])
 	var institution_id: String = str(options["institution_id"])
 	var resolver: ActionResolver = ActionResolver.new()
-	assert_bool(resolver.configure(database, catalog, options["rng"], options["clock"])).is_true()
+	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
 	resolver._world_engine.set_resource(campaign_id, institution_id, "grain", 24.0)
 	var career_engine: CareerEngine = options["career_engine"]
 	assert_bool(
@@ -307,7 +307,7 @@ func test_market_margin_resolves_and_persists_its_effects() -> void:
 	var career_id: String = str(options["career_id"])
 	var institution_id: String = str(options["institution_id"])
 	var resolver: ActionResolver = ActionResolver.new()
-	assert_bool(resolver.configure(database, catalog, options["rng"], options["clock"])).is_true()
+	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
 	var career_engine: CareerEngine = options["career_engine"]
 	assert_bool(
 		career_engine.apply_skill_deltas(campaign_id, career_id, {"accounting": 5})
