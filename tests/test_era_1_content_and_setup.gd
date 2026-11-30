@@ -250,7 +250,7 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 	assignment_command.payload = {
 		"campaign_id": "uruk-content-campaign",
 		"career_id": "uruk-content-career",
-		"assignment_id": "storehouse",
+		"assignment_id": "grain_reckoning",
 		"era_id": "uruk",
 		"action_type": "stamp",
 		"institution_id": "uruk-content-storehouse",
