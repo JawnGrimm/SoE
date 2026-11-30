@@ -19,8 +19,8 @@ func generate_dynamic_slips(
 	if _database == null or era == null or campaign_id.is_empty() or institution_id.is_empty():
 		return result
 	var stock: Dictionary = _stockpile(campaign_id, institution_id)
-	var grain: int = int(round(float(stock.get("grain", 0.0))))
-	var beer: int = int(round(float(stock.get("beer", 0.0))))
+	var grain: int = ActionValue.to_int(ActionValue.to_float(stock.get("grain", 0.0)))
+	var beer: int = ActionValue.to_int(ActionValue.to_float(stock.get("beer", 0.0)))
 	var seed_rows: Array[Dictionary] = _database.query(
 		"SELECT rng_seed FROM campaigns WHERE id = ?;", [campaign_id]
 	)
@@ -57,7 +57,7 @@ func _stockpile(campaign_id: String, institution_id: String) -> Dictionary:
 		[campaign_id, institution_id]
 	)
 	for row: Dictionary in rows:
-		stock[str(row.get("resource_key", ""))] = float(str(row.get("quantity", 0.0)))
+		stock[str(row.get("resource_key", ""))] = ActionValue.to_float(row.get("quantity", 0.0))
 	return stock
 
 
@@ -78,7 +78,7 @@ func _make_slip(
 		return null
 	var grain: int = int(round(float(stock.get("grain", 0.0))))
 	var beer: int = int(round(float(stock.get("beer", 0.0))))
-	var silver: int = int(round(float(stock.get("silver", 0.0))))
+	var silver: int = ActionValue.to_int(ActionValue.to_float(stock.get("silver", 0.0)))
 	var assignment: AssignmentDef = AssignmentDef.new()
 	assignment.id = StringName(
 		"dynamic_%s_%d_%s" % [category, period, str(location_id.hash() & 0x7fffffff)]
