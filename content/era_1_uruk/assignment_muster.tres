@@ -11,8 +11,9 @@ required_skills = {}
 allowed_actions = Array[StringName]([&"stamp", &"ally", &"forge", &"silence"])
 size = &"errand"
 deadline_periods = 2
-beats = [{"id":"recruit_alibi","label":"The Recruit's Alibi","beat_kind":"dialogue","location_id":"city_garrison","grants_pieces":["piece_recruit_alibi"],"grants_flags":{"recruit_interviewed":true}}, {"id":"inspect_bulla","label":"Inspect the Tied Bulla","beat_kind":"inspect","location_id":"caravan_wharf","grants_pieces":["piece_broken_bulla"],"grants_flags":{"bulla_inspected":true}}]
+beats = [{"id":"recruit_alibi","label":"The Recruit's Alibi","beat_kind":"dialogue","location_id":"city_garrison","npc_id":"lugal_eri","description":"Interview the limping recruit, who smells of date beer and claims the exemption mark was smudged.","dialogue_text":"I limped in from the outer gate. The bulla was tied to my cord, but the exemption mark is smudged. I had a cup of date beer after the watch turned me away. Please hear me before you stamp the muster.","grants_pieces":["piece_recruit_alibi"],"grants_flags":{"recruit_interviewed":true}}, {"id":"inspect_bulla","label":"Inspect the Tied Bulla","beat_kind":"inspect","location_id":"caravan_wharf","witness_group":"wharf_gang","description":"Inspect the cord-tied clay bulla with the wharf gang or garrison witness; collect its broken impression.","grants_pieces":["piece_broken_bulla"],"grants_flags":{"bulla_inspected":true}}]
 forgery_allowed = true
+action_labels = {"stamp":"Stamp official muster","ally":"Ally with the recruit","forge":"Forge the bulla mark","silence":"Leave the recruit off the muster"}
 base_exposure_risk = 0.0
 precondition_expr = "res_grain >= 1"
 action_outcomes = {
