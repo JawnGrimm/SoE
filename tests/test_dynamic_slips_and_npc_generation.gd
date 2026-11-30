@@ -149,7 +149,8 @@ func test_minor_npc_generation_is_repeatable_and_persists_on_resolution() -> voi
 	var after: float = resolver._world_engine.get_resource(
 		campaign_id, str(options["institution_id"]), resource_key
 	)
-	assert_float(after - before).is_between(2.0, 6.0)
+	assert_float(after - before).is_greater_equal(2.0)
+	assert_float(after - before).is_less_equal(6.0)
 	var actor_rows: Array[Dictionary] = database.query(
 		"SELECT id, actor_kind FROM actors WHERE campaign_id = ? AND id = ?;",
 		[campaign_id, str(intake.metadata.get("petitioner_id", ""))]
