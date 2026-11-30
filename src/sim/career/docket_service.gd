@@ -256,9 +256,7 @@ func _draw_docket(
 	var dynamic_candidates: Array[StringName] = []
 	for candidate_id: StringName in candidates:
 		var candidate: AssignmentDef = _catalog.assignments.get(candidate_id)
-		if candidate != null and ActionValue.to_bool(
-			candidate.metadata.get("dynamic_slip", false)
-		):
+		if candidate != null and ActionValue.to_bool(candidate.metadata.get("dynamic_slip", false)):
 			dynamic_candidates.append(candidate_id)
 		else:
 			authored_candidates.append(candidate_id)
@@ -272,9 +270,7 @@ func _draw_docket(
 	if not dynamic_candidates.is_empty():
 		var dynamic_offset: int = period % dynamic_candidates.size()
 		for index: int in dynamic_candidates.size():
-			rotated.append(
-				dynamic_candidates[(index + dynamic_offset) % dynamic_candidates.size()]
-			)
+			rotated.append(dynamic_candidates[(index + dynamic_offset) % dynamic_candidates.size()])
 	var era: EraDef = _catalog.eras.get(era_id)
 	var docket_size: int = maxi(
 		1,
