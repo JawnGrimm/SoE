@@ -449,6 +449,34 @@ func get_grudge_ledger_repository() -> GrudgeLedgerRepository:
 	return _grudge_ledger_repository
 
 
+func persist_minor_actor(campaign_id: String, actor: Dictionary) -> bool:
+	if not _is_open or campaign_id.is_empty():
+		return false
+	var actor_id: String = str(actor.get("id", "")).strip_edges()
+	var display_name: String = str(actor.get("display_name", "")).strip_edges()
+	var metadata: Dictionary = ActionValue.to_dictionary(actor.get("metadata", {}))
+	if actor_id.is_empty() or display_name.is_empty() or not ActionValue.to_bool(metadata.get("generated_minor", false)):
+		return false
+	var existing: Array[Dictionary] = query(
+		"SELECT campaign_id FROM actors WHERE id = ?;", [actor_id]
+	)
+	if not existing.is_empty():
+		return str(existing[0].get("campaign_id", "")) == campaign_id
+	var payload: Dictionary = {
+		"generated_minor": true,
+		"minor_npc": metadata,
+		"role_keys": actor.get("role_keys", []),
+		"lineage_role": str(actor.get("lineage_role", "")),
+	}
+	return execute(
+		"""INSERT INTO actors(
+			id, campaign_id, display_name, actor_kind, lineage_id, lineage_role,
+			actor_payload_json
+		) VALUES (?, ?, ?, 'minor_citizen', NULL, ?, ?);""",
+		[actor_id, campaign_id, display_name, str(actor.get("lineage_role", "")), JSON.stringify(payload)]
+	)
+
+
 func execute(sql: String, bindings: Array = []) -> bool:
 	if not _is_open:
 		return false
