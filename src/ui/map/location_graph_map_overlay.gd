@@ -86,6 +86,7 @@ func _ensure_map_background() -> void:
 		_map_background = TextureRect.new()
 		_map_background.name = "MapTextureBackground"
 		_map_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_map_background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_map_background.stretch_mode = TextureRect.STRETCH_SCALE
 		_map_background.show_behind_parent = true
 		_map_background.z_index = -1
