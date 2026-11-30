@@ -287,58 +287,52 @@ func _draw_docket(
 		if not mix.is_empty():
 			for size_key: String in ["slip", "errand", "commission"]:
 				var quota: int = maxi(0, ActionValue.to_int(mix.get(size_key, 0)))
-				var selected_for_size: int = 0
-				var pass_count: int = 2 if size_key == "slip" else 1
-				for pass_index: int in range(pass_count):
-					var want_dynamic: bool = pass_index == 1
+				var dynamic_quota: int = (
+					mini(quota, maxi(0, ActionValue.to_int(era.metadata.get("dynamic_slip_slots", 1))))
+					if size_key == "slip"
+					else 0
+				)
+				var authored_quota: int = quota - dynamic_quota
+				var selected_authored: int = 0
+				var selected_dynamic: int = 0
+				for candidate_id: StringName in rotated:
+					if dealt.size() >= docket_size or selected_authored >= authored_quota:
+						break
+					if dealt.has(candidate_id):
+						continue
+					var candidate: AssignmentDef = _catalog.assignments.get(candidate_id)
+					if candidate == null or str(candidate.size) != size_key:
+						continue
+					if ActionValue.to_bool(candidate.metadata.get("dynamic_slip", false)):
+						continue
+					dealt.append(candidate_id)
+					selected_authored += 1
+				for candidate_id: StringName in rotated:
+					if dealt.size() >= docket_size or selected_dynamic >= dynamic_quota:
+						break
+					if dealt.has(candidate_id):
+						continue
+					var candidate: AssignmentDef = _catalog.assignments.get(candidate_id)
+					if candidate == null or str(candidate.size) != size_key:
+						continue
+					if not ActionValue.to_bool(candidate.metadata.get("dynamic_slip", false)):
+						continue
+					dealt.append(candidate_id)
+					selected_dynamic += 1
+				if selected_dynamic < dynamic_quota:
 					for candidate_id: StringName in rotated:
-						if dealt.size() >= docket_size or selected_for_size >= quota:
+						if dealt.size() >= docket_size or selected_authored + selected_dynamic >= quota:
 							break
-						var candidate: AssignmentDef = _catalog.assignments.get(candidate_id)
-						if (
-							candidate == null
-							or str(candidate.size) != size_key
-							or dealt.has(candidate_id)
-						):
+						if dealt.has(candidate_id):
 							continue
-						var is_dynamic: bool = ActionValue.to_bool(
-							candidate.metadata.get("dynamic_slip", false)
-						)
-						if size_key == "slip" and is_dynamic != want_dynamic:
+						var candidate: AssignmentDef = _catalog.assignments.get(candidate_id)
+						if candidate == null or str(candidate.size) != size_key:
+							continue
+						if ActionValue.to_bool(candidate.metadata.get("dynamic_slip", false)):
 							continue
 						dealt.append(candidate_id)
-						selected_for_size += 1
-					if selected_for_size >= quota:
-						break
+						selected_authored += 1
 
-	for candidate_id: StringName in rotated:
-		if dealt.size() >= docket_size:
-			break
-		if not dealt.has(candidate_id):
-			dealt.append(candidate_id)
-	var dynamic_slip_slots: int = maxi(
-		0, ActionValue.to_int(era.metadata.get("dynamic_slip_slots", 1))
-	)
-	for dealt_id: StringName in dealt:
-		var dealt_assignment: AssignmentDef = _catalog.assignments.get(dealt_id)
-		if (
-			dealt_assignment != null
-			and ActionValue.to_bool(dealt_assignment.metadata.get("dynamic_slip", false))
-		):
-			dynamic_slip_slots -= 1
-	for candidate_id: StringName in rotated:
-		if dynamic_slip_slots <= 0:
-			break
-		if dealt.has(candidate_id):
-			continue
-		var candidate: AssignmentDef = _catalog.assignments.get(candidate_id)
-		if (
-			candidate == null
-			or not ActionValue.to_bool(candidate.metadata.get("dynamic_slip", false))
-		):
-			continue
-		dealt.append(candidate_id)
-		dynamic_slip_slots -= 1
 	return dealt
 
 
