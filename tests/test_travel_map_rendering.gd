@@ -22,6 +22,10 @@ func test_travel_map_renders_texture_and_normalized_landmark_pins() -> void:
 	var bounds: Rect2 = overlay.map_bounds_for_size(viewport_size)
 	assert_bool(bounds.size.x > 0.0 and bounds.size.y > 0.0).is_true()
 	assert_bool(bounds.size.x <= viewport_size.x and bounds.size.y <= viewport_size.y).is_true()
+	assert_bool(overlay._map_background.position.is_equal_approx(bounds.position)).is_true()
+	assert_bool(overlay._map_background.size.is_equal_approx(bounds.size)).is_true()
+	assert_int(overlay._map_background.stretch_mode).is_equal(TextureRect.STRETCH_SCALE)
+	assert_int(overlay._map_background.expand_mode).is_equal(TextureRect.EXPAND_IGNORE_SIZE)
 	var texture_size: Vector2 = overlay._map_texture.get_size()
 	var fitted_scale: float = minf(
 		viewport_size.x / texture_size.x, viewport_size.y / texture_size.y
@@ -32,6 +36,8 @@ func test_travel_map_renders_texture_and_normalized_landmark_pins() -> void:
 	)
 	assert_bool(travel_map._province_map.visible).is_false()
 	assert_that(travel_map._viewport.get_node("MapCamera").get("zoom")).is_equal(Vector2.ONE)
+	assert_that(travel_map._map_camera.position).is_equal(Vector2.ZERO)
+	assert_int(travel_map._map_camera.anchor_mode).is_equal(Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT)
 	for node_id: StringName in [
 		&"storehouse",
 		&"temple_granary",

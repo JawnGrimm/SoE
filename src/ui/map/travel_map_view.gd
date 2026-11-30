@@ -40,7 +40,7 @@ func _on_map_viewport_resized() -> void:
 	if container_size.x <= 0.0 or container_size.y <= 0.0:
 		return
 	_viewport.size = Vector2i(maxi(1, int(container_size.x)), maxi(1, int(container_size.y)))
-	_map_camera.position = Vector2(_viewport.size) * 0.5
+	_map_camera.position = Vector2.ZERO
 
 
 func configure(

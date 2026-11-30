@@ -84,9 +84,11 @@ func _get_graph_map_texture_path(graph_resource: Resource) -> String:
 func _ensure_map_background() -> void:
 	if _map_background == null:
 		_map_background = TextureRect.new()
+		_map_background.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 		_map_background.name = "MapTextureBackground"
 		_map_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_map_background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_map_background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_map_background.stretch_mode = TextureRect.STRETCH_SCALE
 		_map_background.show_behind_parent = true
 		_map_background.z_index = -1
 		add_child(_map_background)
@@ -96,17 +98,19 @@ func _ensure_map_background() -> void:
 func _layout_map_background(viewport_size: Vector2) -> void:
 	if _map_background == null or _map_texture == null:
 		return
-	_map_background.position = Vector2.ZERO
-	_map_background.size = viewport_size
 	var texture_size: Vector2 = _map_texture.get_size()
 	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
 		_map_bounds = Rect2()
+		_map_background.position = Vector2.ZERO
+		_map_background.size = Vector2.ZERO
 		return
 	var scale_factor: float = minf(
 		viewport_size.x / texture_size.x, viewport_size.y / texture_size.y
 	)
 	var fitted_size: Vector2 = texture_size * scale_factor
 	_map_bounds = Rect2((viewport_size - fitted_size) * 0.5, fitted_size)
+	_map_background.position = _map_bounds.position
+	_map_background.size = _map_bounds.size
 	queue_redraw()
 
 
