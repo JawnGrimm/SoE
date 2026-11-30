@@ -30,8 +30,11 @@ func generate_dynamic_slips(
 	rng.seed_rng(seed ^ (seed_key.hash() & 0x7fffffff))
 	var ration_chance: int = 2 if grain < 12 else 1
 	for category: String in ["intake", "ration", "labor", "market"]:
-		if category == "ration" and rng.next_int(1, 4) > ration_chance:
-			continue
+		if category == "ration":
+			if grain < 1 and beer < 1:
+				continue
+			if rng.next_int(1, 4) > ration_chance:
+				continue
 		var trade: String = _trade_for(rng, era)
 		var minor: Dictionary = _npc_generator.generate_minor_actor(
 			campaign_id, era, location_id, trade
@@ -111,14 +114,13 @@ func _make_slip(
 				resource_deltas["beer"] = rng.next_int(2, 4)
 				assignment.metadata["intake_resource"] = "beer"
 		"ration":
-			if grain >= 2:
-				resource_deltas["grain"] = -rng.next_int(1, 2)
-				assignment.precondition_expr = "res_grain >= 1"
-			elif beer >= 1:
+			if grain >= 1:
+				var ration_amount: int = rng.next_int(1, mini(2, grain))
+				resource_deltas["grain"] = -ration_amount
+				assignment.precondition_expr = "res_grain >= %d" % ration_amount
+			else:
 				resource_deltas["beer"] = -1
 				assignment.precondition_expr = "res_beer >= 1"
-			else:
-				assignment.precondition_expr = "res_grain >= 2 or res_beer >= 1"
 		"market":
 			resource_deltas = {"silver": -1, "grain": 1}
 			assignment.precondition_expr = "res_silver >= 1 and res_grain >= 1"
