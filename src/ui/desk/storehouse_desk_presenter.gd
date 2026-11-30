@@ -69,13 +69,9 @@ var _challenge_status_by_id: Dictionary = {}
 @onready var _challenge_empty_label: Label = (
 	get_node(CHALLENGE_SLOT_PATH).get_node("ChallengeEmptyLabel") as Label
 )
-@onready var _challenge_archive: CardHand = (
-	get_node("%ChallengeArchive") as CardHand
-)
+@onready var _challenge_archive: CardHand = get_node("%ChallengeArchive") as CardHand
 @onready var _active_epic_hand: CardHand = get_node(ACTIVE_EPIC_HAND_PATH) as CardHand
-@onready var _completed_epic_hand: CardHand = (
-	get_node("%CompletedEpicHand") as CardHand
-)
+@onready var _completed_epic_hand: CardHand = get_node("%CompletedEpicHand") as CardHand
 @onready var _challenge_buttons: VBoxContainer = (
 	get_node(CHALLENGE_COLUMN_PATH).get_node("ChallengeOptions") as VBoxContainer
 )
