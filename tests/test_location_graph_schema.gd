@@ -10,14 +10,24 @@ func test_uruk_graph_def_preserves_landmarks_and_normalized_coordinates() -> voi
 	if not graph_resource is LocationGraphDef:
 		return
 	var graph: LocationGraphDef = graph_resource as LocationGraphDef
-	assert_int(graph.nodes.size()).is_equal(6)
-	assert_int(graph.edges.size()).is_equal(6)
+	assert_int(graph.nodes.size()).is_equal(9)
+	assert_int(graph.edges.size()).is_equal(9)
 	assert_bool(graph.has_node(&"storehouse")).is_true()
 	assert_bool(graph.has_node(&"temple_granary")).is_true()
 	assert_bool(graph.has_node(&"city_garrison")).is_true()
 	assert_bool(graph.has_node(&"caravan_wharf")).is_true()
 	assert_bool(graph.has_node(&"outer_village")).is_true()
 	assert_bool(graph.has_node(&"marsh_reed_post")).is_true()
+	assert_bool(graph.has_node(&"bit_akitu")).is_true()
+	assert_bool(graph.has_node(&"royal_palace")).is_true()
+	assert_bool(graph.has_node(&"uruk_gate")).is_true()
+	assert_str(graph.get_node(&"storehouse").display_name).is_equal("Temple of Inanna / Storehouse")
+	assert_str(graph.get_node(&"city_garrison").display_name).is_equal("North Gate")
+	assert_str(graph.get_node(&"caravan_wharf").display_name).is_equal("Canal Quays / Wharf")
+	assert_str(graph.get_node(&"royal_palace").display_name).is_equal("Royal Palace")
+	assert_str(graph.get_node(&"bit_akitu").display_name).is_equal("Bīt Akītu")
+	assert_str(graph.get_node(&"uruk_gate").display_name).is_equal("Uruk Gate")
+	assert_bool(graph.get_node(&"storehouse").aliases.has("Storehouse")).is_true()
 	assert_bool(graph.has_edge(&"storehouse", &"temple_granary")).is_true()
 	assert_bool(graph.has_edge(&"city_garrison", &"outer_village")).is_true()
 	assert_bool(graph.has_edge(&"outer_village", &"marsh_reed_post")).is_true()
@@ -27,7 +37,7 @@ func test_uruk_graph_def_preserves_landmarks_and_normalized_coordinates() -> voi
 	var storehouse: LocationNodeDef = graph.get_node(&"storehouse")
 	assert_object(storehouse).is_not_null()
 	assert_that(storehouse.position).is_equal(Vector2(50, 50))
-	assert_that(storehouse.map_coords).is_equal(Vector2(0.166667, 0.25))
+	assert_that(storehouse.map_coords).is_equal(Vector2(0.38, 0.48))
 
 
 func test_overlay_adapts_project_graph_to_runtime_navigation_contract() -> void:
