@@ -9,7 +9,7 @@ func configure(database: CampaignDB) -> bool:
 	if database == null or not database.is_open():
 		return false
 	_database = database
-	return true
+	return _npc_generator.configure(database)
 
 
 func generate_dynamic_slips(
