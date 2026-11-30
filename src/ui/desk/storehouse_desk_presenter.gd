@@ -22,18 +22,10 @@ const WORK_LOG_PATH: NodePath = ^"Margin/Page/WorkLogScroll/WorkLog"
 const ADVANCE_PERIOD_PATH: NodePath = ^"Margin/Page/Header/TurnGroup/AdvancePeriod"
 const CHALLENGE_COLUMN_PATH: NodePath = ^"Margin/Page/Columns/ChallengeColumn"
 const EPIC_COLUMN_PATH: NodePath = ^"Margin/Page/Columns/EpicColumn"
-const MAP_VIEW_PATH: NodePath = (
-	^"DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/MapView"
-)
-const SKILLS_PANEL_PATH: NodePath = (
-	^"DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/SkillsPanel"
-)
-const INVENTORY_PANEL_PATH: NodePath = (
-	^"DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/InventoryPanel"
-)
-const BAZAAR_PANEL_PATH: NodePath = (
-	^"DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/BazaarPanel"
-)
+const MAP_VIEW_PATH: NodePath = ^"DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/MapView"
+const SKILLS_PANEL_PATH: NodePath = ^"DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/SkillsPanel"
+const INVENTORY_PANEL_PATH: NodePath = ^"DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/InventoryPanel"
+const BAZAAR_PANEL_PATH: NodePath = ^"DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/BazaarPanel"
 
 var _context: Dictionary = {}
 var _known_descendant_actor_ids: Dictionary = {}
@@ -101,9 +93,8 @@ var _challenge_status_by_id: Dictionary = {}
 @onready var _drawer_overlay: Control = $DrawerOverlay
 @onready var _drawer_title: Label = %DrawerTitle
 @onready var _drawer_close_button: Button = %DrawerCloseButton
-@onready var _dynasty_panel: PanelContainer = (
-	$DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/DynastyPanel
-)
+@onready
+var _dynasty_panel: PanelContainer = $DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/DynastyPanel
 @onready var _dynasty_entries: RichTextLabel = %DynastyEntries
 
 
@@ -378,16 +369,21 @@ func open_lineage_ledger() -> void:
 			career_state_value if career_state_value is Dictionary else {}
 		)
 		var generation: int = maxi(1, ActionValue.to_int(actor_payload.get("generation_index", 1)))
-		lines.append(
-			"Gen %s · %s · %s · Rank %s · %s records / %s forgeries"
-			% [
-				_generation_roman(generation),
-				str(row.get("display_name", "Unnamed Scribe")),
-				str(row.get("career_path", "No career")),
-				str(row.get("rank_value", 0)),
-				str(row.get("record_count", 0)),
-				str(row.get("forgery_count", 0)),
-			]
+		(
+			lines
+			. append(
+				(
+					"Gen %s · %s · %s · Rank %s · %s records / %s forgeries"
+					% [
+						_generation_roman(generation),
+						str(row.get("display_name", "Unnamed Scribe")),
+						str(row.get("career_path", "No career")),
+						str(row.get("rank_value", 0)),
+						str(row.get("record_count", 0)),
+						str(row.get("forgery_count", 0)),
+					]
+				)
+			)
 		)
 		lines.append("Career status: %s" % str(career_state.get("status", "unknown")).capitalize())
 		lines.append("")
