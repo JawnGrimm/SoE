@@ -636,7 +636,10 @@ func test_docket_card_text_is_clipped_to_fixed_card_bounds() -> void:
 	data.kind = &"assignment"
 	data.title = "A very long assignment title that must not escape the card frame"
 	data.subtitle = "An extended subtitle containing much more text than a compact card should display"
-	data.body = "Long body copy repeats institutional details, names, commodities, and consequences beyond the available vertical space."
+	data.body = (
+		"Long body copy repeats institutional details, names, commodities, and consequences "
+		+ "beyond the available vertical space."
+	)
 	data.footer = "Period 1 · A very long institution label"
 	card.apply_data(data)
 	assert_that(card.custom_minimum_size).is_equal(Vector2(184.0, 145.0))
