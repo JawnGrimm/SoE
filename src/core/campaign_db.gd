@@ -31,6 +31,9 @@ func open_database(database_path: String = ":memory:") -> bool:
 
 
 func close_database() -> bool:
+	if _grudge_ledger_repository != null:
+		_grudge_ledger_repository.release()
+		_grudge_ledger_repository = null
 	if not _is_open:
 		return true
 	var close_succeeded: bool = _connection.close_db()
