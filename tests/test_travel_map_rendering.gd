@@ -35,6 +35,8 @@ func test_travel_map_renders_texture_and_normalized_landmark_pins() -> void:
 	)
 	assert_bool(travel_map._province_map.visible).is_false()
 	assert_that(travel_map._viewport.get_node("MapCamera").get("zoom")).is_equal(Vector2.ONE)
+	assert_that(travel_map._map_camera.position).is_equal(Vector2.ZERO)
+	assert_int(travel_map._map_camera.anchor_mode).is_equal(Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT)
 	for node_id: StringName in [
 		&"storehouse",
 		&"temple_granary",
