@@ -1,91 +1,97 @@
-[gd_resource type="Resource" script_class="LocationGraph" load_steps=16 format=3]
+[gd_resource type="Resource" script_class="LocationGraphDef" load_steps=16 format=3]
 
-[ext_resource type="Script" path="res://addons/location_graph_editor/resources/location_graph.gd" id="1_graph"]
-[ext_resource type="Script" path="res://addons/location_graph_editor/resources/location_node.gd" id="2_node"]
-[ext_resource type="Script" path="res://addons/location_graph_editor/resources/location_edge.gd" id="3_edge"]
+[ext_resource type="Script" path="res://src/data/location_graph_def.gd" id="1_graph"]
+[ext_resource type="Script" path="res://src/data/location_node_def.gd" id="2_node"]
+[ext_resource type="Script" path="res://src/data/location_edge_def.gd" id="3_edge"]
 
 [sub_resource type="Resource" id="Node_Storehouse"]
 script = ExtResource("2_node")
 id = &"storehouse"
-title = "Storehouse"
+display_name = "Storehouse"
 position = Vector2(50, 50)
+map_coords = Vector2(0.166667, 0.25)
 size = Vector2(180, 100)
 
 [sub_resource type="Resource" id="Node_Temple"]
 script = ExtResource("2_node")
 id = &"temple_granary"
-title = "Temple Granary"
+display_name = "Temple Granary"
 position = Vector2(150, 50)
+map_coords = Vector2(0.5, 0.25)
 size = Vector2(180, 100)
 
 [sub_resource type="Resource" id="Node_Garrison"]
 script = ExtResource("2_node")
 id = &"city_garrison"
-title = "City Garrison"
+display_name = "City Garrison"
 position = Vector2(250, 50)
+map_coords = Vector2(0.833333, 0.25)
 size = Vector2(180, 100)
 
 [sub_resource type="Resource" id="Node_Wharf"]
 script = ExtResource("2_node")
 id = &"caravan_wharf"
-title = "Caravan Wharf"
+display_name = "Caravan Wharf"
 position = Vector2(50, 150)
+map_coords = Vector2(0.166667, 0.75)
 size = Vector2(180, 100)
 
 [sub_resource type="Resource" id="Node_Village"]
 script = ExtResource("2_node")
 id = &"outer_village"
-title = "Outer Village"
+display_name = "Outer Village"
 position = Vector2(150, 150)
+map_coords = Vector2(0.5, 0.75)
 size = Vector2(180, 100)
 
 [sub_resource type="Resource" id="Node_Marsh"]
 script = ExtResource("2_node")
 id = &"marsh_reed_post"
-title = "Marsh Reed Post"
+display_name = "Marsh Reed Post"
 position = Vector2(250, 150)
+map_coords = Vector2(0.833333, 0.75)
 size = Vector2(180, 100)
 
 [sub_resource type="Resource" id="Edge_Storehouse_Temple"]
 script = ExtResource("3_edge")
-from_id = &"storehouse"
-to_id = &"temple_granary"
+from_node_id = &"storehouse"
+to_node_id = &"temple_granary"
 label = "Temple road"
 bidirectional = true
 
 [sub_resource type="Resource" id="Edge_Storehouse_Garrison"]
 script = ExtResource("3_edge")
-from_id = &"storehouse"
-to_id = &"city_garrison"
+from_node_id = &"storehouse"
+to_node_id = &"city_garrison"
 label = "Garrison road"
 bidirectional = true
 
 [sub_resource type="Resource" id="Edge_Storehouse_Wharf"]
 script = ExtResource("3_edge")
-from_id = &"storehouse"
-to_id = &"caravan_wharf"
+from_node_id = &"storehouse"
+to_node_id = &"caravan_wharf"
 label = "Canal path"
 bidirectional = true
 
 [sub_resource type="Resource" id="Edge_Wharf_Village"]
 script = ExtResource("3_edge")
-from_id = &"caravan_wharf"
-to_id = &"outer_village"
+from_node_id = &"caravan_wharf"
+to_node_id = &"outer_village"
 label = "River track"
 bidirectional = true
 
 [sub_resource type="Resource" id="Edge_Garrison_Village"]
 script = ExtResource("3_edge")
-from_id = &"city_garrison"
-to_id = &"outer_village"
+from_node_id = &"city_garrison"
+to_node_id = &"outer_village"
 label = "City gate"
 bidirectional = true
 locked = true
 
 [sub_resource type="Resource" id="Edge_Village_Marsh"]
 script = ExtResource("3_edge")
-from_id = &"outer_village"
-to_id = &"marsh_reed_post"
+from_node_id = &"outer_village"
+to_node_id = &"marsh_reed_post"
 label = "Marsh causeway"
 bidirectional = true
 locked = true

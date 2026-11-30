@@ -1,0 +1,46 @@
+extends GdUnitTestSuite
+
+const URUK_GRAPH_PATH: String = "res://content/era_1_uruk/location_graph_uruk.tres"
+
+
+func test_uruk_graph_def_preserves_landmarks_and_normalized_coordinates() -> void:
+	var graph_resource: Resource = load(URUK_GRAPH_PATH)
+	assert_object(graph_resource).is_not_null()
+	assert_bool(graph_resource is LocationGraphDef).is_true()
+	if not graph_resource is LocationGraphDef:
+		return
+	var graph: LocationGraphDef = graph_resource as LocationGraphDef
+	assert_int(graph.nodes.size()).is_equal(6)
+	assert_int(graph.edges.size()).is_equal(6)
+	assert_bool(graph.has_node(&"storehouse")).is_true()
+	assert_bool(graph.has_node(&"temple_granary")).is_true()
+	assert_bool(graph.has_node(&"city_garrison")).is_true()
+	assert_bool(graph.has_node(&"caravan_wharf")).is_true()
+	assert_bool(graph.has_node(&"outer_village")).is_true()
+	assert_bool(graph.has_node(&"marsh_reed_post")).is_true()
+	assert_bool(graph.has_edge(&"storehouse", &"temple_granary")).is_true()
+	assert_bool(graph.has_edge(&"city_garrison", &"outer_village")).is_true()
+	assert_bool(graph.has_edge(&"outer_village", &"marsh_reed_post")).is_true()
+	for node: LocationNodeDef in graph.nodes:
+		assert_bool(node.has_valid_map_coords()).is_true()
+		assert_bool(node.position != Vector2.ZERO).is_true()
+	var storehouse: LocationNodeDef = graph.get_node(&"storehouse")
+	assert_object(storehouse).is_not_null()
+	assert_vector(storehouse.position).is_equal(Vector2(50, 50))
+	assert_vector(storehouse.map_coords).is_equal(Vector2(0.166667, 0.25))
+
+
+func test_overlay_adapts_project_graph_to_runtime_navigation_contract() -> void:
+	var overlay: LocationGraphMapOverlay = LocationGraphMapOverlay.new()
+	add_child(overlay)
+	assert_bool(overlay.configure(URUK_GRAPH_PATH, null, {}, {}, "storehouse")).is_true()
+	assert_vector(overlay.location_position("storehouse")).is_equal(Vector2(50, 50))
+	assert_str(overlay.travel_status("storehouse", "temple_granary")).is_equal("Reachable")
+	assert_str(overlay.travel_status("storehouse", "marsh_reed_post")).is_equal(
+		"Locked or unreachable"
+	)
+	assert_bool(overlay._runtime.unlock_edge("city_garrison", "outer_village")).is_true()
+	assert_str(overlay.travel_status("storehouse", "marsh_reed_post")).is_equal("Reachable")
+	overlay.free()
+	await get_tree().process_frame
+	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
