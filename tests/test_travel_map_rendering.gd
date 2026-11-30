@@ -1,0 +1,44 @@
+extends GdUnitTestSuite
+
+const TRAVEL_MAP_SCENE: PackedScene = preload("res://src/ui/map/travel_map_view.tscn")
+const URUK_ERA: EraDef = preload("res://content/era_1_uruk/era_uruk.tres")
+const EXPECTED_MAP_TEXTURE: String = "res://content/era_1_uruk/maps/uruk_city_plan.png"
+
+
+func test_travel_map_renders_texture_and_normalized_landmark_pins() -> void:
+	var travel_map: TravelMapView = TRAVEL_MAP_SCENE.instantiate() as TravelMapView
+	assert_object(travel_map).is_not_null()
+	add_child(travel_map)
+	await get_tree().process_frame
+	assert_bool(travel_map.configure(URUK_ERA, "storehouse", {}, {})).is_true()
+	var overlay: LocationGraphMapOverlay = travel_map._overlay
+	assert_str(overlay.map_texture_path()).is_equal(EXPECTED_MAP_TEXTURE)
+	assert_object(overlay._map_background).is_not_null()
+	assert_object(overlay._map_background.texture).is_not_null()
+	var graph: LocationGraphDef = overlay._runtime.location_graph as LocationGraphDef
+	assert_str(graph.map_texture_path).is_equal(EXPECTED_MAP_TEXTURE)
+	var viewport_size: Vector2 = Vector2(900.0, 500.0)
+	var bounds: Rect2 = overlay.map_bounds_for_size(viewport_size)
+	assert_bool(bounds.size.x > 0.0 and bounds.size.y > 0.0).is_true()
+	for node_id: StringName in [
+		&"storehouse",
+		&"temple_granary",
+		&"city_garrison",
+		&"caravan_wharf",
+		&"outer_village",
+		&"marsh_reed_post"
+	]:
+		var node: LocationNodeDef = graph.get_node(node_id)
+		var pin: Vector2 = bounds.position + node.map_coords * bounds.size
+		assert_bool(bounds.has_point(pin)).is_true()
+	overlay._layout_map_background(Vector2(1440.0, 900.0))
+	var wide_bounds: Rect2 = overlay.map_bounds_for_size(Vector2(1440.0, 900.0))
+	var wide_pin: Vector2 = overlay.location_position("storehouse")
+	assert_bool(wide_bounds.has_point(wide_pin)).is_true()
+	assert_that(wide_pin).is_equal(
+		wide_bounds.position + graph.get_node(&"storehouse").map_coords * wide_bounds.size
+	)
+	travel_map.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)

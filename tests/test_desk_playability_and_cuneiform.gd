@@ -191,6 +191,7 @@ func test_shared_civic_docket_rotates_through_eight_assignments_for_all_careers(
 
 func test_assignment_card_opens_cuneiform_dialogue_and_stamp_grants_shekel() -> void:
 	var catalog := _load_catalog()
+	catalog.eras[&"uruk"] = catalog.eras[&"uruk"].duplicate(true) as EraDef
 	catalog.eras[&"uruk"].metadata["dynamic_slip_slots"] = 0
 	var database := CampaignDB.new()
 	assert_bool(database.open_database(":memory:")).is_true()

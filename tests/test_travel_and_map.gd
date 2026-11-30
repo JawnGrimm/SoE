@@ -321,9 +321,15 @@ func test_province_map_and_camera_are_isolated_from_control_ui() -> void:
 	var locations_layer: MapLayer = province_map.get_layer_by_name("Locations")
 	province_map.region_clicked.emit(locations_layer.regions[5], locations_layer, MOUSE_BUTTON_LEFT)
 	var camera_target: Marker2D = viewport.get_node("MapWorld/CameraTarget")
-	assert_bool(camera_target.position == Vector2(250, 150)).is_true()
+	var region_location_id: String = map_view._overlay._selected_location_id
+	assert_bool(not region_location_id.is_empty()).is_true()
+	assert_that(camera_target.position).is_equal(
+		map_view._overlay.location_position(region_location_id)
+	)
 	map_view._overlay._select_location("temple_granary")
-	assert_bool(camera_target.position == Vector2(150, 50)).is_true()
+	assert_that(camera_target.position).is_equal(
+		map_view._overlay.location_position("temple_granary")
+	)
 	var phantom_camera: Node = viewport.get_node("PhantomCamera2D")
 	assert_object(viewport).is_not_null()
 	assert_object(phantom_camera).is_not_null()
