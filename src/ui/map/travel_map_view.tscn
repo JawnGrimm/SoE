@@ -56,6 +56,7 @@ show_outer_border = false
 [node name="LocationOverlay" type="Node2D" parent="MapViewportContainer/MapViewport/MapWorld" unique_id=331478828]
 z_index = 2
 script = ExtResource("2_overlay")
+show_route_lines = true
 
 [node name="CameraTarget" type="Marker2D" parent="MapViewportContainer/MapViewport/MapWorld" unique_id=1593791854]
 position = Vector2(350, 350)

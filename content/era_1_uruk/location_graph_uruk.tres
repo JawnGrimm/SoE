@@ -6,84 +6,84 @@
 
 [sub_resource type="Resource" id="Edge_Storehouse_Temple"]
 script = ExtResource("3_edge")
-from_node_id = &"storehouse"
-to_node_id = &"temple_granary"
-from_id = &"storehouse"
-to_id = &"temple_granary"
+from_node_id = &"uruk_gate"
+to_node_id = &"southern_precinct"
+from_id = &"uruk_gate"
+to_id = &"southern_precinct"
 label = "Temple road"
 bidirectional = true
 
 [sub_resource type="Resource" id="Edge_Storehouse_Garrison"]
 script = ExtResource("3_edge")
-from_node_id = &"storehouse"
-to_node_id = &"city_garrison"
-from_id = &"storehouse"
-to_id = &"city_garrison"
+from_node_id = &"storehosouthern_precinctuse"
+to_node_id = &"craft_quarters"
+from_id = &"storehosouthern_precinctuse"
+to_id = &"craft_quarters"
 label = "Garrison road"
 bidirectional = true
 
 [sub_resource type="Resource" id="Edge_Storehouse_Wharf"]
 script = ExtResource("3_edge")
-from_node_id = &"storehouse"
-to_node_id = &"caravan_wharf"
-from_id = &"storehouse"
-to_id = &"caravan_wharf"
+from_node_id = &"craft_quarters"
+to_node_id = &"storehouse"
+from_id = &"craft_quarters"
+to_id = &"storehouse"
 label = "Canal path"
 bidirectional = true
 
 [sub_resource type="Resource" id="Edge_Wharf_Village"]
 script = ExtResource("3_edge")
-from_node_id = &"caravan_wharf"
-to_node_id = &"outer_village"
-from_id = &"caravan_wharf"
-to_id = &"outer_village"
+from_node_id = &"storehouse"
+to_node_id = &"caravan_wharf"
+from_id = &"storehouse"
+to_id = &"caravan_wharf"
 label = "River track"
 bidirectional = true
 
 [sub_resource type="Resource" id="Edge_Garrison_Village"]
 script = ExtResource("3_edge")
-from_node_id = &"city_garrison"
-to_node_id = &"outer_village"
-from_id = &"city_garrison"
-to_id = &"outer_village"
+from_node_id = &"storehouse"
+to_node_id = &"anu_terrace"
+from_id = &"storehouse"
+to_id = &"anu_terrace"
 label = "City gate"
 bidirectional = true
 locked = true
 
 [sub_resource type="Resource" id="Edge_Village_Marsh"]
 script = ExtResource("3_edge")
-from_node_id = &"outer_village"
-to_node_id = &"marsh_reed_post"
-from_id = &"outer_village"
-to_id = &"marsh_reed_post"
+from_node_id = &"anu_terrace"
+to_node_id = &"royal_palace"
+from_id = &"anu_terrace"
+to_id = &"royal_palace"
 label = "Marsh causeway"
 bidirectional = true
 locked = true
 
 [sub_resource type="Resource" id="Edge_Storehouse_Palace"]
 script = ExtResource("3_edge")
-from_node_id = &"storehouse"
+from_node_id = &"caravan_wharf"
 to_node_id = &"royal_palace"
-from_id = &"storehouse"
+from_id = &"caravan_wharf"
 to_id = &"royal_palace"
 label = "Palace road"
 bidirectional = true
 
 [sub_resource type="Resource" id="Edge_Palace_BitAkitu"]
 script = ExtResource("3_edge")
-from_node_id = &"royal_palace"
-to_node_id = &"bit_akitu"
-from_id = &"royal_palace"
-to_id = &"bit_akitu"
+from_node_id = &"caravan_wharf"
+to_node_id = &"north_gate"
+from_id = &"caravan_wharf"
+to_id = &"north_gate"
 label = "Ceremonial way"
 bidirectional = true
 
 [sub_resource type="Resource" id="Edge_South_UrukGate"]
 script = ExtResource("3_edge")
-from_node_id = &"marsh_reed_post"
-to_node_id = &"uruk_gate"
-from_id = &"marsh_reed_post"
-to_id = &"uruk_gate"
+from_node_id = &"caravan_wharf"
+to_node_id = &"bit_akitu"
+from_id = &"caravan_wharf"
+to_id = &"bit_akitu"
 label = "Southern approach"
 bidirectional = true
 

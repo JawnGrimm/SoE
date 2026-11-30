@@ -51,7 +51,7 @@
 				</div>
 				<div class="summary-item">
 					<span class="label">Failures</span>
-					<span class="value">0</span>
+					<span class="value">29</span>
 				</div>
 				<div class="summary-item">
 					<span class="label">Orphans</span>
@@ -59,13 +59,13 @@
 				</div>
 				<div class="summary-item">
 					<span class="label">Duration</span>
-					<span class="value">3s 538ms</span>
+					<span class="value">3s 546ms</span>
 				</div>
 				<div class="success-rate">
-					<div class="check-icon status-passed">✓</div>
+					<div class="check-icon status-error">✓</div>
 					<div class="rate-text">
 						<span class="label">Success Rate</span>
-						<span class="value">100%</span>
+						<span class="value">0%</span>
 					</div>
 				</div>
 			</div>
@@ -98,7 +98,7 @@
 									<td><span class="status status-passed">PASSED</span></td>
 									<td>0</td>
 									<td>0</td>
-									<td>100ms</td>
+									<td>104ms</td>
 									<td class="report-column">
 										<pre>
 
@@ -112,7 +112,7 @@
 									<td><span class="status status-passed">PASSED</span></td>
 									<td>0</td>
 									<td>0</td>
-									<td>100ms</td>
+									<td>102ms</td>
 									<td class="report-column">
 										<pre>
 
@@ -126,7 +126,7 @@
 									<td><span class="status status-passed">PASSED</span></td>
 									<td>0</td>
 									<td>0</td>
-									<td>234ms</td>
+									<td>237ms</td>
 									<td class="report-column">
 										<pre>
 
@@ -137,12 +137,43 @@
 
 								<tr class="testcase-group">
 									<td>test_curfew_blocks_routine_travel_and_counterfeit_bypass_is_logged</td>
-									<td><span class="status status-passed">PASSED</span></td>
+									<td><span class="status status-error">ERROR</span></td>
 									<td>0</td>
 									<td>0</td>
-									<td>203ms</td>
+									<td>184ms</td>
 									<td class="report-column">
 										<pre>
+Godot Runtime Error !
+  &#39;Trying to assign an array of type &quot;Array&quot; to a variable of type &quot;Array[String]&quot;.&#39;
+	at &#39;get_neighbors&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:71
+	at &#39;find_path_bfs&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:271
+	at &#39;_preview_travel_route&#39; in res://src/sim/resolution/action_resolver.gd:820
+	at &#39;resolve_travel&#39; in res://src/sim/resolution/action_resolver.gd:889
+	at &#39;test_curfew_blocks_routine_travel_and_counterfeit_bypass_is_logged&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:290
+Godot Runtime Error !
+  &#39;Trying to assign an array of type &quot;Array&quot; to a variable of type &quot;Array[String]&quot;.&#39;
+	at &#39;get_neighbors&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:71
+	at &#39;find_path_bfs&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:271
+	at &#39;_preview_travel_route&#39; in res://src/sim/resolution/action_resolver.gd:820
+	at &#39;resolve_travel&#39; in res://src/sim/resolution/action_resolver.gd:889
+	at &#39;test_curfew_blocks_routine_travel_and_counterfeit_bypass_is_logged&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:290
+Godot Runtime Error !
+  &#39;Out of bounds get index &#39;0&#39; (on base: &#39;Array[Dictionary]&#39;)&#39;
+	at &#39;test_curfew_blocks_routine_travel_and_counterfeit_bypass_is_logged&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:306
+Expecting: &#39;true&#39; but is &#39;false&#39;
+	at &#39;test_curfew_blocks_routine_travel_and_counterfeit_bypass_is_logged&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:293
+Expecting: &#39;true&#39; but is &#39;false&#39;
+	at &#39;test_curfew_blocks_routine_travel_and_counterfeit_bypass_is_logged&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:296
+Expecting:
+ -1
+ but was
+ 0
+	at &#39;test_curfew_blocks_routine_travel_and_counterfeit_bypass_is_logged&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:297
+Expecting:
+ 1
+ but was
+ 0
+	at &#39;test_curfew_blocks_routine_travel_and_counterfeit_bypass_is_logged&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:305
 
 										</pre>
 									</td>
@@ -151,12 +182,91 @@
 
 								<tr class="testcase-group">
 									<td>test_gate_bribe_requires_explicit_choice_and_costs_two_shekels</td>
-									<td><span class="status status-passed">PASSED</span></td>
+									<td><span class="status status-error">ERROR</span></td>
 									<td>0</td>
 									<td>0</td>
-									<td>238ms</td>
+									<td>222ms</td>
 									<td class="report-column">
 										<pre>
+Godot Runtime Error !
+  &#39;Trying to assign an array of type &quot;Array&quot; to a variable of type &quot;Array[String]&quot;.&#39;
+	at &#39;get_neighbors&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:71
+	at &#39;find_path_bfs&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:271
+	at &#39;_preview_travel_route&#39; in res://src/sim/resolution/action_resolver.gd:820
+	at &#39;preview_travel&#39; in res://src/sim/resolution/action_resolver.gd:682
+	at &#39;test_gate_bribe_requires_explicit_choice_and_costs_two_shekels&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:319
+Godot Runtime Error !
+  &#39;Trying to assign an array of type &quot;Array&quot; to a variable of type &quot;Array[String]&quot;.&#39;
+	at &#39;get_neighbors&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:71
+	at &#39;find_path_bfs&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:271
+	at &#39;_preview_travel_route&#39; in res://src/sim/resolution/action_resolver.gd:820
+	at &#39;preview_travel&#39; in res://src/sim/resolution/action_resolver.gd:682
+	at &#39;test_gate_bribe_requires_explicit_choice_and_costs_two_shekels&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:319
+Godot Runtime Error !
+  &#39;Trying to assign an array of type &quot;Array&quot; to a variable of type &quot;Array[String]&quot;.&#39;
+	at &#39;get_neighbors&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:71
+	at &#39;find_path_bfs&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:271
+	at &#39;_preview_travel_route&#39; in res://src/sim/resolution/action_resolver.gd:820
+	at &#39;preview_travel&#39; in res://src/sim/resolution/action_resolver.gd:682
+	at &#39;test_gate_bribe_requires_explicit_choice_and_costs_two_shekels&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:331
+Godot Runtime Error !
+  &#39;Trying to assign an array of type &quot;Array&quot; to a variable of type &quot;Array[String]&quot;.&#39;
+	at &#39;get_neighbors&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:71
+	at &#39;find_path_bfs&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:271
+	at &#39;_preview_travel_route&#39; in res://src/sim/resolution/action_resolver.gd:820
+	at &#39;preview_travel&#39; in res://src/sim/resolution/action_resolver.gd:682
+	at &#39;test_gate_bribe_requires_explicit_choice_and_costs_two_shekels&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:331
+Godot Runtime Error !
+  &#39;Trying to assign an array of type &quot;Array&quot; to a variable of type &quot;Array[String]&quot;.&#39;
+	at &#39;get_neighbors&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:71
+	at &#39;find_path_bfs&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:271
+	at &#39;_preview_travel_route&#39; in res://src/sim/resolution/action_resolver.gd:820
+	at &#39;resolve_travel&#39; in res://src/sim/resolution/action_resolver.gd:889
+	at &#39;test_gate_bribe_requires_explicit_choice_and_costs_two_shekels&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:342
+Godot Runtime Error !
+  &#39;Trying to assign an array of type &quot;Array&quot; to a variable of type &quot;Array[String]&quot;.&#39;
+	at &#39;get_neighbors&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:71
+	at &#39;find_path_bfs&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:271
+	at &#39;_preview_travel_route&#39; in res://src/sim/resolution/action_resolver.gd:820
+	at &#39;resolve_travel&#39; in res://src/sim/resolution/action_resolver.gd:889
+	at &#39;test_gate_bribe_requires_explicit_choice_and_costs_two_shekels&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:342
+Godot Runtime Error !
+  &#39;Trying to assign an array of type &quot;Array&quot; to a variable of type &quot;Array[String]&quot;.&#39;
+	at &#39;get_neighbors&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:71
+	at &#39;find_path_bfs&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:271
+	at &#39;_preview_travel_route&#39; in res://src/sim/resolution/action_resolver.gd:820
+	at &#39;resolve_travel&#39; in res://src/sim/resolution/action_resolver.gd:889
+	at &#39;test_gate_bribe_requires_explicit_choice_and_costs_two_shekels&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:347
+Godot Runtime Error !
+  &#39;Trying to assign an array of type &quot;Array&quot; to a variable of type &quot;Array[String]&quot;.&#39;
+	at &#39;get_neighbors&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:71
+	at &#39;find_path_bfs&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:271
+	at &#39;_preview_travel_route&#39; in res://src/sim/resolution/action_resolver.gd:820
+	at &#39;resolve_travel&#39; in res://src/sim/resolution/action_resolver.gd:889
+	at &#39;test_gate_bribe_requires_explicit_choice_and_costs_two_shekels&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:347
+Expecting:
+ &#39;Bribe required&#39;
+ but was
+ &#39;BribLocked oreq uinredachable&#39;
+	at &#39;test_gate_bribe_requires_explicit_choice_and_costs_two_shekels&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:329
+Expecting: &#39;true&#39; but is &#39;false&#39;
+	at &#39;test_gate_bribe_requires_explicit_choice_and_costs_two_shekels&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:330
+Expecting: &#39;true&#39; but is &#39;false&#39;
+	at &#39;test_gate_bribe_requires_explicit_choice_and_costs_two_shekels&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:340
+Expecting: &#39;true&#39; but is &#39;false&#39;
+	at &#39;test_gate_bribe_requires_explicit_choice_and_costs_two_shekels&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:350
+Expecting:
+ 3
+ but was
+ 5
+	at &#39;test_gate_bribe_requires_explicit_choice_and_costs_two_shekels&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:351
+Expecting: &#39;true&#39; but is &#39;false&#39;
+	at &#39;test_gate_bribe_requires_explicit_choice_and_costs_two_shekels&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:354
+Expecting:
+ -1
+ but was
+ 0
+	at &#39;test_gate_bribe_requires_explicit_choice_and_costs_two_shekels&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:355
 
 										</pre>
 									</td>
@@ -165,12 +275,58 @@
 
 								<tr class="testcase-group">
 									<td>test_travel_map_preview_requires_explicit_two_shekel_bribe</td>
-									<td><span class="status status-passed">PASSED</span></td>
+									<td><span class="status status-error">ERROR</span></td>
 									<td>0</td>
 									<td>0</td>
-									<td>215ms</td>
+									<td>218ms</td>
 									<td class="report-column">
 										<pre>
+Godot Runtime Error !
+  &#39;Trying to assign an array of type &quot;Array&quot; to a variable of type &quot;Array[String]&quot;.&#39;
+	at &#39;get_neighbors&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:71
+	at &#39;find_path_bfs&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:271
+	at &#39;_preview_travel_route&#39; in res://src/sim/resolution/action_resolver.gd:820
+	at &#39;preview_travel&#39; in res://src/sim/resolution/action_resolver.gd:682
+	at &#39;&lt;anonymous lambda&gt;&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:379
+	at &#39;_refresh_selected_location&#39; in res://src/ui/map/travel_map_view.gd:141
+	at &#39;_on_location_selected&#39; in res://src/ui/map/travel_map_view.gd:130
+	at &#39;test_travel_map_preview_requires_explicit_two_shekel_bribe&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:396
+Godot Runtime Error !
+  &#39;Trying to assign an array of type &quot;Array&quot; to a variable of type &quot;Array[String]&quot;.&#39;
+	at &#39;get_neighbors&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:71
+	at &#39;find_path_bfs&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:271
+	at &#39;_preview_travel_route&#39; in res://src/sim/resolution/action_resolver.gd:820
+	at &#39;preview_travel&#39; in res://src/sim/resolution/action_resolver.gd:682
+	at &#39;&lt;anonymous lambda&gt;&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:379
+	at &#39;_refresh_selected_location&#39; in res://src/ui/map/travel_map_view.gd:141
+	at &#39;_on_location_selected&#39; in res://src/ui/map/travel_map_view.gd:130
+	at &#39;test_travel_map_preview_requires_explicit_two_shekel_bribe&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:396
+Godot Runtime Error !
+  &#39;Trying to assign an array of type &quot;Array&quot; to a variable of type &quot;Array[String]&quot;.&#39;
+	at &#39;get_neighbors&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:71
+	at &#39;find_path_bfs&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:271
+	at &#39;_preview_travel_route&#39; in res://src/sim/resolution/action_resolver.gd:820
+	at &#39;preview_travel&#39; in res://src/sim/resolution/action_resolver.gd:682
+	at &#39;&lt;anonymous lambda&gt;&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:379
+	at &#39;_refresh_selected_location&#39; in res://src/ui/map/travel_map_view.gd:141
+	at &#39;_on_bribe_toggled&#39; in res://src/ui/map/travel_map_view.gd:182
+	at &#39;test_travel_map_preview_requires_explicit_two_shekel_bribe&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:403
+Godot Runtime Error !
+  &#39;Trying to assign an array of type &quot;Array&quot; to a variable of type &quot;Array[String]&quot;.&#39;
+	at &#39;get_neighbors&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:71
+	at &#39;find_path_bfs&#39; in res://addons/location_graph_editor/runtime/location_graph_runtime.gd:271
+	at &#39;_preview_travel_route&#39; in res://src/sim/resolution/action_resolver.gd:820
+	at &#39;preview_travel&#39; in res://src/sim/resolution/action_resolver.gd:682
+	at &#39;&lt;anonymous lambda&gt;&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:379
+	at &#39;_refresh_selected_location&#39; in res://src/ui/map/travel_map_view.gd:141
+	at &#39;_on_bribe_toggled&#39; in res://src/ui/map/travel_map_view.gd:182
+	at &#39;test_travel_map_preview_requires_explicit_two_shekel_bribe&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:403
+Expecting: &#39;true&#39; but is &#39;false&#39;
+	at &#39;test_travel_map_preview_requires_explicit_two_shekel_bribe&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:397
+Expecting: &#39;true&#39; but is &#39;false&#39;
+	at &#39;test_travel_map_preview_requires_explicit_two_shekel_bribe&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:399
+Expecting: &#39;false&#39; but is &#39;true&#39;
+	at &#39;test_travel_map_preview_requires_explicit_two_shekel_bribe&#39; in res://tests/test_nabu_onboarding_and_soft_gates.gd:405
 
 										</pre>
 									</td>
@@ -182,7 +338,7 @@
 									<td><span class="status status-passed">PASSED</span></td>
 									<td>0</td>
 									<td>0</td>
-									<td>494ms</td>
+									<td>500ms</td>
 									<td class="report-column">
 										<pre>
 
@@ -196,7 +352,7 @@
 									<td><span class="status status-passed">PASSED</span></td>
 									<td>0</td>
 									<td>0</td>
-									<td>240ms</td>
+									<td>246ms</td>
 									<td class="report-column">
 										<pre>
 
@@ -210,7 +366,7 @@
 									<td><span class="status status-passed">PASSED</span></td>
 									<td>0</td>
 									<td>0</td>
-									<td>148ms</td>
+									<td>149ms</td>
 									<td class="report-column">
 										<pre>
 
@@ -252,7 +408,7 @@
 									<td><span class="status status-passed">PASSED</span></td>
 									<td>0</td>
 									<td>0</td>
-									<td>188ms</td>
+									<td>191ms</td>
 									<td class="report-column">
 										<pre>
 
@@ -266,7 +422,7 @@
 									<td><span class="status status-passed">PASSED</span></td>
 									<td>0</td>
 									<td>0</td>
-									<td>177ms</td>
+									<td>162ms</td>
 									<td class="report-column">
 										<pre>
 
@@ -280,7 +436,7 @@
 									<td><span class="status status-passed">PASSED</span></td>
 									<td>0</td>
 									<td>0</td>
-									<td>404ms</td>
+									<td>417ms</td>
 									<td class="report-column">
 										<pre>
 
@@ -294,7 +450,7 @@
 									<td><span class="status status-passed">PASSED</span></td>
 									<td>0</td>
 									<td>0</td>
-									<td>363ms</td>
+									<td>374ms</td>
 									<td class="report-column">
 										<pre>
 
@@ -313,7 +469,7 @@
 	</main>
 
 	<footer>
-		<p>Generated by <a href="https://github.com/MikeSchulze/gdUnit4">GdUnit4</a> at 2026-11-30 21:25:10</p>
+		<p>Generated by <a href="https://github.com/MikeSchulze/gdUnit4">GdUnit4</a> at 2026-11-30 21:42:19</p>
 		<div class="status-legend">
 			<span class="status-legend-item">
 				<span class="status-box status-skipped"></span> Skipped
