@@ -103,20 +103,26 @@ func _make_slip(
 		"minor_actor": minor,
 		"document_type": "dynamic_%s_slip" % category,
 		"case_brief": _brief(category, grain, beer, silver),
+		"stockpile_snapshot": stock.duplicate(true),
 		"theme": "living institutional economy",
 		"cooldown_periods": 0,
 		"pay_profile": "quartermaster_supplies",
 		"location_ids": [location_id],
 	}
 	var resource_deltas: Dictionary = {}
+	var intake_resource: String = ""
+	var intake_amount: int = 0
 	match category:
 		"intake":
 			if grain <= beer or beer <= 0:
-				resource_deltas["grain"] = rng.next_int(3, 6)
-				assignment.metadata["intake_resource"] = "grain"
+				intake_resource = "grain"
+				intake_amount = rng.next_int(3, 6)
 			else:
-				resource_deltas["beer"] = rng.next_int(2, 4)
-				assignment.metadata["intake_resource"] = "beer"
+				intake_resource = "beer"
+				intake_amount = rng.next_int(2, 4)
+			resource_deltas[intake_resource] = intake_amount
+			assignment.metadata["intake_resource"] = intake_resource
+			assignment.metadata["intake_amount"] = intake_amount
 		"ration":
 			if grain >= 1:
 				var ration_amount: int = rng.next_int(1, mini(2, grain))
@@ -129,54 +135,89 @@ func _make_slip(
 			resource_deltas = {"silver": -1, "grain": 1}
 			assignment.precondition_expr = "res_silver >= 1 and res_grain >= 1"
 	var stamp_effects: Dictionary = {}
-	if category == "intake":
-		stamp_effects = {
-			"resource_deltas": resource_deltas,
-			"outcome": "intake accepted",
-			"consequence":
-			"The stores accept the measured delivery; the next tally will have to account for it."
-		}
-	elif category == "ration":
-		stamp_effects = {
-			"resource_deltas": resource_deltas,
-			"outcome": "ration appeal granted",
-			"consequence":
-			"A measured portion leaves the institution's stores for a household in need."
-		}
-	elif category == "labor":
-		stamp_effects = {
-			"outcome": "labor call recorded",
-			"consequence":
-			"Workers are assigned to clear the canal silt before the next inspection.",
-			"record_tags": ["canal_labor_call"]
-		}
-	else:
-		stamp_effects = {
-			"resource_deltas": resource_deltas,
-			"outcome": "market settlement",
-			"consequence":
-			"The tab is settled in barley rather than silver; the merchant will remember the rate."
-		}
-	assignment.action_outcomes = {
-		"stamp": {"official": stamp_effects, "hidden": {"record_tags": ["dynamic_slip_resolved"]}},
-		"ally":
-		{
-			"official":
-			{
-				"outcome": "petition adjusted",
+	var ally_effects: Dictionary = {}
+	var silence_effects: Dictionary = {}
+	match category:
+		"intake":
+			stamp_effects = {
+				"resource_deltas": resource_deltas,
+				"outcome": "intake accepted",
+				"consequence": "The stores accept the measured delivery."
+			}
+			var short_amount: int = maxi(1, intake_amount - 2)
+			ally_effects = {
+				"resource_deltas": {intake_resource: short_amount},
+				"outcome": "short-weighted intake",
+				"consequence": "The delivery is short-weighted; the missing measure is blamed on the basket.",
+				"record_tags": ["short_weighted_intake", "audit_attention"]
+			}
+			var spoiled: bool = ActionValue.to_float(stock.get(intake_resource, 0.0)) >= 1.0
+			silence_effects = {
+				"resource_deltas": {intake_resource: -1} if spoiled else {},
+				"outcome": "moisture rot recorded",
+				"consequence": (
+					"One unit is lost to damp rot before the stores can account for it."
+					if spoiled
+					else "A damp delivery is rejected before it enters the stores."
+				),
+				"record_tags": ["moisture_rot", "audit_attention"]
+			}
+		"ration":
+			stamp_effects = {
+				"resource_deltas": resource_deltas,
+				"outcome": "ration appeal granted",
+				"consequence": "A measured portion leaves the institution's stores for a household in need."
+			}
+			ally_effects = {
+				"outcome": "ration adjusted",
 				"consequence": "The petitioner receives a smaller or deferred allowance.",
 				"record_tags": ["petition_adjusted"]
-			},
+			}
+			silence_effects = {
+				"outcome": "ration held",
+				"consequence": "The appeal remains unresolved until a later review.",
+				"record_tags": ["institutional_delay"]
+			}
+		"labor":
+			stamp_effects = {
+				"outcome": "labor call recorded",
+				"consequence": "Workers are assigned to clear the canal silt before the next inspection.",
+				"record_tags": ["canal_labor_call"]
+			}
+			ally_effects = {
+				"outcome": "worker exempted",
+				"consequence": "The named worker is excused from the canal clearance call.",
+				"record_tags": ["labor_exemption"]
+			}
+			silence_effects = {
+				"outcome": "labor call deferred",
+				"consequence": "The clearance call is held for the next docket.",
+				"record_tags": ["labor_deferred"]
+			}
+		"market":
+			stamp_effects = {
+				"resource_deltas": resource_deltas,
+				"outcome": "market settlement",
+				"consequence": "The tab is settled in barley rather than silver."
+			}
+			ally_effects = {
+				"outcome": "market tab deferred",
+				"consequence": "The merchant accepts a deferred settlement rather than immediate silver.",
+				"record_tags": ["market_deferred"]
+			}
+			silence_effects = {
+				"outcome": "market dispute held",
+				"consequence": "The tab remains unsettled and the merchant returns to the docket.",
+				"record_tags": ["market_dispute"]
+			}
+	assignment.action_outcomes = {
+		"stamp": {"official": stamp_effects, "hidden": {"record_tags": ["dynamic_slip_resolved"]}},
+		"ally": {
+			"official": ally_effects,
 			"hidden": {"actor_attribute_deltas": {"patronage": 1}}
 		},
-		"silence":
-		{
-			"official":
-			{
-				"outcome": "petition held",
-				"consequence": "The docket is held for a later review.",
-				"record_tags": ["institutional_delay"]
-			},
+		"silence": {
+			"official": silence_effects,
 			"hidden": {"record_tags": ["audit_attention"]}
 		}
 	}
