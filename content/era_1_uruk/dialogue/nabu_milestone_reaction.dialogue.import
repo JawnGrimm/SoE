@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dx1rgue6dplr1"
+path="res://.godot/imported/nabu_milestone_reaction.dialogue-07907b97b283e190bfa3438ef0255473.tres"
+
+[deps]
+
+source_file="res://content/era_1_uruk/dialogue/nabu_milestone_reaction.dialogue"
+dest_files=["res://.godot/imported/nabu_milestone_reaction.dialogue-07907b97b283e190bfa3438ef0255473.tres"]
+
+[params]
+
+defaults=true

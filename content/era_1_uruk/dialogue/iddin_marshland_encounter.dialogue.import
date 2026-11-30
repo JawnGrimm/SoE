@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://cectjvotds7c8"
+path="res://.godot/imported/iddin_marshland_encounter.dialogue-b5dbdf2b61c07fcb6201b17942d8a483.tres"
+
+[deps]
+
+source_file="res://content/era_1_uruk/dialogue/iddin_marshland_encounter.dialogue"
+dest_files=["res://.godot/imported/iddin_marshland_encounter.dialogue-b5dbdf2b61c07fcb6201b17942d8a483.tres"]
+
+[params]
+
+defaults=true

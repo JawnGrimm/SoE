@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://bagskuhmfexpy"
+path="res://.godot/imported/nabu_onboarding_drying.dialogue-ee5c41706ffa58307345fdc66ade74c3.tres"
+
+[deps]
+
+source_file="res://content/era_1_uruk/dialogue/nabu_onboarding_drying.dialogue"
+dest_files=["res://.godot/imported/nabu_onboarding_drying.dialogue-ee5c41706ffa58307345fdc66ade74c3.tres"]
+
+[params]
+
+defaults=true

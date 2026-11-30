@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://deawx2s1tvlrs"
+path="res://.godot/imported/nabu_onboarding_cleanup.dialogue-84f724606f721b97abeebc358fcaa6fc.tres"
+
+[deps]
+
+source_file="res://content/era_1_uruk/dialogue/nabu_onboarding_cleanup.dialogue"
+dest_files=["res://.godot/imported/nabu_onboarding_cleanup.dialogue-84f724606f721b97abeebc358fcaa6fc.tres"]
+
+[params]
+
+defaults=true

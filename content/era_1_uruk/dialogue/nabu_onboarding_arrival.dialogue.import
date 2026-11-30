@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dm18rfkx8urn6"
+path="res://.godot/imported/nabu_onboarding_arrival.dialogue-ccbe0e75c904a0e9a9032b9f9cc2c847.tres"
+
+[deps]
+
+source_file="res://content/era_1_uruk/dialogue/nabu_onboarding_arrival.dialogue"
+dest_files=["res://.godot/imported/nabu_onboarding_arrival.dialogue-ccbe0e75c904a0e9a9032b9f9cc2c847.tres"]
+
+[params]
+
+defaults=true
