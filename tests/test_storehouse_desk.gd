@@ -274,6 +274,7 @@ func test_all_four_career_paths_play_assignments_challenges_and_epics() -> void:
 	):
 		return
 	var catalog: ContentCatalog = catalog_value
+	catalog.eras[&"uruk"] = catalog.eras[&"uruk"].duplicate(true) as EraDef
 	catalog.eras[&"uruk"].metadata["dynamic_slip_slots"] = 0
 	catalog.eras[&"uruk"].metadata["docket_mix"] = {"slip": 4, "errand": 0, "commission": 0}
 	var database: CampaignDB = database_value

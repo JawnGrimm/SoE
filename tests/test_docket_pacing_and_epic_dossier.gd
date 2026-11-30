@@ -103,6 +103,7 @@ func _append_record(
 
 func test_docket_removes_resolved_work_and_obeys_two_period_cooldown() -> void:
 	var catalog: ContentCatalog = _load_catalog()
+	catalog.eras[&"uruk"] = catalog.eras[&"uruk"].duplicate(true) as EraDef
 	catalog.eras[&"uruk"].metadata["dynamic_slip_slots"] = 0
 	var database: CampaignDB = CampaignDB.new()
 	assert_bool(database.open_database()).is_true()
