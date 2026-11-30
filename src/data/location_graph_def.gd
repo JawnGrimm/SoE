@@ -2,6 +2,8 @@
 class_name LocationGraphDef
 extends LocationGraph
 
+@export var map_texture_path: String = "res://content/era_1_uruk/maps/uruk_city_plan.png"
+
 
 func get_node(node_id: StringName) -> LocationNodeDef:
 	for node_value: Variant in nodes:

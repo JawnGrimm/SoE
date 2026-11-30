@@ -132,7 +132,8 @@ func map_texture_path() -> String:
 func map_position(location_id: String) -> Vector2:
 	if _runtime == null:
 		return Vector2.ZERO
-	var node: LocationNodeDef = _runtime.location_graph.get_node(StringName(location_id))
+	var graph: LocationGraphDef = _runtime.location_graph as LocationGraphDef
+	var node: LocationNodeDef = graph.get_node(StringName(location_id))
 	if node == null:
 		return Vector2.ZERO
 	if not node.has_valid_map_coords():
@@ -173,8 +174,9 @@ func _draw() -> void:
 		var edge: LocationEdgeDef = edge_value
 		if _runtime.is_edge_hidden(str(edge.from_id), str(edge.to_id)):
 			continue
-		var from_node: LocationNodeDef = _runtime.location_graph.get_node(edge.from_node_id)
-		var to_node: LocationNodeDef = _runtime.location_graph.get_node(edge.to_node_id)
+		var graph: LocationGraphDef = _runtime.location_graph as LocationGraphDef
+		var from_node: LocationNodeDef = graph.get_node(edge.from_node_id)
+		var to_node: LocationNodeDef = graph.get_node(edge.to_node_id)
 		if from_node == null or to_node == null:
 			continue
 		var color: Color = Color(0.72, 0.75, 0.70, 1.0)

@@ -15,12 +15,14 @@ func test_travel_map_renders_texture_and_normalized_landmark_pins() -> void:
 	assert_str(overlay.map_texture_path()).is_equal(EXPECTED_MAP_TEXTURE)
 	assert_object(overlay._map_background).is_not_null()
 	assert_object(overlay._map_background.texture).is_not_null()
+	var graph: LocationGraphDef = overlay._runtime.location_graph as LocationGraphDef
+	assert_str(graph.map_texture_path).is_equal(EXPECTED_MAP_TEXTURE)
 	var viewport_size: Vector2 = Vector2(900.0, 500.0)
 	var bounds: Rect2 = overlay.map_bounds_for_size(viewport_size)
 	assert_bool(bounds.size.x > 0.0 and bounds.size.y > 0.0).is_true()
 	for node_id: StringName in [&"storehouse", &"temple_granary", &"city_garrison",
 		&"caravan_wharf", &"outer_village", &"marsh_reed_post"]:
-		var node: LocationNodeDef = overlay._runtime.location_graph.get_node(node_id)
+		var node: LocationNodeDef = graph.get_node(node_id)
 		var pin: Vector2 = bounds.position + node.map_coords * bounds.size
 		assert_bool(bounds.has_point(pin)).is_true()
 	overlay._layout_map_background(Vector2(1440.0, 900.0))
@@ -28,8 +30,7 @@ func test_travel_map_renders_texture_and_normalized_landmark_pins() -> void:
 	var wide_pin: Vector2 = overlay.location_position("storehouse")
 	assert_bool(wide_bounds.has_point(wide_pin)).is_true()
 	assert_that(wide_pin).is_equal(
-		wide_bounds.position + overlay._runtime.location_graph.get_node(&"storehouse").map_coords
-		* wide_bounds.size
+		wide_bounds.position + graph.get_node(&"storehouse").map_coords * wide_bounds.size
 	)
 	travel_map.queue_free()
 	await get_tree().process_frame
