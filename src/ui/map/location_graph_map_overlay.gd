@@ -24,6 +24,10 @@ func configure(
 	_location_to_province = mapping.duplicate(true)
 	_current_location_id = current_location_id
 	_province_map = province_map
+	var graph_resource: Resource = load(graph_path)
+	if not graph_resource is LocationGraphDef:
+		push_error("Expected LocationGraphDef at: %s" % graph_path)
+		return false
 	_runtime = LocationGraphRuntime.new()
 	add_child(_runtime)
 	_runtime.load_graph_instanced(graph_path)
