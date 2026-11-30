@@ -310,7 +310,9 @@ func test_caravan_and_festival_use_pay_profile_without_silver_double_dipping() -
 	var silver_before: int = inventory.item_count(campaign_id, career_id, &"silver_shekel")
 	var rations_before: int = inventory.item_count(campaign_id, career_id, &"barley_rations")
 	var caravan: AssignmentDef = catalog.assignments[&"caravan_credit"]
-	var caravan_stamp: Dictionary = ActionValue.to_dictionary(caravan.action_outcomes.get(&"stamp", {}))
+	var caravan_stamp: Dictionary = ActionValue.to_dictionary(
+		caravan.action_outcomes.get(&"stamp", {})
+	)
 	var caravan_official: Dictionary = ActionValue.to_dictionary(caravan_stamp.get("official", {}))
 	assert_bool(caravan_official.has("grant_item")).is_false()
 	assert_str(
@@ -323,7 +325,9 @@ func test_caravan_and_festival_use_pay_profile_without_silver_double_dipping() -
 		silver_before + 2
 	)
 	var festival: AssignmentDef = catalog.assignments[&"festival_offerings"]
-	var festival_stamp: Dictionary = ActionValue.to_dictionary(festival.action_outcomes.get(&"stamp", {}))
+	var festival_stamp: Dictionary = ActionValue.to_dictionary(
+		festival.action_outcomes.get(&"stamp", {})
+	)
 	var festival_official: Dictionary = ActionValue.to_dictionary(festival_stamp.get("official", {}))
 	assert_bool(festival_official.has("grant_item")).is_false()
 	assert_str(
