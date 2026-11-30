@@ -176,8 +176,9 @@ func test_forged_gate_pass_unlocks_city_gate_travel() -> void:
 		"destination_location_id": "outer_village",
 	}
 	var indirect: ResolutionResult = resolver.resolve_travel(command)
-	assert_bool(indirect.accepted).is_true()
-	assert_int(clock.tick).is_equal(3)
+	assert_bool(indirect.accepted).is_false()
+	assert_int(clock.tick).is_equal(0)
+	assert_str(database._get_current_location(campaign_id, actor_id)).is_equal("city_garrison")
 	assert_bool(database._set_current_location(campaign_id, actor_id, "city_garrison")).is_true()
 	clock.tick = 0
 	assert_bool(service.add_item(campaign_id, career_id, &"forged_gate_pass", 1)).is_true()
