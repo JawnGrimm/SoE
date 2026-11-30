@@ -20,8 +20,14 @@ func test_travel_map_renders_texture_and_normalized_landmark_pins() -> void:
 	var viewport_size: Vector2 = Vector2(900.0, 500.0)
 	var bounds: Rect2 = overlay.map_bounds_for_size(viewport_size)
 	assert_bool(bounds.size.x > 0.0 and bounds.size.y > 0.0).is_true()
-	for node_id: StringName in [&"storehouse", &"temple_granary", &"city_garrison",
-		&"caravan_wharf", &"outer_village", &"marsh_reed_post"]:
+	for node_id: StringName in [
+		&"storehouse",
+		&"temple_granary",
+		&"city_garrison",
+		&"caravan_wharf",
+		&"outer_village",
+		&"marsh_reed_post"
+	]:
 		var node: LocationNodeDef = graph.get_node(node_id)
 		var pin: Vector2 = bounds.position + node.map_coords * bounds.size
 		assert_bool(bounds.has_point(pin)).is_true()

@@ -103,8 +103,7 @@ func _layout_map_background(viewport_size: Vector2) -> void:
 		_map_bounds = Rect2()
 		return
 	var scale_factor: float = minf(
-		viewport_size.x / texture_size.x,
-		viewport_size.y / texture_size.y
+		viewport_size.x / texture_size.x, viewport_size.y / texture_size.y
 	)
 	var fitted_size: Vector2 = texture_size * scale_factor
 	_map_bounds = Rect2((viewport_size - fitted_size) * 0.5, fitted_size)
@@ -183,11 +182,7 @@ func _draw() -> void:
 		if _runtime.is_edge_locked(str(edge.from_id), str(edge.to_id)):
 			color = Color(0.75, 0.35, 0.30, 1.0)
 		draw_line(
-			_map_position_for_node(from_node),
-			_map_position_for_node(to_node),
-			color,
-			3.0,
-			true
+			_map_position_for_node(from_node), _map_position_for_node(to_node), color, 3.0, true
 		)
 	for node_value: Variant in _runtime.location_graph.nodes:
 		if not node_value is LocationNodeDef:
@@ -201,16 +196,7 @@ func _draw() -> void:
 			node_color = Color(0.95, 0.88, 0.55, 1.0)
 		var marker_position: Vector2 = _map_position_for_node(node)
 		draw_circle(marker_position, 11.0, node_color)
-		draw_arc(
-			marker_position,
-			11.0,
-			0.0,
-			TAU,
-			24,
-			Color(0.12, 0.12, 0.10, 1.0),
-			2.0,
-			true
-		)
+		draw_arc(marker_position, 11.0, 0.0, TAU, 24, Color(0.12, 0.12, 0.10, 1.0), 2.0, true)
 		draw_string(
 			ThemeDB.fallback_font,
 			marker_position + Vector2(16, 5),
