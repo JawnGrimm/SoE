@@ -445,6 +445,7 @@ func test_dynamic_slips_fill_docket_when_authored_slips_are_unavailable() -> voi
 	assert_int(ContentValidator.new().validate(catalog).size()).is_equal(0)
 	assert_bool(database.close_database()).is_true()
 
+
 func test_dynamic_slip_has_a_slot_alongside_authored_docket_content() -> void:
 	var catalog: ContentCatalog = _load_catalog()
 	var database: CampaignDB = CampaignDB.new()
