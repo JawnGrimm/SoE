@@ -76,8 +76,8 @@ func _make_slip(
 	var actor_id: String = str(minor.get("id", ""))
 	if actor_id.is_empty():
 		return null
-	var grain: int = int(round(float(stock.get("grain", 0.0))))
-	var beer: int = int(round(float(stock.get("beer", 0.0))))
+	var grain: int = ActionValue.to_int(ActionValue.to_float(stock.get("grain", 0.0)))
+	var beer: int = ActionValue.to_int(ActionValue.to_float(stock.get("beer", 0.0)))
 	var silver: int = ActionValue.to_int(ActionValue.to_float(stock.get("silver", 0.0)))
 	var assignment: AssignmentDef = AssignmentDef.new()
 	assignment.id = StringName(
