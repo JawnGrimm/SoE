@@ -444,3 +444,38 @@ func test_dynamic_slips_fill_docket_when_authored_slips_are_unavailable() -> voi
 	assert_int(dynamic_count).is_greater(0)
 	assert_int(ContentValidator.new().validate(catalog).size()).is_equal(0)
 	assert_bool(database.close_database()).is_true()
+
+func test_dynamic_slip_has_a_slot_alongside_authored_docket_content() -> void:
+	var catalog: ContentCatalog = _load_catalog()
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database()).is_true()
+	var options: Dictionary = _create_campaign(database, catalog, "dynamic-docket-sidecar")
+	var campaign_id: String = str(options["campaign_id"])
+	var career_id: String = str(options["career_id"])
+	var institution_id: String = str(options["institution_id"])
+	var career_engine: CareerEngine = options["career_engine"]
+	var docket_service: DocketService = DocketService.new()
+	assert_bool(docket_service.configure(database, catalog, career_engine)).is_true()
+	var context: Dictionary = {
+		"campaign_id": campaign_id,
+		"current_location_id": "storehouse",
+		"res_grain": 20,
+		"res_beer": 4,
+		"res_silver": 5,
+	}
+	var docket: Array[StringName] = docket_service.get_current_docket(
+		campaign_id, career_id, &"uruk", institution_id, context
+	)
+	var dynamic_count: int = 0
+	var authored_slip_count: int = 0
+	for assignment_id: StringName in docket:
+		var assignment: AssignmentDef = catalog.assignments.get(assignment_id)
+		if assignment == null:
+			continue
+		if ActionValue.to_bool(assignment.metadata.get("dynamic_slip", false)):
+			dynamic_count += 1
+		elif str(assignment.size) == "slip":
+			authored_slip_count += 1
+	assert_int(dynamic_count).is_greater_equal(1)
+	assert_int(authored_slip_count).is_greater_equal(1)
+	assert_bool(database.close_database()).is_true()
