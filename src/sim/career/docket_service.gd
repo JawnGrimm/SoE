@@ -319,6 +319,7 @@ func _register_dynamic_slips(
 	):
 		_catalog.assignments[assignment.id] = assignment
 
+
 func _save_state(campaign_id: String, career_id: String, state: Dictionary) -> bool:
 	return _database.execute(
 		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
