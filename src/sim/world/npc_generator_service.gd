@@ -19,7 +19,11 @@ func generate_minor_actor(
 	var campaign_rows: Array[Dictionary] = _database.query(
 		"SELECT rng_seed FROM campaigns WHERE id = ?;", [campaign_id]
 	)
-	var seed: int = int(str(campaign_rows[0].get("rng_seed", 0))) if not campaign_rows.is_empty() else 0
+	var seed: int = (
+		int(str(campaign_rows[0].get("rng_seed", 0)))
+		if not campaign_rows.is_empty()
+		else 0
+)
 	var identity: String = "%s|%s|%s|%s" % [campaign_id, str(era.id), location_id, role_hint]
 	var rng: SimRng = SimRng.new()
 	rng.seed_rng(seed ^ (identity.hash() & 0x7fffffff))
@@ -34,7 +38,11 @@ func generate_minor_actor(
 	if names.is_empty() or trades.is_empty() or districts.is_empty() or dispositions.is_empty():
 		return {}
 	var display_name: String = str(names[rng.next_int(0, names.size() - 1)])
-	var trade: String = role_hint if not role_hint.is_empty() else str(trades[rng.next_int(0, trades.size() - 1)])
+	var trade: String = (
+		role_hint
+		if not role_hint.is_empty()
+		else str(trades[rng.next_int(0, trades.size() - 1)])
+	)
 	var district: String = str(districts[rng.next_int(0, districts.size() - 1)])
 	var disposition: String = str(dispositions[rng.next_int(0, dispositions.size() - 1)])
 	return {
