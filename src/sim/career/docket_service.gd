@@ -181,6 +181,8 @@ func _draw_docket(
 		if ActionValue.to_bool(definition.metadata.get("system_open_file", false)):
 			continue
 		if ActionValue.to_bool(definition.metadata.get("dynamic_slip", false)):
+			if str(definition.metadata.get("generated_campaign_id", "")) != campaign_id:
+				continue
 			if ActionValue.to_int(definition.metadata.get("generated_period", -1)) != period:
 				continue
 			var generated_location: String = str(
@@ -302,11 +304,20 @@ func _register_dynamic_slips(
 	var era: EraDef = _catalog.eras.get(era_id)
 	if era == null:
 		return
+	var stale_ids: Array[StringName] = []
+	for assignment: AssignmentDef in _catalog.assignments.values():
+		if not ActionValue.to_bool(assignment.metadata.get("dynamic_slip", false)):
+			continue
+		if str(assignment.metadata.get("generated_campaign_id", "")) != campaign_id:
+			continue
+		if ActionValue.to_int(assignment.metadata.get("generated_period", -1)) != period:
+			stale_ids.append(assignment.id)
+	for stale_id: StringName in stale_ids:
+		_catalog.assignments.erase(stale_id)
 	for assignment: AssignmentDef in _slip_generator.generate_dynamic_slips(
 		campaign_id, era, institution_id, location_id, period
 	):
 		_catalog.assignments[assignment.id] = assignment
-
 
 func _save_state(campaign_id: String, career_id: String, state: Dictionary) -> bool:
 	return _database.execute(
