@@ -34,7 +34,14 @@ func test_overlay_adapts_project_graph_to_runtime_navigation_contract() -> void:
 	var overlay: LocationGraphMapOverlay = LocationGraphMapOverlay.new()
 	add_child(overlay)
 	assert_bool(overlay.configure(URUK_GRAPH_PATH, null, {}, {}, "storehouse")).is_true()
-	assert_that(overlay.location_position("storehouse")).is_equal(Vector2(50, 50))
+	var graph_resource: LocationGraphDef = load(URUK_GRAPH_PATH) as LocationGraphDef
+	var storehouse: LocationNodeDef = graph_resource.get_node(&"storehouse")
+	var map_bounds: Rect2 = overlay.map_bounds_for_size(overlay.get_viewport_rect().size)
+	var expected_storehouse_position: Vector2 = (
+		map_bounds.position + storehouse.map_coords * map_bounds.size
+	)
+	assert_that(overlay.location_position("storehouse")).is_equal(expected_storehouse_position)
+	assert_bool(overlay.location_position("storehouse") != storehouse.position).is_true()
 	assert_str(overlay.travel_status("storehouse", "temple_granary")).is_equal("Reachable")
 	assert_str(overlay.travel_status("storehouse", "marsh_reed_post")).is_equal(
 		"Locked or unreachable"
