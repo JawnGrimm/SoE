@@ -33,7 +33,7 @@ func _ready() -> void:
 	_on_map_viewport_resized()
 	_travel_button.disabled = true
 	_bribe_toggle.hide()
-
+	visibility_changed.connect(_on_visibility_changed)
 
 func _on_map_viewport_resized() -> void:
 	var container_size: Vector2 = _map_viewport_container.size
@@ -42,6 +42,10 @@ func _on_map_viewport_resized() -> void:
 	_viewport.size = Vector2i(maxi(1, int(container_size.x)), maxi(1, int(container_size.y)))
 	_map_camera.position = Vector2.ZERO
 
+func _on_visibility_changed() -> void:
+	if visible:
+		_map_camera.position = Vector2.ZERO
+		_on_map_viewport_resized()
 
 func configure(
 	era: EraDef,
@@ -79,6 +83,7 @@ func configure(
 	_bribe_toggle.set_pressed_no_signal(false)
 	_bribe_toggle.hide()
 	_travel_button.disabled = true
+	_map_camera.position = Vector2.ZERO
 	return configured
 
 

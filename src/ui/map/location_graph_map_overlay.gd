@@ -5,7 +5,8 @@ signal location_selected(location_id: String)
 
 const DEFAULT_MAP_TEXTURE_PATH: String = "res://content/era_1_uruk/maps/uruk_city_plan.png"
 const MAP_MARKER_RADIUS: float = 16.0
-
+@export var show_route_lines: bool = false
+@export var show_node_labels: bool = false
 var _runtime: LocationGraphRuntime
 var _province_map: ProvinceMap2D
 var _location_to_province: Dictionary = {}
@@ -178,23 +179,28 @@ func set_current_location(location_id: String) -> void:
 func _draw() -> void:
 	if _runtime == null or _runtime.location_graph == null:
 		return
-	for edge_value: Variant in _runtime.location_graph.edges:
-		if not edge_value is LocationEdgeDef:
-			continue
-		var edge: LocationEdgeDef = edge_value
-		if _runtime.is_edge_hidden(str(edge.from_id), str(edge.to_id)):
-			continue
-		var graph: LocationGraphDef = _runtime.location_graph as LocationGraphDef
-		var from_node: LocationNodeDef = graph.get_node(edge.from_node_id)
-		var to_node: LocationNodeDef = graph.get_node(edge.to_node_id)
-		if from_node == null or to_node == null:
-			continue
-		var color: Color = Color(0.34, 0.25, 0.17, 0.62)
-		if _runtime.is_edge_locked(str(edge.from_id), str(edge.to_id)):
-			color = Color(0.55, 0.22, 0.16, 0.78)
-		draw_line(
-			_map_position_for_node(from_node), _map_position_for_node(to_node), color, 2.0, true
-		)
+	if show_route_lines:
+		for edge_value: Variant in _runtime.location_graph.edges:
+			if not edge_value is LocationEdgeDef:
+				continue
+			var edge: LocationEdgeDef = edge_value
+			if _runtime.is_edge_hidden(str(edge.from_id), str(edge.to_id)):
+				continue
+			var graph: LocationGraphDef = _runtime.location_graph as LocationGraphDef
+			var from_node: LocationNodeDef = graph.get_node(edge.from_node_id)
+			var to_node: LocationNodeDef = graph.get_node(edge.to_node_id)
+			if from_node == null or to_node == null:
+				continue
+			var color: Color = Color(0.34, 0.25, 0.17, 0.62)
+			if _runtime.is_edge_locked(str(edge.from_id), str(edge.to_id)):
+				color = Color(0.55, 0.22, 0.16, 0.78)
+			draw_line(
+				_map_position_for_node(from_node),
+				_map_position_for_node(to_node),
+				color,
+				2.0,
+				true
+			)
 	for node_value: Variant in _runtime.location_graph.nodes:
 		if not node_value is LocationNodeDef:
 			continue
@@ -208,24 +214,25 @@ func _draw() -> void:
 		var marker_position: Vector2 = _map_position_for_node(node)
 		draw_circle(marker_position, 11.0, node_color)
 		draw_arc(marker_position, 11.0, 0.0, TAU, 24, Color(0.12, 0.12, 0.10, 1.0), 2.0, true)
-		var label_offset: Vector2 = Vector2(16, 5)
-		var label_alignment: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT
-		if location_id == "storehouse":
-			label_offset = Vector2(-16, 24)
-			label_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		elif location_id == "bit_akitu":
-			label_offset = Vector2(-16, 5)
-			label_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		draw_string(
-			ThemeDB.fallback_font,
-			marker_position + label_offset,
-			node.display_name,
-			label_alignment,
-			-1,
-			13,
-			Color(0.95, 0.93, 0.86, 1.0),
-			2
-		)
+		if show_node_labels:
+			var label_offset: Vector2 = Vector2(16, 5)
+			var label_alignment: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT
+			if location_id == "storehouse":
+				label_offset = Vector2(-16, 24)
+				label_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			elif location_id == "bit_akitu":
+				label_offset = Vector2(-16, 5)
+				label_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			draw_string(
+				ThemeDB.fallback_font,
+				marker_position + label_offset,
+				node.display_name,
+				label_alignment,
+				-1,
+				13,
+				Color(0.95, 0.93, 0.86, 1.0),
+				2
+			)
 
 
 func _map_position_for_node(node: LocationNodeDef) -> Vector2:
