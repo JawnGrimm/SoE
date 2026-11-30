@@ -22,6 +22,11 @@ metadata = {
 	"marsh_reed_post": {"advisory": "The reed causeway is slick and poorly watched. Footwear or someone who can command the crossing is recommended.", "recommended_note": "Footwear, Rank 1+, Negotiation or Logistics 3+, or Watch backing.", "recommended_expr": "has_equipped_footwear == true || rank_value >= 1 || skill_negotiation >= 3 || skill_logistics >= 3 || watch_backing == true"},
 	"caravan_wharf": {"advisory": "Wet planks, rope coils, and cargo traffic make the wharf rough going.", "recommended_note": "Footwear or Rank 1+.", "recommended_expr": "has_equipped_footwear == true || rank_value >= 1"}
 },
+"minor_npc_names_male": ["Nanni", "Puzur", "Zuzu", "Ahu", "Dada", "Lugal-kug", "Ses-kalla", "Ur-abzu"],
+"minor_npc_names_female": ["Ahaha", "Dushshuptu", "Immertu", "Aya", "Nin-kalla", "Geme-Sin", "Tabatu"],
+"minor_npc_trades": ["porter", "weaver", "potter", "canal_digger", "date_harvester", "fisherman", "metal_apprentice"],
+"minor_npc_districts": ["canal_basin", "lower_granary", "wharf_alleys", "eanna_potteries", "outer_gate"],
+"minor_npc_dispositions": ["desperate", "belligerent", "timid", "cunning", "pious"],
 "assignment_docket_size": 4,
 "docket_mix": {"slip": 2, "errand": 1, "commission": 1},
 "periods_per_year": 4,
