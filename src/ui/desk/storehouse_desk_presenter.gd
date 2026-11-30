@@ -547,7 +547,10 @@ func _on_inventory_toggle_pressed() -> void:
 
 
 func _on_bazaar_toggle_pressed() -> void:
-	_set_active_drawer("bazaar")func _on_consumable_action_completed(accepted: bool, message: String) -> void:
+	_set_active_drawer("bazaar")
+
+
+func _on_consumable_action_completed(accepted: bool, message: String) -> void:
 	_status_label.text = message
 	if accepted:
 		_refresh_hud()
