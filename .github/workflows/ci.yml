@@ -76,4 +76,4 @@ jobs:
         run: godot --headless --editor --path . --quit
 
       - name: Headless gdUnit4 tests
-        run: godot --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests --ignoreHeadlessMode
+        run: godot --headless --verbose --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests --ignoreHeadlessMode

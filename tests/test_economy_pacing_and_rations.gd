@@ -298,6 +298,67 @@ func test_pay_profiles_and_ration_appeal_resolve_end_to_end() -> void:
 	assert_bool(database.close_database()).is_true()
 
 
+func test_caravan_and_festival_use_pay_profile_without_silver_double_dipping() -> void:
+	var catalog: ContentCatalog = _catalog()
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database()).is_true()
+	var campaign_id: String = "pay-profile-clean-assignments"
+	var setup: Dictionary = _setup_campaign(database, catalog, campaign_id)
+	var career_id: String = str(setup["career_id"])
+	var inventory: InventoryService = setup["inventory"]
+	var era: EraDef = catalog.eras[&"uruk"]
+	var silver_before: int = inventory.item_count(campaign_id, career_id, &"silver_shekel")
+	var rations_before: int = inventory.item_count(campaign_id, career_id, &"barley_rations")
+	var caravan: AssignmentDef = catalog.assignments[&"caravan_credit"]
+	var caravan_stamp: Dictionary = ActionValue.to_dictionary(
+		caravan.action_outcomes.get(&"stamp", {})
+	)
+	var caravan_official: Dictionary = ActionValue.to_dictionary(caravan_stamp.get("official", {}))
+	assert_bool(caravan_official.has("grant_item")).is_false()
+	(
+		assert_str(
+			PayProfileHelper.preview_summary(era, caravan, &"stamp", caravan_stamp, catalog.items)
+		)
+		. is_equal("+2 Silver")
+	)
+	(
+		assert_bool(
+			PayProfileHelper.apply(era, caravan, &"stamp", inventory, campaign_id, career_id)
+		)
+		. is_true()
+	)
+	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(
+		silver_before + 2
+	)
+	var festival: AssignmentDef = catalog.assignments[&"festival_offerings"]
+	var festival_stamp: Dictionary = ActionValue.to_dictionary(
+		festival.action_outcomes.get(&"stamp", {})
+	)
+	var festival_official: Dictionary = ActionValue.to_dictionary(
+		festival_stamp.get("official", {})
+	)
+	assert_bool(festival_official.has("grant_item")).is_false()
+	(
+		assert_str(
+			PayProfileHelper.preview_summary(era, festival, &"stamp", festival_stamp, catalog.items)
+		)
+		. is_equal("+1 Barley Rations")
+	)
+	(
+		assert_bool(
+			PayProfileHelper.apply(era, festival, &"stamp", inventory, campaign_id, career_id)
+		)
+		. is_true()
+	)
+	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(
+		silver_before + 2
+	)
+	assert_int(inventory.item_count(campaign_id, career_id, &"barley_rations")).is_equal(
+		rations_before + 1
+	)
+	assert_bool(database.close_database()).is_true()
+
+
 func test_honest_final_rank_scribe_starts_and_advances_storehouse_epic() -> void:
 	var catalog: ContentCatalog = _catalog()
 	var database: CampaignDB = CampaignDB.new()
