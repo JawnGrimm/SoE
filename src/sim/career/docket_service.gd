@@ -63,6 +63,35 @@ func get_current_docket(
 				and not active_assignments.has(str(assignment_id))
 			):
 				stored.append(assignment_id)
+		var dynamic_slot_quota: int = maxi(
+			0, ActionValue.to_int(_catalog.eras.get(era_id).metadata.get("dynamic_slip_slots", 1))
+		)
+		var stored_dynamic_count: int = 0
+		for stored_id: StringName in stored:
+			var stored_assignment: AssignmentDef = _catalog.assignments.get(stored_id)
+			if (
+				stored_assignment != null
+				and ActionValue.to_bool(stored_assignment.metadata.get("dynamic_slip", false))
+			):
+				stored_dynamic_count += 1
+		for generated_id: StringName in _catalog.assignments:
+			if stored_dynamic_count >= dynamic_slot_quota:
+				break
+			var generated: AssignmentDef = _catalog.assignments.get(generated_id)
+			if generated == null:
+				continue
+			if not ActionValue.to_bool(generated.metadata.get("dynamic_slip", false)):
+				continue
+			if str(generated.metadata.get("generated_campaign_id", "")) != campaign_id:
+				continue
+			if ActionValue.to_int(generated.metadata.get("generated_period", -1)) != period:
+				continue
+			if str(generated.metadata.get("generated_location_id", "")) != location_id:
+				continue
+			if stored.has(generated_id) or active_assignments.has(str(generated_id)):
+				continue
+			stored.append(generated_id)
+			stored_dynamic_count += 1
 		return stored
 	var draw_context: Dictionary = context.duplicate(true)
 	draw_context["campaign_id"] = campaign_id
@@ -272,7 +301,7 @@ func _draw_docket(
 		for index: int in dynamic_candidates.size():
 			rotated.append(dynamic_candidates[(index + dynamic_offset) % dynamic_candidates.size()])
 	var era: EraDef = _catalog.eras.get(era_id)
-	var docket_size: int = maxi(
+	var authored_docket_size: int = maxi(
 		1,
 		(
 			ActionValue.to_int(era.metadata.get("assignment_docket_size", candidates.size()))
@@ -280,6 +309,12 @@ func _draw_docket(
 			else candidates.size()
 		)
 	)
+	var dynamic_slot_count: int = (
+		maxi(0, ActionValue.to_int(era.metadata.get("dynamic_slip_slots", 1)))
+		if era != null
+		else 0
+	)
+	var docket_size: int = authored_docket_size + dynamic_slot_count
 	var dealt: Array[StringName] = []
 	var mix_value: Variant = era.metadata.get("docket_mix", {}) if era != null else {}
 	if mix_value is Dictionary:
