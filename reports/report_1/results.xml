@@ -1,0 +1,361 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites id="2026-11-30" name="report_1" tests="153" failures="0" skipped="0" flaky="0" time="0.000">
+	<testsuite id="0" name="test_addons_integration" package="tests" timestamp="2026-11-30T21:24:02" hostname="localhost" tests="2" failures="0" errors="0" skipped="0" flaky="0" time="0.015">
+		<testcase name="test_sqlite_extension_is_registered" classname="test_addons_integration" time="0.001">
+		</testcase>
+		<testcase name="test_resource_groups_addon_is_loadable" classname="test_addons_integration" time="0.002">
+		</testcase>
+	</testsuite>
+	<testsuite id="1" name="test_app_root_menus" package="tests" timestamp="2026-11-30T21:24:04" hostname="localhost" tests="3" failures="0" errors="0" skipped="0" flaky="0" time="1.337">
+		<testcase name="test_title_menu_has_career_save_options_and_quit_actions" classname="test_app_root_menus" time="0.245">
+		</testcase>
+		<testcase name="test_pause_overlay_can_resume_and_save_return_to_title" classname="test_app_root_menus" time="0.463">
+		</testcase>
+		<testcase name="test_terminal_dossier_hands_off_to_persisted_descendant" classname="test_app_root_menus" time="0.613">
+		</testcase>
+	</testsuite>
+	<testsuite id="2" name="test_bazaar_economy" package="tests" timestamp="2026-11-30T21:24:05" hostname="localhost" tests="5" failures="0" errors="0" skipped="0" flaky="0" time="1.055">
+		<testcase name="test_bazaar_purchase_deducts_silver_and_persists_satchel_in_sqlite" classname="test_bazaar_economy" time="0.141">
+		</testcase>
+		<testcase name="test_purchased_gear_equips_and_passive_modifiers_persist_in_sqlite" classname="test_bazaar_economy" time="0.148">
+		</testcase>
+		<testcase name="test_reinforced_sandals_reduce_multi_hop_travel_cost" classname="test_bazaar_economy" time="0.178">
+		</testcase>
+		<testcase name="test_quartermaster_exchange_offers_clay_or_a_bribe_for_silver" classname="test_bazaar_economy" time="0.133">
+		</testcase>
+		<testcase name="test_storehouse_desk_bazaar_toggle_purchase_and_teardown_has_no_orphans" classname="test_bazaar_economy" time="0.421">
+		</testcase>
+	</testsuite>
+	<testsuite id="3" name="test_boot_environment" package="tests" timestamp="2026-11-30T21:24:06" hostname="localhost" tests="3" failures="0" errors="0" skipped="0" flaky="0" time="0.019">
+		<testcase name="test_seeded_rng_reproduces_sequence" classname="test_boot_environment" time="0.002">
+		</testcase>
+		<testcase name="test_engine_version_is_4_7_2" classname="test_boot_environment" time="0.002">
+		</testcase>
+		<testcase name="test_temporary_node_is_freed_cleanly" classname="test_boot_environment" time="0.001">
+		</testcase>
+	</testsuite>
+	<testsuite id="4" name="test_campaign_db" package="tests" timestamp="2026-11-30T21:24:06" hostname="localhost" tests="7" failures="0" errors="0" skipped="0" flaky="0" time="0.067">
+		<testcase name="test_memory_database_enforces_relations_and_queries_consequences" classname="test_campaign_db" time="0.004">
+		</testcase>
+		<testcase name="test_foreign_key_rejects_orphan_records" classname="test_campaign_db" time="0.005">
+		</testcase>
+		<testcase name="test_rng_and_clock_round_trip_are_deterministic" classname="test_campaign_db" time="0.003">
+		</testcase>
+		<testcase name="test_high_bit_rng_seed_and_state_round_trip_through_sqlite" classname="test_campaign_db" time="0.004">
+		</testcase>
+		<testcase name="test_transaction_rollback_discards_campaign_insert" classname="test_campaign_db" time="0.003">
+		</testcase>
+		<testcase name="test_save_simulation_state_returns_false_for_missing_campaign" classname="test_campaign_db" time="0.005">
+		</testcase>
+		<testcase name="test_file_database_reopens_with_campaign_data" classname="test_campaign_db" time="0.014">
+		</testcase>
+	</testsuite>
+	<testsuite id="5" name="test_condition_evaluator" package="tests" timestamp="2026-11-30T21:24:06" hostname="localhost" tests="8" failures="0" errors="0" skipped="0" flaky="0" time="0.030">
+		<testcase name="test_expression_evaluates_boolean_with_named_context" classname="test_condition_evaluator" time="0.001">
+		</testcase>
+		<testcase name="test_expression_returns_valid_false_result" classname="test_condition_evaluator" time="0.002">
+		</testcase>
+		<testcase name="test_expression_detailed_validation_returns_empty_for_valid_parse" classname="test_condition_evaluator" time="0.001">
+		</testcase>
+		<testcase name="test_expression_detailed_validation_returns_parser_error" classname="test_condition_evaluator" time="0.001">
+		</testcase>
+		<testcase name="test_expression_rejects_invalid_syntax_and_non_boolean_result" classname="test_condition_evaluator" time="0.001">
+		</testcase>
+		<testcase name="test_expression_rejects_missing_inputs" classname="test_condition_evaluator" time="0.002">
+		</testcase>
+		<testcase name="test_expression_resolves_stringname_context_keys" classname="test_condition_evaluator" time="0.002">
+		</testcase>
+		<testcase name="test_expression_rejects_context_keys_with_duplicate_string_forms" classname="test_condition_evaluator" time="0.001">
+		</testcase>
+	</testsuite>
+	<testsuite id="6" name="test_content_catalog_and_validation" package="tests" timestamp="2026-11-30T21:24:06" hostname="localhost" tests="12" failures="0" errors="0" skipped="0" flaky="0" time="0.374">
+		<testcase name="test_resource_group_loads_all_six_fixture_schemas" classname="test_content_catalog_and_validation" time="0.008">
+		</testcase>
+		<testcase name="test_explicit_resource_array_load_and_cross_linked_content_validate" classname="test_content_catalog_and_validation" time="0.008">
+		</testcase>
+		<testcase name="test_duplicate_ids_are_rejected_by_catalog" classname="test_content_catalog_and_validation" time="0.007">
+		</testcase>
+		<testcase name="test_duplicate_era_order_index_fails_validation" classname="test_content_catalog_and_validation" time="0.008">
+		</testcase>
+		<testcase name="test_dangling_cross_reference_fails_validation" classname="test_content_catalog_and_validation" time="0.008">
+		</testcase>
+		<testcase name="test_missing_action_outcome_fails_validation" classname="test_content_catalog_and_validation" time="0.007">
+		</testcase>
+		<testcase name="test_invalid_expression_fails_validation" classname="test_content_catalog_and_validation" time="0.008">
+		</testcase>
+		<testcase name="test_empty_challenge_option_condition_is_unconditional" classname="test_content_catalog_and_validation" time="0.007">
+		</testcase>
+		<testcase name="test_empty_terminal_epic_advance_expression_is_allowed" classname="test_content_catalog_and_validation" time="0.008">
+		</testcase>
+		<testcase name="test_empty_non_terminal_epic_advance_expression_is_rejected" classname="test_content_catalog_and_validation" time="0.007">
+		</testcase>
+		<testcase name="test_assignment_metadata_actor_and_pay_profile_references_are_validated" classname="test_content_catalog_and_validation" time="0.165">
+		</testcase>
+		<testcase name="test_catalog_ignores_non_definition_resources_and_loads_project_group" classname="test_content_catalog_and_validation" time="0.107">
+		</testcase>
+	</testsuite>
+	<testsuite id="7" name="test_desk_playability_and_cuneiform" package="tests" timestamp="2026-11-30T21:24:07" hostname="localhost" tests="4" failures="0" errors="0" skipped="0" flaky="0" time="1.656">
+		<testcase name="test_all_era_one_assignments_use_pay_profiles_without_silver_stamp_grants" classname="test_desk_playability_and_cuneiform" time="0.132">
+		</testcase>
+		<testcase name="test_shared_civic_docket_rotates_through_eight_assignments_for_all_careers" classname="test_desk_playability_and_cuneiform" time="0.362">
+		</testcase>
+		<testcase name="test_assignment_card_opens_cuneiform_dialogue_and_stamp_grants_shekel" classname="test_desk_playability_and_cuneiform" time="0.611">
+		</testcase>
+		<testcase name="test_resolved_challenge_is_archived_and_deleted_rows_are_freed" classname="test_desk_playability_and_cuneiform" time="0.525">
+		</testcase>
+	</testsuite>
+	<testsuite id="8" name="test_docket_pacing_and_epic_dossier" package="tests" timestamp="2026-11-30T21:24:09" hostname="localhost" tests="5" failures="0" errors="0" skipped="0" flaky="0" time="0.917">
+		<testcase name="test_docket_removes_resolved_work_and_obeys_two_period_cooldown" classname="test_docket_pacing_and_epic_dossier" time="0.176">
+		</testcase>
+		<testcase name="test_one_shot_assignment_never_returns_after_resolution" classname="test_docket_pacing_and_epic_dossier" time="0.176">
+		</testcase>
+		<testcase name="test_challenges_wait_for_sustained_paper_trails_and_pattern_counts" classname="test_docket_pacing_and_epic_dossier" time="0.175">
+		</testcase>
+		<testcase name="test_wharf_challenge_requires_sustained_records_and_repeated_heat" classname="test_docket_pacing_and_epic_dossier" time="0.171">
+		</testcase>
+		<testcase name="test_epic_dossier_focus_return_and_teardown_leave_no_orphans" classname="test_docket_pacing_and_epic_dossier" time="0.178">
+		</testcase>
+	</testsuite>
+	<testsuite id="9" name="test_dynamic_slips_and_npc_generation" package="tests" timestamp="2026-11-30T21:24:10" hostname="localhost" tests="7" failures="0" errors="0" skipped="0" flaky="0" time="1.445">
+		<testcase name="test_minor_npc_generation_is_repeatable_and_persists_on_resolution" classname="test_dynamic_slips_and_npc_generation" time="0.211">
+		</testcase>
+		<testcase name="test_scarcity_doubles_ration_slip_probability" classname="test_dynamic_slips_and_npc_generation" time="0.213">
+		</testcase>
+		<testcase name="test_flagship_errand_and_commission_collect_evidence_and_resolve" classname="test_dynamic_slips_and_npc_generation" time="0.258">
+		</testcase>
+		<testcase name="test_civic_margins_have_skill_gear_and_well_fed_gates" classname="test_dynamic_slips_and_npc_generation" time="0.132">
+		</testcase>
+		<testcase name="test_market_margin_resolves_and_persists_its_effects" classname="test_dynamic_slips_and_npc_generation" time="0.211">
+		</testcase>
+		<testcase name="test_dynamic_slips_fill_docket_when_authored_slips_are_unavailable" classname="test_dynamic_slips_and_npc_generation" time="0.204">
+		</testcase>
+		<testcase name="test_dynamic_slip_has_a_slot_alongside_authored_docket_content" classname="test_dynamic_slips_and_npc_generation" time="0.173">
+		</testcase>
+	</testsuite>
+	<testsuite id="10" name="test_economy_pacing_and_rations" package="tests" timestamp="2026-11-30T21:24:11" hostname="localhost" tests="5" failures="0" errors="0" skipped="0" flaky="0" time="0.947">
+		<testcase name="test_calendar_career_curve_and_grace_metadata" classname="test_economy_pacing_and_rations" time="0.132">
+		</testcase>
+		<testcase name="test_pay_profiles_and_ration_appeal_resolve_end_to_end" classname="test_economy_pacing_and_rations" time="0.196">
+		</testcase>
+		<testcase name="test_caravan_and_festival_use_pay_profile_without_silver_double_dipping" classname="test_economy_pacing_and_rations" time="0.140">
+		</testcase>
+		<testcase name="test_honest_final_rank_scribe_starts_and_advances_storehouse_epic" classname="test_economy_pacing_and_rations" time="0.144">
+		</testcase>
+		<testcase name="test_ration_buff_survives_save_and_clears_on_advance" classname="test_economy_pacing_and_rations" time="0.289">
+		</testcase>
+	</testsuite>
+	<testsuite id="11" name="test_era_1_content_and_setup" package="tests" timestamp="2026-11-30T21:24:12" hostname="localhost" tests="3" failures="0" errors="0" skipped="0" flaky="0" time="1.228">
+		<testcase name="test_real_era_1_content_group_loads_and_validates_completely" classname="test_era_1_content_and_setup" time="0.133">
+		</testcase>
+		<testcase name="test_campaign_setup_and_real_era_1_cascade_execute_headlessly" classname="test_era_1_content_and_setup" time="0.905">
+		</testcase>
+		<testcase name="test_origin_and_backstory_modifiers_are_data_driven_and_transactional" classname="test_era_1_content_and_setup" time="0.144">
+		</testcase>
+	</testsuite>
+	<testsuite id="12" name="test_generational_succession" package="tests" timestamp="2026-11-30T21:24:14" hostname="localhost" tests="5" failures="0" errors="0" skipped="0" flaky="0" time="1.541">
+		<testcase name="test_three_generation_cascade_preserves_period_world_and_moves_heirlooms" classname="test_generational_succession" time="0.145">
+		</testcase>
+		<testcase name="test_save_reload_mid_succession_and_after_descendant_activation" classname="test_generational_succession" time="0.197">
+		</testcase>
+		<testcase name="test_save_manager_round_trips_gen_three_active_and_heirlooms" classname="test_generational_succession" time="0.220">
+		</testcase>
+		<testcase name="test_retirement_is_authored_and_desk_reentry_refreshes_generation" classname="test_generational_succession" time="0.423">
+		</testcase>
+		<testcase name="test_app_root_dossier_continues_as_named_heir_into_fresh_desk" classname="test_generational_succession" time="0.496">
+		</testcase>
+	</testsuite>
+	<testsuite id="13" name="test_grudge_engine" package="tests" timestamp="2026-11-30T21:24:15" hostname="localhost" tests="6" failures="0" errors="0" skipped="0" flaky="0" time="0.235">
+		<testcase name="test_campaign_db_close_releases_grudge_repository_back_reference" classname="test_grudge_engine" time="0.006">
+		</testcase>
+		<testcase name="test_recent_grievance_creates_one_personalized_encounter_and_heat_is_idempotent" classname="test_grudge_engine" time="0.006">
+		</testcase>
+		<testcase name="test_authored_family_tree_is_required_for_nephew_relationship" classname="test_grudge_engine" time="0.006">
+		</testcase>
+		<testcase name="test_history_outside_authored_period_window_does_not_create_grudge" classname="test_grudge_engine" time="0.005">
+		</testcase>
+		<testcase name="test_restitution_redresses_grievance_without_erasing_cumulative_heat" classname="test_grudge_engine" time="0.006">
+		</testcase>
+		<testcase name="test_world_engine_builds_a_history_specific_audit_and_heat_changes_its_check" classname="test_grudge_engine" time="0.165">
+		</testcase>
+	</testsuite>
+	<testsuite id="14" name="test_intro_chargen_dialogue" package="tests" timestamp="2026-11-30T21:24:16" hostname="localhost" tests="4" failures="0" errors="0" skipped="0" flaky="0" time="1.303">
+		<testcase name="test_uruk_intro_dialogue_compiles_and_contains_the_opening_beats" classname="test_intro_chargen_dialogue" time="0.004">
+		</testcase>
+		<testcase name="test_begin_button_runs_intro_balloon_and_enters_character_creation_automatically" classname="test_intro_chargen_dialogue" time="0.407">
+		</testcase>
+		<testcase name="test_character_creation_persists_a_campaign_and_keeps_live_context" classname="test_intro_chargen_dialogue" time="0.635">
+		</testcase>
+		<testcase name="test_body_font_uses_cuneiform_as_its_fallback" classname="test_intro_chargen_dialogue" time="0.240">
+		</testcase>
+	</testsuite>
+	<testsuite id="15" name="test_inventory_and_tools" package="tests" timestamp="2026-11-30T21:24:17" hostname="localhost" tests="6" failures="0" errors="0" skipped="0" flaky="0" time="0.988">
+		<testcase name="test_inventory_kit_classes_and_starter_tools_work_headlessly" classname="test_inventory_and_tools" time="0.139">
+		</testcase>
+		<testcase name="test_inventory_stacks_equips_context_and_invalid_consume_are_atomic" classname="test_inventory_and_tools" time="0.155">
+		</testcase>
+		<testcase name="test_inventory_state_survives_save_manager_close_and_reload" classname="test_inventory_and_tools" time="0.178">
+		</testcase>
+		<testcase name="test_forged_gate_pass_unlocks_city_gate_travel" classname="test_inventory_and_tools" time="0.209">
+		</testcase>
+		<testcase name="test_counterfeit_seal_reduces_forgery_exposure_modifier" classname="test_inventory_and_tools" time="0.138">
+		</testcase>
+		<testcase name="test_inventory_panel_teardown_leaves_no_orphan_nodes" classname="test_inventory_and_tools" time="0.138">
+		</testcase>
+	</testsuite>
+	<testsuite id="16" name="test_location_graph_schema" package="tests" timestamp="2026-11-30T21:24:18" hostname="localhost" tests="2" failures="0" errors="0" skipped="0" flaky="0" time="0.034">
+		<testcase name="test_uruk_graph_def_preserves_landmarks_and_normalized_coordinates" classname="test_location_graph_schema" time="0.004">
+		</testcase>
+		<testcase name="test_overlay_adapts_project_graph_to_runtime_navigation_contract" classname="test_location_graph_schema" time="0.013">
+		</testcase>
+	</testsuite>
+	<testsuite id="17" name="test_multi_shape_desk_and_dialogue" package="tests" timestamp="2026-11-30T21:24:18" hostname="localhost" tests="3" failures="0" errors="0" skipped="0" flaky="0" time="4.594">
+		<testcase name="test_docket_cards_show_shape_and_open_files_persist_across_periods" classname="test_multi_shape_desk_and_dialogue" time="1.332">
+		</testcase>
+		<testcase name="test_dialogue_beats_gate_by_place_collect_evidence_and_resolve_with_margin" classname="test_multi_shape_desk_and_dialogue" time="2.414">
+		</testcase>
+		<testcase name="test_modal_and_active_balloon_are_freed_when_desk_is_torn_down" classname="test_multi_shape_desk_and_dialogue" time="0.828">
+		</testcase>
+	</testsuite>
+	<testsuite id="18" name="test_nabu_onboarding_and_soft_gates" package="tests" timestamp="2026-11-30T21:24:23" hostname="localhost" tests="15" failures="0" errors="0" skipped="0" flaky="0" time="3.538">
+		<testcase name="test_missing_witness_uses_tabatu_and_nabu_remains_mentor" classname="test_nabu_onboarding_and_soft_gates" time="0.100">
+		</testcase>
+		<testcase name="test_era_one_actor_relationships_and_supervisor_roles_are_authored" classname="test_nabu_onboarding_and_soft_gates" time="0.100">
+		</testcase>
+		<testcase name="test_campaign_start_opens_nabu_errand_and_supervisor_lifts_curfew_after_three_periods" classname="test_nabu_onboarding_and_soft_gates" time="0.234">
+		</testcase>
+		<testcase name="test_curfew_blocks_routine_travel_and_counterfeit_bypass_is_logged" classname="test_nabu_onboarding_and_soft_gates" time="0.203">
+		</testcase>
+		<testcase name="test_gate_bribe_requires_explicit_choice_and_costs_two_shekels" classname="test_nabu_onboarding_and_soft_gates" time="0.238">
+		</testcase>
+		<testcase name="test_travel_map_preview_requires_explicit_two_shekel_bribe" classname="test_nabu_onboarding_and_soft_gates" time="0.215">
+		</testcase>
+		<testcase name="test_marshland_dialogue_ui_dispatches_to_resolver_command" classname="test_nabu_onboarding_and_soft_gates" time="0.494">
+		</testcase>
+		<testcase name="test_marshland_authority_uses_footwear_rank_and_armed_watch_ability" classname="test_nabu_onboarding_and_soft_gates" time="0.240">
+		</testcase>
+		<testcase name="test_grudge_engine_registers_assignment_beneficiary_and_victim_from_work_records" classname="test_nabu_onboarding_and_soft_gates" time="0.148">
+		</testcase>
+		<testcase name="test_onboarding_expiry_clears_curfew_and_persists_negligence_and_grudge" classname="test_nabu_onboarding_and_soft_gates" time="0.190">
+		</testcase>
+		<testcase name="test_succession_closes_parent_onboarding_and_gen_two_starts_fresh" classname="test_nabu_onboarding_and_soft_gates" time="0.147">
+		</testcase>
+		<testcase name="test_marshland_encounter_survives_save_manager_round_trip" classname="test_nabu_onboarding_and_soft_gates" time="0.188">
+		</testcase>
+		<testcase name="test_nabu_milestones_are_one_shot_and_survive_save_reload" classname="test_nabu_onboarding_and_soft_gates" time="0.177">
+		</testcase>
+		<testcase name="test_nabu_milestone_dialogues_are_one_shot_and_reflect_record_history" classname="test_nabu_onboarding_and_soft_gates" time="0.404">
+		</testcase>
+		<testcase name="test_open_file_dialogue_teardown_leaves_no_orphan_nodes" classname="test_nabu_onboarding_and_soft_gates" time="0.363">
+		</testcase>
+	</testsuite>
+	<testsuite id="19" name="test_open_files_and_margins" package="tests" timestamp="2026-11-30T21:24:27" hostname="localhost" tests="5" failures="0" errors="0" skipped="0" flaky="0" time="1.075">
+		<testcase name="test_docket_mix_deals_two_slips_one_errand_and_one_commission" classname="test_open_files_and_margins" time="0.174">
+		</testcase>
+		<testcase name="test_open_file_beats_are_location_and_piece_gated_and_survive_period_advance" classname="test_open_files_and_margins" time="0.222">
+		</testcase>
+		<testcase name="test_expired_open_file_creates_negligence_record_and_grudge" classname="test_open_files_and_margins" time="0.195">
+		</testcase>
+		<testcase name="test_save_manager_round_trips_mid_commission_open_file" classname="test_open_files_and_margins" time="0.191">
+		</testcase>
+		<testcase name="test_slip_margin_requires_skill_and_equipped_stylus_and_records_effects" classname="test_open_files_and_margins" time="0.249">
+		</testcase>
+	</testsuite>
+	<testsuite id="20" name="test_save_manager" package="tests" timestamp="2026-11-30T21:24:28" hostname="localhost" tests="2" failures="0" errors="0" skipped="0" flaky="0" time="0.258">
+		<testcase name="test_create_list_load_continue_and_delete_multiple_campaign_saves" classname="test_save_manager" time="0.238">
+		</testcase>
+		<testcase name="test_memory_database_injection_remains_available" classname="test_save_manager" time="0.003">
+		</testcase>
+	</testsuite>
+	<testsuite id="21" name="test_simulation_cascade" package="tests" timestamp="2026-11-30T21:24:28" hostname="localhost" tests="9" failures="0" errors="0" skipped="0" flaky="0" time="0.141">
+		<testcase name="test_assignment_challenge_and_epic_cascade_uses_persisted_context" classname="test_simulation_cascade" time="0.014">
+		</testcase>
+		<testcase name="test_assignment_resolution_advances_existing_epic_stages" classname="test_simulation_cascade" time="0.008">
+		</testcase>
+		<testcase name="test_loss_and_descendant_handoff_come_from_authored_challenge_option" classname="test_simulation_cascade" time="0.013">
+		</testcase>
+		<testcase name="test_completed_non_repeatable_challenge_does_not_retrigger" classname="test_simulation_cascade" time="0.018">
+		</testcase>
+		<testcase name="test_spawn_descendant_disambiguates_reused_authored_ids" classname="test_simulation_cascade" time="0.008">
+		</testcase>
+		<testcase name="test_forgery_exposure_is_rolled_and_available_to_authored_conditions" classname="test_simulation_cascade" time="0.010">
+		</testcase>
+		<testcase name="test_invalid_command_rolls_back_database_rng_and_clock" classname="test_simulation_cascade" time="0.005">
+		</testcase>
+		<testcase name="test_seeded_replay_produces_identical_records_and_random_state" classname="test_simulation_cascade" time="0.014">
+		</testcase>
+		<testcase name="test_epic_start_evaluation_is_idempotent_for_campaign_and_definition" classname="test_simulation_cascade" time="0.006">
+		</testcase>
+	</testsuite>
+	<testsuite id="22" name="test_skills_and_abilities" package="tests" timestamp="2026-11-30T21:24:28" hostname="localhost" tests="13" failures="0" errors="0" skipped="0" flaky="0" time="2.391">
+		<testcase name="test_skill_tree_kit_and_bundled_inventory_addon_load" classname="test_skills_and_abilities" time="0.234">
+		</testcase>
+		<testcase name="test_learning_obeys_prerequisites_row_gates_and_exclusive_branches" classname="test_skills_and_abilities" time="0.004">
+		</testcase>
+		<testcase name="test_passive_bonuses_and_rank_up_points_enter_action_context" classname="test_skills_and_abilities" time="0.167">
+		</testcase>
+		<testcase name="test_passive_exposure_reduction_and_active_ability_modifiers" classname="test_skills_and_abilities" time="0.192">
+		</testcase>
+		<testcase name="test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks" classname="test_skills_and_abilities" time="0.292">
+		</testcase>
+		<testcase name="test_invalid_assignment_rolls_back_armed_ability_rng_and_clock" classname="test_skills_and_abilities" time="0.145">
+		</testcase>
+		<testcase name="test_assignment_skill_check_failure_names_skill_and_threshold" classname="test_skills_and_abilities" time="0.151">
+		</testcase>
+		<testcase name="test_save_manager_restores_learned_ranks_and_points" classname="test_skills_and_abilities" time="0.169">
+		</testcase>
+		<testcase name="test_descendant_succession_starts_with_fresh_skill_tree" classname="test_skills_and_abilities" time="0.210">
+		</testcase>
+		<testcase name="test_all_career_trees_branch_and_unlock_all_authored_abilities" classname="test_skills_and_abilities" time="0.008">
+		</testcase>
+		<testcase name="test_character_creation_kit_gear_ration_and_skill_check_stack_live" classname="test_skills_and_abilities" time="0.207">
+		</testcase>
+		<testcase name="test_assignment_preview_and_dialogue_show_item_payouts_with_xp" classname="test_skills_and_abilities" time="0.173">
+		</testcase>
+		<testcase name="test_skills_panel_instantiates_native_tree_and_sheet_without_orphans" classname="test_skills_and_abilities" time="0.364">
+		</testcase>
+	</testsuite>
+	<testsuite id="23" name="test_storehouse_desk" package="tests" timestamp="2026-11-30T21:24:31" hostname="localhost" tests="9" failures="0" errors="0" skipped="0" flaky="0" time="37.719">
+		<testcase name="test_all_four_career_paths_play_assignments_challenges_and_epics" classname="test_storehouse_desk" time="35.845">
+		</testcase>
+		<testcase name="test_phantom_camera_frames_the_desk_and_switches_to_work_focus" classname="test_storehouse_desk" time="0.005">
+		</testcase>
+		<testcase name="test_storehouse_stage_is_viewport_isolated_from_control_transform" classname="test_storehouse_desk" time="0.367">
+		</testcase>
+		<testcase name="test_docket_slots_accept_only_their_configured_card_kind" classname="test_storehouse_desk" time="0.002">
+		</testcase>
+		<testcase name="test_app_root_enters_active_campaign_with_configured_desk_and_no_orphans" classname="test_storehouse_desk" time="0.513">
+		</testcase>
+		<testcase name="test_assignment_preview_uses_parent_xp_fallback_and_action_forgery_flag" classname="test_storehouse_desk" time="0.153">
+		</testcase>
+		<testcase name="test_work_record_period_uses_campaign_period_not_sim_clock_tick" classname="test_storehouse_desk" time="0.362">
+		</testcase>
+		<testcase name="test_skills_toggle_label_matches_panel_visibility_and_desk_teardown_has_no_orphans" classname="test_storehouse_desk" time="0.425">
+		</testcase>
+		<testcase name="test_docket_card_text_is_clipped_to_fixed_card_bounds" classname="test_storehouse_desk" time="0.007">
+		</testcase>
+	</testsuite>
+	<testsuite id="24" name="test_travel_and_map" package="tests" timestamp="2026-11-30T21:25:09" hostname="localhost" tests="9" failures="0" errors="0" skipped="0" flaky="0" time="1.187">
+		<testcase name="test_location_graph_addon_runtime_and_locked_gate" classname="test_travel_and_map" time="0.005">
+		</testcase>
+		<testcase name="test_travel_to_current_location_is_rejected_without_advancing_clock" classname="test_travel_and_map" time="0.154">
+		</testcase>
+		<testcase name="test_travel_locked_route_fails_without_mutation" classname="test_travel_and_map" time="0.160">
+		</testcase>
+		<testcase name="test_unlock_route_effect_then_travel_updates_location_and_clock" classname="test_travel_and_map" time="0.190">
+		</testcase>
+		<testcase name="test_travel_failure_rolls_back_rng_clock_and_location" classname="test_travel_and_map" time="0.149">
+		</testcase>
+		<testcase name="test_location_and_province_are_condition_context_values" classname="test_travel_and_map" time="0.151">
+		</testcase>
+		<testcase name="test_location_and_route_overrides_survive_save_manager_reload" classname="test_travel_and_map" time="0.162">
+		</testcase>
+		<testcase name="test_province_map_and_camera_are_isolated_from_control_ui" classname="test_travel_and_map" time="0.019">
+		</testcase>
+		<testcase name="test_travel_to_location_effect_sets_location_and_province_context" classname="test_travel_and_map" time="0.154">
+		</testcase>
+	</testsuite>
+	<testsuite id="25" name="test_travel_map_rendering" package="tests" timestamp="2026-11-30T21:25:10" hostname="localhost" tests="1" failures="0" errors="0" skipped="0" flaky="0" time="0.029">
+		<testcase name="test_travel_map_renders_texture_and_normalized_landmark_pins" classname="test_travel_map_rendering" time="0.016">
+		</testcase>
+	</testsuite>
+</testsuites>

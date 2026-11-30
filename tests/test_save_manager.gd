@@ -5,11 +5,12 @@ func test_create_list_load_continue_and_delete_multiple_campaign_saves() -> void
 	var manager: SaveManager = SaveManager.new()
 	manager.delete_save("test-save-a")
 	manager.delete_save("test-save-b")
-	assert_bool(_create_save(manager, "test-save-a", "100")).is_true()
-	assert_bool(_create_save(manager, "test-save-b", "200")).is_true()
+	var baseline_count: int = manager.list_saves().size()
+	assert_bool(_create_save(manager, "test-save-a", "9999999999100")).is_true()
+	assert_bool(_create_save(manager, "test-save-b", "9999999999200")).is_true()
 
 	var saves: Array[Dictionary] = manager.list_saves()
-	assert_int(saves.size()).is_equal(2)
+	assert_int(saves.size()).is_equal(baseline_count + 2)
 	assert_str(str(saves[0].get("campaign_id", ""))).is_equal("test-save-b")
 	assert_str(str(saves[0].get("scribe_name", ""))).is_equal("Scribe test-save-b")
 	assert_str(str(saves[0].get("era_id", ""))).is_equal("uruk")
@@ -33,7 +34,7 @@ func test_create_list_load_continue_and_delete_multiple_campaign_saves() -> void
 
 	assert_bool(manager.delete_save("test-save-a")).is_true()
 	assert_bool(manager.delete_save("test-save-b")).is_true()
-	assert_int(manager.list_saves().size()).is_equal(0)
+	assert_int(manager.list_saves().size()).is_equal(baseline_count)
 	assert_bool(manager.close_database()).is_true()
 
 

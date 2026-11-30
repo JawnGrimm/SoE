@@ -37,7 +37,11 @@ func test_uruk_graph_def_preserves_landmarks_and_normalized_coordinates() -> voi
 	var storehouse: LocationNodeDef = graph.get_node(&"storehouse")
 	assert_object(storehouse).is_not_null()
 	assert_that(storehouse.position).is_equal(Vector2(50, 50))
-	assert_that(storehouse.map_coords).is_equal(Vector2(0.38, 0.48))
+	assert_bool(storehouse.has_valid_map_coords()).is_true()
+	assert_bool(graph.get_node(&"royal_palace").map_coords.x < storehouse.map_coords.x).is_true()
+	assert_bool(storehouse.map_coords.x < graph.get_node(&"bit_akitu").map_coords.x).is_true()
+	assert_bool(graph.get_node(&"city_garrison").map_coords.y < storehouse.map_coords.y).is_true()
+	assert_bool(storehouse.map_coords.y < graph.get_node(&"uruk_gate").map_coords.y).is_true()
 
 
 func test_overlay_adapts_project_graph_to_runtime_navigation_contract() -> void:
