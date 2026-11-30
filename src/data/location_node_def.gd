@@ -1,13 +1,17 @@
 @tool
 class_name LocationNodeDef
-extends Resource
+extends LocationNodeData
 
-@export var id: StringName = &""
-@export var display_name: String = ""
-@export var position: Vector2 = Vector2.ZERO
+var _display_name: String = ""
+
+@export var display_name: String:
+	set(value):
+		_display_name = value
+		title = value
+	get:
+		return _display_name
+
 @export var map_coords: Vector2 = Vector2.ZERO
-@export var size: Vector2 = Vector2.ZERO
-@export var tags: Array[String] = []
 
 
 func has_valid_map_coords() -> bool:

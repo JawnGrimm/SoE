@@ -21,23 +21,18 @@ func configure(
 		if _province_map != null and _province_map.region_clicked.is_connected(_on_region_clicked):
 			_province_map.region_clicked.disconnect(_on_region_clicked)
 		_runtime.free()
-	_runtime = null
 	_location_to_province = mapping.duplicate(true)
 	_current_location_id = current_location_id
 	_province_map = province_map
-
 	var graph_resource: Resource = load(graph_path)
 	if not graph_resource is LocationGraphDef:
 		push_error("Expected LocationGraphDef at: %s" % graph_path)
 		return false
-	var graph_def: LocationGraphDef = graph_resource as LocationGraphDef
-	var runtime_graph: LocationGraph = _build_runtime_graph(graph_def)
-	if runtime_graph == null:
-		return false
-
 	_runtime = LocationGraphRuntime.new()
 	add_child(_runtime)
-	_runtime.set_graph(runtime_graph)
+	_runtime.load_graph_instanced(graph_path)
+	if _runtime.location_graph == null:
+		return false
 	for route_key: Variant in overrides.keys():
 		var parts: PackedStringArray = str(route_key).split("|", false, 1)
 		if parts.size() != 2:
@@ -54,45 +49,6 @@ func configure(
 		_province_map.region_clicked.connect(_on_region_clicked)
 	queue_redraw()
 	return true
-
-
-func _build_runtime_graph(graph_def: LocationGraphDef) -> LocationGraph:
-	if graph_def.nodes.is_empty():
-		push_error("LocationGraphDef must contain at least one node.")
-		return null
-	var runtime_graph: LocationGraph = LocationGraph.new()
-	runtime_graph.start_node_id = graph_def.start_node_id
-	runtime_graph.version = graph_def.version
-	for node_def: LocationNodeDef in graph_def.nodes:
-		if node_def == null or node_def.id == &"":
-			push_error("LocationGraphDef contains an invalid node.")
-			return null
-		var node: LocationNodeData = LocationNodeData.new()
-		node.id = node_def.id
-		node.title = node_def.display_name
-		node.position = node_def.position
-		node.size = node_def.size
-		node.tags = node_def.tags.duplicate()
-		runtime_graph.nodes.append(node)
-	for edge_def: LocationEdgeDef in graph_def.edges:
-		if edge_def == null or not graph_def.has_node(edge_def.from_node_id):
-			push_error("LocationGraphDef contains an edge with an unknown source.")
-			return null
-		if not graph_def.has_node(edge_def.to_node_id):
-			push_error("LocationGraphDef contains an edge with an unknown destination.")
-			return null
-		var edge: LocationEdgeData = LocationEdgeData.new()
-		edge.from_id = edge_def.from_node_id
-		edge.to_id = edge_def.to_node_id
-		edge.label = edge_def.label
-		edge.bidirectional = edge_def.bidirectional
-		edge.locked = edge_def.locked
-		edge.hidden = edge_def.hidden
-		runtime_graph.edges.append(edge)
-	if not graph_def.start_node_id.is_empty() and not graph_def.has_node(graph_def.start_node_id):
-		push_error("LocationGraphDef start_node_id does not identify a node.")
-		return null
-	return runtime_graph
 
 
 func location_position(location_id: String) -> Vector2:

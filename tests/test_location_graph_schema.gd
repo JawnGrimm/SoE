@@ -40,6 +40,7 @@ func test_overlay_adapts_project_graph_to_runtime_navigation_contract() -> void:
 		"Locked or unreachable"
 	)
 	assert_bool(overlay._runtime.unlock_edge("city_garrison", "outer_village")).is_true()
+	assert_bool(overlay._runtime.unlock_edge("outer_village", "marsh_reed_post")).is_true()
 	assert_str(overlay.travel_status("storehouse", "marsh_reed_post")).is_equal("Reachable")
 	overlay.free()
 	await get_tree().process_frame
