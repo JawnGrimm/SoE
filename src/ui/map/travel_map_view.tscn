@@ -33,6 +33,13 @@ enabled = true
 [node name="PhantomCameraHost" type="Node" parent="MapViewportContainer/MapViewport/MapCamera"]
 script = ExtResource("3_host")
 
+[node name="PhantomCamera2D" type="Node2D" parent="MapViewportContainer/MapViewport"]
+position = Vector2(350, 350)
+script = ExtResource("4_pcam")
+priority = -1
+follow_mode = 0
+follow_target = NodePath("")
+
 [node name="MapWorld" type="Node2D" parent="MapViewportContainer/MapViewport"]
 
 [node name="ProvinceMap2D" type="Node2D" parent="MapViewportContainer/MapViewport/MapWorld"]
