@@ -472,8 +472,8 @@ func persist_minor_actor(campaign_id: String, actor: Dictionary) -> bool:
 		"role_keys": actor.get("role_keys", []),
 		"lineage_role": str(actor.get("lineage_role", "")),
 	}
-	return execute(
-		"""INSERT INTO actors(
+	var insert_ok: bool = execute(
+		"""INSERT OR IGNORE INTO actors(
 			id, campaign_id, display_name, actor_kind, lineage_id, lineage_role,
 			actor_payload_json
 		) VALUES (?, ?, ?, 'minor_citizen', NULL, ?, ?);""",
@@ -485,9 +485,15 @@ func persist_minor_actor(campaign_id: String, actor: Dictionary) -> bool:
 			JSON.stringify(payload)
 		]
 	)
+	if not insert_ok:
+		return false
+	var persisted: Array[Dictionary] = query(
+		"SELECT campaign_id FROM actors WHERE id = ?;", [actor_id]
+	)
+	return not persisted.is_empty() and str(persisted[0].get("campaign_id", "")) == campaign_id
 
 
-func execute(sql: String, bindings: Array = []) -> bool:
+func execute(sql: String, bindings: Array = []):
 	if not _is_open:
 		return false
 	if bindings.is_empty():
