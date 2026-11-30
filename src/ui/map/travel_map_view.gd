@@ -119,7 +119,7 @@ func _refresh_selected_location() -> void:
 		_travel_button.disabled = true
 		_bribe_toggle.hide()
 		return
-	var display_name: String = _selected_location_id.replace("_", " ").capitalize()
+	var display_name: String = _overlay.location_display_name(_selected_location_id)
 	var preview: Dictionary = {}
 	if _travel_preview.is_valid():
 		var preview_value: Variant = _travel_preview.call(_selected_location_id, _bribe_selected)
