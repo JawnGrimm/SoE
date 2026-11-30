@@ -13,9 +13,8 @@ script = ExtResource("1_view")
 
 [node name="MapViewportContainer" type="SubViewportContainer" parent="."]
 anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
 anchor_right = 0.70
+anchor_bottom = 1.0
 anchor_bottom = 1.0
 offset_bottom = 0.0
 grow_horizontal = 2
@@ -23,11 +22,11 @@ grow_vertical = 2
 stretch = true
 
 [node name="MapViewport" type="SubViewport" parent="MapViewportContainer"]
-size = Vector2i(900, 500)
+size = Vector2i(700, 700)
 render_target_update_mode = 4
 
 [node name="MapCamera" type="Camera2D" parent="MapViewportContainer/MapViewport"]
-position = Vector2(450, 250)
+position = Vector2(350, 350)
 zoom = Vector2(1.0, 1.0)
 enabled = true
 
@@ -48,7 +47,7 @@ z_index = 2
 script = ExtResource("2_overlay")
 
 [node name="CameraTarget" type="Marker2D" parent="MapViewportContainer/MapViewport/MapWorld"]
-position = Vector2(150, 100)
+position = Vector2(350, 350)
 
 [node name="Footer" type="VBoxContainer" parent="."]
 anchor_left = 0.72
