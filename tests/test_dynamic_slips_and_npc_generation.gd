@@ -403,3 +403,43 @@ func test_market_margin_resolves_and_persists_its_effects() -> void:
 	resolver.dispose()
 	assert_bool(database.close_database()).is_true()
 	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
+
+func test_dynamic_slips_fill_docket_when_authored_slips_are_unavailable() -> void:
+	var catalog: ContentCatalog = _load_catalog()
+	for assignment_id: StringName in catalog.assignments.keys():
+		var assignment: AssignmentDef = catalog.assignments[assignment_id]
+		if str(assignment.size) == "slip":
+			catalog.assignments.erase(assignment_id)
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database()).is_true()
+	var options: Dictionary = _create_campaign(database, catalog, "dynamic-docket-fill")
+	var campaign_id: String = str(options["campaign_id"])
+	var career_id: String = str(options["career_id"])
+	var institution_id: String = str(options["institution_id"])
+	var docket_service: DocketService = DocketService.new()
+	assert_bool(
+		docket_service.configure(database, catalog, options["career_engine"])
+	).is_true()
+	var context: Dictionary = {
+		"campaign_id": campaign_id,
+		"current_location_id": "storehouse",
+		"res_grain": 20,
+		"res_beer": 4,
+		"res_silver": 5,
+	}
+	var docket: Array[StringName] = docket_service.get_current_docket(
+		campaign_id, career_id, &"uruk", institution_id, context
+	)
+	var dynamic_count: int = 0
+	for assignment_id: StringName in docket:
+		var assignment: AssignmentDef = catalog.assignments.get(assignment_id)
+		if assignment != null and ActionValue.to_bool(
+			assignment.metadata.get("dynamic_slip", false)
+		):
+			dynamic_count += 1
+			assert_str(
+				str(assignment.metadata.get("generated_campaign_id", ""))
+			).is_equal(campaign_id)
+	assert_int(dynamic_count).is_greater(0)
+	assert_int(ContentValidator.new().validate(catalog).size()).is_equal(0)
+	assert_bool(database.close_database()).is_true()
