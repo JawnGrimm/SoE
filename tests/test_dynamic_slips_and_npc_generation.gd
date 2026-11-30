@@ -10,8 +10,11 @@ func _load_catalog() -> ContentCatalog:
 
 
 func _create_campaign(
-	database: CampaignDB, catalog: ContentCatalog, campaign_id: String,
-	career_key: StringName = &"civil", institution_key: StringName = &"storehouse"
+	database: CampaignDB,
+	catalog: ContentCatalog,
+	campaign_id: String,
+	career_key: StringName = &"civil",
+	institution_key: StringName = &"storehouse"
 ) -> Dictionary:
 	var rng: SimRng = SimRng.new()
 	var clock: SimClock = SimClock.new()
@@ -50,8 +53,11 @@ func _create_campaign(
 
 
 func _set_docket(
-	database: CampaignDB, campaign_id: String, career_id: String,
-	assignment_ids: Array[StringName], institution_id: String
+	database: CampaignDB,
+	campaign_id: String,
+	career_id: String,
+	assignment_ids: Array[StringName],
+	institution_id: String
 ) -> void:
 	var rows: Array[Dictionary] = database.query(
 		"SELECT career_state_json FROM careers WHERE campaign_id = ? AND id = ?;",
@@ -68,17 +74,24 @@ func _set_docket(
 	state["docket_era_id"] = "uruk"
 	state["docket_institution_id"] = institution_id
 	state["docket_location_id"] = "storehouse"
-	assert_bool(
-		database.execute(
-			"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
-			[JSON.stringify(state), campaign_id, career_id]
+	(
+		assert_bool(
+			database.execute(
+				"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+				[JSON.stringify(state), campaign_id, career_id]
+			)
 		)
-	).is_true()
+		. is_true()
+	)
 
 
 func _resolve(
-	resolver: ActionResolver, options: Dictionary, assignment: AssignmentDef,
-	action_type: StringName, command_id: String, margin_id: String = ""
+	resolver: ActionResolver,
+	options: Dictionary,
+	assignment: AssignmentDef,
+	action_type: StringName,
+	command_id: String,
+	margin_id: String = ""
 ) -> ResolutionResult:
 	var command: ActionCommand = ActionCommand.new()
 	command.command_id = command_id
@@ -122,8 +135,21 @@ func test_minor_npc_generation_is_repeatable_and_persists_on_resolution() -> voi
 	assert_str(str(first.get("id", ""))).is_equal(str(second.get("id", "")))
 	assert_str(str(first.get("display_name", ""))).is_equal(str(second.get("display_name", "")))
 	var authentic_names: Array[String] = [
-		"Nanni", "Puzur", "Zuzu", "Ahu", "Dada", "Lugal-kug", "Ses-kalla", "Ur-abzu",
-		"Ahaha", "Dushshuptu", "Immertu", "Aya", "Nin-kalla", "Geme-Sin", "Tabatu"
+		"Nanni",
+		"Puzur",
+		"Zuzu",
+		"Ahu",
+		"Dada",
+		"Lugal-kug",
+		"Ses-kalla",
+		"Ur-abzu",
+		"Ahaha",
+		"Dushshuptu",
+		"Immertu",
+		"Aya",
+		"Nin-kalla",
+		"Geme-Sin",
+		"Tabatu"
 	]
 	assert_bool(authentic_names.has(str(first.get("display_name", "")))).is_true()
 
@@ -144,7 +170,10 @@ func test_minor_npc_generation_is_repeatable_and_persists_on_resolution() -> voi
 	assert_bool(intake != null).is_true()
 	catalog.assignments[intake.id] = intake
 	_set_docket(
-		database, campaign_id, str(options["career_id"]), [intake.id],
+		database,
+		campaign_id,
+		str(options["career_id"]),
+		[intake.id],
 		str(options["institution_id"])
 	)
 	var resource_key: String = str(intake.metadata.get("intake_resource", "grain"))
@@ -229,43 +258,70 @@ func test_flagship_errand_and_commission_collect_evidence_and_resolve() -> void:
 	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
 	resolver._world_engine.set_resource(campaign_id, institution_id, "grain", 24.0)
 	var career_engine: CareerEngine = options["career_engine"]
-	assert_bool(
-		career_engine.apply_skill_deltas(campaign_id, career_id, {"logistics": 5})
-	).is_true()
+	(
+		assert_bool(career_engine.apply_skill_deltas(campaign_id, career_id, {"logistics": 5}))
+		. is_true()
+	)
 	_set_docket(database, campaign_id, career_id, [commission.id, errand.id], institution_id)
 	var service: OpenFileService = resolver.get_open_file_service()
-	assert_bool(service.accept_open_file(campaign_id, career_id, commission.id).is_empty()).is_false()
+	(
+		assert_bool(service.accept_open_file(campaign_id, career_id, commission.id).is_empty())
+		. is_false()
+	)
 	assert_bool(service.accept_open_file(campaign_id, career_id, errand.id).is_empty()).is_false()
 	for beat: Dictionary in commission.beats:
-		assert_bool(
-			service.complete_beat(
-				campaign_id, career_id, commission.id, str(beat.get("id", "")),
-				{"current_location_id": str(beat.get("location_id", ""))}
+		(
+			assert_bool(
+				service.complete_beat(
+					campaign_id,
+					career_id,
+					commission.id,
+					str(beat.get("id", "")),
+					{"current_location_id": str(beat.get("location_id", ""))}
+				)
 			)
-		).is_true()
+			. is_true()
+		)
 	for beat: Dictionary in errand.beats:
-		assert_bool(
-			service.complete_beat(
-				campaign_id, career_id, errand.id, str(beat.get("id", "")),
-				{"current_location_id": str(beat.get("location_id", ""))}
+		(
+			assert_bool(
+				service.complete_beat(
+					campaign_id,
+					career_id,
+					errand.id,
+					str(beat.get("id", "")),
+					{"current_location_id": str(beat.get("location_id", ""))}
+				)
 			)
-		).is_true()
+			. is_true()
+		)
 	assert_bool(service.is_ready_to_resolve(campaign_id, career_id, commission.id)).is_true()
 	assert_bool(service.is_ready_to_resolve(campaign_id, career_id, errand.id)).is_true()
 	var commission_file: Dictionary = service.get_open_file(campaign_id, career_id, commission.id)
 	var errand_file: Dictionary = service.get_open_file(campaign_id, career_id, errand.id)
 	var commission_pieces_value: Variant = commission_file.get("collected_pieces", [])
-	var commission_pieces: Array = commission_pieces_value if commission_pieces_value is Array else []
+	var commission_pieces: Array = (
+		commission_pieces_value if commission_pieces_value is Array else []
+	)
 	var errand_pieces_value: Variant = errand_file.get("collected_pieces", [])
 	var errand_pieces: Array = errand_pieces_value if errand_pieces_value is Array else []
 	assert_int(commission_pieces.size()).is_equal(3)
 	assert_int(errand_pieces.size()).is_equal(2)
-	assert_bool(
-		_resolve(resolver, options, commission, &"stamp", "commission-evidence-resolution").accepted
-	).is_true()
-	assert_bool(
-		_resolve(resolver, options, errand, &"ally", "errand-evidence-resolution").accepted
-	).is_true()
+	(
+		assert_bool(
+			(
+				_resolve(resolver, options, commission, &"stamp", "commission-evidence-resolution")
+				. accepted
+			)
+		)
+		. is_true()
+	)
+	(
+		assert_bool(
+			_resolve(resolver, options, errand, &"ally", "errand-evidence-resolution").accepted
+		)
+		. is_true()
+	)
 	resolver.dispose()
 	assert_bool(database.close_database()).is_true()
 	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
@@ -295,6 +351,7 @@ func test_civic_margins_have_skill_gear_and_well_fed_gates() -> void:
 	)
 	assert_bool(ActionValue.to_bool(market_gate.get("value", false))).is_true()
 
+
 func test_market_margin_resolves_and_persists_its_effects() -> void:
 	var catalog: ContentCatalog = _load_catalog()
 	var assignment: AssignmentDef = catalog.assignments[&"market_stall_charter"]
@@ -309,12 +366,14 @@ func test_market_margin_resolves_and_persists_its_effects() -> void:
 	var resolver: ActionResolver = ActionResolver.new()
 	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
 	var career_engine: CareerEngine = options["career_engine"]
-	assert_bool(
-		career_engine.apply_skill_deltas(campaign_id, career_id, {"accounting": 5})
-	).is_true()
-	assert_bool(
-		resolver._world_engine.set_resource(campaign_id, institution_id, "silver", 5.0)
-	).is_true()
+	(
+		assert_bool(career_engine.apply_skill_deltas(campaign_id, career_id, {"accounting": 5}))
+		. is_true()
+	)
+	(
+		assert_bool(resolver._world_engine.set_resource(campaign_id, institution_id, "silver", 5.0))
+		. is_true()
+	)
 	_set_docket(database, campaign_id, career_id, [assignment.id], institution_id)
 	var result: ResolutionResult = _resolve(
 		resolver, options, assignment, &"stamp", "market-margin-effect", "omit_market_fee_wedge"
