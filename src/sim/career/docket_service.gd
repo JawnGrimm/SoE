@@ -284,16 +284,9 @@ func _draw_docket(
 				dynamic_candidates[(index + dynamic_offset) % dynamic_candidates.size()]
 			)
 	var era: EraDef = _catalog.eras.get(era_id)
-	var authored_docket_size: int = maxi(
-		1,
-		(
-			ActionValue.to_int(era.metadata.get("assignment_docket_size", candidates.size()))
-			if era != null
-			else candidates.size()
-		)
-	)
-	var dynamic_slot_count: int = _dynamic_slip_slot_quota(era)
-	var docket_size: int = authored_docket_size + dynamic_slot_count
+	var docket_size: int = _assignment_docket_size(era, candidates.size())
+	var dynamic_slot_count: int = mini(_dynamic_slip_slot_quota(era), docket_size)
+	var authored_docket_size: int = maxi(0, docket_size - dynamic_slot_count)
 	var dealt: Array[StringName] = []
 	var mix_value: Variant = era.metadata.get("docket_mix", {}) if era != null else {}
 	if mix_value is Dictionary:
@@ -301,6 +294,8 @@ func _draw_docket(
 		if not mix.is_empty():
 			for size_key: String in ["slip", "errand", "commission"]:
 				var quota: int = maxi(0, ActionValue.to_int(mix.get(size_key, 0)))
+				if size_key == "slip":
+					quota = maxi(0, quota - dynamic_slot_count)
 				var selected_authored: int = 0
 				for candidate_id: StringName in rotated_authored:
 					if dealt.size() >= authored_docket_size:
@@ -361,6 +356,12 @@ func _register_dynamic_slips(
 		_catalog.assignments[assignment.id] = assignment
 
 
+func _assignment_docket_size(era: EraDef, fallback_size: int) -> int:
+	if era == null:
+		return maxi(0, fallback_size)
+	return maxi(0, ActionValue.to_int(era.metadata.get("assignment_docket_size", fallback_size)))
+
+
 func _dynamic_slip_slot_quota(era: EraDef) -> int:
 	if era == null:
 		return 0
@@ -381,8 +382,11 @@ func _append_dynamic_slip_slots(
 	var era: EraDef = _catalog.eras.get(era_id)
 	if era == null:
 		return docket
-	var slot_quota: int = _dynamic_slip_slot_quota(era)
+	var docket_size: int = _assignment_docket_size(era, docket.size())
+	var slot_quota: int = mini(_dynamic_slip_slot_quota(era), docket_size)
 	var result: Array[StringName] = docket.duplicate()
+	if result.size() > docket_size:
+		result.resize(docket_size)
 	var dynamic_count: int = 0
 	for assignment_id: StringName in result:
 		var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
@@ -411,6 +415,29 @@ func _append_dynamic_slip_slots(
 			continue
 		if result.has(assignment_id) or active_assignments.has(str(assignment_id)):
 			continue
+		if result.size() >= docket_size:
+			var replace_index: int = -1
+			for index: int in range(result.size() - 1, -1, -1):
+				var existing: AssignmentDef = _catalog.assignments.get(result[index])
+				if (
+					existing != null
+					and not ActionValue.to_bool(existing.metadata.get("dynamic_slip", false))
+					and existing.size == &"slip"
+				):
+					replace_index = index
+					break
+			if replace_index < 0:
+				for index: int in range(result.size() - 1, -1, -1):
+					var existing: AssignmentDef = _catalog.assignments.get(result[index])
+					if (
+						existing != null
+						and not ActionValue.to_bool(existing.metadata.get("dynamic_slip", false))
+					):
+						replace_index = index
+						break
+			if replace_index < 0:
+				break
+			result.remove_at(replace_index)
 		result.append(assignment_id)
 		dynamic_count += 1
 	return result

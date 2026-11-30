@@ -562,9 +562,13 @@ func test_retirement_is_authored_and_desk_reentry_refreshes_generation() -> void
 		retired_summary_value if retired_summary_value is Dictionary else {}
 	)
 	assert_str(str(retired_summary.get("status", ""))).is_equal("retired")
-	(desk.get_node("Scroll/Margin/Page/SkillsPanel") as Control).show()
-	(desk.get_node("Scroll/Margin/Page/InventoryPanel") as Control).show()
-	(desk.get_node("Scroll/Margin/Page/BazaarPanel") as Control).show()
+	var drawer_content_path: String = "DrawerOverlay/Surface/Column/Content"
+	var skills_drawer: Control = desk.get_node(drawer_content_path + "/SkillsPanel") as Control
+	var satchel_drawer: Control = desk.get_node(drawer_content_path + "/InventoryPanel") as Control
+	var bazaar_drawer: Control = desk.get_node(drawer_content_path + "/BazaarPanel") as Control
+	skills_drawer.show()
+	satchel_drawer.show()
+	bazaar_drawer.show()
 	var gen2_actor: String = "scribe_g2_" + campaign_id
 	var gen2_career: String = _spawn_named_generation(
 		database, world_engine, campaign_id, gen1_actor, gen2_actor, "Scribe II"
@@ -572,24 +576,20 @@ func test_retirement_is_authored_and_desk_reentry_refreshes_generation() -> void
 	context["actor_id"] = gen2_actor
 	context["career_id"] = gen2_career
 	assert_bool(desk.configure(context)).is_true()
-	assert_bool((desk.get_node("Scroll/Margin/Page/SkillsPanel") as Control).visible).is_false()
-	assert_bool((desk.get_node("Scroll/Margin/Page/InventoryPanel") as Control).visible).is_false()
-	assert_bool((desk.get_node("Scroll/Margin/Page/BazaarPanel") as Control).visible).is_false()
+	assert_bool(skills_drawer.visible).is_false()
+	assert_bool(satchel_drawer.visible).is_false()
+	assert_bool(bazaar_drawer.visible).is_false()
 	(
-		assert_bool(
-			(desk.get_node("Scroll/Margin/Page/Hud/CareerLabel") as Label).text.contains("Gen II")
-		)
+		assert_bool((desk.get_node("Margin/Page/Hud/CareerLabel") as Label).text.contains("Gen II"))
 		. is_true()
 	)
 	desk.open_lineage_ledger()
-	var ledger: Window = desk.get_node_or_null("DynastyLineageLedger") as Window
-	assert_object(ledger).is_not_null()
-	var ledger_text: RichTextLabel = (
-		ledger.find_child("LineageEntries", true, false) as RichTextLabel
-	)
+	assert_bool(desk._drawer_overlay.visible).is_true()
+	assert_bool(desk._dynasty_panel.visible).is_true()
+	var ledger_text: RichTextLabel = desk._dynasty_entries
 	assert_bool(ledger_text.text.contains("Gen I")).is_true()
 	assert_bool(ledger_text.text.contains("Gen II")).is_true()
-	ledger.queue_free()
+	desk._drawer_close_button.pressed.emit()
 	desk.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -702,9 +702,7 @@ func test_app_root_dossier_continues_as_named_heir_into_fresh_desk() -> void:
 	assert_int(database._get_campaign_period(campaign_id)).is_equal(60)
 	(
 		assert_bool(
-			(app._desk.get_node("Scroll/Margin/Page/Hud/CareerLabel") as Label).text.contains(
-				"Gen II"
-			)
+			(app._desk.get_node("Margin/Page/Hud/CareerLabel") as Label).text.contains("Gen II")
 		)
 		. is_true()
 	)

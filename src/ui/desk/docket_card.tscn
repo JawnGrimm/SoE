@@ -13,11 +13,13 @@ layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
+clip_contents = true
 
 [node name="Content" type="VBoxContainer" parent="Face"]
 layout_mode = 2
 theme_override_constants/separation = 5
 mouse_filter = 2
+clip_contents = true
 
 [node name="SizeBadge" type="Label" parent="Face/Content"]
 unique_name_in_owner = true
@@ -32,6 +34,8 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
 mouse_filter = 2
+clip_text = true
+max_lines_visible = 2
 
 [node name="Subtitle" type="Label" parent="Face/Content"]
 unique_name_in_owner = true
@@ -39,6 +43,8 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 11
 autowrap_mode = 3
 mouse_filter = 2
+clip_text = true
+max_lines_visible = 2
 
 [node name="Body" type="Label" parent="Face/Content"]
 unique_name_in_owner = true
@@ -47,6 +53,8 @@ theme_override_font_sizes/font_size = 11
 autowrap_mode = 3
 size_flags_vertical = 3
 mouse_filter = 2
+clip_text = true
+max_lines_visible = 3
 
 [node name="Footer" type="Label" parent="Face/Content"]
 unique_name_in_owner = true
@@ -54,3 +62,5 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 10
 autowrap_mode = 3
 mouse_filter = 2
+clip_text = true
+max_lines_visible = 1

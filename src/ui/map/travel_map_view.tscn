@@ -13,60 +13,67 @@ script = ExtResource("1_view")
 
 [node name="MapViewportContainer" type="SubViewportContainer" parent="."]
 anchors_preset = 15
-anchor_right = 1.0
+anchor_right = 0.70
 anchor_bottom = 1.0
-offset_bottom = -54.0
+anchor_bottom = 1.0
+offset_bottom = 0.0
 grow_horizontal = 2
 grow_vertical = 2
 stretch = true
 
 [node name="MapViewport" type="SubViewport" parent="MapViewportContainer"]
-size = Vector2i(900, 500)
+size = Vector2i(700, 700)
 render_target_update_mode = 4
 
 [node name="MapCamera" type="Camera2D" parent="MapViewportContainer/MapViewport"]
-position = Vector2(150, 100)
-zoom = Vector2(1.4, 1.4)
+position = Vector2(350, 350)
+zoom = Vector2(1.0, 1.0)
 enabled = true
 
 [node name="PhantomCameraHost" type="Node" parent="MapViewportContainer/MapViewport/MapCamera"]
 script = ExtResource("3_host")
 
 [node name="PhantomCamera2D" type="Node2D" parent="MapViewportContainer/MapViewport"]
-position = Vector2(150, 100)
+position = Vector2(350, 350)
 script = ExtResource("4_pcam")
-priority = 10
-follow_mode = 2
-follow_target = NodePath("../MapWorld/CameraTarget")
+priority = -1
+follow_mode = 0
+follow_target = NodePath("")
 
 [node name="MapWorld" type="Node2D" parent="MapViewportContainer/MapViewport"]
 
 [node name="ProvinceMap2D" type="Node2D" parent="MapViewportContainer/MapViewport/MapWorld"]
 script = ExtResource("5_map")
 render_source = "Locations"
-show_borders = true
-show_outer_border = true
+show_borders = false
+show_outer_border = false
+visible = false
 
 [node name="LocationOverlay" type="Node2D" parent="MapViewportContainer/MapViewport/MapWorld"]
 z_index = 2
 script = ExtResource("2_overlay")
 
 [node name="CameraTarget" type="Marker2D" parent="MapViewportContainer/MapViewport/MapWorld"]
-position = Vector2(150, 100)
+position = Vector2(350, 350)
 
-[node name="Footer" type="HBoxContainer" parent="."]
-anchors_preset = 12
-anchor_top = 1.0
+[node name="Footer" type="VBoxContainer" parent="."]
+anchor_left = 0.72
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -48.0
+offset_left = 12.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = -12.0
 grow_horizontal = 2
-grow_vertical = 0
+grow_vertical = 2
+theme_override_constants/separation = 12
 
 [node name="SelectedLocation" type="Label" parent="Footer"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 3
+autowrap_mode = 3
 text = "Select a province or location post."
 
 [node name="BribeGateWatch" type="CheckButton" parent="Footer"]

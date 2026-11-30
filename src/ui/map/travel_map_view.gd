@@ -19,6 +19,7 @@ var _bribe_selected: bool = false
 )
 @onready var _province_map: ProvinceMap2D = _viewport.get_node("MapWorld/ProvinceMap2D")
 @onready var _camera_target: Marker2D = _viewport.get_node("MapWorld/CameraTarget")
+@onready var _map_camera: Camera2D = _viewport.get_node("MapCamera")
 @onready var _selected_label: Label = %SelectedLocation
 @onready var _travel_button: Button = %TravelButton
 @onready var _bribe_toggle: CheckButton = %BribeGateWatch
@@ -28,8 +29,18 @@ func _ready() -> void:
 	_overlay.location_selected.connect(_on_location_selected)
 	_travel_button.pressed.connect(_on_travel_pressed)
 	_bribe_toggle.toggled.connect(_on_bribe_toggled)
+	_map_viewport_container.resized.connect(_on_map_viewport_resized)
+	_on_map_viewport_resized()
 	_travel_button.disabled = true
 	_bribe_toggle.hide()
+
+
+func _on_map_viewport_resized() -> void:
+	var container_size: Vector2 = _map_viewport_container.size
+	if container_size.x <= 0.0 or container_size.y <= 0.0:
+		return
+	_viewport.size = Vector2i(maxi(1, int(container_size.x)), maxi(1, int(container_size.y)))
+	_map_camera.position = Vector2(_viewport.size) * 0.5
 
 
 func configure(
@@ -119,7 +130,7 @@ func _refresh_selected_location() -> void:
 		_travel_button.disabled = true
 		_bribe_toggle.hide()
 		return
-	var display_name: String = _selected_location_id.replace("_", " ").capitalize()
+	var display_name: String = _overlay.location_display_name(_selected_location_id)
 	var preview: Dictionary = {}
 	if _travel_preview.is_valid():
 		var preview_value: Variant = _travel_preview.call(_selected_location_id, _bribe_selected)

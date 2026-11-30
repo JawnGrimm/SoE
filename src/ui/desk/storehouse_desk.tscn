@@ -17,149 +17,135 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1")
 
-[node name="Scroll" type="ScrollContainer" parent="."]
-unique_name_in_owner = true
+[node name="Margin" type="MarginContainer" parent="."]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-horizontal_scroll_mode = 0
-
-[node name="Margin" type="MarginContainer" parent="Scroll"]
-layout_mode = 2
-size_flags_horizontal = 3
+grow_horizontal = 2
+grow_vertical = 2
 theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 18
+theme_override_constants/margin_top = 14
 theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 18
+theme_override_constants/margin_bottom = 14
 
-[node name="Page" type="VBoxContainer" parent="Scroll/Margin"]
+[node name="Page" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
+size_flags_vertical = 3
 
-[node name="Header" type="HBoxContainer" parent="Scroll/Margin/Page"]
+[node name="Header" type="HBoxContainer" parent="Margin/Page"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Heading" type="Label" parent="Scroll/Margin/Page/Header"]
+[node name="Heading" type="Label" parent="Margin/Page/Header"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "THE STOREHOUSE DESK"
 
-[node name="HeaderSpacer" type="Control" parent="Scroll/Margin/Page/Header"]
+[node name="HeaderSpacer" type="Control" parent="Margin/Page/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="TurnGroup" type="HBoxContainer" parent="Scroll/Margin/Page/Header"]
+[node name="TurnGroup" type="HBoxContainer" parent="Margin/Page/Header"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="AdvancePeriod" type="Button" parent="Scroll/Margin/Page/Header/TurnGroup"]
+[node name="AdvancePeriod" type="Button" parent="Margin/Page/Header/TurnGroup"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Close period"
 tooltip_text = "Advance one simulation period and update ongoing epics."
 
-[node name="TurnDivider" type="VSeparator" parent="Scroll/Margin/Page/Header"]
+[node name="TurnDivider" type="VSeparator" parent="Margin/Page/Header"]
 layout_mode = 2
 
-[node name="DrawerGroup" type="HBoxContainer" parent="Scroll/Margin/Page/Header"]
+[node name="DrawerGroup" type="HBoxContainer" parent="Margin/Page/Header"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="MapToggle" type="Button" parent="Scroll/Margin/Page/Header/DrawerGroup"]
+[node name="MapToggle" type="Button" parent="Margin/Page/Header/DrawerGroup"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Show Map"
 
-[node name="SkillsButton" type="Button" parent="Scroll/Margin/Page/Header/DrawerGroup"]
+[node name="SkillsButton" type="Button" parent="Margin/Page/Header/DrawerGroup"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Show Skills"
 
-[node name="InventoryToggle" type="Button" parent="Scroll/Margin/Page/Header/DrawerGroup"]
+[node name="InventoryToggle" type="Button" parent="Margin/Page/Header/DrawerGroup"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Show Satchel"
 
-[node name="BazaarToggle" type="Button" parent="Scroll/Margin/Page/Header/DrawerGroup"]
+[node name="BazaarToggle" type="Button" parent="Margin/Page/Header/DrawerGroup"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Show Bazaar"
 
-[node name="DrawerDivider" type="VSeparator" parent="Scroll/Margin/Page/Header"]
+[node name="DynastyToggleButton" type="Button" parent="Margin/Page/Header/DrawerGroup"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Show Dynasty"
+
+[node name="DrawerDivider" type="VSeparator" parent="Margin/Page/Header"]
 layout_mode = 2
 
-[node name="SystemGroup" type="HBoxContainer" parent="Scroll/Margin/Page/Header"]
+[node name="SystemGroup" type="HBoxContainer" parent="Margin/Page/Header"]
 layout_mode = 2
 
-[node name="PauseButton" type="Button" parent="Scroll/Margin/Page/Header/SystemGroup"]
+[node name="PauseButton" type="Button" parent="Margin/Page/Header/SystemGroup"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Pause"
 
-[node name="MapView" parent="Scroll/Margin/Page" instance=ExtResource("5")]
-layout_mode = 2
-visible = false
-
-[node name="SkillsPanel" parent="Scroll/Margin/Page" instance=ExtResource("6")]
-layout_mode = 2
-visible = false
-
-[node name="InventoryPanel" parent="Scroll/Margin/Page" instance=ExtResource("7")]
+[node name="StageContainer" type="SubViewportContainer" parent="Margin/Page"]
 unique_name_in_owner = true
 layout_mode = 2
-visible = false
-
-[node name="BazaarPanel" parent="Scroll/Margin/Page" instance=ExtResource("8")]
-unique_name_in_owner = true
-layout_mode = 2
-visible = false
-
-[node name="StageContainer" type="SubViewportContainer" parent="Scroll/Margin/Page"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(0, 340)
+custom_minimum_size = Vector2(0, 240)
 size_flags_horizontal = 3
 stretch = true
 
-[node name="SubViewport" type="SubViewport" parent="Scroll/Margin/Page/StageContainer"]
-size = Vector2i(1280, 360)
+[node name="SubViewport" type="SubViewport" parent="Margin/Page/StageContainer"]
+size = Vector2i(1280, 260)
 render_target_update_mode = 4
 
-[node name="DeskStage" parent="Scroll/Margin/Page/StageContainer/SubViewport" instance=ExtResource("2")]
+[node name="DeskStage" parent="Margin/Page/StageContainer/SubViewport" instance=ExtResource("2")]
 unique_name_in_owner = true
 
-[node name="Hud" type="HBoxContainer" parent="Scroll/Margin/Page"]
+[node name="Hud" type="HBoxContainer" parent="Margin/Page"]
 layout_mode = 2
 
-[node name="CareerLabel" type="Label" parent="Scroll/Margin/Page/Hud"]
+[node name="CareerLabel" type="Label" parent="Margin/Page/Hud"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="ResourceLabel" type="Label" parent="Scroll/Margin/Page/Hud"]
+[node name="ResourceLabel" type="Label" parent="Margin/Page/Hud"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 horizontal_alignment = 2
 
-[node name="Columns" type="HBoxContainer" parent="Scroll/Margin/Page"]
+[node name="Columns" type="HBoxContainer" parent="Margin/Page"]
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_constants/separation = 16
 
-[node name="AssignmentColumn" type="VBoxContainer" parent="Scroll/Margin/Page/Columns"]
+[node name="AssignmentColumn" type="VBoxContainer" parent="Margin/Page/Columns"]
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_constants/separation = 6
 
-[node name="AssignmentHeading" type="Label" parent="Scroll/Margin/Page/Columns/AssignmentColumn"]
+[node name="AssignmentHeading" type="Label" parent="Margin/Page/Columns/AssignmentColumn"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "ASSIGNMENTS"
 
-[node name="AssignmentHandMargin" type="MarginContainer" parent="Scroll/Margin/Page/Columns/AssignmentColumn"]
+[node name="AssignmentHandMargin" type="MarginContainer" parent="Margin/Page/Columns/AssignmentColumn"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/margin_left = 8
@@ -167,52 +153,60 @@ theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 8
 theme_override_constants/margin_bottom = 8
 
-[node name="AssignmentHand" type="Panel" parent="Scroll/Margin/Page/Columns/AssignmentColumn/AssignmentHandMargin"]
+[node name="AssignmentHand" type="Panel" parent="Margin/Page/Columns/AssignmentColumn/AssignmentHandMargin"]
 script = ExtResource("4")
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 480)
+custom_minimum_size = Vector2(0, 336)
 size_flags_horizontal = 3
 card_move_duration = 0.18
 
-[node name="OpenFilesPanel" type="PanelContainer" parent="Scroll/Margin/Page/Columns/AssignmentColumn"]
+[node name="OpenFilesPanel" type="PanelContainer" parent="Margin/Page/Columns/AssignmentColumn"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="OpenFilesMargin" type="MarginContainer" parent="Scroll/Margin/Page/Columns/AssignmentColumn/OpenFilesPanel"]
+[node name="OpenFilesMargin" type="MarginContainer" parent="Margin/Page/Columns/AssignmentColumn/OpenFilesPanel"]
 layout_mode = 2
 theme_override_constants/margin_left = 12
 theme_override_constants/margin_top = 10
 theme_override_constants/margin_right = 12
 theme_override_constants/margin_bottom = 10
 
-[node name="OpenFilesContent" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/AssignmentColumn/OpenFilesPanel/OpenFilesMargin"]
+[node name="OpenFilesContent" type="VBoxContainer" parent="Margin/Page/Columns/AssignmentColumn/OpenFilesPanel/OpenFilesMargin"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="OpenFilesHeading" type="Label" parent="Scroll/Margin/Page/Columns/AssignmentColumn/OpenFilesPanel/OpenFilesMargin/OpenFilesContent"]
+[node name="OpenFilesHeading" type="Label" parent="Margin/Page/Columns/AssignmentColumn/OpenFilesPanel/OpenFilesMargin/OpenFilesContent"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "OPEN FILES"
 
-[node name="OpenFilesList" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/AssignmentColumn/OpenFilesPanel/OpenFilesMargin/OpenFilesContent"]
+[node name="OpenFilesScroll" type="ScrollContainer" parent="Margin/Page/Columns/AssignmentColumn/OpenFilesPanel/OpenFilesMargin/OpenFilesContent"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 112)
+size_flags_horizontal = 3
+size_flags_vertical = 3
+vertical_scroll_mode = 1
+
+[node name="OpenFilesList" type="VBoxContainer" parent="Margin/Page/Columns/AssignmentColumn/OpenFilesPanel/OpenFilesMargin/OpenFilesContent/OpenFilesScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
 size_flags_horizontal = 3
 
-[node name="ChallengeColumn" type="VBoxContainer" parent="Scroll/Margin/Page/Columns"]
+[node name="ChallengeColumn" type="VBoxContainer" parent="Margin/Page/Columns"]
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_constants/separation = 6
 
-[node name="ChallengeHeading" type="Label" parent="Scroll/Margin/Page/Columns/ChallengeColumn"]
+[node name="ChallengeHeading" type="Label" parent="Margin/Page/Columns/ChallengeColumn"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "CHALLENGES"
 
-[node name="ChallengeHandMargin" type="MarginContainer" parent="Scroll/Margin/Page/Columns/ChallengeColumn"]
+[node name="ChallengeHandMargin" type="MarginContainer" parent="Margin/Page/Columns/ChallengeColumn"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/margin_left = 8
@@ -220,7 +214,13 @@ theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 8
 theme_override_constants/margin_bottom = 8
 
-[node name="ChallengeHand" type="Panel" parent="Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeHandMargin"]
+[node name="ChallengeHandScroll" type="ScrollContainer" parent="Margin/Page/Columns/ChallengeColumn/ChallengeHandMargin"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 160)
+size_flags_horizontal = 3
+vertical_scroll_mode = 1
+
+[node name="ChallengeHand" type="Panel" parent="Margin/Page/Columns/ChallengeColumn/ChallengeHandMargin/ChallengeHandScroll"]
 script = ExtResource("4")
 unique_name_in_owner = true
 layout_mode = 2
@@ -228,11 +228,11 @@ custom_minimum_size = Vector2(0, 320)
 size_flags_horizontal = 3
 card_move_duration = 0.18
 
-[node name="ChallengeReviewHeading" type="Label" parent="Scroll/Margin/Page/Columns/ChallengeColumn"]
+[node name="ChallengeReviewHeading" type="Label" parent="Margin/Page/Columns/ChallengeColumn"]
 layout_mode = 2
 text = "Challenge review"
 
-[node name="ChallengeSlot" type="Panel" parent="Scroll/Margin/Page/Columns/ChallengeColumn"]
+[node name="ChallengeSlot" type="Panel" parent="Margin/Page/Columns/ChallengeColumn"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 156)
@@ -242,7 +242,7 @@ accepted_kind = &"challenge"
 allow_swap = true
 card_move_duration = 0.16
 
-[node name="ChallengeEmptyLabel" type="Label" parent="Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeSlot"]
+[node name="ChallengeEmptyLabel" type="Label" parent="Margin/Page/Columns/ChallengeColumn/ChallengeSlot"]
 unique_name_in_owner = true
 anchors_preset = 15
 anchor_right = 1.0
@@ -254,16 +254,16 @@ text = "Place a card here"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="ChallengeOptions" type="VBoxContainer" parent="Scroll/Margin/Page/Columns/ChallengeColumn"]
+[node name="ChallengeOptions" type="VBoxContainer" parent="Margin/Page/Columns/ChallengeColumn"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="ChallengeArchiveHeading" type="Label" parent="Scroll/Margin/Page/Columns/ChallengeColumn"]
+[node name="ChallengeArchiveHeading" type="Label" parent="Margin/Page/Columns/ChallengeColumn"]
 layout_mode = 2
 text = "RESOLVED CHALLENGES"
 
-[node name="ChallengeArchiveMargin" type="MarginContainer" parent="Scroll/Margin/Page/Columns/ChallengeColumn"]
+[node name="ChallengeArchiveMargin" type="MarginContainer" parent="Margin/Page/Columns/ChallengeColumn"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/margin_left = 8
@@ -271,28 +271,36 @@ theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 8
 theme_override_constants/margin_bottom = 8
 
-[node name="ChallengeArchive" type="Panel" parent="Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeArchiveMargin"]
+[node name="ChallengeArchiveScroll" type="ScrollContainer" parent="Margin/Page/Columns/ChallengeColumn/ChallengeArchiveMargin"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 104)
+size_flags_horizontal = 3
+size_flags_vertical = 3
+vertical_scroll_mode = 1
+
+[node name="ChallengeArchive" type="Panel" parent="Margin/Page/Columns/ChallengeColumn/ChallengeArchiveMargin/ChallengeArchiveScroll"]
 script = ExtResource("4")
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 480)
 size_flags_horizontal = 3
 
-[node name="EpicColumn" type="VBoxContainer" parent="Scroll/Margin/Page/Columns"]
+[node name="EpicColumn" type="VBoxContainer" parent="Margin/Page/Columns"]
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_constants/separation = 6
 
-[node name="EpicHeading" type="Label" parent="Scroll/Margin/Page/Columns/EpicColumn"]
+[node name="EpicHeading" type="Label" parent="Margin/Page/Columns/EpicColumn"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "EPICS"
 
-[node name="ActiveEpicHeading" type="Label" parent="Scroll/Margin/Page/Columns/EpicColumn"]
+[node name="ActiveEpicHeading" type="Label" parent="Margin/Page/Columns/EpicColumn"]
 layout_mode = 2
 text = "ACTIVE EPIC"
 
-[node name="ActiveEpicHandMargin" type="MarginContainer" parent="Scroll/Margin/Page/Columns/EpicColumn"]
+[node name="ActiveEpicHandMargin" type="MarginContainer" parent="Margin/Page/Columns/EpicColumn"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/margin_left = 8
@@ -300,18 +308,25 @@ theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 8
 theme_override_constants/margin_bottom = 8
 
-[node name="ActiveEpicHand" type="Panel" parent="Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHandMargin"]
+[node name="ActiveEpicScroll" type="ScrollContainer" parent="Margin/Page/Columns/EpicColumn/ActiveEpicHandMargin"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 144)
+size_flags_horizontal = 3
+size_flags_vertical = 3
+vertical_scroll_mode = 1
+
+[node name="ActiveEpicHand" type="Panel" parent="Margin/Page/Columns/EpicColumn/ActiveEpicHandMargin/ActiveEpicScroll"]
 script = ExtResource("4")
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 320)
 size_flags_horizontal = 3
 
-[node name="CompletedEpicHeading" type="Label" parent="Scroll/Margin/Page/Columns/EpicColumn"]
+[node name="CompletedEpicHeading" type="Label" parent="Margin/Page/Columns/EpicColumn"]
 layout_mode = 2
 text = "COMPLETED EPICS"
 
-[node name="CompletedEpicHandMargin" type="MarginContainer" parent="Scroll/Margin/Page/Columns/EpicColumn"]
+[node name="CompletedEpicHandMargin" type="MarginContainer" parent="Margin/Page/Columns/EpicColumn"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/margin_left = 8
@@ -319,29 +334,174 @@ theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 8
 theme_override_constants/margin_bottom = 8
 
-[node name="CompletedEpicHand" type="Panel" parent="Scroll/Margin/Page/Columns/EpicColumn/CompletedEpicHandMargin"]
+[node name="CompletedEpicScroll" type="ScrollContainer" parent="Margin/Page/Columns/EpicColumn/CompletedEpicHandMargin"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 144)
+size_flags_horizontal = 3
+size_flags_vertical = 3
+vertical_scroll_mode = 1
+
+[node name="CompletedEpicHand" type="Panel" parent="Margin/Page/Columns/EpicColumn/CompletedEpicHandMargin/CompletedEpicScroll"]
 script = ExtResource("4")
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 480)
 size_flags_horizontal = 3
 
-[node name="StatusPanel" type="PanelContainer" parent="Scroll/Margin/Page"]
+[node name="StatusPanel" type="PanelContainer" parent="Margin/Page"]
 layout_mode = 2
 
-[node name="StatusLabel" type="Label" parent="Scroll/Margin/Page/StatusPanel"]
+[node name="StatusLabel" type="Label" parent="Margin/Page/StatusPanel"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="WorkLogHeading" type="Label" parent="Scroll/Margin/Page"]
+[node name="WorkLogHeading" type="Label" parent="Margin/Page"]
 layout_mode = 2
 text = "WORK RECORD"
 
-[node name="WorkLog" type="RichTextLabel" parent="Scroll/Margin/Page"]
+[node name="WorkLogScroll" type="ScrollContainer" parent="Margin/Page"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 96)
+size_flags_vertical = 3
+vertical_scroll_mode = 1
+
+[node name="WorkLog" type="RichTextLabel" parent="Margin/Page/WorkLogScroll"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 116)
-fit_content = true
-scroll_active = true
+custom_minimum_size = Vector2(0, 180)
+fit_content = false
+scroll_active = false
 bbcode_enabled = true
+
+[node name="DrawerOverlay" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 64.0
+grow_horizontal = 2
+grow_vertical = 2
+visible = false
+mouse_filter = 0
+z_index = 20
+
+[node name="Backdrop" type="ColorRect" parent="DrawerOverlay"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.055, 0.043, 0.031, 0.28)
+mouse_filter = 0
+
+[node name="Surface" type="PanelContainer" parent="DrawerOverlay"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = 12.0
+offset_right = -18.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Column" type="VBoxContainer" parent="DrawerOverlay/Surface"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="DrawerHeader" type="HBoxContainer" parent="DrawerOverlay/Surface/Column"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="DrawerTitle" type="Label" parent="DrawerOverlay/Surface/Column/DrawerHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "DESK DRAWER"
+
+[node name="DrawerCloseButton" type="Button" parent="DrawerOverlay/Surface/Column/DrawerHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Close"
+
+[node name="Content" type="Control" parent="DrawerOverlay/Surface/Column"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="MapView" parent="DrawerOverlay/Surface/Column/Content" instance=ExtResource("5")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+visible = false
+
+[node name="SkillsPanel" parent="DrawerOverlay/Surface/Column/Content" instance=ExtResource("6")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+visible = false
+
+[node name="InventoryPanel" parent="DrawerOverlay/Surface/Column/Content" instance=ExtResource("7")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+visible = false
+
+[node name="BazaarPanel" parent="DrawerOverlay/Surface/Column/Content" instance=ExtResource("8")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+visible = false
+
+[node name="DynastyPanel" type="PanelContainer" parent="DrawerOverlay/Surface/Column/Content"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+visible = false
+
+[node name="DynastyMargin" type="MarginContainer" parent="DrawerOverlay/Surface/Column/Content/DynastyPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 14
+
+[node name="DynastyContent" type="VBoxContainer" parent="DrawerOverlay/Surface/Column/Content/DynastyPanel/DynastyMargin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="DynastyHeading" type="Label" parent="DrawerOverlay/Surface/Column/Content/DynastyPanel/DynastyMargin/DynastyContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "DYNASTY / LINEAGE RECORD"
+
+[node name="DynastyScroll" type="ScrollContainer" parent="DrawerOverlay/Surface/Column/Content/DynastyPanel/DynastyMargin/DynastyContent"]
+layout_mode = 2
+size_flags_vertical = 3
+vertical_scroll_mode = 1
+
+[node name="DynastyEntries" type="RichTextLabel" parent="DrawerOverlay/Surface/Column/Content/DynastyPanel/DynastyMargin/DynastyContent/DynastyScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 680)
+size_flags_horizontal = 3
+fit_content = false
+scroll_active = false
+bbcode_enabled = false

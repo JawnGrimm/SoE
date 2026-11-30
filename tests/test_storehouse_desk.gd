@@ -581,15 +581,22 @@ func test_skills_toggle_label_matches_panel_visibility_and_desk_teardown_has_no_
 	add_child(desk)
 	await get_tree().process_frame
 	assert_bool(desk.configure(context)).is_true()
+	assert_int(desk._assignment_cards.size()).is_less_equal(4)
 	assert_bool(desk._skills_panel.visible).is_false()
 	assert_str(desk._skills_toggle_button.text).is_equal("Show Skills")
 	assert_str(desk._map_toggle_button.text).is_equal("Show Map")
 	assert_str(desk._inventory_toggle_button.text).is_equal("Show Satchel")
 	assert_str(desk._bazaar_toggle_button.text).is_equal("Show Bazaar")
-	var dynasty_button: Button = (
-		desk.get_node("Scroll/Margin/Page/Header/DrawerGroup/DynastyLedgerButton") as Button
-	)
-	assert_str(dynasty_button.text).is_equal("Dynasty Ledger")
+	var dynasty_button: Button = desk.get_node("%DynastyToggleButton") as Button
+	assert_str(dynasty_button.text).is_equal("Show Dynasty")
+	assert_object(desk.get_node_or_null("Scroll")).is_null()
+	assert_object(desk.get_node_or_null("DrawerOverlay")).is_not_null()
+	desk._dynasty_toggle_button.pressed.emit()
+	assert_bool(desk._drawer_overlay.visible).is_true()
+	assert_bool(desk._dynasty_panel.visible).is_true()
+	assert_str(desk._dynasty_toggle_button.text).is_equal("Hide Dynasty")
+	desk._drawer_close_button.pressed.emit()
+	assert_bool(desk._drawer_overlay.visible).is_false()
 	desk._map_toggle_button.pressed.emit()
 	assert_bool(desk._map_view.visible).is_true()
 	assert_str(desk._map_toggle_button.text).is_equal("Hide Map")
@@ -614,5 +621,33 @@ func test_skills_toggle_label_matches_panel_visibility_and_desk_teardown_has_no_
 	desk.queue_free()
 	await get_tree().process_frame
 	database.close_database()
+	await get_tree().process_frame
+	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
+
+
+func test_docket_card_text_is_clipped_to_fixed_card_bounds() -> void:
+	var card_scene: PackedScene = load("res://src/ui/desk/docket_card.tscn") as PackedScene
+	assert_object(card_scene).is_not_null()
+	if card_scene == null:
+		return
+	var card: DocketCard = card_scene.instantiate() as DocketCard
+	add_child(card)
+	await get_tree().process_frame
+	var data: DocketCardData = DocketCardData.new()
+	data.kind = &"assignment"
+	data.title = "A very long assignment title that must not escape the card frame"
+	data.subtitle = "An extended subtitle containing much more text than a compact card should display"
+	data.body = (
+		"Long body copy repeats institutional details, names, commodities, and consequences "
+		+ "beyond the available vertical space."
+	)
+	data.footer = "Period 1 · A very long institution label"
+	card.apply_data(data)
+	assert_that(card.custom_minimum_size).is_equal(Vector2(184.0, 145.0))
+	assert_bool((card.get_node("%Title") as Label).clip_text).is_true()
+	assert_bool((card.get_node("%Subtitle") as Label).clip_text).is_true()
+	assert_bool((card.get_node("%Body") as Label).clip_text).is_true()
+	assert_bool((card.get_node("%Footer") as Label).clip_text).is_true()
+	card.queue_free()
 	await get_tree().process_frame
 	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)

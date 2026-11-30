@@ -10,22 +10,22 @@ const ASSIGNMENT_DIALOGUE_SCENE: PackedScene = preload(
 )
 const OPEN_FILE_DIALOGUE_BALLOON_SCENE: String = "res://src/ui/dialogue/soe_dialogue_balloon.tscn"
 const EPIC_DOSSIER_SCENE: PackedScene = preload("res://src/ui/desk/epic_dossier_panel.tscn")
-const DESK_STAGE_PATH: NodePath = ^"Scroll/Margin/Page/StageContainer/SubViewport/DeskStage"
+const DESK_STAGE_PATH: NodePath = ^"Margin/Page/StageContainer/SubViewport/DeskStage"
 const ASSIGNMENT_HAND_PATH: NodePath = ^"%AssignmentHand"
 const CHALLENGE_HAND_PATH: NodePath = ^"%ChallengeHand"
-const CHALLENGE_SLOT_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeSlot"
+const CHALLENGE_SLOT_PATH: NodePath = ^"Margin/Page/Columns/ChallengeColumn/ChallengeSlot"
 const ACTIVE_EPIC_HAND_PATH: NodePath = ^"%ActiveEpicHand"
-const STATUS_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/StatusPanel/StatusLabel"
-const CAREER_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/Hud/CareerLabel"
-const RESOURCE_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/Hud/ResourceLabel"
-const WORK_LOG_PATH: NodePath = ^"Scroll/Margin/Page/WorkLog"
-const ADVANCE_PERIOD_PATH: NodePath = ^"Scroll/Margin/Page/Header/TurnGroup/AdvancePeriod"
-const CHALLENGE_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn"
-const EPIC_COLUMN_PATH: NodePath = ^"Scroll/Margin/Page/Columns/EpicColumn"
-const MAP_VIEW_PATH: NodePath = ^"Scroll/Margin/Page/MapView"
-const SKILLS_PANEL_PATH: NodePath = ^"Scroll/Margin/Page/SkillsPanel"
-const INVENTORY_PANEL_PATH: NodePath = ^"Scroll/Margin/Page/InventoryPanel"
-const BAZAAR_PANEL_PATH: NodePath = ^"Scroll/Margin/Page/BazaarPanel"
+const STATUS_LABEL_PATH: NodePath = ^"Margin/Page/StatusPanel/StatusLabel"
+const CAREER_LABEL_PATH: NodePath = ^"Margin/Page/Hud/CareerLabel"
+const RESOURCE_LABEL_PATH: NodePath = ^"Margin/Page/Hud/ResourceLabel"
+const WORK_LOG_PATH: NodePath = ^"Margin/Page/WorkLogScroll/WorkLog"
+const ADVANCE_PERIOD_PATH: NodePath = ^"Margin/Page/Header/TurnGroup/AdvancePeriod"
+const CHALLENGE_COLUMN_PATH: NodePath = ^"Margin/Page/Columns/ChallengeColumn"
+const EPIC_COLUMN_PATH: NodePath = ^"Margin/Page/Columns/EpicColumn"
+const MAP_VIEW_PATH: NodePath = ^"DrawerOverlay/Surface/Column/Content/MapView"
+const SKILLS_PANEL_PATH: NodePath = ^"DrawerOverlay/Surface/Column/Content/SkillsPanel"
+const INVENTORY_PANEL_PATH: NodePath = ^"DrawerOverlay/Surface/Column/Content/InventoryPanel"
+const BAZAAR_PANEL_PATH: NodePath = ^"DrawerOverlay/Surface/Column/Content/BazaarPanel"
 
 var _context: Dictionary = {}
 var _known_descendant_actor_ids: Dictionary = {}
@@ -44,7 +44,7 @@ var _epic_dossier_panel: EpicDossierPanel
 var _assignment_dialogue_modal: AssignmentDialogueModal
 var _challenge_dialogue_modal: AssignmentDialogueModal
 var _retire_button: Button
-var _lineage_ledger_window: Window
+var _active_drawer_id: String = ""
 var _open_file_dialogue_balloon: SoeDialogueBalloon
 var _open_file_dialogue_state: OpenFileDialogueState
 var _selected_open_file_id: String = ""
@@ -89,6 +89,12 @@ var _challenge_status_by_id: Dictionary = {}
 @onready var _inventory_panel: InventoryPanel = get_node(INVENTORY_PANEL_PATH) as InventoryPanel
 @onready var _bazaar_toggle_button: Button = %BazaarToggle
 @onready var _bazaar_panel: BazaarPanel = get_node(BAZAAR_PANEL_PATH) as BazaarPanel
+@onready var _dynasty_toggle_button: Button = %DynastyToggleButton
+@onready var _drawer_overlay: Control = $DrawerOverlay
+@onready var _drawer_title: Label = %DrawerTitle
+@onready var _drawer_close_button: Button = %DrawerCloseButton
+@onready var _dynasty_panel: PanelContainer = $DrawerOverlay/Surface/Column/Content/DynastyPanel
+@onready var _dynasty_entries: RichTextLabel = %DynastyEntries
 
 
 func _exit_tree() -> void:
@@ -121,7 +127,7 @@ func _ready() -> void:
 			if _challenge_slot.is_empty():
 				_challenge_empty_label.show()
 	)
-	_assignment_hand.shape = GridShape.new(2, 3, 208.0, 160.0)
+	_assignment_hand.shape = GridShape.new(2, 2, 208.0, 160.0)
 	_challenge_hand.shape = GridShape.new(2, 2, 208.0, 160.0)
 	_challenge_archive.shape = GridShape.new(2, 3, 208.0, 160.0)
 	_active_epic_hand.shape = GridShape.new(2, 2, 208.0, 160.0)
@@ -143,18 +149,15 @@ func _ready() -> void:
 		add_child(_epic_dossier_panel)
 		_epic_dossier_panel.return_requested.connect(_on_epic_dossier_return)
 
-	var header: Control = get_node_or_null("Scroll/Margin/Page/Header/DrawerGroup") as Control
-	if header != null:
-		var lineage_button: Button = Button.new()
-		lineage_button.name = "DynastyLedgerButton"
-		lineage_button.text = "Dynasty Ledger"
-		lineage_button.pressed.connect(open_lineage_ledger)
-		header.add_child(lineage_button)
+	_dynasty_toggle_button.pressed.connect(open_lineage_ledger)
+	_drawer_close_button.pressed.connect(func() -> void: _set_active_drawer(""))
+	var turn_group: Control = get_node_or_null("Margin/Page/Header/TurnGroup") as Control
+	if turn_group != null:
 		_retire_button = Button.new()
 		_retire_button.name = "RetireSuccessionButton"
 		_retire_button.text = "Retire & Pass the Stylus"
 		_retire_button.pressed.connect(_on_retire_pressed)
-		get_node("Scroll/Margin/Page/Header/TurnGroup").add_child(_retire_button)
+		turn_group.add_child(_retire_button)
 	_modal_coordinator.configure(self)
 
 
@@ -271,9 +274,7 @@ func _reset_desk_for_context() -> void:
 	_close_challenge_dialogue()
 	if is_instance_valid(_epic_dossier_panel):
 		_epic_dossier_panel.hide()
-	if is_instance_valid(_lineage_ledger_window):
-		_lineage_ledger_window.queue_free()
-		_lineage_ledger_window = null
+	_set_active_drawer("")
 	for container: Node in [
 		_assignment_hand,
 		_challenge_hand,
@@ -305,6 +306,8 @@ func _reset_desk_for_context() -> void:
 	_skills_toggle_button.text = "Show Skills"
 	_inventory_toggle_button.text = "Show Satchel"
 	_bazaar_toggle_button.text = "Show Bazaar"
+	_dynasty_toggle_button.text = "Show Dynasty"
+	_drawer_overlay.hide()
 
 
 func _set_child_control_visible(container: Node, child_name: String, is_visible: bool) -> void:
@@ -326,10 +329,6 @@ func _clear_card_nodes(container: Node) -> void:
 func open_lineage_ledger() -> void:
 	if _database == null or not _database.is_open():
 		return
-	if is_instance_valid(_lineage_ledger_window):
-		_lineage_ledger_window.position = Vector2i(24, 24)
-		_lineage_ledger_window.popup()
-		return
 	var campaign_id: String = str(_context.get("campaign_id", ""))
 	var actor_id: String = str(_context.get("actor_id", ""))
 	var lineage_rows: Array[Dictionary] = _database.query(
@@ -340,31 +339,6 @@ func open_lineage_ledger() -> void:
 	var lineage_id: String = str(lineage_rows[0].get("lineage_id", ""))
 	if lineage_id.is_empty():
 		return
-	_lineage_ledger_window = Window.new()
-	_lineage_ledger_window.name = "DynastyLineageLedger"
-	_lineage_ledger_window.title = "Dynasty / Lineage Ledger"
-	_lineage_ledger_window.size = Vector2i(680, 480)
-	_lineage_ledger_window.close_requested.connect(
-		func() -> void:
-			_lineage_ledger_window.queue_free()
-			_lineage_ledger_window = null
-	)
-	var layout: VBoxContainer = VBoxContainer.new()
-	_lineage_ledger_window.add_child(layout)
-	var ledger_text: RichTextLabel = RichTextLabel.new()
-	ledger_text.name = "LineageEntries"
-	ledger_text.fit_content = false
-	ledger_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	ledger_text.scroll_active = true
-	layout.add_child(ledger_text)
-	var close_button: Button = Button.new()
-	close_button.text = "Close"
-	close_button.pressed.connect(
-		func() -> void:
-			_lineage_ledger_window.queue_free()
-			_lineage_ledger_window = null
-	)
-	layout.add_child(close_button)
 	var rows: Array[Dictionary] = (
 		_database
 		. query(
@@ -412,10 +386,43 @@ func open_lineage_ledger() -> void:
 		)
 		lines.append("Career status: %s" % str(career_state.get("status", "unknown")).capitalize())
 		lines.append("")
-	ledger_text.text = "\n".join(lines)
-	add_child(_lineage_ledger_window)
-	_lineage_ledger_window.position = Vector2i(24, 24)
-	_lineage_ledger_window.popup()
+	_dynasty_entries.text = "\n".join(lines)
+	_set_active_drawer("dynasty")
+
+
+func _set_active_drawer(drawer_id: String) -> void:
+	var next_drawer: String = "" if drawer_id == _active_drawer_id else drawer_id
+	if drawer_id.is_empty():
+		next_drawer = ""
+	_active_drawer_id = next_drawer
+	_map_view.visible = next_drawer == "map"
+	_skills_panel.visible = next_drawer == "skills"
+	_inventory_panel.visible = next_drawer == "satchel"
+	_bazaar_panel.visible = next_drawer == "bazaar"
+	_dynasty_panel.visible = next_drawer == "dynasty"
+	_drawer_overlay.visible = not next_drawer.is_empty()
+	_drawer_title.text = next_drawer.capitalize() if not next_drawer.is_empty() else "DESK DRAWER"
+	_map_toggle_button.text = "Hide Map" if next_drawer == "map" else "Show Map"
+	_skills_toggle_button.text = "Hide Skills" if next_drawer == "skills" else "Show Skills"
+	_inventory_toggle_button.text = "Hide Satchel" if next_drawer == "satchel" else "Show Satchel"
+	_bazaar_toggle_button.text = "Hide Bazaar" if next_drawer == "bazaar" else "Show Bazaar"
+	_dynasty_toggle_button.text = "Hide Dynasty" if next_drawer == "dynasty" else "Show Dynasty"
+	if next_drawer == "map" and not _context.is_empty():
+		var campaign_id: String = str(_context["campaign_id"])
+		var actor_id: String = str(_context["actor_id"])
+		_map_view.configure(
+			_era,
+			_database._get_current_location(campaign_id, actor_id),
+			_route_overrides_with_inventory(campaign_id),
+			_build_travel_context(),
+			_build_travel_preview_callable()
+		)
+	elif next_drawer == "satchel":
+		_inventory_panel.refresh()
+	elif next_drawer == "bazaar":
+		_bazaar_panel.refresh()
+	elif next_drawer == "skills":
+		_skills_panel.refresh_state()
 
 
 func _generation_roman(generation: int) -> String:
@@ -533,38 +540,19 @@ func _build_travel_preview_callable() -> Callable:
 
 
 func _on_map_toggle_pressed() -> void:
-	_map_view.visible = not _map_view.visible
-	_map_toggle_button.text = "Hide Map" if _map_view.visible else "Show Map"
+	_set_active_drawer("map")
 
 
 func _on_skills_toggle_pressed() -> void:
-	_skills_panel.visible = not _skills_panel.visible
-	_skills_toggle_button.text = "Hide Skills" if _skills_panel.visible else "Show Skills"
-	if _map_view.visible:
-		var campaign_id: String = str(_context["campaign_id"])
-		var actor_id: String = str(_context["actor_id"])
-		var current_location_id: String = _database._get_current_location(campaign_id, actor_id)
-		_map_view.configure(
-			_era,
-			current_location_id,
-			_route_overrides_with_inventory(campaign_id),
-			_build_travel_context(),
-			_build_travel_preview_callable()
-		)
+	_set_active_drawer("skills")
 
 
 func _on_inventory_toggle_pressed() -> void:
-	_inventory_panel.visible = not _inventory_panel.visible
-	_inventory_toggle_button.text = ("Hide Satchel" if _inventory_panel.visible else "Show Satchel")
-	if _inventory_panel.visible:
-		_inventory_panel.refresh()
+	_set_active_drawer("satchel")
 
 
 func _on_bazaar_toggle_pressed() -> void:
-	_bazaar_panel.visible = not _bazaar_panel.visible
-	_bazaar_toggle_button.text = ("Hide Bazaar" if _bazaar_panel.visible else "Show Bazaar")
-	if _bazaar_panel.visible:
-		_bazaar_panel.refresh()
+	_set_active_drawer("bazaar")
 
 
 func _on_consumable_action_completed(accepted: bool, message: String) -> void:

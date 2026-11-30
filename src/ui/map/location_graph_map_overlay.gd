@@ -139,6 +139,14 @@ func map_position(location_id: String) -> Vector2:
 	return _map_bounds.position + node.map_coords * _map_bounds.size
 
 
+func location_display_name(location_id: String) -> String:
+	if _runtime == null:
+		return location_id.replace("_", " ").capitalize()
+	var graph: LocationGraphDef = _runtime.location_graph as LocationGraphDef
+	var node: LocationNodeDef = graph.get_node(StringName(location_id))
+	return node.display_name if node != null else location_id.replace("_", " ").capitalize()
+
+
 func location_position(location_id: String) -> Vector2:
 	return map_position(location_id)
 
@@ -177,33 +185,42 @@ func _draw() -> void:
 		var to_node: LocationNodeDef = graph.get_node(edge.to_node_id)
 		if from_node == null or to_node == null:
 			continue
-		var color: Color = Color(0.72, 0.75, 0.70, 1.0)
+		var color: Color = Color(0.34, 0.25, 0.17, 0.62)
 		if _runtime.is_edge_locked(str(edge.from_id), str(edge.to_id)):
-			color = Color(0.75, 0.35, 0.30, 1.0)
+			color = Color(0.55, 0.22, 0.16, 0.78)
 		draw_line(
-			_map_position_for_node(from_node), _map_position_for_node(to_node), color, 3.0, true
+			_map_position_for_node(from_node), _map_position_for_node(to_node), color, 2.0, true
 		)
 	for node_value: Variant in _runtime.location_graph.nodes:
 		if not node_value is LocationNodeDef:
 			continue
 		var node: LocationNodeDef = node_value
 		var location_id: String = str(node.id)
-		var node_color: Color = Color(0.86, 0.70, 0.40, 1.0)
+		var node_color: Color = Color(0.72, 0.52, 0.30, 1.0)
 		if location_id == _current_location_id:
-			node_color = Color(0.35, 0.78, 0.55, 1.0)
+			node_color = Color(0.34, 0.56, 0.38, 1.0)
 		elif location_id == _selected_location_id:
 			node_color = Color(0.95, 0.88, 0.55, 1.0)
 		var marker_position: Vector2 = _map_position_for_node(node)
 		draw_circle(marker_position, 11.0, node_color)
 		draw_arc(marker_position, 11.0, 0.0, TAU, 24, Color(0.12, 0.12, 0.10, 1.0), 2.0, true)
+		var label_offset: Vector2 = Vector2(16, 5)
+		var label_alignment: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT
+		if location_id == "storehouse":
+			label_offset = Vector2(-16, 24)
+			label_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		elif location_id == "bit_akitu":
+			label_offset = Vector2(-16, 5)
+			label_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		draw_string(
 			ThemeDB.fallback_font,
-			marker_position + Vector2(16, 5),
+			marker_position + label_offset,
 			node.display_name,
-			HORIZONTAL_ALIGNMENT_LEFT,
+			label_alignment,
 			-1,
 			13,
-			Color(0.95, 0.93, 0.86, 1.0)
+			Color(0.95, 0.93, 0.86, 1.0),
+			2
 		)
 
 
