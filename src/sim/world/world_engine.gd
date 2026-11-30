@@ -235,13 +235,7 @@ func _spawn_descendant_career_in_transaction(
 	if lineage_id.is_empty() or descendant_name.is_empty():
 		return false
 	var suffix: int = 2
-	while not (
-		_database
-		. query(
-			"SELECT id FROM actors WHERE id = ?;", [descendant_id]
-		)
-		. is_empty()
-	):
+	while not _database.query("SELECT id FROM actors WHERE id = ?;", [descendant_id]).is_empty():
 		descendant_id = "%s_%d" % [base_actor_id, suffix]
 		suffix += 1
 	var descendant_payload: Dictionary = {
