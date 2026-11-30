@@ -321,8 +321,9 @@ func _draw_docket(
 	)
 	for dealt_id: StringName in dealt:
 		var dealt_assignment: AssignmentDef = _catalog.assignments.get(dealt_id)
-		if dealt_assignment != null and ActionValue.to_bool(
-			dealt_assignment.metadata.get("dynamic_slip", false)
+		if (
+			dealt_assignment != null
+			and ActionValue.to_bool(dealt_assignment.metadata.get("dynamic_slip", false))
 		):
 			dynamic_slip_slots -= 1
 	for candidate_id: StringName in rotated:
@@ -331,8 +332,9 @@ func _draw_docket(
 		if dealt.has(candidate_id):
 			continue
 		var candidate: AssignmentDef = _catalog.assignments.get(candidate_id)
-		if candidate == null or not ActionValue.to_bool(
-			candidate.metadata.get("dynamic_slip", false)
+		if (
+			candidate == null
+			or not ActionValue.to_bool(candidate.metadata.get("dynamic_slip", false))
 		):
 			continue
 		dealt.append(candidate_id)
