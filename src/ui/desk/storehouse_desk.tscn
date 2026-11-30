@@ -394,7 +394,7 @@ grow_vertical = 2
 color = Color(0.055, 0.043, 0.031, 0.28)
 mouse_filter = 0
 
-[node name="DrawerSurface" type="PanelContainer" parent="DrawerOverlay"]
+[node name="Surface" type="PanelContainer" parent="DrawerOverlay"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -405,32 +405,32 @@ offset_bottom = -16.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="DrawerColumn" type="VBoxContainer" parent="DrawerOverlay/DrawerSurface"]
+[node name="Column" type="VBoxContainer" parent="DrawerOverlay/Surface"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="DrawerHeader" type="HBoxContainer" parent="DrawerOverlay/DrawerSurface/DrawerColumn"]
+[node name="DrawerHeader" type="HBoxContainer" parent="DrawerOverlay/Surface/Column"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="DrawerTitle" type="Label" parent="DrawerOverlay/DrawerSurface/DrawerColumn/DrawerHeader"]
+[node name="DrawerTitle" type="Label" parent="DrawerOverlay/Surface/Column/DrawerHeader"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 18
 text = "DESK DRAWER"
 
-[node name="DrawerCloseButton" type="Button" parent="DrawerOverlay/DrawerSurface/DrawerColumn/DrawerHeader"]
+[node name="DrawerCloseButton" type="Button" parent="DrawerOverlay/Surface/Column/DrawerHeader"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Close"
 
-[node name="DrawerContent" type="Control" parent="DrawerOverlay/DrawerSurface/DrawerColumn"]
+[node name="Content" type="Control" parent="DrawerOverlay/Surface/Column"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[node name="MapView" parent="DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent" instance=ExtResource("5")]
+[node name="MapView" parent="DrawerOverlay/Surface/Column/Content" instance=ExtResource("5")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -439,7 +439,7 @@ grow_horizontal = 2
 grow_vertical = 2
 visible = false
 
-[node name="SkillsPanel" parent="DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent" instance=ExtResource("6")]
+[node name="SkillsPanel" parent="DrawerOverlay/Surface/Column/Content" instance=ExtResource("6")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -448,7 +448,7 @@ grow_horizontal = 2
 grow_vertical = 2
 visible = false
 
-[node name="InventoryPanel" parent="DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent" instance=ExtResource("7")]
+[node name="InventoryPanel" parent="DrawerOverlay/Surface/Column/Content" instance=ExtResource("7")]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -458,7 +458,7 @@ grow_horizontal = 2
 grow_vertical = 2
 visible = false
 
-[node name="BazaarPanel" parent="DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent" instance=ExtResource("8")]
+[node name="BazaarPanel" parent="DrawerOverlay/Surface/Column/Content" instance=ExtResource("8")]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -468,7 +468,7 @@ grow_horizontal = 2
 grow_vertical = 2
 visible = false
 
-[node name="DynastyPanel" type="PanelContainer" parent="DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent"]
+[node name="DynastyPanel" type="PanelContainer" parent="DrawerOverlay/Surface/Column/Content"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -476,28 +476,28 @@ grow_horizontal = 2
 grow_vertical = 2
 visible = false
 
-[node name="DynastyMargin" type="MarginContainer" parent="DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/DynastyPanel"]
+[node name="DynastyMargin" type="MarginContainer" parent="DrawerOverlay/Surface/Column/Content/DynastyPanel"]
 layout_mode = 2
 theme_override_constants/margin_left = 18
 theme_override_constants/margin_top = 14
 theme_override_constants/margin_right = 18
 theme_override_constants/margin_bottom = 14
 
-[node name="DynastyContent" type="VBoxContainer" parent="DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/DynastyPanel/DynastyMargin"]
+[node name="DynastyContent" type="VBoxContainer" parent="DrawerOverlay/Surface/Column/Content/DynastyPanel/DynastyMargin"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="DynastyHeading" type="Label" parent="DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/DynastyPanel/DynastyMargin/DynastyContent"]
+[node name="DynastyHeading" type="Label" parent="DrawerOverlay/Surface/Column/Content/DynastyPanel/DynastyMargin/DynastyContent"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "DYNASTY / LINEAGE RECORD"
 
-[node name="DynastyScroll" type="ScrollContainer" parent="DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/DynastyPanel/DynastyMargin/DynastyContent"]
+[node name="DynastyScroll" type="ScrollContainer" parent="DrawerOverlay/Surface/Column/Content/DynastyPanel/DynastyMargin/DynastyContent"]
 layout_mode = 2
 size_flags_vertical = 3
 vertical_scroll_mode = 1
 
-[node name="DynastyEntries" type="RichTextLabel" parent="DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/DynastyPanel/DynastyMargin/DynastyContent/DynastyScroll"]
+[node name="DynastyEntries" type="RichTextLabel" parent="DrawerOverlay/Surface/Column/Content/DynastyPanel/DynastyMargin/DynastyContent/DynastyScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 680)
