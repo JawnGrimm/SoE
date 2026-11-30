@@ -115,7 +115,9 @@ func get_current_docket(
 	return drawn if _save_state(campaign_id, career_id, state) else []
 
 
-func mark_resolved(campaign_id: String, career_id: String, assignment_id: StringName) -> bool:
+func mark_resolved(
+	campaign_id: String, career_id: String, assignment_id: StringName
+) -> bool:
 	var career: Dictionary = _career_engine.get_career(campaign_id, career_id)
 	if career.is_empty():
 		return false
