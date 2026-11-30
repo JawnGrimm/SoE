@@ -28,6 +28,7 @@ metadata = {
 "minor_npc_districts": ["canal_basin", "lower_granary", "wharf_alleys", "eanna_potteries", "outer_gate"],
 "minor_npc_dispositions": ["desperate", "belligerent", "timid", "cunning", "pious"],
 "assignment_docket_size": 4,
+"dynamic_slip_slots": 1,
 "docket_mix": {"slip": 2, "errand": 1, "commission": 1},
 "periods_per_year": 4,
 "season_names": ["Inundation", "Sowing", "Harvest", "Annual Reckoning"],
