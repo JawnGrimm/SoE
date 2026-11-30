@@ -140,13 +140,6 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 			break
 	if challenge_id.is_empty():
 		challenge_id = str(open_challenges[0]["id"])
-	print(
-		"PR34 desk loop: career=", career_id,
-		" period=", database._get_campaign_period(campaign_id),
-		" records=", record_count,
-		" empty_periods=", empty_periods,
-		" assignments=", desk._assignment_cards.keys()
-	)
 	var challenge_card: DocketCard = desk.get_challenge_card(challenge_id)
 	assert_object(challenge_card).is_not_null()
 	challenge_card.card_clicked.emit(challenge_card)
