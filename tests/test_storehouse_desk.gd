@@ -650,4 +650,3 @@ func test_docket_card_text_is_clipped_to_fixed_card_bounds() -> void:
 	card.queue_free()
 	await get_tree().process_frame
 	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
-
