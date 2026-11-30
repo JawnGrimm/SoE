@@ -129,7 +129,9 @@ func _make_slip(
 		stamp_effects = {
 			"resource_deltas": resource_deltas,
 			"outcome": "intake accepted",
-			"consequence": "The stores accept the measured delivery; the next tally will have to account for it."
+			"consequence": (
+				"The stores accept the measured delivery; the next tally will have to account for it."
+			)
 		}
 	elif category == "ration":
 		stamp_effects = {
@@ -147,7 +149,9 @@ func _make_slip(
 		stamp_effects = {
 			"resource_deltas": resource_deltas,
 			"outcome": "market settlement",
-			"consequence": "The tab is settled in barley rather than silver; the merchant will remember the rate."
+			"consequence": (
+				"The tab is settled in barley rather than silver; the merchant will remember the rate."
+			)
 		}
 	assignment.action_outcomes = {
 		"stamp": {"official": stamp_effects, "hidden": {"record_tags": ["dynamic_slip_resolved"]}},
@@ -189,9 +193,15 @@ func _brief(category: String, grain: int, beer: int, silver: int) -> String:
 		"intake":
 			return "A delivery must be tallied against live stock: grain %d, beer %d." % [grain, beer]
 		"ration":
-			return "A household asks for sustenance from stores holding %d grain and %d beer." % [grain, beer]
+			return (
+				"A household asks for sustenance from stores holding %d grain and %d beer."
+				% [grain, beer]
+			)
 		"labor":
 			return "The canal needs silt clearance; the institution must call or exempt labor."
 		"market":
-			return "A merchant asks to settle a tab between barley and silver. Stock: %d grain, %d silver." % [grain, silver]
+			return (
+				"A merchant asks to settle a tab between barley and silver. Stock: %d grain, %d silver."
+				% [grain, silver]
+			)
 	return "A local institutional matter requires a ruling."
