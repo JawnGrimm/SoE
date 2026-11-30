@@ -130,6 +130,9 @@ func advance_period(
 	state["docket_location_id"] = str(context.get("current_location_id", ""))
 	var draw_context: Dictionary = context.duplicate(true)
 	draw_context["clock_period"] = period
+	_register_dynamic_slips(
+		campaign_id, era_id, institution_id, str(context.get("current_location_id", "")), period
+	)
 	state["current_docket"] = _to_strings(
 		_draw_docket(career, period, era_id, institution_id, draw_context)
 	)
