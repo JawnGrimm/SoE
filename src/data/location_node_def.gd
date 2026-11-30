@@ -11,9 +11,6 @@ extends Resource
 
 
 func has_valid_map_coords() -> bool:
-	return (
-		map_coords.x >= 0.0
-		and map_coords.x <= 1.0
-		and map_coords.y >= 0.0
-		and map_coords.y <= 1.0
-	)
+	var x_is_normalized: bool = map_coords.x >= 0.0 and map_coords.x <= 1.0
+	var y_is_normalized: bool = map_coords.y >= 0.0 and map_coords.y <= 1.0
+	return x_is_normalized and y_is_normalized
