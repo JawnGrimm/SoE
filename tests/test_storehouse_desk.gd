@@ -624,6 +624,7 @@ func test_skills_toggle_label_matches_panel_visibility_and_desk_teardown_has_no_
 	await get_tree().process_frame
 	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
 
+
 func test_docket_card_text_is_clipped_to_fixed_card_bounds() -> void:
 	var card_scene: PackedScene = load("res://src/ui/desk/docket_card.tscn") as PackedScene
 	assert_object(card_scene).is_not_null()
