@@ -13,7 +13,7 @@ forgery_allowed = true
 base_exposure_risk = 0.3
 precondition_expr = "res_silver >= 1"
 action_outcomes = {
-"stamp": {"official": {"grant_item": {"id":"silver_shekel","amount":1}, "xp_delta": 10, "skill_deltas": {"negotiation": 1}, "resource_deltas": {"silver": -1}, "outcome": "credit acknowledged", "consequence": "The trader's advance is recorded against the returning caravan."}, "hidden": {}},
+"stamp": {"official": {"xp_delta": 10, "skill_deltas": {"negotiation": 1}, "resource_deltas": {"silver": -1}, "outcome": "credit acknowledged", "consequence": "The trader's advance is recorded against the returning caravan."}, "hidden": {}},
 "forge": {"official": {"xp_delta":9, "outcome": "credit inflated", "consequence": "An extra advance is entered under a borrowed merchant mark."}, "hidden": {"record_tags": ["underworld_heat", "altered_exchange"]}}
 }
 metadata = {"document_type":"credit_tablet", "theme":"trust, debt, and exchange", "cooldown_periods":2, "petitioner_name":"Dumuzida, caravan factor", "petitioner_speech":"The caravan left with an advance and returned with less than promised. I need the debt entered before the partners begin blaming one another.", "tablet_text":"𒆳 𒅗 𒊕\n𒁹 𒄑 𒐈\n𒈫 𒅗 𒐉","pay_profile":"merchant_silver"}
