@@ -1411,6 +1411,12 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 		var effects: Dictionary = ActionValue.effects_for_action(outcome, is_forged)
 		if not selected_margin.is_empty():
 			effects = _merge_margin_effects(effects, selected_margin)
+		var minor_actor_value: Variant = assignment.metadata.get("minor_actor", {})
+		var minor_actor: Dictionary = minor_actor_value if minor_actor_value is Dictionary else {}
+		if not minor_actor.is_empty() and not _database.persist_minor_actor(campaign_id, minor_actor):
+			failure_code = &"minor_actor_persist_failed"
+			failure_message = "The generated petitioner could not be committed to the campaign."
+			break
 		if not _apply_effects(campaign_id, career_id, command.actor_id, institution_id, effects):
 			failure_code = &"effect_failed"
 			failure_message = "Assignment effects could not be applied."
