@@ -183,7 +183,10 @@ func _draw_docket(
 		if ActionValue.to_bool(definition.metadata.get("dynamic_slip", false)):
 			if ActionValue.to_int(definition.metadata.get("generated_period", -1)) != period:
 				continue
-			if str(definition.metadata.get("generated_location_id", "")) != str(context.get("current_location_id", "")):
+			var generated_location: String = str(
+				definition.metadata.get("generated_location_id", "")
+			)
+			if generated_location != str(context.get("current_location_id", "")):
 				continue
 		if not definition.era_ids.has(era_id):
 			continue
