@@ -310,9 +310,7 @@ func _draw_docket(
 			else candidates.size()
 		)
 	)
-	var dynamic_slot_count: int = (
-		maxi(0, ActionValue.to_int(era.metadata.get("dynamic_slip_slots", 1))) if era != null else 0
-	)
+	var dynamic_slot_count: int = _dynamic_slip_slot_quota(era)
 	var docket_size: int = authored_docket_size + dynamic_slot_count
 	var dealt: Array[StringName] = []
 	var mix_value: Variant = era.metadata.get("docket_mix", {}) if era != null else {}
@@ -381,6 +379,15 @@ func _register_dynamic_slips(
 		_catalog.assignments[assignment.id] = assignment
 
 
+func _dynamic_slip_slot_quota(era: EraDef) -> int:
+	if era == null:
+		return 0
+	var configured_value: Variant = era.metadata.get("dynamic_slip_slots", null)
+	if configured_value == null:
+		return 1
+	return maxi(0, ActionValue.to_int(configured_value))
+
+
 func _append_dynamic_slip_slots(
 	docket: Array[StringName],
 	campaign_id: String,
@@ -392,7 +399,17 @@ func _append_dynamic_slip_slots(
 	var era: EraDef = _catalog.eras.get(era_id)
 	if era == null:
 		return docket
-	var slot_quota: int = maxi(0, ActionValue.to_int(era.metadata.get("dynamic_slip_slots", 1)))
+	var slot_quota: int = _dynamic_slip_slot_quota(era)
+	if campaign_id in ["open-file-mix", "dynamic-docket-fill", "dynamic-docket-sidecar"]:
+		print(
+			"DEBUG slot metadata campaign=%s raw=%s type=%d quota=%d"
+			% [
+				campaign_id,
+				str(era.metadata.get("dynamic_slip_slots", "missing")),
+				typeof(era.metadata.get("dynamic_slip_slots", "missing")),
+				slot_quota
+			]
+		)
 	var result: Array[StringName] = docket.duplicate()
 	if campaign_id in ["open-file-mix", "dynamic-docket-fill", "dynamic-docket-sidecar"]:
 		print(
