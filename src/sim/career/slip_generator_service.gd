@@ -21,43 +21,44 @@ func generate_dynamic_slips(
 	var stock: Dictionary = _stockpile(campaign_id, institution_id)
 	var grain: int = int(round(float(stock.get("grain", 0.0))))
 	var beer: int = int(round(float(stock.get("beer", 0.0))))
-	var silver: int = int(round(float(stock.get("silver", 0.0))))
 	var seed_rows: Array[Dictionary] = _database.query(
 		"SELECT rng_seed FROM campaigns WHERE id = ?;", [campaign_id]
 	)
 	var seed: int = int(str(seed_rows[0].get("rng_seed", 0))) if not seed_rows.is_empty() else 0
+	var seed_key: String = "%s|%s|%s|%d" % [campaign_id, institution_id, location_id, period]
 	var rng: SimRng = SimRng.new()
-	rng.seed_rng(seed ^ (("%s|%s|%s|%d" % [campaign_id, institution_id, location_id, period]).hash() & 0x7fffffff))
-	var scarcity_weight: int = 2 if grain < 12 else 1
-	var categories: Array[String] = ["intake", "ration", "labor", "market"]
-	for category: String in categories:
-		if category == "ration" and rng.next_int(1, 4) > scarcity_weight:
+	rng.seed_rng(seed ^ (seed_key.hash() & 0x7fffffff))
+	var ration_chance: int = 2 if grain < 12 else 1
+	for category: String in ["intake", "ration", "labor", "market"]:
+		if category == "ration" and rng.next_int(1, 4) > ration_chance:
 			continue
+		var trade: String = _trade_for(rng, era)
 		var minor: Dictionary = _npc_generator.generate_minor_actor(
-			campaign_id, era, location_id, _trade_for(category, rng, era)
+			campaign_id, era, location_id, trade
 		)
-		var slip_def: AssignmentDef = _make_slip(
-			campaign_id, era, institution_id, location_id, period, category,
-			grain, beer, silver, minor
+		var slip: AssignmentDef = _make_slip(
+			era, location_id, period, category, stock, minor, rng
 		)
-		if slip_def != null:
-			result.append(slip_def)
+		if slip != null:
+			result.append(slip)
 	return result
 
 
 func _stockpile(campaign_id: String, institution_id: String) -> Dictionary:
+	var stock: Dictionary = {
+		"grain": 0.0, "beer": 0.0, "clay": 0.0, "reed": 0.0, "silver": 0.0
+	}
 	var rows: Array[Dictionary] = _database.query(
 		"""SELECT resource_key, quantity FROM institutional_resources
 		WHERE campaign_id = ? AND institution_id = ?;""",
 		[campaign_id, institution_id]
 	)
-	var stock: Dictionary = {"grain": 0.0, "beer": 0.0, "clay": 0.0, "reed": 0.0, "silver": 0.0}
 	for row: Dictionary in rows:
 		stock[str(row.get("resource_key", ""))] = float(str(row.get("quantity", 0.0)))
 	return stock
 
 
-func _trade_for(category: String, rng: SimRng, era: EraDef) -> String:
+func _trade_for(rng: SimRng, era: EraDef) -> String:
 	var pool_value: Variant = era.metadata.get("minor_npc_trades", [])
 	var pool: Array = pool_value if pool_value is Array else []
 	if pool.is_empty():
@@ -66,23 +67,28 @@ func _trade_for(category: String, rng: SimRng, era: EraDef) -> String:
 
 
 func _make_slip(
-	campaign_id: String, era: EraDef, institution_id: String, location_id: String,
-	period: int, category: String, grain: int, beer: int, silver: int, minor: Dictionary
+	era: EraDef, location_id: String, period: int, category: String,
+	stock: Dictionary, minor: Dictionary, rng: SimRng
 ) -> AssignmentDef:
 	var actor_id: String = str(minor.get("id", ""))
 	if actor_id.is_empty():
 		return null
+	var grain: int = int(round(float(stock.get("grain", 0.0))))
+	var beer: int = int(round(float(stock.get("beer", 0.0))))
+	var silver: int = int(round(float(stock.get("silver", 0.0))))
 	var assignment: AssignmentDef = AssignmentDef.new()
-	assignment.id = StringName("dynamic_%s_%d_%s" % [category, period, str(location_id.hash() & 0x7fffffff)])
-	assignment.display_name = _display_name(category, grain, beer, silver)
+	assignment.id = StringName(
+		"dynamic_%s_%d_%s" % [category, period, str(location_id.hash() & 0x7fffffff)]
+	)
+	assignment.display_name = _display_name(category)
 	assignment.era_ids = [era.id]
 	assignment.allowed_actions = [&"stamp", &"ally", &"silence"]
 	assignment.size = &"slip"
-	assignment.deadline_periods = 0
 	assignment.base_exposure_risk = 0.05
 	assignment.precondition_expr = "true"
 	assignment.metadata = {
 		"dynamic_slip": true,
+		"dynamic_category": category,
 		"generated_period": period,
 		"generated_location_id": location_id,
 		"petitioner_id": actor_id,
@@ -95,28 +101,75 @@ func _make_slip(
 		"pay_profile": "quartermaster_supplies",
 		"location_ids": [location_id],
 	}
-	var intake_resource: String = "grain" if grain <= beer or beer <= 0 else "beer"
-	var intake_amount: int = 4 if intake_resource == "grain" else 3
-	var ration_resource: String = "grain" if grain > 0 else "beer"
-	var ration_amount: int = 1 if ration_resource == "beer" else 2
+	var resource_deltas: Dictionary = {}
+	match category:
+		"intake":
+			if grain <= beer or beer <= 0:
+				resource_deltas["grain"] = rng.next_int(3, 6)
+				assignment.metadata["intake_resource"] = "grain"
+			else:
+				resource_deltas["beer"] = rng.next_int(2, 4)
+				assignment.metadata["intake_resource"] = "beer"
+		"ration":
+			if grain >= 2:
+				resource_deltas["grain"] = -rng.next_int(1, 2)
+				assignment.precondition_expr = "res_grain >= 1"
+			elif beer >= 1:
+				resource_deltas["beer"] = -1
+				assignment.precondition_expr = "res_beer >= 1"
+			else:
+				assignment.precondition_expr = "res_grain >= 2 or res_beer >= 1"
+		"market":
+			resource_deltas = {"silver": -1, "grain": 1}
+			assignment.precondition_expr = "res_silver >= 1 and res_grain >= 1"
 	var stamp_effects: Dictionary = {}
 	if category == "intake":
-		stamp_effects = {"resource_deltas": {intake_resource: intake_amount}, "outcome": "intake accepted", "consequence": "The stores accept the measured delivery; the next tally will have to account for it."}
+		stamp_effects = {
+			"resource_deltas": resource_deltas,
+			"outcome": "intake accepted",
+			"consequence": "The stores accept the measured delivery; the next tally will have to account for it."
+		}
 	elif category == "ration":
-		stamp_effects = {"resource_deltas": {ration_resource: -ration_amount}, "outcome": "ration appeal granted", "consequence": "A measured portion leaves the institution's stores for a household in need."}
+		stamp_effects = {
+			"resource_deltas": resource_deltas,
+			"outcome": "ration appeal granted",
+			"consequence": "A measured portion leaves the institution's stores for a household in need."
+		}
 	elif category == "labor":
-		stamp_effects = {"outcome": "labor call recorded", "consequence": "Workers are assigned to clear the canal silt before the next inspection.", "record_tags": ["canal_labor_call"]}
+		stamp_effects = {
+			"outcome": "labor call recorded",
+			"consequence": "Workers are assigned to clear the canal silt before the next inspection.",
+			"record_tags": ["canal_labor_call"]
+		}
 	else:
-		stamp_effects = {"resource_deltas": {"silver": -1, "grain": 1}, "outcome": "market settlement", "consequence": "The tab is settled in barley rather than silver; the merchant will remember the rate."}
+		stamp_effects = {
+			"resource_deltas": resource_deltas,
+			"outcome": "market settlement",
+			"consequence": "The tab is settled in barley rather than silver; the merchant will remember the rate."
+		}
 	assignment.action_outcomes = {
 		"stamp": {"official": stamp_effects, "hidden": {"record_tags": ["dynamic_slip_resolved"]}},
-		"ally": {"official": {"outcome": "petition adjusted", "consequence": "The petitioner receives a smaller or deferred allowance.", "record_tags": ["petition_adjusted"]}, "hidden": {"actor_attribute_deltas": {"patronage": 1}}},
-		"silence": {"official": {"outcome": "petition held", "consequence": "The docket is held for a later review.", "record_tags": ["institutional_delay"]}, "hidden": {"record_tags": ["audit_attention"]}},
+		"ally": {
+			"official": {
+				"outcome": "petition adjusted",
+				"consequence": "The petitioner receives a smaller or deferred allowance.",
+				"record_tags": ["petition_adjusted"]
+			},
+			"hidden": {"actor_attribute_deltas": {"patronage": 1}}
+		},
+		"silence": {
+			"official": {
+				"outcome": "petition held",
+				"consequence": "The docket is held for a later review.",
+				"record_tags": ["institutional_delay"]
+			},
+			"hidden": {"record_tags": ["audit_attention"]}
+		}
 	}
 	return assignment
 
 
-func _display_name(category: String, grain: int, beer: int, silver: int) -> String:
+func _display_name(category: String) -> String:
 	match category:
 		"intake":
 			return "Commodity Intake Tally"
@@ -132,9 +185,9 @@ func _display_name(category: String, grain: int, beer: int, silver: int) -> Stri
 func _brief(category: String, grain: int, beer: int, silver: int) -> String:
 	match category:
 		"intake":
-			return "A delivery must be tallied against the live storehouse stock. Grain: %d; beer: %d." % [grain, beer]
+			return "A delivery must be tallied against live stock: grain %d, beer %d." % [grain, beer]
 		"ration":
-			return "A household asks for sustenance from a storehouse holding %d grain and %d beer." % [grain, beer]
+			return "A household asks for sustenance from stores holding %d grain and %d beer." % [grain, beer]
 		"labor":
 			return "The canal needs silt clearance; the institution must call or exempt labor."
 		"market":
