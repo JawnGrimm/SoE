@@ -20,10 +20,8 @@ func generate_minor_actor(
 		"SELECT rng_seed FROM campaigns WHERE id = ?;", [campaign_id]
 	)
 	var seed: int = (
-		int(str(campaign_rows[0].get("rng_seed", 0)))
-		if not campaign_rows.is_empty()
-		else 0
-)
+		int(str(campaign_rows[0].get("rng_seed", 0))) if not campaign_rows.is_empty() else 0
+	)
 	var identity: String = "%s|%s|%s|%s" % [campaign_id, str(era.id), location_id, role_hint]
 	var rng: SimRng = SimRng.new()
 	rng.seed_rng(seed ^ (identity.hash() & 0x7fffffff))
@@ -39,9 +37,7 @@ func generate_minor_actor(
 		return {}
 	var display_name: String = str(names[rng.next_int(0, names.size() - 1)])
 	var trade: String = (
-		role_hint
-		if not role_hint.is_empty()
-		else str(trades[rng.next_int(0, trades.size() - 1)])
+		role_hint if not role_hint.is_empty() else str(trades[rng.next_int(0, trades.size() - 1)])
 	)
 	var district: String = str(districts[rng.next_int(0, districts.size() - 1)])
 	var disposition: String = str(dispositions[rng.next_int(0, dispositions.size() - 1)])
@@ -52,7 +48,8 @@ func generate_minor_actor(
 		"lineage_id": "",
 		"lineage_role": trade,
 		"role_keys": [trade],
-		"metadata": {
+		"metadata":
+		{
 			"generated_minor": true,
 			"era_id": str(era.id),
 			"trade": trade,
