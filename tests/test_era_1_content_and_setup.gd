@@ -257,6 +257,9 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 		"subject": "Household grain tally",
 		"has_authority": true
 	}
+	resolver._world_engine.set_resource(
+		"uruk-content-campaign", "uruk-content-storehouse", "grain", 1.0
+	)
 	var assignment_result: ResolutionResult = resolver.resolve_assignment(assignment_command)
 	assert_bool(assignment_result.accepted).is_true()
 	var challenge_rows: Array[Dictionary] = database.query(
