@@ -417,8 +417,9 @@ func test_dynamic_slips_fill_docket_when_authored_slips_are_unavailable() -> voi
 	var campaign_id: String = str(options["campaign_id"])
 	var career_id: String = str(options["career_id"])
 	var institution_id: String = str(options["institution_id"])
+	var career_engine: CareerEngine = options["career_engine"]
 	var docket_service: DocketService = DocketService.new()
-	assert_bool(docket_service.configure(database, catalog, options["career_engine"])).is_true()
+	assert_bool(docket_service.configure(database, catalog, career_engine)).is_true()
 	var context: Dictionary = {
 		"campaign_id": campaign_id,
 		"current_location_id": "storehouse",
