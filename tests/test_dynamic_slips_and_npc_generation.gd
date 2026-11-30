@@ -275,3 +275,42 @@ func test_civic_margins_have_skill_gear_and_well_fed_gates() -> void:
 		str(market.margin_options[0].get("requires_expr", "")), {"skill_accounting": 2}
 	)
 	assert_bool(ActionValue.to_bool(market_gate.get("value", false))).is_true()
+
+func test_market_margin_resolves_and_persists_its_effects() -> void:
+	var catalog: ContentCatalog = _load_catalog()
+	var assignment: AssignmentDef = catalog.assignments[&"market_stall_charter"]
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database()).is_true()
+	var options: Dictionary = _create_campaign(database, catalog, "market-margin-record")
+	var campaign_id: String = str(options["campaign_id"])
+	var career_id: String = str(options["career_id"])
+	var institution_id: String = str(options["institution_id"])
+	var resolver: ActionResolver = ActionResolver.new()
+	assert_bool(resolver.configure(database, catalog, options["rng"], options["clock"])).is_true()
+	var career_engine: CareerEngine = options["career_engine"]
+	assert_bool(
+		career_engine.apply_skill_deltas(campaign_id, career_id, {"accounting": 5})
+	).is_true()
+	assert_bool(
+		resolver._world_engine.set_resource(campaign_id, institution_id, "silver", 5.0)
+	).is_true()
+	_set_docket(database, campaign_id, career_id, [assignment.id], institution_id)
+	var result: ResolutionResult = _resolve(
+		resolver, options, assignment, &"stamp", "market-margin-effect", "omit_market_fee_wedge"
+	)
+	assert_bool(result.accepted).is_true()
+	var rows: Array[Dictionary] = database.query(
+		"SELECT payload_json FROM work_records WHERE campaign_id = ? AND id = ?;",
+		[campaign_id, "market-margin-effect"]
+	)
+	assert_int(rows.size()).is_equal(1)
+	var parsed: Variant = JSON.parse_string(str(rows[0].get("payload_json", "{}")))
+	assert_bool(parsed is Dictionary).is_true()
+	var payload: Dictionary = parsed if parsed is Dictionary else {}
+	assert_str(str(payload.get("margin_id", ""))).is_equal("omit_market_fee_wedge")
+	var consequences: Dictionary = ActionValue.to_dictionary(payload.get("consequences", {}))
+	assert_float(ActionValue.to_float(consequences.get("exposure_risk_delta", 0.0))).is_equal(0.08)
+	assert_bool(ActionValue.to_dictionary(consequences.get("grant_item", {})).has("id")).is_true()
+	resolver.dispose()
+	assert_bool(database.close_database()).is_true()
+	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
