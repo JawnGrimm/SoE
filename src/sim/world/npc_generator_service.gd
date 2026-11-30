@@ -5,17 +5,15 @@ extends RefCounted
 func generate_minor_actor(
 	campaign_id: String, era: EraDef, location_id: String, role_hint: String = ""
 ) -> Dictionary:
-	if campaign_id.is_empty() or era == null:
+	if _database == null or campaign_id.is_empty() or era == null:
 		return {}
-	var campaign_rows: Array[Dictionary] = CampaignDB.new().query(
+	var campaign_rows: Array[Dictionary] = _database.query(
 		"SELECT rng_seed FROM campaigns WHERE id = ?;", [campaign_id]
 	)
 	var seed: int = 0
 	if not campaign_rows.is_empty():
 		seed = int(str(campaign_rows[0].get("rng_seed", 0)))
-	var period_rows: Array[Dictionary] = []
 	var rng: SimRng = SimRng.new()
-	var period: int = 0
 	# The stable identity seed is independent of call order, so the same
 	# campaign/period/location/role produces the same citizen.
 	var identity: String = "%s|%s|%d|%s|%s" % [
