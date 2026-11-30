@@ -291,7 +291,11 @@ func _draw_docket(
 
 
 func _register_dynamic_slips(
-	campaign_id: String, era_id: StringName, institution_id: String, location_id: String, period: int
+	campaign_id: String,
+	era_id: StringName,
+	institution_id: String,
+	location_id: String,
+	period: int
 ) -> void:
 	if _slip_generator == null or _catalog == null:
 		return
