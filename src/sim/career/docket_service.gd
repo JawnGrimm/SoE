@@ -229,9 +229,12 @@ func _draw_docket(
 		if not definition.career_ids.is_empty() and not definition.career_ids.has(career_path):
 			continue
 		if not definition.institution_ids.is_empty():
-			var institution_rows: Array[Dictionary] = _database.query(
-				"SELECT institution_payload_json FROM institutions WHERE campaign_id = ? AND id = ?;",
-				[campaign_id, institution_id]
+			var institution_rows: Array[Dictionary] = (
+				_database
+				. query(
+					"SELECT institution_payload_json FROM institutions WHERE campaign_id = ? AND id = ?;",
+					[campaign_id, institution_id]
+				)
 			)
 			if institution_rows.is_empty():
 				continue
@@ -311,9 +314,7 @@ func _draw_docket(
 		)
 	)
 	var dynamic_slot_count: int = (
-		maxi(0, ActionValue.to_int(era.metadata.get("dynamic_slip_slots", 1)))
-		if era != null
-		else 0
+		maxi(0, ActionValue.to_int(era.metadata.get("dynamic_slip_slots", 1))) if era != null else 0
 	)
 	var docket_size: int = authored_docket_size + dynamic_slot_count
 	var dealt: Array[StringName] = []
