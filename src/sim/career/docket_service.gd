@@ -103,6 +103,9 @@ func get_current_docket(
 	var drawn: Array[StringName] = _draw_docket(
 		career, period, era_id, institution_id, draw_context
 	)
+	drawn = _append_dynamic_slip_slots(
+		drawn, campaign_id, era_id, location_id, period, active_assignments
+	)
 	drawn = drawn.filter(
 		func(assignment_id: StringName) -> bool:
 			return not active_assignments.has(str(assignment_id))
@@ -360,11 +363,6 @@ func _draw_docket(
 			break
 		if not dealt.has(candidate_id):
 			dealt.append(candidate_id)
-	for candidate_id: StringName in rotated_dynamic:
-		if dealt.size() >= docket_size:
-			break
-		if not dealt.has(candidate_id):
-			dealt.append(candidate_id)
 	return dealt
 
 
@@ -394,6 +392,45 @@ func _register_dynamic_slips(
 		campaign_id, era, institution_id, location_id, period
 	):
 		_catalog.assignments[assignment.id] = assignment
+
+
+func _append_dynamic_slip_slots(
+	docket: Array[StringName],
+	campaign_id: String,
+	era_id: StringName,
+	location_id: String,
+	period: int,
+	active_assignments: Dictionary
+) -> Array[StringName]:
+	var era: EraDef = _catalog.eras.get(era_id)
+	if era == null:
+		return docket
+	var slot_quota: int = maxi(0, ActionValue.to_int(era.metadata.get("dynamic_slip_slots", 1)))
+	var result: Array[StringName] = docket.duplicate()
+	var dynamic_count: int = 0
+	for assignment_id: StringName in result:
+		var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
+		if assignment != null and ActionValue.to_bool(assignment.metadata.get("dynamic_slip", false)):
+			dynamic_count += 1
+	for assignment_id: StringName in _catalog.assignments:
+		if dynamic_count >= slot_quota:
+			break
+		var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
+		if assignment == null:
+			continue
+		if not ActionValue.to_bool(assignment.metadata.get("dynamic_slip", false)):
+			continue
+		if str(assignment.metadata.get("generated_campaign_id", "")) != campaign_id:
+			continue
+		if ActionValue.to_int(assignment.metadata.get("generated_period", -1)) != period:
+			continue
+		if str(assignment.metadata.get("generated_location_id", "")) != location_id:
+			continue
+		if result.has(assignment_id) or active_assignments.has(str(assignment_id)):
+			continue
+		result.append(assignment_id)
+		dynamic_count += 1
+	return result
 
 
 func _save_state(campaign_id: String, career_id: String, state: Dictionary) -> bool:
