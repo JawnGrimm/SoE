@@ -384,7 +384,11 @@ func _append_dynamic_slip_slots(
 			and ActionValue.to_bool(assignment.metadata.get("dynamic_slip", false))
 		):
 			dynamic_count += 1
+	var generated_ids: Array[StringName] = []
 	for assignment_id: StringName in _catalog.assignments:
+		generated_ids.append(assignment_id)
+	generated_ids.sort()
+	for assignment_id: StringName in generated_ids:
 		if dynamic_count >= slot_quota:
 			break
 		var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
