@@ -130,7 +130,7 @@ func link_grudge_to_challenge(campaign_id: String, grudge_id: String, challenge_
 		or campaign_id.is_empty()
 		or grudge_id.is_empty()
 		or challenge_id.is_empty()
-):
+	):
 		return false
 	if not (
 		_database
