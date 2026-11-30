@@ -268,7 +268,7 @@ func _render_actions(actions_value: Variant) -> void:
 			var marker := Label.new()
 			marker.text = str(ACTION_MARKERS[action_id])
 			marker.custom_minimum_size = Vector2(38.0, 0.0)
-			marker.add_theme_font_override("font", load(CUNEIFORM_FONT_PATH))
+			marker.add_theme_font_override("font", load(CUNEIFORM_FONT_PATH) as Font)
 			marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			row.add_child(marker)
@@ -290,7 +290,7 @@ func _render_actions(actions_value: Variant) -> void:
 			if not check_labels.is_empty():
 				description.text += "  ·  " + " ".join(check_labels)
 		description.custom_minimum_size = Vector2(0.0, 52.0)
-		description.add_theme_font_override("font", load(PETITIONER_FONT_PATH))
+		description.add_theme_font_override("font", load(PETITIONER_FONT_PATH) as Font)
 		description.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		description.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
