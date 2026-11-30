@@ -229,6 +229,8 @@ func test_reinforced_sandals_reduce_multi_hop_travel_cost() -> void:
 	assert_bool(sandals_slot >= 0).is_true()
 	if sandals_slot >= 0:
 		assert_bool(service.equip(campaign_id, career_id, sandals_slot)).is_true()
+	# The map edge is intentionally locked; the pass isolates the sandals cost modifier.
+	assert_bool(service.add_item(campaign_id, career_id, &"forged_gate_pass", 1)).is_true()
 	assert_bool(database._set_current_location(campaign_id, actor_id, "city_garrison")).is_true()
 	var resolver := ActionResolver.new()
 	var rng := SimRng.new()
