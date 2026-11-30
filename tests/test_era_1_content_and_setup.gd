@@ -40,7 +40,7 @@ func _append_history_records(
 			"source_work_record_id": "",
 			"is_forged": false,
 			"action_type": "stamp",
-			"payload": {"assignment_id": "grain_reckoning", "action_type": "stamp"},
+			"payload": {"assignment_id": "storehouse", "action_type": "stamp"},
 			"consequences": {},
 			"record_id": "%s-history-%d" % [campaign_id, index],
 			"era_id": "uruk",
@@ -152,12 +152,18 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 		"SELECT meta_value FROM schema_meta WHERE meta_key = ?;",
 		["campaign_era:uruk-content-campaign"]
 	)
+	assert_bool(era_rows.is_empty()).is_false()
 	assert_int(era_rows.size()).is_equal(1)
+	if era_rows.is_empty():
+		return
 	assert_str(str(era_rows[0]["meta_value"])).is_equal("uruk")
 	var career_rows: Array[Dictionary] = database.query(
 		"SELECT skills_json FROM careers WHERE campaign_id = ?;", ["uruk-content-campaign"]
 	)
+	assert_bool(career_rows.is_empty()).is_false()
 	assert_int(career_rows.size()).is_equal(1)
+	if career_rows.is_empty():
+		return
 	var skills_value: Variant = JSON.parse_string(str(career_rows[0]["skills_json"]))
 	assert_bool(skills_value is Dictionary).is_true()
 	var skills: Dictionary = skills_value if skills_value is Dictionary else {}
@@ -254,7 +260,10 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 		"SELECT id, source_work_record_id FROM challenges WHERE campaign_id = ?;",
 		["uruk-content-campaign"]
 	)
+	assert_bool(challenge_rows.is_empty()).is_false()
 	assert_int(challenge_rows.size()).is_equal(1)
+	if challenge_rows.is_empty():
+		return
 	assert_str(str(challenge_rows[0]["source_work_record_id"])).is_equal(
 		"uruk-content-grain-record"
 	)
@@ -338,7 +347,10 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 	var epic_rows: Array[Dictionary] = database.query(
 		"SELECT outcome FROM epics WHERE campaign_id = ?;", ["uruk-content-campaign"]
 	)
+	assert_bool(epic_rows.is_empty()).is_false()
 	assert_int(epic_rows.size()).is_equal(1)
+	if epic_rows.is_empty():
+		return
 	assert_str(str(epic_rows[0]["outcome"])).is_equal("completed")
 	var record_rows: Array[Dictionary] = database.query(
 		"SELECT id FROM work_records WHERE campaign_id = ?;", ["uruk-content-campaign"]
@@ -383,6 +395,9 @@ func test_origin_and_backstory_modifiers_are_data_driven_and_transactional() -> 
 	var career_rows: Array[Dictionary] = database.query(
 		"SELECT skills_json FROM careers WHERE campaign_id = ?;", ["uruk-marsh-campaign"]
 	)
+	assert_bool(career_rows.is_empty()).is_false()
+	if career_rows.is_empty():
+		return
 	var career_skills_value: Variant = JSON.parse_string(str(career_rows[0]["skills_json"]))
 	var career_skills: Dictionary = ActionValue.to_dictionary(career_skills_value)
 	assert_int(ActionValue.to_int(career_skills.get("negotiation", 0))).is_equal(3)
