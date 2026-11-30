@@ -63,8 +63,11 @@ func get_current_docket(
 				and not active_assignments.has(str(assignment_id))
 			):
 				stored.append(assignment_id)
-		var dynamic_slot_quota: int = maxi(
-			0, ActionValue.to_int(_catalog.eras.get(era_id).metadata.get("dynamic_slip_slots", 1))
+		var stored_era: EraDef = _catalog.eras.get(era_id)
+		var dynamic_slot_quota: int = (
+			maxi(0, ActionValue.to_int(stored_era.metadata.get("dynamic_slip_slots", 1)))
+			if stored_era != null
+			else 0
 		)
 		var stored_dynamic_count: int = 0
 		for stored_id: StringName in stored:
@@ -92,7 +95,8 @@ func get_current_docket(
 				continue
 			stored.append(generated_id)
 			stored_dynamic_count += 1
-		return stored
+		state["current_docket"] = _to_strings(stored)
+		return stored if _save_state(campaign_id, career_id, state) else []
 	var draw_context: Dictionary = context.duplicate(true)
 	draw_context["campaign_id"] = campaign_id
 	draw_context["clock_period"] = period
