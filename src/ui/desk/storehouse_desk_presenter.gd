@@ -93,8 +93,7 @@ var _challenge_status_by_id: Dictionary = {}
 @onready var _drawer_overlay: Control = $DrawerOverlay
 @onready var _drawer_title: Label = %DrawerTitle
 @onready var _drawer_close_button: Button = %DrawerCloseButton
-@onready
-var _dynasty_panel: PanelContainer = $DrawerOverlay/Surface/Column/Content/DynastyPanel
+@onready var _dynasty_panel: PanelContainer = $DrawerOverlay/Surface/Column/Content/DynastyPanel
 @onready var _dynasty_entries: RichTextLabel = %DynastyEntries
 
 
