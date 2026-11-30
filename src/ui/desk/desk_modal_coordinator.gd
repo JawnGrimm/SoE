@@ -149,6 +149,12 @@ func _on_assignment_action_pressed(action_id: String) -> void:
 	}
 	var result: ResolutionResult = _resolver.resolve_assignment(command)
 	if not result.accepted:
+		if ActionValue.to_bool(assignment.metadata.get("dynamic_slip", false)):
+			print(
+				"PR34 dynamic resolve rejected: id=", assignment.id,
+				" action=", action_id,
+				" message=", result.message
+			)
 		if is_instance_valid(_assignment_dialogue_modal):
 			_assignment_dialogue_modal.show_message(result.message)
 		_status_label.text = result.message
