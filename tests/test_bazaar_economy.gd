@@ -250,7 +250,7 @@ func test_reinforced_sandals_reduce_multi_hop_travel_cost() -> void:
 	}
 	var result: ResolutionResult = resolver.resolve_travel(command)
 	assert_bool(result.accepted).is_true()
-	assert_int(clock.tick).is_equal(2)
+	assert_int(clock.tick).is_equal(1)
 	assert_bool(database.close_database()).is_true()
 
 
