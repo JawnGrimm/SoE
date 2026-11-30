@@ -544,14 +544,25 @@ func test_descendant_succession_starts_with_fresh_skill_tree() -> void:
 		24
 	)
 	assert_bool(database._set_campaign_period("skill_succession", 10)).is_true()
-	var succession_career: Dictionary = career_engine.get_career("skill_succession", "skill_succession_career")
-	var succession_state: Dictionary = ActionValue.to_dictionary(succession_career.get("career_state", {})).duplicate(true)
+	var succession_career: Dictionary = career_engine.get_career(
+		"skill_succession", "skill_succession_career"
+	)
+	var succession_state: Dictionary = ActionValue.to_dictionary(
+		succession_career.get("career_state", {})
+	).duplicate(true)
 	succession_state["current_docket"] = ["grain_reckoning"]
 	succession_state["docket_period"] = 10
 	succession_state["docket_era_id"] = "uruk"
 	succession_state["docket_institution_id"] = "skill_succession_institution"
-	succession_state["docket_location_id"] = database._get_current_location("skill_succession", "skill_succession_actor")
-	assert_bool(database.execute("UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;", [JSON.stringify(succession_state), "skill_succession", "skill_succession_career"])).is_true()
+	var succession_location: String = database._get_current_location(
+		"skill_succession", "skill_succession_actor"
+	)
+	succession_state["docket_location_id"] = succession_location
+	var succession_update: bool = database.execute(
+		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+		[JSON.stringify(succession_state), "skill_succession", "skill_succession_career"]
+	)
+	assert_bool(succession_update).is_true()
 	resolver._world_engine.set_resource(
 		"skill_succession", "skill_succession_institution", "grain", 1.0
 	)
