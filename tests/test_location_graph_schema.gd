@@ -26,15 +26,15 @@ func test_uruk_graph_def_preserves_landmarks_and_normalized_coordinates() -> voi
 		assert_bool(node.position != Vector2.ZERO).is_true()
 	var storehouse: LocationNodeDef = graph.get_node(&"storehouse")
 	assert_object(storehouse).is_not_null()
-	assert_vector(storehouse.position).is_equal(Vector2(50, 50))
-	assert_vector(storehouse.map_coords).is_equal(Vector2(0.166667, 0.25))
+	assert_vector2(storehouse.position).is_equal(Vector2(50, 50))
+	assert_vector2(storehouse.map_coords).is_equal(Vector2(0.166667, 0.25))
 
 
 func test_overlay_adapts_project_graph_to_runtime_navigation_contract() -> void:
 	var overlay: LocationGraphMapOverlay = LocationGraphMapOverlay.new()
 	add_child(overlay)
 	assert_bool(overlay.configure(URUK_GRAPH_PATH, null, {}, {}, "storehouse")).is_true()
-	assert_vector(overlay.location_position("storehouse")).is_equal(Vector2(50, 50))
+	assert_vector2(overlay.location_position("storehouse")).is_equal(Vector2(50, 50))
 	assert_str(overlay.travel_status("storehouse", "temple_granary")).is_equal("Reachable")
 	assert_str(overlay.travel_status("storehouse", "marsh_reed_post")).is_equal(
 		"Locked or unreachable"
