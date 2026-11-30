@@ -562,7 +562,7 @@ func test_retirement_is_authored_and_desk_reentry_refreshes_generation() -> void
 		retired_summary_value if retired_summary_value is Dictionary else {}
 	)
 	assert_str(str(retired_summary.get("status", ""))).is_equal("retired")
-	var drawer_content_path: String = "DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent"
+	var drawer_content_path: String = "DrawerOverlay/Surface/Column/Content"
 	var skills_drawer: Control = desk.get_node(drawer_content_path + "/SkillsPanel") as Control
 	var satchel_drawer: Control = desk.get_node(drawer_content_path + "/InventoryPanel") as Control
 	var bazaar_drawer: Control = desk.get_node(drawer_content_path + "/BazaarPanel") as Control
