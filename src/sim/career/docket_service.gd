@@ -6,6 +6,7 @@ var _catalog: ContentCatalog
 var _career_engine: CareerEngine
 var _evaluator: ConditionEvaluator = ConditionEvaluator.new()
 var _open_file_service: OpenFileService
+var _slip_generator: SlipGeneratorService
 
 
 func configure(database: CampaignDB, catalog: ContentCatalog, career_engine: CareerEngine) -> bool:
@@ -15,6 +16,9 @@ func configure(database: CampaignDB, catalog: ContentCatalog, career_engine: Car
 	_catalog = catalog
 	_career_engine = career_engine
 	_open_file_service = OpenFileService.new()
+	_slip_generator = SlipGeneratorService.new()
+	if not _slip_generator.configure(database):
+		return false
 	return _open_file_service.configure(database, catalog, career_engine)
 
 
@@ -43,6 +47,7 @@ func get_current_docket(
 			active_assignments[str(open_file.get("assignment_id", ""))] = true
 	var stored_value: Variant = state.get("current_docket", null)
 	var location_id: String = str(context.get("current_location_id", ""))
+	_register_dynamic_slips(campaign_id, era_id, institution_id, location_id, period)
 	var context_matches: bool = (
 		str(state.get("docket_era_id", "")) == str(era_id)
 		and str(state.get("docket_institution_id", "")) == institution_id
@@ -58,8 +63,42 @@ func get_current_docket(
 				and not active_assignments.has(str(assignment_id))
 			):
 				stored.append(assignment_id)
-		return stored
+		var stored_era: EraDef = _catalog.eras.get(era_id)
+		var dynamic_slot_quota: int = (
+			maxi(0, ActionValue.to_int(stored_era.metadata.get("dynamic_slip_slots", 1)))
+			if stored_era != null
+			else 0
+		)
+		var stored_dynamic_count: int = 0
+		for stored_id: StringName in stored:
+			var stored_assignment: AssignmentDef = _catalog.assignments.get(stored_id)
+			if (
+				stored_assignment != null
+				and ActionValue.to_bool(stored_assignment.metadata.get("dynamic_slip", false))
+			):
+				stored_dynamic_count += 1
+		for generated_id: StringName in _catalog.assignments:
+			if stored_dynamic_count >= dynamic_slot_quota:
+				break
+			var generated: AssignmentDef = _catalog.assignments.get(generated_id)
+			if generated == null:
+				continue
+			if not ActionValue.to_bool(generated.metadata.get("dynamic_slip", false)):
+				continue
+			if str(generated.metadata.get("generated_campaign_id", "")) != campaign_id:
+				continue
+			if ActionValue.to_int(generated.metadata.get("generated_period", -1)) != period:
+				continue
+			if str(generated.metadata.get("generated_location_id", "")) != location_id:
+				continue
+			if stored.has(generated_id) or active_assignments.has(str(generated_id)):
+				continue
+			stored.append(generated_id)
+			stored_dynamic_count += 1
+		state["current_docket"] = _to_strings(stored)
+		return stored if _save_state(campaign_id, career_id, state) else []
 	var draw_context: Dictionary = context.duplicate(true)
+	draw_context["campaign_id"] = campaign_id
 	draw_context["clock_period"] = period
 	var drawn: Array[StringName] = _draw_docket(
 		career, period, era_id, institution_id, draw_context
@@ -124,6 +163,9 @@ func advance_period(
 	state["docket_location_id"] = str(context.get("current_location_id", ""))
 	var draw_context: Dictionary = context.duplicate(true)
 	draw_context["clock_period"] = period
+	_register_dynamic_slips(
+		campaign_id, era_id, institution_id, str(context.get("current_location_id", "")), period
+	)
 	state["current_docket"] = _to_strings(
 		_draw_docket(career, period, era_id, institution_id, draw_context)
 	)
@@ -172,6 +214,16 @@ func _draw_docket(
 		var definition: AssignmentDef = _catalog.assignments[assignment_id]
 		if ActionValue.to_bool(definition.metadata.get("system_open_file", false)):
 			continue
+		if ActionValue.to_bool(definition.metadata.get("dynamic_slip", false)):
+			if str(definition.metadata.get("generated_campaign_id", "")) != campaign_id:
+				continue
+			if ActionValue.to_int(definition.metadata.get("generated_period", -1)) != period:
+				continue
+			var generated_location: String = str(
+				definition.metadata.get("generated_location_id", "")
+			)
+			if generated_location != str(context.get("current_location_id", "")):
+				continue
 		if not definition.era_ids.has(era_id):
 			continue
 		if not definition.career_ids.is_empty() and not definition.career_ids.has(career_path):
@@ -233,12 +285,27 @@ func _draw_docket(
 	candidates.sort()
 	if candidates.is_empty():
 		return []
-	var offset: int = period % candidates.size()
+	var authored_candidates: Array[StringName] = []
+	var dynamic_candidates: Array[StringName] = []
+	for candidate_id: StringName in candidates:
+		var candidate: AssignmentDef = _catalog.assignments.get(candidate_id)
+		if candidate != null and ActionValue.to_bool(candidate.metadata.get("dynamic_slip", false)):
+			dynamic_candidates.append(candidate_id)
+		else:
+			authored_candidates.append(candidate_id)
 	var rotated: Array[StringName] = []
-	for index: int in candidates.size():
-		rotated.append(candidates[(index + offset) % candidates.size()])
+	if not authored_candidates.is_empty():
+		var authored_offset: int = period % authored_candidates.size()
+		for index: int in authored_candidates.size():
+			rotated.append(
+				authored_candidates[(index + authored_offset) % authored_candidates.size()]
+			)
+	if not dynamic_candidates.is_empty():
+		var dynamic_offset: int = period % dynamic_candidates.size()
+		for index: int in dynamic_candidates.size():
+			rotated.append(dynamic_candidates[(index + dynamic_offset) % dynamic_candidates.size()])
 	var era: EraDef = _catalog.eras.get(era_id)
-	var docket_size: int = maxi(
+	var authored_docket_size: int = maxi(
 		1,
 		(
 			ActionValue.to_int(era.metadata.get("assignment_docket_size", candidates.size()))
@@ -246,6 +313,10 @@ func _draw_docket(
 			else candidates.size()
 		)
 	)
+	var dynamic_slot_count: int = (
+		maxi(0, ActionValue.to_int(era.metadata.get("dynamic_slip_slots", 1))) if era != null else 0
+	)
+	var docket_size: int = authored_docket_size + dynamic_slot_count
 	var dealt: Array[StringName] = []
 	var mix_value: Variant = era.metadata.get("docket_mix", {}) if era != null else {}
 	if mix_value is Dictionary:
@@ -253,25 +324,72 @@ func _draw_docket(
 		if not mix.is_empty():
 			for size_key: String in ["slip", "errand", "commission"]:
 				var quota: int = maxi(0, ActionValue.to_int(mix.get(size_key, 0)))
-				var selected_for_size: int = 0
+				var selected_authored: int = 0
+				var selected_dynamic: int = 0
+				var dynamic_quota: int = (
+					maxi(0, ActionValue.to_int(era.metadata.get("dynamic_slip_slots", 1)))
+					if size_key == "slip"
+					else 0
+				)
 				for candidate_id: StringName in rotated:
-					if dealt.size() >= docket_size or selected_for_size >= quota:
+					if dealt.size() >= docket_size:
 						break
+					if dealt.has(candidate_id):
+						continue
 					var candidate: AssignmentDef = _catalog.assignments.get(candidate_id)
-					if (
-						candidate == null
-						or str(candidate.size) != size_key
-						or dealt.has(candidate_id)
-					):
+					if candidate == null or str(candidate.size) != size_key:
+						continue
+					var is_dynamic: bool = ActionValue.to_bool(
+						candidate.metadata.get("dynamic_slip", false)
+					)
+					if size_key == "slip" and is_dynamic:
+						if selected_dynamic >= dynamic_quota:
+							continue
+						dealt.append(candidate_id)
+						selected_dynamic += 1
+						continue
+					if is_dynamic:
+						continue
+					if selected_authored >= quota:
 						continue
 					dealt.append(candidate_id)
-					selected_for_size += 1
+					selected_authored += 1
+				if size_key != "slip" and selected_authored >= quota:
+					break
 	for candidate_id: StringName in rotated:
 		if dealt.size() >= docket_size:
 			break
 		if not dealt.has(candidate_id):
 			dealt.append(candidate_id)
 	return dealt
+
+
+func _register_dynamic_slips(
+	campaign_id: String,
+	era_id: StringName,
+	institution_id: String,
+	location_id: String,
+	period: int
+) -> void:
+	if _slip_generator == null or _catalog == null:
+		return
+	var era: EraDef = _catalog.eras.get(era_id)
+	if era == null:
+		return
+	var stale_ids: Array[StringName] = []
+	for assignment: AssignmentDef in _catalog.assignments.values():
+		if not ActionValue.to_bool(assignment.metadata.get("dynamic_slip", false)):
+			continue
+		if str(assignment.metadata.get("generated_campaign_id", "")) != campaign_id:
+			continue
+		if ActionValue.to_int(assignment.metadata.get("generated_period", -1)) != period:
+			stale_ids.append(assignment.id)
+	for stale_id: StringName in stale_ids:
+		_catalog.assignments.erase(stale_id)
+	for assignment: AssignmentDef in _slip_generator.generate_dynamic_slips(
+		campaign_id, era, institution_id, location_id, period
+	):
+		_catalog.assignments[assignment.id] = assignment
 
 
 func _save_state(campaign_id: String, career_id: String, state: Dictionary) -> bool:

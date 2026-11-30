@@ -324,6 +324,8 @@ func validate(catalog: ContentCatalog) -> PackedStringArray:
 	for institution: InstitutionDef in catalog.institutions.values():
 		_refs(institution.era_ids, eras, "Institution.era_ids", errors)
 	for assignment: AssignmentDef in catalog.assignments.values():
+		if ActionValue.to_bool(assignment.metadata.get("dynamic_slip", false)):
+			continue
 		_refs(assignment.era_ids, eras, "Assignment.era_ids", errors)
 		_refs(assignment.career_ids, careers, "Assignment.career_ids", errors)
 		_refs(assignment.institution_ids, institutions, "Assignment.institution_ids", errors)

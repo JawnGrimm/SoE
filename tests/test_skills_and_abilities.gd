@@ -366,7 +366,10 @@ func test_armed_ability_is_consumed_on_challenge_and_cooldown_ticks() -> void:
 	var rows: Array[Dictionary] = database.query(
 		"SELECT id FROM challenges WHERE campaign_id = ?;", [campaign_id]
 	)
+	assert_bool(rows.is_empty()).is_false()
 	assert_int(rows.size()).is_equal(1)
+	if rows.is_empty():
+		return
 	var challenge_id: String = str(rows[0]["id"])
 	var blocked_preview: Dictionary = resolver.preview_challenge_options(
 		campaign_id, challenge_id, career_id, actor_id, &"uruk"
@@ -457,6 +460,9 @@ func test_invalid_assignment_rolls_back_armed_ability_rng_and_clock() -> void:
 	var record_rows: Array[Dictionary] = database.query(
 		"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ?;", [campaign_id]
 	)
+	assert_bool(record_rows.is_empty()).is_false()
+	if record_rows.is_empty():
+		return
 	assert_int(ActionValue.to_int(record_rows[0]["count"])).is_equal(0)
 	assert_bool(database.close_database()).is_true()
 
@@ -538,10 +544,15 @@ func test_descendant_succession_starts_with_fresh_skill_tree() -> void:
 		24
 	)
 	assert_bool(database._set_campaign_period("skill_succession", 10)).is_true()
-	assert_bool(resolver.resolve_assignment(_assignment_command(context)).accepted).is_true()
+	var succession_assignment: ActionCommand = _assignment_command(context)
+	succession_assignment.payload["assignment_id"] = "grain_reckoning"
+	assert_bool(resolver.resolve_assignment(succession_assignment).accepted).is_true()
 	var rows: Array[Dictionary] = database.query(
 		"SELECT id FROM challenges WHERE campaign_id = ?;", ["skill_succession"]
 	)
+	assert_bool(rows.is_empty()).is_false()
+	if rows.is_empty():
+		return
 	var result: ResolutionResult = resolver.resolve_challenge(
 		_challenge_command(context, str(rows[0]["id"]), "succession")
 	)
@@ -555,7 +566,10 @@ func test_descendant_succession_starts_with_fresh_skill_tree() -> void:
 			["skill_succession"]
 		)
 	)
+	assert_bool(descendant_rows.is_empty()).is_false()
 	assert_int(descendant_rows.size()).is_equal(1)
+	if descendant_rows.is_empty():
+		return
 	var state_value: Variant = JSON.parse_string(str(descendant_rows[0]["career_state_json"]))
 	assert_bool(state_value is Dictionary).is_true()
 	var career_state: Dictionary = ActionValue.to_dictionary(state_value)

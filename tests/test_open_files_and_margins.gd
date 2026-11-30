@@ -198,16 +198,21 @@ func test_docket_mix_deals_two_slips_one_errand_and_one_commission() -> void:
 		str(options["actor_id"]),
 		str(options["institution_id"])
 	)
-	assert_int(docket.size()).is_equal(4)
+	assert_int(docket.size()).is_equal(5)
 	var size_counts: Dictionary = {"slip": 0, "errand": 0, "commission": 0}
+	var dynamic_slip_count: int = 0
 	for assignment_id: StringName in docket:
 		var assignment: AssignmentDef = catalog.assignments[assignment_id]
+		if ActionValue.to_bool(assignment.metadata.get("dynamic_slip", false)):
+			dynamic_slip_count += 1
+			continue
 		size_counts[str(assignment.size)] = (
 			ActionValue.to_int(size_counts.get(str(assignment.size), 0)) + 1
 		)
 	assert_int(size_counts["slip"]).is_equal(2)
 	assert_int(size_counts["errand"]).is_equal(1)
 	assert_int(size_counts["commission"]).is_equal(1)
+	assert_int(dynamic_slip_count).is_equal(1)
 	assert_bool(database.close_database()).is_true()
 
 

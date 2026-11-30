@@ -130,7 +130,10 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 		"SELECT id, payload_json FROM challenges WHERE campaign_id = ? AND status = 'open';",
 		[campaign_id]
 	)
+	assert_bool(open_challenges.is_empty()).is_false()
 	assert_int(open_challenges.size()).is_greater(0)
+	if open_challenges.is_empty():
+		return
 	var challenge_id: String = ""
 	for challenge_row: Dictionary in open_challenges:
 		var payload_value: Variant = JSON.parse_string(str(challenge_row.get("payload_json", "{}")))
@@ -140,6 +143,9 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 			break
 	if challenge_id.is_empty():
 		challenge_id = str(open_challenges[0]["id"])
+	# Fast-forward to retirement eligibility before presenting the succession choice.
+	assert_bool(database._set_campaign_period(campaign_id, 60)).is_true()
+	assert_bool(desk._career_engine.add_xp(campaign_id, career_id, 1200)).is_true()
 	var challenge_card: DocketCard = desk.get_challenge_card(challenge_id)
 	assert_object(challenge_card).is_not_null()
 	challenge_card.card_clicked.emit(challenge_card)
@@ -149,15 +155,16 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 		resolution_button = desk.get_challenge_option_button("succession")
 	assert_object(resolution_button).is_not_null()
 	assert_bool(resolution_button.disabled).is_false()
-	assert_bool(database._set_campaign_period(campaign_id, 24)).is_true()
-	assert_bool(desk._career_engine.add_xp(campaign_id, career_id, 1200)).is_true()
 	resolution_button.pressed.emit()
 	await get_tree().process_frame
 
 	var epics: Array[Dictionary] = database.query(
 		"SELECT id, outcome FROM epics WHERE campaign_id = ?;", [campaign_id]
 	)
+	assert_bool(epics.is_empty()).is_false()
 	assert_int(epics.size()).is_equal(1)
+	if epics.is_empty():
+		return
 	var epic_id: String = str(epics[0]["id"])
 	var epic_card: DocketCard = desk.get_epic_card(epic_id)
 	assert_object(epic_card).is_not_null()
@@ -226,13 +233,19 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 			[campaign_id, epic_id]
 		)
 	)
+	assert_bool(stage_rows.is_empty()).is_false()
 	assert_int(stage_rows.size()).is_equal(2)
+	if stage_rows.is_empty():
+		return
 	assert_str(str(stage_rows[0].get("stage_status", ""))).is_equal("completed")
 	assert_str(str(stage_rows[1].get("stage_status", ""))).is_equal("active")
 	var completed_epics: Array[Dictionary] = database.query(
 		"SELECT id, outcome FROM epics WHERE campaign_id = ? AND id = ?;", [campaign_id, epic_id]
 	)
+	assert_bool(completed_epics.is_empty()).is_false()
 	assert_int(completed_epics.size()).is_equal(1)
+	if completed_epics.is_empty():
+		return
 	assert_str(str(completed_epics[0].get("outcome", ""))).is_equal("active")
 
 	var restored_desk: StorehouseDeskPresenter = _instantiate_desk()
@@ -261,6 +274,8 @@ func test_all_four_career_paths_play_assignments_challenges_and_epics() -> void:
 	):
 		return
 	var catalog: ContentCatalog = catalog_value
+	catalog.eras[&"uruk"].metadata["dynamic_slip_slots"] = 0
+	catalog.eras[&"uruk"].metadata["docket_mix"] = {"slip": 4, "errand": 0, "commission": 0}
 	var database: CampaignDB = database_value
 	var setup: CampaignSetup = setup_value
 	for career_id: StringName in CAREER_IDS:

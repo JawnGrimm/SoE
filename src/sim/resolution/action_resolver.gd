@@ -1333,6 +1333,21 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 				failure_code = &"open_file_incomplete"
 				failure_message = "The file still has required beats to complete."
 				break
+			var required_pieces_value: Variant = assignment.metadata.get("required_pieces", [])
+			var required_pieces: Array = (
+				required_pieces_value if required_pieces_value is Array else []
+			)
+			var collected_value: Variant = active_open_file.get("collected_pieces", [])
+			var collected_pieces: Array = collected_value if collected_value is Array else []
+			for required_piece_value: Variant in required_pieces:
+				if not collected_pieces.has(str(required_piece_value)):
+					failure_code = &"open_file_pieces_missing"
+					failure_message = (
+						"The file is missing required evidence: %s." % str(required_piece_value)
+					)
+					break
+			if not failure_code.is_empty():
+				break
 			failure_context = _open_file_service.add_context_fields(
 				failure_context, active_open_file
 			)
@@ -1411,6 +1426,15 @@ func resolve_assignment(command: ActionCommand) -> ResolutionResult:
 		var effects: Dictionary = ActionValue.effects_for_action(outcome, is_forged)
 		if not selected_margin.is_empty():
 			effects = _merge_margin_effects(effects, selected_margin)
+		var minor_actor_value: Variant = assignment.metadata.get("minor_actor", {})
+		var minor_actor: Dictionary = minor_actor_value if minor_actor_value is Dictionary else {}
+		if (
+			not minor_actor.is_empty()
+			and not _database.persist_minor_actor(campaign_id, minor_actor)
+		):
+			failure_code = &"minor_actor_persist_failed"
+			failure_message = "The generated petitioner could not be committed to the campaign."
+			break
 		if not _apply_effects(campaign_id, career_id, command.actor_id, institution_id, effects):
 			failure_code = &"effect_failed"
 			failure_message = "Assignment effects could not be applied."
