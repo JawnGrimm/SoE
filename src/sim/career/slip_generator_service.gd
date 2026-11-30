@@ -39,22 +39,21 @@ func generate_dynamic_slips(
 		var minor: Dictionary = _npc_generator.generate_minor_actor(
 			campaign_id, era, location_id, trade
 		)
-		var slip: AssignmentDef = _make_slip(
-			era, location_id, period, category, stock, minor, rng
-		)
+		var slip: AssignmentDef = _make_slip(era, location_id, period, category, stock, minor, rng)
 		if slip != null:
 			result.append(slip)
 	return result
 
 
 func _stockpile(campaign_id: String, institution_id: String) -> Dictionary:
-	var stock: Dictionary = {
-		"grain": 0.0, "beer": 0.0, "clay": 0.0, "reed": 0.0, "silver": 0.0
-	}
-	var rows: Array[Dictionary] = _database.query(
-		"""SELECT resource_key, quantity FROM institutional_resources
+	var stock: Dictionary = {"grain": 0.0, "beer": 0.0, "clay": 0.0, "reed": 0.0, "silver": 0.0}
+	var rows: Array[Dictionary] = (
+		_database
+		. query(
+			"""SELECT resource_key, quantity FROM institutional_resources
 		WHERE campaign_id = ? AND institution_id = ?;""",
-		[campaign_id, institution_id]
+			[campaign_id, institution_id]
+		)
 	)
 	for row: Dictionary in rows:
 		stock[str(row.get("resource_key", ""))] = ActionValue.to_float(row.get("quantity", 0.0))
@@ -70,8 +69,13 @@ func _trade_for(rng: SimRng, era: EraDef) -> String:
 
 
 func _make_slip(
-	era: EraDef, location_id: String, period: int, category: String,
-	stock: Dictionary, minor: Dictionary, rng: SimRng
+	era: EraDef,
+	location_id: String,
+	period: int,
+	category: String,
+	stock: Dictionary,
+	minor: Dictionary,
+	rng: SimRng
 ) -> AssignmentDef:
 	var actor_id: String = str(minor.get("id", ""))
 	if actor_id.is_empty():
@@ -129,42 +133,46 @@ func _make_slip(
 		stamp_effects = {
 			"resource_deltas": resource_deltas,
 			"outcome": "intake accepted",
-			"consequence": (
-				"The stores accept the measured delivery; the next tally will have to account for it."
-			)
+			"consequence":
+			"The stores accept the measured delivery; the next tally will have to account for it."
 		}
 	elif category == "ration":
 		stamp_effects = {
 			"resource_deltas": resource_deltas,
 			"outcome": "ration appeal granted",
-			"consequence": "A measured portion leaves the institution's stores for a household in need."
+			"consequence":
+			"A measured portion leaves the institution's stores for a household in need."
 		}
 	elif category == "labor":
 		stamp_effects = {
 			"outcome": "labor call recorded",
-			"consequence": "Workers are assigned to clear the canal silt before the next inspection.",
+			"consequence":
+			"Workers are assigned to clear the canal silt before the next inspection.",
 			"record_tags": ["canal_labor_call"]
 		}
 	else:
 		stamp_effects = {
 			"resource_deltas": resource_deltas,
 			"outcome": "market settlement",
-			"consequence": (
-				"The tab is settled in barley rather than silver; the merchant will remember the rate."
-			)
+			"consequence":
+			"The tab is settled in barley rather than silver; the merchant will remember the rate."
 		}
 	assignment.action_outcomes = {
 		"stamp": {"official": stamp_effects, "hidden": {"record_tags": ["dynamic_slip_resolved"]}},
-		"ally": {
-			"official": {
+		"ally":
+		{
+			"official":
+			{
 				"outcome": "petition adjusted",
 				"consequence": "The petitioner receives a smaller or deferred allowance.",
 				"record_tags": ["petition_adjusted"]
 			},
 			"hidden": {"actor_attribute_deltas": {"patronage": 1}}
 		},
-		"silence": {
-			"official": {
+		"silence":
+		{
+			"official":
+			{
 				"outcome": "petition held",
 				"consequence": "The docket is held for a later review.",
 				"record_tags": ["institutional_delay"]
@@ -191,7 +199,9 @@ func _display_name(category: String) -> String:
 func _brief(category: String, grain: int, beer: int, silver: int) -> String:
 	match category:
 		"intake":
-			return "A delivery must be tallied against live stock: grain %d, beer %d." % [grain, beer]
+			return (
+				"A delivery must be tallied against live stock: grain %d, beer %d." % [grain, beer]
+			)
 		"ration":
 			return (
 				"A household asks for sustenance from stores holding %d grain and %d beer."
