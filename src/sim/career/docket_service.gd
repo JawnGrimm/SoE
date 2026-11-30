@@ -284,16 +284,9 @@ func _draw_docket(
 				dynamic_candidates[(index + dynamic_offset) % dynamic_candidates.size()]
 			)
 	var era: EraDef = _catalog.eras.get(era_id)
-	var authored_docket_size: int = maxi(
-		1,
-		(
-			ActionValue.to_int(era.metadata.get("assignment_docket_size", candidates.size()))
-			if era != null
-			else candidates.size()
-		)
-	)
-	var dynamic_slot_count: int = _dynamic_slip_slot_quota(era)
-	var docket_size: int = authored_docket_size + dynamic_slot_count
+	var docket_size: int = _assignment_docket_size(era, candidates.size())
+	var dynamic_slot_count: int = mini(_dynamic_slip_slot_quota(era), docket_size)
+	var authored_docket_size: int = maxi(0, docket_size - dynamic_slot_count)
 	var dealt: Array[StringName] = []
 	var mix_value: Variant = era.metadata.get("docket_mix", {}) if era != null else {}
 	if mix_value is Dictionary:
@@ -361,6 +354,12 @@ func _register_dynamic_slips(
 		_catalog.assignments[assignment.id] = assignment
 
 
+func _assignment_docket_size(era: EraDef, fallback_size: int) -> int:
+	if era == null:
+		return maxi(0, fallback_size)
+	return maxi(0, ActionValue.to_int(era.metadata.get("assignment_docket_size", fallback_size)))
+
+
 func _dynamic_slip_slot_quota(era: EraDef) -> int:
 	if era == null:
 		return 0
@@ -381,8 +380,11 @@ func _append_dynamic_slip_slots(
 	var era: EraDef = _catalog.eras.get(era_id)
 	if era == null:
 		return docket
-	var slot_quota: int = _dynamic_slip_slot_quota(era)
+	var docket_size: int = _assignment_docket_size(era, docket.size())
+	var slot_quota: int = mini(_dynamic_slip_slot_quota(era), docket_size)
 	var result: Array[StringName] = docket.duplicate()
+	if result.size() > docket_size:
+		result.resize(docket_size)
 	var dynamic_count: int = 0
 	for assignment_id: StringName in result:
 		var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
@@ -396,7 +398,7 @@ func _append_dynamic_slip_slots(
 		generated_ids.append(assignment_id)
 	generated_ids.sort()
 	for assignment_id: StringName in generated_ids:
-		if dynamic_count >= slot_quota:
+		if dynamic_count >= slot_quota or result.size() >= docket_size:
 			break
 		var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
 		if assignment == null:
