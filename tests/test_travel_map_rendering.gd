@@ -22,6 +22,9 @@ func test_travel_map_renders_texture_and_normalized_landmark_pins() -> void:
 	var bounds: Rect2 = overlay.map_bounds_for_size(viewport_size)
 	assert_bool(bounds.size.x > 0.0 and bounds.size.y > 0.0).is_true()
 	assert_bool(bounds.size.x <= viewport_size.x and bounds.size.y <= viewport_size.y).is_true()
+	assert_that(overlay._map_background.position).is_equal(bounds.position)
+	assert_that(overlay._map_background.size).is_equal(bounds.size)
+	assert_int(overlay._map_background.stretch_mode).is_equal(TextureRect.STRETCH_SCALE)
 	var texture_size: Vector2 = overlay._map_texture.get_size()
 	var fitted_scale: float = minf(
 		viewport_size.x / texture_size.x, viewport_size.y / texture_size.y
