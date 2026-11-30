@@ -160,6 +160,8 @@ func test_minor_npc_generation_is_repeatable_and_persists_on_resolution() -> voi
 	resolver._world_engine.set_resource(campaign_id, str(options["institution_id"]), "grain", 18.0)
 	resolver._world_engine.set_resource(campaign_id, str(options["institution_id"]), "beer", 4.0)
 	resolver._world_engine.set_resource(campaign_id, str(options["institution_id"]), "silver", 5.0)
+	resolver._world_engine.set_resource(campaign_id, str(options["institution_id"]), "clay", 6.0)
+	resolver._world_engine.set_resource(campaign_id, str(options["institution_id"]), "reed", 7.0)
 	var slips: Array[AssignmentDef] = slip_service.generate_dynamic_slips(
 		campaign_id, era, str(options["institution_id"]), "storehouse", 0
 	)
@@ -168,6 +170,13 @@ func test_minor_npc_generation_is_repeatable_and_persists_on_resolution() -> voi
 		if str(slip.metadata.get("dynamic_category", "")) == "intake":
 			intake = slip
 	assert_bool(intake != null).is_true()
+	var stockpile_value: Variant = intake.metadata.get("stockpile_snapshot", {})
+	var stockpile: Dictionary = stockpile_value if stockpile_value is Dictionary else {}
+	assert_bool(stockpile.has("grain")).is_true()
+	assert_bool(stockpile.has("beer")).is_true()
+	assert_bool(stockpile.has("clay")).is_true()
+	assert_bool(stockpile.has("reed")).is_true()
+	assert_bool(stockpile.has("silver")).is_true()
 	catalog.assignments[intake.id] = intake
 	_set_docket(
 		database,
