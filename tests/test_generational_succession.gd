@@ -562,9 +562,13 @@ func test_retirement_is_authored_and_desk_reentry_refreshes_generation() -> void
 		retired_summary_value if retired_summary_value is Dictionary else {}
 	)
 	assert_str(str(retired_summary.get("status", ""))).is_equal("retired")
-	(desk.get_node("DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/SkillsPanel") as Control).show()
-	(desk.get_node("DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/InventoryPanel") as Control).show()
-	(desk.get_node("DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/BazaarPanel") as Control).show()
+	var drawer_content_path: String = "DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent"
+	var skills_drawer: Control = desk.get_node(drawer_content_path + "/SkillsPanel") as Control
+	var satchel_drawer: Control = desk.get_node(drawer_content_path + "/InventoryPanel") as Control
+	var bazaar_drawer: Control = desk.get_node(drawer_content_path + "/BazaarPanel") as Control
+	skills_drawer.show()
+	satchel_drawer.show()
+	bazaar_drawer.show()
 	var gen2_actor: String = "scribe_g2_" + campaign_id
 	var gen2_career: String = _spawn_named_generation(
 		database, world_engine, campaign_id, gen1_actor, gen2_actor, "Scribe II"
@@ -572,9 +576,9 @@ func test_retirement_is_authored_and_desk_reentry_refreshes_generation() -> void
 	context["actor_id"] = gen2_actor
 	context["career_id"] = gen2_career
 	assert_bool(desk.configure(context)).is_true()
-	assert_bool((desk.get_node("DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/SkillsPanel") as Control).visible).is_false()
-	assert_bool((desk.get_node("DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/InventoryPanel") as Control).visible).is_false()
-	assert_bool((desk.get_node("DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/BazaarPanel") as Control).visible).is_false()
+	assert_bool(skills_drawer.visible).is_false()
+	assert_bool(satchel_drawer.visible).is_false()
+	assert_bool(bazaar_drawer.visible).is_false()
 	(
 		assert_bool(
 			(desk.get_node("Margin/Page/Hud/CareerLabel") as Label).text.contains("Gen II")
