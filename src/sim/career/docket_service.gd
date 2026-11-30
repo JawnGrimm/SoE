@@ -398,7 +398,7 @@ func _append_dynamic_slip_slots(
 		generated_ids.append(assignment_id)
 	generated_ids.sort()
 	for assignment_id: StringName in generated_ids:
-		if dynamic_count >= slot_quota or result.size() >= docket_size:
+		if dynamic_count >= slot_quota:
 			break
 		var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
 		if assignment == null:
@@ -413,6 +413,29 @@ func _append_dynamic_slip_slots(
 			continue
 		if result.has(assignment_id) or active_assignments.has(str(assignment_id)):
 			continue
+		if result.size() >= docket_size:
+			var replace_index: int = -1
+			for index: int in range(result.size() - 1, -1, -1):
+				var existing: AssignmentDef = _catalog.assignments.get(result[index])
+				if (
+					existing != null
+					and not ActionValue.to_bool(existing.metadata.get("dynamic_slip", false))
+					and existing.size == &"slip"
+				):
+					replace_index = index
+					break
+			if replace_index < 0:
+				for index: int in range(result.size() - 1, -1, -1):
+					var existing: AssignmentDef = _catalog.assignments.get(result[index])
+					if (
+						existing != null
+						and not ActionValue.to_bool(existing.metadata.get("dynamic_slip", false))
+					):
+						replace_index = index
+						break
+			if replace_index < 0:
+				break
+			result.remove_at(replace_index)
 		result.append(assignment_id)
 		dynamic_count += 1
 	return result
