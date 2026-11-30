@@ -48,12 +48,30 @@ func get_current_docket(
 	var stored_value: Variant = state.get("current_docket", null)
 	var location_id: String = str(context.get("current_location_id", ""))
 	_register_dynamic_slips(campaign_id, era_id, institution_id, location_id, period)
+	if campaign_id in ["open-file-mix", "dynamic-docket-fill", "dynamic-docket-sidecar"]:
+		var debug_dynamic_ids: Array[StringName] = []
+		for debug_id: StringName in _catalog.assignments:
+			var debug_assignment: AssignmentDef = _catalog.assignments.get(debug_id)
+			if (
+				debug_assignment != null
+				and ActionValue.to_bool(debug_assignment.metadata.get("dynamic_slip", false))
+			):
+				debug_dynamic_ids.append(debug_id)
+		print(
+				"DEBUG docket register campaign=%s location=%s period=%d dynamic=%s"
+				% [campaign_id, location_id, period, str(debug_dynamic_ids)]
+			)
 	var context_matches: bool = (
 		str(state.get("docket_era_id", "")) == str(era_id)
 		and str(state.get("docket_institution_id", "")) == institution_id
 		and str(state.get("docket_location_id", "")) == location_id
 		and ActionValue.to_int(state.get("docket_period", -1)) == period
 	)
+	if campaign_id in ["open-file-mix", "dynamic-docket-fill", "dynamic-docket-sidecar"]:
+		print(
+			"DEBUG docket cache campaign=%s stored=%s matches=%s"
+			% [campaign_id, str(stored_value), str(context_matches)]
+		)
 	if stored_value is Array and context_matches:
 		var stored: Array[StringName] = []
 		for item: Variant in stored_value:
@@ -376,6 +394,11 @@ func _append_dynamic_slip_slots(
 		return docket
 	var slot_quota: int = maxi(0, ActionValue.to_int(era.metadata.get("dynamic_slip_slots", 1)))
 	var result: Array[StringName] = docket.duplicate()
+	if campaign_id in ["open-file-mix", "dynamic-docket-fill", "dynamic-docket-sidecar"]:
+		print(
+			"DEBUG sidecar begin campaign=%s location=%s period=%d quota=%d docket=%s"
+			% [campaign_id, location_id, period, slot_quota, str(result)]
+		)
 	var dynamic_count: int = 0
 	for assignment_id: StringName in result:
 		var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
@@ -406,6 +429,8 @@ func _append_dynamic_slip_slots(
 			continue
 		result.append(assignment_id)
 		dynamic_count += 1
+	if campaign_id in ["open-file-mix", "dynamic-docket-fill", "dynamic-docket-sidecar"]:
+		print("DEBUG sidecar end campaign=%s result=%s" % [campaign_id, str(result)])
 	return result
 
 
