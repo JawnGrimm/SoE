@@ -455,7 +455,11 @@ func persist_minor_actor(campaign_id: String, actor: Dictionary) -> bool:
 	var actor_id: String = str(actor.get("id", "")).strip_edges()
 	var display_name: String = str(actor.get("display_name", "")).strip_edges()
 	var metadata: Dictionary = ActionValue.to_dictionary(actor.get("metadata", {}))
-	if actor_id.is_empty() or display_name.is_empty() or not ActionValue.to_bool(metadata.get("generated_minor", false)):
+	if (
+		actor_id.is_empty()
+		or display_name.is_empty()
+		or not ActionValue.to_bool(metadata.get("generated_minor", false))
+	):
 		return false
 	var existing: Array[Dictionary] = query(
 		"SELECT campaign_id FROM actors WHERE id = ?;", [actor_id]
