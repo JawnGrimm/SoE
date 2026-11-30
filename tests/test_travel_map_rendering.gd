@@ -18,9 +18,15 @@ func test_travel_map_renders_texture_and_normalized_landmark_pins() -> void:
 	var graph: LocationGraphDef = overlay._runtime.location_graph as LocationGraphDef
 	assert_str(graph.map_texture_path).is_equal(EXPECTED_MAP_TEXTURE)
 	var viewport_size: Vector2 = Vector2(700.0, 700.0)
+	overlay._layout_map_background(viewport_size)
 	var bounds: Rect2 = overlay.map_bounds_for_size(viewport_size)
 	assert_bool(bounds.size.x > 0.0 and bounds.size.y > 0.0).is_true()
-	assert_bool(bounds.size.is_equal_approx(Vector2(700.0, 700.0))).is_true()
+	assert_bool(bounds.size.x <= viewport_size.x and bounds.size.y <= viewport_size.y).is_true()
+	var texture_size: Vector2 = overlay._map_texture.get_size()
+	var fitted_scale: float = minf(
+		viewport_size.x / texture_size.x, viewport_size.y / texture_size.y
+	)
+	assert_bool(bounds.size.is_equal_approx(texture_size * fitted_scale)).is_true()
 	assert_that(overlay.location_position("royal_palace")).is_equal(
 		bounds.position + graph.get_node(&"royal_palace").map_coords * bounds.size
 	)
@@ -40,8 +46,9 @@ func test_travel_map_renders_texture_and_normalized_landmark_pins() -> void:
 		var node: LocationNodeDef = graph.get_node(node_id)
 		var pin: Vector2 = bounds.position + node.map_coords * bounds.size
 		assert_bool(bounds.has_point(pin)).is_true()
-	overlay._layout_map_background(Vector2(1200.0, 900.0))
-	var wide_bounds: Rect2 = overlay.map_bounds_for_size(Vector2(1440.0, 900.0))
+	var wide_size: Vector2 = Vector2(1440.0, 900.0)
+	overlay._layout_map_background(wide_size)
+	var wide_bounds: Rect2 = overlay.map_bounds_for_size(wide_size)
 	var wide_pin: Vector2 = overlay.location_position("storehouse")
 	assert_bool(wide_bounds.has_point(wide_pin)).is_true()
 	assert_that(wide_pin).is_equal(
