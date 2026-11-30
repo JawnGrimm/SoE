@@ -63,38 +63,9 @@ func get_current_docket(
 				and not active_assignments.has(str(assignment_id))
 			):
 				stored.append(assignment_id)
-		var stored_era: EraDef = _catalog.eras.get(era_id)
-		var dynamic_slot_quota: int = (
-			maxi(0, ActionValue.to_int(stored_era.metadata.get("dynamic_slip_slots", 1)))
-			if stored_era != null
-			else 0
+		stored = _append_dynamic_slip_slots(
+			stored, campaign_id, era_id, location_id, period, active_assignments
 		)
-		var stored_dynamic_count: int = 0
-		for stored_id: StringName in stored:
-			var stored_assignment: AssignmentDef = _catalog.assignments.get(stored_id)
-			if (
-				stored_assignment != null
-				and ActionValue.to_bool(stored_assignment.metadata.get("dynamic_slip", false))
-			):
-				stored_dynamic_count += 1
-		for generated_id: StringName in _catalog.assignments:
-			if stored_dynamic_count >= dynamic_slot_quota:
-				break
-			var generated: AssignmentDef = _catalog.assignments.get(generated_id)
-			if generated == null:
-				continue
-			if not ActionValue.to_bool(generated.metadata.get("dynamic_slip", false)):
-				continue
-			if str(generated.metadata.get("generated_campaign_id", "")) != campaign_id:
-				continue
-			if ActionValue.to_int(generated.metadata.get("generated_period", -1)) != period:
-				continue
-			if str(generated.metadata.get("generated_location_id", "")) != location_id:
-				continue
-			if stored.has(generated_id) or active_assignments.has(str(generated_id)):
-				continue
-			stored.append(generated_id)
-			stored_dynamic_count += 1
 		state["current_docket"] = _to_strings(stored)
 		return stored if _save_state(campaign_id, career_id, state) else []
 	var draw_context: Dictionary = context.duplicate(true)
