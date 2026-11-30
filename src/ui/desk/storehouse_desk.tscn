@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://src/ui/desk/desk_stage.tscn" id="2"]
 [ext_resource type="Script" uid="uid://dmykjf6c7se3e" path="res://src/ui/desk/docket_card_slot.gd" id="3"]
 [ext_resource type="Script" uid="uid://bbi8i6vef3f6y" path="res://addons/simple_cards/containers/hand/card_hand.gd" id="4"]
-[ext_resource type="PackedScene" path="res://src/ui/map/travel_map_view.tscn" id="5"]
+[ext_resource type="PackedScene" uid="uid://b5akkmmbp8gcc" path="res://src/ui/map/travel_map_view.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://src/ui/skills/skills_panel.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://src/ui/inventory/inventory_panel.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://src/ui/desk/bazaar_panel.tscn" id="8"]
@@ -127,6 +127,7 @@ render_target_update_mode = 4
 
 [node name="DeskStage" parent="Margin/Page/StageContainer/SubViewport" unique_id=1238715662 instance=ExtResource("2")]
 unique_name_in_owner = true
+visible = false
 
 [node name="Hud" type="HBoxContainer" parent="Margin/Page" unique_id=86049117]
 layout_mode = 2

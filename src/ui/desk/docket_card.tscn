@@ -1,66 +1,71 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://dj0syrwumpusv"]
 
-[ext_resource type="Script" path="res://src/ui/desk/docket_card.gd" id="1"]
+[ext_resource type="Script" uid="uid://baems5bkc8b8x" path="res://src/ui/desk/docket_card.gd" id="1"]
 
-[node name="DocketCard" type="Button"]
+[node name="DocketCard" type="Button" unique_id=1765763426]
 custom_minimum_size = Vector2(184, 145)
-focus_mode = 2
 script = ExtResource("1")
 
-[node name="Face" type="PanelContainer" parent="."]
+[node name="Face" type="PanelContainer" parent="." unique_id=317915658]
 unique_name_in_owner = true
+clip_contents = true
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-clip_contents = true
 
-[node name="Content" type="VBoxContainer" parent="Face"]
+[node name="Content" type="VBoxContainer" parent="Face" unique_id=1521821925]
+clip_contents = true
 layout_mode = 2
-theme_override_constants/separation = 5
 mouse_filter = 2
-clip_contents = true
+theme_override_constants/separation = 5
 
-[node name="SizeBadge" type="Label" parent="Face/Content"]
+[node name="SizeBadge" type="Label" parent="Face/Content" unique_id=1136600675]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_vertical = 1
 theme_override_font_sizes/font_size = 10
 text = "Slip"
-mouse_filter = 2
 
-[node name="Title" type="Label" parent="Face/Content"]
+[node name="Title" type="Label" parent="Face/Content" unique_id=352283995]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
+size_flags_vertical = 1
 theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
-mouse_filter = 2
 clip_text = true
+text_overrun_behavior = 5
 max_lines_visible = 2
 
-[node name="Subtitle" type="Label" parent="Face/Content"]
+[node name="Subtitle" type="Label" parent="Face/Content" unique_id=526423710]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
+size_flags_vertical = 1
 theme_override_font_sizes/font_size = 11
 autowrap_mode = 3
-mouse_filter = 2
 clip_text = true
+text_overrun_behavior = 5
 max_lines_visible = 2
 
-[node name="Body" type="Label" parent="Face/Content"]
+[node name="Body" type="Label" parent="Face/Content" unique_id=1154148981]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
-autowrap_mode = 3
 size_flags_vertical = 3
-mouse_filter = 2
+theme_override_font_sizes/font_size = 11
+autowrap_mode = 3
 clip_text = true
-max_lines_visible = 3
+text_overrun_behavior = 5
+max_lines_visible = 2
 
-[node name="Footer" type="Label" parent="Face/Content"]
+[node name="Footer" type="Label" parent="Face/Content" unique_id=698579848]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
+size_flags_vertical = 1
 theme_override_font_sizes/font_size = 10
 autowrap_mode = 3
-mouse_filter = 2
 clip_text = true
+text_overrun_behavior = 5
 max_lines_visible = 1
