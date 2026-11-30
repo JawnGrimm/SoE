@@ -298,9 +298,7 @@ func test_storehouse_desk_bazaar_toggle_purchase_and_teardown_has_no_orphans() -
 		as BazaarPanel
 	)
 	assert_bool(bazaar_panel.visible).is_false()
-	var toggle: Button = (
-		desk.get_node("Margin/Page/Header/DrawerGroup/BazaarToggle") as Button
-	)
+	var toggle: Button = desk.get_node("Margin/Page/Header/DrawerGroup/BazaarToggle") as Button
 	toggle.pressed.emit()
 	assert_bool(bazaar_panel.visible).is_true()
 	var purchase_button: Button = desk.get_bazaar_purchase_button(&"clay_tablet_blank")
