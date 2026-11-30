@@ -493,7 +493,7 @@ func persist_minor_actor(campaign_id: String, actor: Dictionary) -> bool:
 	return not persisted.is_empty() and str(persisted[0].get("campaign_id", "")) == campaign_id
 
 
-func execute(sql: String, bindings: Array = []):
+func execute(sql: String, bindings: Array = []) -> bool:
 	if not _is_open:
 		return false
 	if bindings.is_empty():
