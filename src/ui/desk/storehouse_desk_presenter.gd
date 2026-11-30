@@ -22,10 +22,10 @@ const WORK_LOG_PATH: NodePath = ^"Margin/Page/WorkLogScroll/WorkLog"
 const ADVANCE_PERIOD_PATH: NodePath = ^"Margin/Page/Header/TurnGroup/AdvancePeriod"
 const CHALLENGE_COLUMN_PATH: NodePath = ^"Margin/Page/Columns/ChallengeColumn"
 const EPIC_COLUMN_PATH: NodePath = ^"Margin/Page/Columns/EpicColumn"
-const MAP_VIEW_PATH: NodePath = ^"DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/MapView"
-const SKILLS_PANEL_PATH: NodePath = ^"DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/SkillsPanel"
-const INVENTORY_PANEL_PATH: NodePath = ^"DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/InventoryPanel"
-const BAZAAR_PANEL_PATH: NodePath = ^"DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/BazaarPanel"
+const MAP_VIEW_PATH: NodePath = ^"DrawerOverlay/Surface/Column/Content/MapView"
+const SKILLS_PANEL_PATH: NodePath = ^"DrawerOverlay/Surface/Column/Content/SkillsPanel"
+const INVENTORY_PANEL_PATH: NodePath = ^"DrawerOverlay/Surface/Column/Content/InventoryPanel"
+const BAZAAR_PANEL_PATH: NodePath = ^"DrawerOverlay/Surface/Column/Content/BazaarPanel"
 
 var _context: Dictionary = {}
 var _known_descendant_actor_ids: Dictionary = {}
@@ -94,7 +94,7 @@ var _challenge_status_by_id: Dictionary = {}
 @onready var _drawer_title: Label = %DrawerTitle
 @onready var _drawer_close_button: Button = %DrawerCloseButton
 @onready
-var _dynasty_panel: PanelContainer = $DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/DynastyPanel
+var _dynasty_panel: PanelContainer = $DrawerOverlay/Surface/Column/Content/DynastyPanel
 @onready var _dynasty_entries: RichTextLabel = %DynastyEntries
 
 
