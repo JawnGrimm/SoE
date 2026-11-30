@@ -148,14 +148,16 @@ func _make_slip(
 			ally_effects = {
 				"resource_deltas": {intake_resource: short_amount},
 				"outcome": "short-weighted intake",
-				"consequence": "The delivery is short-weighted; the missing measure is blamed on the basket.",
+				"consequence":
+				"The delivery is short-weighted; the missing measure is blamed on the basket.",
 				"record_tags": ["short_weighted_intake", "audit_attention"]
 			}
 			var spoiled: bool = ActionValue.to_float(stock.get(intake_resource, 0.0)) >= 1.0
 			silence_effects = {
 				"resource_deltas": {intake_resource: -1} if spoiled else {},
 				"outcome": "moisture rot recorded",
-				"consequence": (
+				"consequence":
+				(
 					"One unit is lost to damp rot before the stores can account for it."
 					if spoiled
 					else "A damp delivery is rejected before it enters the stores."
@@ -166,7 +168,8 @@ func _make_slip(
 			stamp_effects = {
 				"resource_deltas": resource_deltas,
 				"outcome": "ration appeal granted",
-				"consequence": "A measured portion leaves the institution's stores for a household in need."
+				"consequence":
+				"A measured portion leaves the institution's stores for a household in need."
 			}
 			ally_effects = {
 				"outcome": "ration adjusted",
@@ -181,7 +184,8 @@ func _make_slip(
 		"labor":
 			stamp_effects = {
 				"outcome": "labor call recorded",
-				"consequence": "Workers are assigned to clear the canal silt before the next inspection.",
+				"consequence":
+				"Workers are assigned to clear the canal silt before the next inspection.",
 				"record_tags": ["canal_labor_call"]
 			}
 			ally_effects = {
@@ -202,7 +206,8 @@ func _make_slip(
 			}
 			ally_effects = {
 				"outcome": "market tab deferred",
-				"consequence": "The merchant accepts a deferred settlement rather than immediate silver.",
+				"consequence":
+				"The merchant accepts a deferred settlement rather than immediate silver.",
 				"record_tags": ["market_deferred"]
 			}
 			silence_effects = {
@@ -212,14 +217,8 @@ func _make_slip(
 			}
 	assignment.action_outcomes = {
 		"stamp": {"official": stamp_effects, "hidden": {"record_tags": ["dynamic_slip_resolved"]}},
-		"ally": {
-			"official": ally_effects,
-			"hidden": {"actor_attribute_deltas": {"patronage": 1}}
-		},
-		"silence": {
-			"official": silence_effects,
-			"hidden": {"record_tags": ["audit_attention"]}
-		}
+		"ally": {"official": ally_effects, "hidden": {"actor_attribute_deltas": {"patronage": 1}}},
+		"silence": {"official": silence_effects, "hidden": {"record_tags": ["audit_attention"]}}
 	}
 	return assignment
 
