@@ -6,6 +6,7 @@ var _catalog: ContentCatalog
 var _career_engine: CareerEngine
 var _evaluator: ConditionEvaluator = ConditionEvaluator.new()
 var _open_file_service: OpenFileService
+var _slip_generator: SlipGeneratorService
 
 
 func configure(database: CampaignDB, catalog: ContentCatalog, career_engine: CareerEngine) -> bool:
@@ -15,6 +16,9 @@ func configure(database: CampaignDB, catalog: ContentCatalog, career_engine: Car
 	_catalog = catalog
 	_career_engine = career_engine
 	_open_file_service = OpenFileService.new()
+	_slip_generator = SlipGeneratorService.new()
+	if not _slip_generator.configure(database):
+		return false
 	return _open_file_service.configure(database, catalog, career_engine)
 
 
@@ -43,6 +47,7 @@ func get_current_docket(
 			active_assignments[str(open_file.get("assignment_id", ""))] = true
 	var stored_value: Variant = state.get("current_docket", null)
 	var location_id: String = str(context.get("current_location_id", ""))
+	_register_dynamic_slips(campaign_id, era_id, institution_id, location_id, period)
 	var context_matches: bool = (
 		str(state.get("docket_era_id", "")) == str(era_id)
 		and str(state.get("docket_institution_id", "")) == institution_id
@@ -61,6 +66,7 @@ func get_current_docket(
 		return stored
 	var draw_context: Dictionary = context.duplicate(true)
 	draw_context["clock_period"] = period
+	_register_dynamic_slips(campaign_id, era_id, institution_id, str(context.get("current_location_id", "")), period)
 	var drawn: Array[StringName] = _draw_docket(
 		career, period, era_id, institution_id, draw_context
 	)
@@ -172,6 +178,11 @@ func _draw_docket(
 		var definition: AssignmentDef = _catalog.assignments[assignment_id]
 		if ActionValue.to_bool(definition.metadata.get("system_open_file", false)):
 			continue
+		if ActionValue.to_bool(definition.metadata.get("dynamic_slip", false)):
+			if ActionValue.to_int(definition.metadata.get("generated_period", -1)) != period:
+				continue
+			if str(definition.metadata.get("generated_location_id", "")) != str(context.get("current_location_id", "")):
+				continue
 		if not definition.era_ids.has(era_id):
 			continue
 		if not definition.career_ids.is_empty() and not definition.career_ids.has(career_path):
@@ -272,6 +283,20 @@ func _draw_docket(
 		if not dealt.has(candidate_id):
 			dealt.append(candidate_id)
 	return dealt
+
+
+func _register_dynamic_slips(
+	campaign_id: String, era_id: StringName, institution_id: String, location_id: String, period: int
+) -> void:
+	if _slip_generator == null or _catalog == null:
+		return
+	var era: EraDef = _catalog.eras.get(era_id)
+	if era == null:
+		return
+	for assignment: AssignmentDef in _slip_generator.generate_dynamic_slips(
+		campaign_id, era, institution_id, location_id, period
+	):
+		_catalog.assignments[assignment.id] = assignment
 
 
 func _save_state(campaign_id: String, career_id: String, state: Dictionary) -> bool:
