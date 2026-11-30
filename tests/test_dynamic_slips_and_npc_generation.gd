@@ -84,7 +84,8 @@ func _resolve(
 	command.command_id = command_id
 	command.actor_id = str(options["actor_id"])
 	command.action_type = &"resolve_assignment"
-	command.issued_tick = (options["clock"] as SimClock).tick
+	var clock: SimClock = options["clock"]
+	command.issued_tick = clock.tick
 	command.payload = {
 		"campaign_id": str(options["campaign_id"]),
 		"career_id": str(options["career_id"]),
@@ -106,6 +107,8 @@ func test_minor_npc_generation_is_repeatable_and_persists_on_resolution() -> voi
 	var database: CampaignDB = CampaignDB.new()
 	assert_bool(database.open_database()).is_true()
 	var options: Dictionary = _create_campaign(database, catalog, "minor-npc-memory")
+	var rng: SimRng = options["rng"]
+	var clock: SimClock = options["clock"]
 	var campaign_id: String = str(options["campaign_id"])
 	var era: EraDef = catalog.eras[&"uruk"]
 	var generator: NpcGeneratorService = NpcGeneratorService.new()
@@ -125,7 +128,7 @@ func test_minor_npc_generation_is_repeatable_and_persists_on_resolution() -> voi
 	assert_bool(authentic_names.has(str(first.get("display_name", "")))).is_true()
 
 	var resolver: ActionResolver = ActionResolver.new()
-	assert_bool(resolver.configure(database, catalog, options["rng"], options["clock"])).is_true()
+	assert_bool(resolver.configure(database, catalog, rng, clock)).is_true()
 	var slip_service: SlipGeneratorService = SlipGeneratorService.new()
 	assert_bool(slip_service.configure(database)).is_true()
 	resolver._world_engine.set_resource(campaign_id, str(options["institution_id"]), "grain", 18.0)
@@ -217,6 +220,8 @@ func test_flagship_errand_and_commission_collect_evidence_and_resolve() -> void:
 	var options: Dictionary = _create_campaign(
 		database, catalog, "flagship-files", &"martial", &"guard_house"
 	)
+	var rng: SimRng = options["rng"]
+	var clock: SimClock = options["clock"]
 	var campaign_id: String = str(options["campaign_id"])
 	var career_id: String = str(options["career_id"])
 	var institution_id: String = str(options["institution_id"])
@@ -249,8 +254,12 @@ func test_flagship_errand_and_commission_collect_evidence_and_resolve() -> void:
 	assert_bool(service.is_ready_to_resolve(campaign_id, career_id, errand.id)).is_true()
 	var commission_file: Dictionary = service.get_open_file(campaign_id, career_id, commission.id)
 	var errand_file: Dictionary = service.get_open_file(campaign_id, career_id, errand.id)
-	assert_int(commission_file.get("collected_pieces", []).size()).is_equal(3)
-	assert_int(errand_file.get("collected_pieces", []).size()).is_equal(2)
+	var commission_pieces_value: Variant = commission_file.get("collected_pieces", [])
+	var commission_pieces: Array = commission_pieces_value if commission_pieces_value is Array else []
+	var errand_pieces_value: Variant = errand_file.get("collected_pieces", [])
+	var errand_pieces: Array = errand_pieces_value if errand_pieces_value is Array else []
+	assert_int(commission_pieces.size()).is_equal(3)
+	assert_int(errand_pieces.size()).is_equal(2)
 	assert_bool(
 		_resolve(resolver, options, commission, &"stamp", "commission-evidence-resolution").accepted
 	).is_true()
@@ -292,6 +301,8 @@ func test_market_margin_resolves_and_persists_its_effects() -> void:
 	var database: CampaignDB = CampaignDB.new()
 	assert_bool(database.open_database()).is_true()
 	var options: Dictionary = _create_campaign(database, catalog, "market-margin-record")
+	var rng: SimRng = options["rng"]
+	var clock: SimClock = options["clock"]
 	var campaign_id: String = str(options["campaign_id"])
 	var career_id: String = str(options["career_id"])
 	var institution_id: String = str(options["institution_id"])
