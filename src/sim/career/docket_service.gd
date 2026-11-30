@@ -65,6 +65,7 @@ func get_current_docket(
 				stored.append(assignment_id)
 		return stored
 	var draw_context: Dictionary = context.duplicate(true)
+	draw_context["campaign_id"] = campaign_id
 	draw_context["clock_period"] = period
 	var drawn: Array[StringName] = _draw_docket(
 		career, period, era_id, institution_id, draw_context
