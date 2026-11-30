@@ -93,9 +93,11 @@ func test_all_era_one_assignments_use_pay_profiles_without_silver_stamp_grants()
 			for grant_value_entry: Variant in grant_value:
 				if not grant_value_entry is Dictionary:
 					continue
-				var grant: Dictionary = grant_value_entry
-				var item_id: String = str(grant.get("id", grant.get("item_id", "")))
-				assert_bool(item_id != "silver_shekel").is_true()
+				var grant_entry: Dictionary = grant_value_entry
+				var item_id_entry: String = str(
+					grant_entry.get("id", grant_entry.get("item_id", ""))
+				)
+				assert_bool(item_id_entry != "silver_shekel").is_true()
 	assert_int(era_assignment_count).is_equal(20)
 
 
