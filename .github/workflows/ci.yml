@@ -45,6 +45,7 @@ jobs:
         shell: bash
         run: |
           mapfile -t gd_files < <(git ls-files '*.gd' | grep -vE '^(vendor|addons)/')
+          gdformat --diff src/ui/map/location_graph_map_overlay.gd tests/test_travel_map_rendering.gd || true
           gdformat --check "${gd_files[@]}"
 
   godot-and-tests:
