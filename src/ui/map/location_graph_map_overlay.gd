@@ -84,6 +84,7 @@ func _get_graph_map_texture_path(graph_resource: Resource) -> String:
 func _ensure_map_background() -> void:
 	if _map_background == null:
 		_map_background = TextureRect.new()
+		_map_background.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 		_map_background.name = "MapTextureBackground"
 		_map_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_map_background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
