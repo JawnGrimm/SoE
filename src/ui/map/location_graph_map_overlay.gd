@@ -181,9 +181,7 @@ func _draw() -> void:
 		var color: Color = Color(0.72, 0.75, 0.70, 1.0)
 		if _runtime.is_edge_locked(str(edge.from_id), str(edge.to_id)):
 			color = Color(0.75, 0.35, 0.30, 1.0)
-		draw_line(
-			_map_position_for_node(from_node), _map_position_for_node(to_node), color, 3.0, true
-		)
+		draw_line(_map_position_for_node(from_node), _map_position_for_node(to_node), color, 3.0, true)
 	for node_value: Variant in _runtime.location_graph.nodes:
 		if not node_value is LocationNodeDef:
 			continue
