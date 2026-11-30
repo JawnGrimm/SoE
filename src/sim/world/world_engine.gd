@@ -529,13 +529,22 @@ func set_resource(
 
 
 func apply_resource_deltas(campaign_id: String, institution_id: String, deltas: Dictionary) -> bool:
+	if not _ready() or campaign_id.is_empty() or institution_id.is_empty():
+		return false
 	for key: Variant in deltas:
 		var resource_key: String = str(key)
 		var delta: Variant = deltas[key]
 		if not delta is int and not delta is float:
 			return false
 		var current: float = get_resource(campaign_id, institution_id, resource_key)
-		if not set_resource(campaign_id, institution_id, resource_key, current + float(str(delta))):
+		if current + float(str(delta)) < 0.0:
+			return false
+	for key: Variant in deltas:
+		var resource_key: String = str(key)
+		var current: float = get_resource(campaign_id, institution_id, resource_key)
+		if not set_resource(
+			campaign_id, institution_id, resource_key, current + float(str(deltas[key]))
+		):
 			return false
 	return true
 
