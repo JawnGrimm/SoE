@@ -294,6 +294,8 @@ func _draw_docket(
 		if not mix.is_empty():
 			for size_key: String in ["slip", "errand", "commission"]:
 				var quota: int = maxi(0, ActionValue.to_int(mix.get(size_key, 0)))
+				if size_key == "slip":
+					quota = maxi(0, quota - dynamic_slot_count)
 				var selected_authored: int = 0
 				for candidate_id: StringName in rotated_authored:
 					if dealt.size() >= authored_docket_size:
