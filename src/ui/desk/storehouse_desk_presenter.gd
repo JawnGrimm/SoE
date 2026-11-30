@@ -175,7 +175,6 @@ func configure(context: Dictionary) -> bool:
 		or not career_value is CareerDef
 		or not institution_value is InstitutionDef
 	):
-		print("PR34 desk configure: invalid typed context")
 		return false
 	if (
 		str(context.get("campaign_id", "")).is_empty()
@@ -183,7 +182,6 @@ func configure(context: Dictionary) -> bool:
 		or str(context.get("career_id", "")).is_empty()
 		or str(context.get("institution_id", "")).is_empty()
 	):
-		print("PR34 desk configure: missing campaign/actor/career/institution id")
 		return false
 	_reset_desk_for_context()
 	_database = database_value
@@ -201,7 +199,6 @@ func configure(context: Dictionary) -> bool:
 		not _resolver.configure(_database, _catalog, _rng, _clock)
 		or not _career_engine.configure(_database, _catalog)
 	):
-		print("PR34 desk configure: resolver/career service failure; db_open=", _database.is_open())
 		return false
 	_open_files_helper.configure(self)
 	_modal_coordinator.configure(self)
@@ -226,7 +223,6 @@ func configure(context: Dictionary) -> bool:
 			str(_context["career_id"])
 		)
 	):
-		print("PR34 desk configure: panel configuration failure")
 		return false
 	_inventory_panel.configure_action_resolver(
 		_resolver,
@@ -253,7 +249,6 @@ func configure(context: Dictionary) -> bool:
 		travel_context,
 		_build_travel_preview_callable()
 	):
-		print("PR34 desk configure: map configuration failure")
 		return false
 	_close_assignment_dialogue()
 	_close_challenge_dialogue()
