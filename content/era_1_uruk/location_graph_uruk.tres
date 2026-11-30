@@ -4,109 +4,6 @@
 [ext_resource type="Script" uid="uid://bncgl3ra31qkf" path="res://src/data/location_node_def.gd" id="2_node"]
 [ext_resource type="Script" uid="uid://d34poqdqqddpu" path="res://src/data/location_edge_def.gd" id="3_edge"]
 
-[sub_resource type="Resource" id="Edge_Storehouse_Temple"]
-script = ExtResource("3_edge")
-from_node_id = &"uruk_gate"
-to_node_id = &"southern_precinct"
-from_id = &"uruk_gate"
-to_id = &"southern_precinct"
-label = "Temple road"
-bidirectional = true
-
-[sub_resource type="Resource" id="Edge_Storehouse_Garrison"]
-script = ExtResource("3_edge")
-from_node_id = &"storehosouthern_precinctuse"
-to_node_id = &"craft_quarters"
-from_id = &"storehosouthern_precinctuse"
-to_id = &"craft_quarters"
-label = "Garrison road"
-bidirectional = true
-
-[sub_resource type="Resource" id="Edge_Storehouse_Wharf"]
-script = ExtResource("3_edge")
-from_node_id = &"craft_quarters"
-to_node_id = &"storehouse"
-from_id = &"craft_quarters"
-to_id = &"storehouse"
-label = "Canal path"
-bidirectional = true
-
-[sub_resource type="Resource" id="Edge_Wharf_Village"]
-script = ExtResource("3_edge")
-from_node_id = &"storehouse"
-to_node_id = &"caravan_wharf"
-from_id = &"storehouse"
-to_id = &"caravan_wharf"
-label = "River track"
-bidirectional = true
-
-[sub_resource type="Resource" id="Edge_Garrison_Village"]
-script = ExtResource("3_edge")
-from_node_id = &"storehouse"
-to_node_id = &"anu_terrace"
-from_id = &"storehouse"
-to_id = &"anu_terrace"
-label = "City gate"
-bidirectional = true
-locked = true
-
-[sub_resource type="Resource" id="Edge_Village_Marsh"]
-script = ExtResource("3_edge")
-from_node_id = &"anu_terrace"
-to_node_id = &"royal_palace"
-from_id = &"anu_terrace"
-to_id = &"royal_palace"
-label = "Marsh causeway"
-bidirectional = true
-locked = true
-
-[sub_resource type="Resource" id="Edge_Storehouse_Palace"]
-script = ExtResource("3_edge")
-from_node_id = &"caravan_wharf"
-to_node_id = &"royal_palace"
-from_id = &"caravan_wharf"
-to_id = &"royal_palace"
-label = "Palace road"
-bidirectional = true
-
-[sub_resource type="Resource" id="Edge_Palace_BitAkitu"]
-script = ExtResource("3_edge")
-from_node_id = &"caravan_wharf"
-to_node_id = &"north_gate"
-from_id = &"caravan_wharf"
-to_id = &"north_gate"
-label = "Ceremonial way"
-bidirectional = true
-
-[sub_resource type="Resource" id="Edge_South_UrukGate"]
-script = ExtResource("3_edge")
-from_node_id = &"caravan_wharf"
-to_node_id = &"bit_akitu"
-from_id = &"caravan_wharf"
-to_id = &"bit_akitu"
-label = "Southern approach"
-bidirectional = true
-
-[sub_resource type="Resource" id="Node_Storehouse"]
-script = ExtResource("2_node")
-display_name = "Temple of Inanna / Storehouse"
-map_coords = Vector2(0.5, 0.49)
-aliases = PackedStringArray("Storehouse", "Temple Inanna")
-id = &"storehouse"
-title = "Temple of Inanna / Storehouse"
-position = Vector2(50, 50)
-size = Vector2(180, 100)
-
-[sub_resource type="Resource" id="Node_Temple"]
-script = ExtResource("2_node")
-display_name = "Temple of Anu"
-map_coords = Vector2(0.33, 0.54)
-aliases = PackedStringArray("Temple Granary")
-id = &"temple_granary"
-title = "Temple of Anu"
-position = Vector2(150, 50)
-size = Vector2(180, 100)
-
 [sub_resource type="Resource" id="Node_Garrison"]
 script = ExtResource("2_node")
 display_name = "North Gate"
@@ -127,26 +24,6 @@ title = "Canal Quays / Wharf"
 position = Vector2(50, 150)
 size = Vector2(180, 100)
 
-[sub_resource type="Resource" id="Node_Village"]
-script = ExtResource("2_node")
-display_name = "Craft Quarters"
-map_coords = Vector2(0.57, 0.64)
-aliases = PackedStringArray("Outer Village", "Craft Quarter")
-id = &"outer_village"
-title = "Craft Quarters"
-position = Vector2(150, 150)
-size = Vector2(180, 100)
-
-[sub_resource type="Resource" id="Node_Marsh"]
-script = ExtResource("2_node")
-display_name = "Southern Precinct"
-map_coords = Vector2(0.51, 0.72)
-aliases = PackedStringArray("Marsh Reed Post", "Southern Precinct")
-id = &"marsh_reed_post"
-title = "Southern Precinct"
-position = Vector2(250, 150)
-size = Vector2(180, 100)
-
 [sub_resource type="Resource" id="Node_BitAkitu"]
 script = ExtResource("2_node")
 display_name = "Bīt Akītu"
@@ -161,24 +38,143 @@ size = Vector2(180, 100)
 script = ExtResource("2_node")
 display_name = "Royal Palace"
 map_coords = Vector2(0.17, 0.46)
-aliases = PackedStringArray()
 id = &"royal_palace"
 title = "Royal Palace"
 position = Vector2(320, 100)
 size = Vector2(180, 100)
 
+[sub_resource type="Resource" id="Node_Storehouse"]
+script = ExtResource("2_node")
+display_name = "Temple of Inanna / Storehouse"
+map_coords = Vector2(0.50, 0.49)
+aliases = PackedStringArray("Storehouse")
+id = &"storehouse"
+title = "Temple of Inanna / Storehouse"
+position = Vector2(50, 50)
+size = Vector2(180, 100)
+
+[sub_resource type="Resource" id="Node_TempleGranary"]
+script = ExtResource("2_node")
+display_name = "Temple of Anu"
+map_coords = Vector2(0.33, 0.54)
+aliases = PackedStringArray("Temple Granary")
+id = &"temple_granary"
+title = "Temple of Anu"
+position = Vector2(150, 50)
+size = Vector2(180, 100)
+
+[sub_resource type="Resource" id="Node_Village"]
+script = ExtResource("2_node")
+display_name = "Craft & Residential Quarters"
+map_coords = Vector2(0.55, 0.62)
+aliases = PackedStringArray("Outer Village", "Craft Quarter")
+id = &"outer_village"
+title = "Craft & Residential Quarters"
+position = Vector2(150, 150)
+size = Vector2(180, 100)
+
+[sub_resource type="Resource" id="Node_MarshShrine"]
+script = ExtResource("2_node")
+display_name = "Southern Shrine"
+map_coords = Vector2(0.51, 0.72)
+aliases = PackedStringArray("Marsh Reed Post", "Southern Precinct")
+id = &"marsh_reed_post"
+title = "Southern Shrine"
+position = Vector2(250, 150)
+size = Vector2(180, 100)
+
 [sub_resource type="Resource" id="Node_UrukGate"]
 script = ExtResource("2_node")
 display_name = "Uruk Gate"
-map_coords = Vector2(0.5, 0.92)
-aliases = PackedStringArray()
+map_coords = Vector2(0.50, 0.92)
 id = &"uruk_gate"
 title = "Uruk Gate"
 position = Vector2(320, 180)
 size = Vector2(180, 100)
 
+[sub_resource type="Resource" id="Edge_Storehouse_TempleGranary"]
+script = ExtResource("3_edge")
+from_node_id = &"storehouse"
+to_node_id = &"temple_granary"
+from_id = &"storehouse"
+to_id = &"temple_granary"
+label = "Temple road"
+bidirectional = true
+
+[sub_resource type="Resource" id="Edge_Storehouse_Wharf"]
+script = ExtResource("3_edge")
+from_node_id = &"storehouse"
+to_node_id = &"caravan_wharf"
+from_id = &"storehouse"
+to_id = &"caravan_wharf"
+label = "Canal path"
+bidirectional = true
+
+[sub_resource type="Resource" id="Edge_Garrison_Wharf"]
+script = ExtResource("3_edge")
+from_node_id = &"city_garrison"
+to_node_id = &"caravan_wharf"
+from_id = &"city_garrison"
+to_id = &"caravan_wharf"
+label = "Quay road"
+bidirectional = true
+
+[sub_resource type="Resource" id="Edge_Garrison_Village"]
+script = ExtResource("3_edge")
+from_node_id = &"city_garrison"
+to_node_id = &"outer_village"
+from_id = &"city_garrison"
+to_id = &"outer_village"
+label = "City gate"
+bidirectional = true
+
+[sub_resource type="Resource" id="Edge_Village_Marsh"]
+script = ExtResource("3_edge")
+from_node_id = &"outer_village"
+to_node_id = &"marsh_reed_post"
+from_id = &"outer_village"
+to_id = &"marsh_reed_post"
+label = "Marsh causeway"
+bidirectional = true
+
+[sub_resource type="Resource" id="Edge_Marsh_UrukGate"]
+script = ExtResource("3_edge")
+from_node_id = &"marsh_reed_post"
+to_node_id = &"uruk_gate"
+from_id = &"marsh_reed_post"
+to_id = &"uruk_gate"
+label = "Southern approach"
+bidirectional = true
+
+[sub_resource type="Resource" id="Edge_Wharf_BitAkitu"]
+script = ExtResource("3_edge")
+from_node_id = &"caravan_wharf"
+to_node_id = &"bit_akitu"
+from_id = &"caravan_wharf"
+to_id = &"bit_akitu"
+label = "Ceremonial way"
+bidirectional = true
+
+[sub_resource type="Resource" id="Edge_Wharf_Palace"]
+script = ExtResource("3_edge")
+from_node_id = &"caravan_wharf"
+to_node_id = &"royal_palace"
+from_id = &"caravan_wharf"
+to_id = &"royal_palace"
+label = "Palace road"
+bidirectional = true
+
+[sub_resource type="Resource" id="Edge_Palace_TempleGranary"]
+script = ExtResource("3_edge")
+from_node_id = &"royal_palace"
+to_node_id = &"temple_granary"
+from_id = &"royal_palace"
+to_id = &"temple_granary"
+label = "Temple avenue"
+bidirectional = true
+
 [resource]
 script = ExtResource("1_graph")
-nodes = [SubResource("Node_Storehouse"), SubResource("Node_Temple"), SubResource("Node_Garrison"), SubResource("Node_Wharf"), SubResource("Node_Village"), SubResource("Node_Marsh"), SubResource("Node_BitAkitu"), SubResource("Node_RoyalPalace"), SubResource("Node_UrukGate")]
-edges = [SubResource("Edge_Storehouse_Temple"), SubResource("Edge_Storehouse_Garrison"), SubResource("Edge_Storehouse_Wharf"), SubResource("Edge_Wharf_Village"), SubResource("Edge_Garrison_Village"), SubResource("Edge_Village_Marsh"), SubResource("Edge_Storehouse_Palace"), SubResource("Edge_Palace_BitAkitu"), SubResource("Edge_South_UrukGate")]
+nodes = [SubResource("Node_Garrison"), SubResource("Node_Wharf"), SubResource("Node_BitAkitu"), SubResource("Node_RoyalPalace"), SubResource("Node_Storehouse"), SubResource("Node_TempleGranary"), SubResource("Node_Village"), SubResource("Node_MarshShrine"), SubResource("Node_UrukGate")]
+edges = [SubResource("Edge_Storehouse_TempleGranary"), SubResource("Edge_Storehouse_Wharf"), SubResource("Edge_Garrison_Wharf"), SubResource("Edge_Garrison_Village"), SubResource("Edge_Village_Marsh"), SubResource("Edge_Marsh_UrukGate"), SubResource("Edge_Wharf_BitAkitu"), SubResource("Edge_Wharf_Palace"), SubResource("Edge_Palace_TempleGranary")]
 start_node_id = &"storehouse"
