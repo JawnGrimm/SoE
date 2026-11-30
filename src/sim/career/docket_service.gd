@@ -307,10 +307,10 @@ func _draw_docket(
 					)
 					if size_key == "slip" and is_dynamic:
 						if selected_dynamic >= dynamic_quota:
+							continue
+						dealt.append(candidate_id)
+						selected_dynamic += 1
 						continue
-					dealt.append(candidate_id)
-					selected_dynamic += 1
-					continue
 					if is_dynamic:
 						continue
 					if selected_authored >= quota:
@@ -319,6 +319,11 @@ func _draw_docket(
 					selected_authored += 1
 				if size_key != "slip" and selected_authored >= quota:
 					break
+	for candidate_id: StringName in rotated:
+		if dealt.size() >= docket_size:
+			break
+		if not dealt.has(candidate_id):
+			dealt.append(candidate_id)
 	return dealt
 
 
