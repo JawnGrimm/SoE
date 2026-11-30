@@ -40,8 +40,6 @@ jobs:
             exit 1
           fi
           gdlint "${gd_files[@]}"
-          gdformat "${gd_files[@]}"
-          git diff -- src/ui/desk/storehouse_desk_presenter.gd
 
       - name: Check GDScript formatting
         shell: bash
