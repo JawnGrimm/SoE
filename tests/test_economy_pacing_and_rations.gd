@@ -315,12 +315,18 @@ func test_caravan_and_festival_use_pay_profile_without_silver_double_dipping() -
 	)
 	var caravan_official: Dictionary = ActionValue.to_dictionary(caravan_stamp.get("official", {}))
 	assert_bool(caravan_official.has("grant_item")).is_false()
-	assert_str(
-		PayProfileHelper.preview_summary(era, caravan, &"stamp", caravan_stamp, catalog.items)
-	).is_equal("+2 Silver")
-	assert_bool(
-		PayProfileHelper.apply(era, caravan, &"stamp", inventory, campaign_id, career_id)
-	).is_true()
+	(
+		assert_str(
+			PayProfileHelper.preview_summary(era, caravan, &"stamp", caravan_stamp, catalog.items)
+		)
+		. is_equal("+2 Silver")
+	)
+	(
+		assert_bool(
+			PayProfileHelper.apply(era, caravan, &"stamp", inventory, campaign_id, career_id)
+		)
+		. is_true()
+	)
 	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(
 		silver_before + 2
 	)
@@ -328,14 +334,22 @@ func test_caravan_and_festival_use_pay_profile_without_silver_double_dipping() -
 	var festival_stamp: Dictionary = ActionValue.to_dictionary(
 		festival.action_outcomes.get(&"stamp", {})
 	)
-	var festival_official: Dictionary = ActionValue.to_dictionary(festival_stamp.get("official", {}))
+	var festival_official: Dictionary = ActionValue.to_dictionary(
+		festival_stamp.get("official", {})
+	)
 	assert_bool(festival_official.has("grant_item")).is_false()
-	assert_str(
-		PayProfileHelper.preview_summary(era, festival, &"stamp", festival_stamp, catalog.items)
-	).is_equal("+1 Barley Rations")
-	assert_bool(
-		PayProfileHelper.apply(era, festival, &"stamp", inventory, campaign_id, career_id)
-	).is_true()
+	(
+		assert_str(
+			PayProfileHelper.preview_summary(era, festival, &"stamp", festival_stamp, catalog.items)
+		)
+		. is_equal("+1 Barley Rations")
+	)
+	(
+		assert_bool(
+			PayProfileHelper.apply(era, festival, &"stamp", inventory, campaign_id, career_id)
+		)
+		. is_true()
+	)
 	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(
 		silver_before + 2
 	)
