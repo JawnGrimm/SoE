@@ -4,6 +4,14 @@ extends RefCounted
 var _database: CampaignDB
 
 
+func release() -> void:
+	_database = null
+
+
+func _is_available() -> bool:
+	return _database != null and _database.is_open()
+
+
 func configure(database: CampaignDB) -> bool:
 	if database == null or not database.is_open():
 		return false
@@ -14,7 +22,7 @@ func configure(database: CampaignDB) -> bool:
 func get_recent_history(
 	campaign_id: String, current_period: int, periods: int
 ) -> Array[Dictionary]:
-	if campaign_id.is_empty() or current_period < 0 or periods < 1:
+	if not _is_available() or campaign_id.is_empty() or current_period < 0 or periods < 1:
 		return []
 	var first_period: int = maxi(0, current_period - periods + 1)
 	return (
@@ -39,7 +47,8 @@ func register_grudge(entry: Dictionary) -> bool:
 	var weight: int = ActionValue.to_int(entry.get("grudge_weight", -1))
 	var created_period: int = ActionValue.to_int(entry.get("created_period", -1))
 	if (
-		campaign_id.is_empty()
+		not _is_available()
+		or campaign_id.is_empty()
 		or grudge_id.is_empty()
 		or work_record_id.is_empty()
 		or event_kind.is_empty()
@@ -80,7 +89,7 @@ func register_grudge(entry: Dictionary) -> bool:
 func get_unresolved_grudges(
 	campaign_id: String, limit: int = 20, minimum_period: int = 0
 ) -> Array[Dictionary]:
-	if campaign_id.is_empty() or limit < 1 or minimum_period < 0:
+	if not _is_available() or campaign_id.is_empty() or limit < 1 or minimum_period < 0:
 		return []
 	return (
 		_database
@@ -114,7 +123,7 @@ func get_unresolved_grudge_count(campaign_id: String) -> int:
 
 
 func link_grudge_to_challenge(campaign_id: String, grudge_id: String, challenge_id: String) -> bool:
-	if campaign_id.is_empty() or grudge_id.is_empty() or challenge_id.is_empty():
+	if not _is_available() or campaign_id.is_empty() or grudge_id.is_empty() or challenge_id.is_empty():
 		return false
 	if not (
 		_database
@@ -142,7 +151,8 @@ func mark_grudge_redressed(
 	campaign_id: String, grudge_id: String, resolution_id: String, resolved_period: int
 ) -> bool:
 	if (
-		campaign_id.is_empty()
+		not _is_available()
+		or campaign_id.is_empty()
 		or grudge_id.is_empty()
 		or resolution_id.is_empty()
 		or resolved_period < 0
@@ -172,7 +182,7 @@ func get_cumulative_audit_heat(campaign_id: String) -> int:
 
 
 func add_cumulative_audit_heat(campaign_id: String, amount: int) -> bool:
-	if campaign_id.is_empty() or amount < 0:
+	if not _is_available() or campaign_id.is_empty() or amount < 0:
 		return false
 	var next_heat: int = get_cumulative_audit_heat(campaign_id) + amount
 	return (
@@ -186,7 +196,7 @@ func add_cumulative_audit_heat(campaign_id: String, amount: int) -> bool:
 
 
 func get_actor(campaign_id: String, actor_id: String) -> Dictionary:
-	if campaign_id.is_empty() or actor_id.is_empty():
+	if not _is_available() or campaign_id.is_empty() or actor_id.is_empty():
 		return {}
 	var rows: Array[Dictionary] = (
 		_database
