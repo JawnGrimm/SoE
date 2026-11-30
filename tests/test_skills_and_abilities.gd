@@ -544,6 +544,9 @@ func test_descendant_succession_starts_with_fresh_skill_tree() -> void:
 		24
 	)
 	assert_bool(database._set_campaign_period("skill_succession", 10)).is_true()
+	resolver._world_engine.set_resource(
+		"skill_succession", "skill_succession_institution", "grain", 1.0
+	)
 	var succession_assignment: ActionCommand = _assignment_command(context)
 	succession_assignment.payload["assignment_id"] = "grain_reckoning"
 	assert_bool(resolver.resolve_assignment(succession_assignment).accepted).is_true()
