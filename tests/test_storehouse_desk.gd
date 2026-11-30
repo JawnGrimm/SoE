@@ -140,6 +140,9 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 			break
 	if challenge_id.is_empty():
 		challenge_id = str(open_challenges[0]["id"])
+	# Fast-forward to retirement eligibility before presenting the succession choice.
+	assert_bool(database._set_campaign_period(campaign_id, 60)).is_true()
+	assert_bool(desk._career_engine.add_xp(campaign_id, career_id, 1200)).is_true()
 	var challenge_card: DocketCard = desk.get_challenge_card(challenge_id)
 	assert_object(challenge_card).is_not_null()
 	challenge_card.card_clicked.emit(challenge_card)
@@ -149,8 +152,6 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 		resolution_button = desk.get_challenge_option_button("succession")
 	assert_object(resolution_button).is_not_null()
 	assert_bool(resolution_button.disabled).is_false()
-	assert_bool(database._set_campaign_period(campaign_id, 24)).is_true()
-	assert_bool(desk._career_engine.add_xp(campaign_id, career_id, 1200)).is_true()
 	resolution_button.pressed.emit()
 	await get_tree().process_frame
 
