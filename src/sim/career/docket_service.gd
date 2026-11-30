@@ -316,6 +316,27 @@ func _draw_docket(
 			break
 		if not dealt.has(candidate_id):
 			dealt.append(candidate_id)
+	var dynamic_slip_slots: int = maxi(
+		0, ActionValue.to_int(era.metadata.get("dynamic_slip_slots", 1))
+	)
+	for dealt_id: StringName in dealt:
+		var dealt_assignment: AssignmentDef = _catalog.assignments.get(dealt_id)
+		if dealt_assignment != null and ActionValue.to_bool(
+			dealt_assignment.metadata.get("dynamic_slip", false)
+		):
+			dynamic_slip_slots -= 1
+	for candidate_id: StringName in rotated:
+		if dynamic_slip_slots <= 0:
+			break
+		if dealt.has(candidate_id):
+			continue
+		var candidate: AssignmentDef = _catalog.assignments.get(candidate_id)
+		if candidate == null or not ActionValue.to_bool(
+			candidate.metadata.get("dynamic_slip", false)
+		):
+			continue
+		dealt.append(candidate_id)
+		dynamic_slip_slots -= 1
 	return dealt
 
 
