@@ -40,7 +40,7 @@ func _append_history_records(
 			"source_work_record_id": "",
 			"is_forged": false,
 			"action_type": "stamp",
-			"payload": {"assignment_id": "storehouse", "action_type": "stamp"},
+			"payload": {"assignment_id": "grain_reckoning", "action_type": "stamp"},
 			"consequences": {},
 			"record_id": "%s-history-%d" % [campaign_id, index],
 			"era_id": "uruk",
