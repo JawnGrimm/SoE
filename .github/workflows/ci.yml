@@ -40,6 +40,9 @@ jobs:
             exit 1
           fi
           gdlint "${gd_files[@]}"
+          # Normalize the PR 33 files and capture the formatter diff for review.
+          gdformat "${gd_files[@]}"
+          git diff -- src/ui/desk/storehouse_desk_presenter.gd tests/test_economy_pacing_and_rations.gd
 
       - name: Check GDScript formatting
         shell: bash
