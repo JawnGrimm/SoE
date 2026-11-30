@@ -11,10 +11,10 @@ const ASSIGNMENT_DIALOGUE_SCENE: PackedScene = preload(
 const OPEN_FILE_DIALOGUE_BALLOON_SCENE: String = "res://src/ui/dialogue/soe_dialogue_balloon.tscn"
 const EPIC_DOSSIER_SCENE: PackedScene = preload("res://src/ui/desk/epic_dossier_panel.tscn")
 const DESK_STAGE_PATH: NodePath = ^"Scroll/Margin/Page/StageContainer/SubViewport/DeskStage"
-const ASSIGNMENT_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/AssignmentColumn/AssignmentHand"
-const CHALLENGE_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeHand"
+const ASSIGNMENT_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/AssignmentColumn/AssignmentHandMargin/AssignmentHand"
+const CHALLENGE_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeHandMargin/ChallengeHand"
 const CHALLENGE_SLOT_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeSlot"
-const ACTIVE_EPIC_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHand"
+const ACTIVE_EPIC_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHandMargin/ActiveEpicHand"
 const STATUS_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/StatusPanel/StatusLabel"
 const CAREER_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/Hud/CareerLabel"
 const RESOURCE_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/Hud/ResourceLabel"
@@ -70,11 +70,11 @@ var _challenge_status_by_id: Dictionary = {}
 	get_node(CHALLENGE_SLOT_PATH).get_node("ChallengeEmptyLabel") as Label
 )
 @onready var _challenge_archive: CardHand = (
-	get_node(CHALLENGE_COLUMN_PATH).get_node("ChallengeArchive") as CardHand
+	get_node(CHALLENGE_COLUMN_PATH).get_node("ChallengeArchiveMargin/ChallengeArchive") as CardHand
 )
 @onready var _active_epic_hand: CardHand = get_node(ACTIVE_EPIC_HAND_PATH) as CardHand
 @onready var _completed_epic_hand: CardHand = (
-	get_node(EPIC_COLUMN_PATH).get_node("CompletedEpicHand") as CardHand
+	get_node(EPIC_COLUMN_PATH).get_node("CompletedEpicHandMargin/CompletedEpicHand") as CardHand
 )
 @onready var _challenge_buttons: VBoxContainer = (
 	get_node(CHALLENGE_COLUMN_PATH).get_node("ChallengeOptions") as VBoxContainer
@@ -125,11 +125,11 @@ func _ready() -> void:
 			if _challenge_slot.is_empty():
 				_challenge_empty_label.show()
 	)
-	_assignment_hand.shape = GridShape.new(2, 3, 204.0, 145.0)
-	_challenge_hand.shape = GridShape.new(2, 2, 204.0, 145.0)
-	_challenge_archive.shape = GridShape.new(2, 3, 204.0, 145.0)
-	_active_epic_hand.shape = GridShape.new(2, 2, 204.0, 145.0)
-	_completed_epic_hand.shape = GridShape.new(2, 3, 204.0, 145.0)
+	_assignment_hand.shape = GridShape.new(2, 3, 208.0, 160.0)
+	_challenge_hand.shape = GridShape.new(2, 2, 208.0, 160.0)
+	_challenge_archive.shape = GridShape.new(2, 3, 208.0, 160.0)
+	_active_epic_hand.shape = GridShape.new(2, 2, 208.0, 160.0)
+	_completed_epic_hand.shape = GridShape.new(2, 3, 208.0, 160.0)
 	_assignment_hand.card_move_duration = 0.18
 	_challenge_hand.card_move_duration = 0.18
 	_challenge_archive.card_move_duration = 0.18
