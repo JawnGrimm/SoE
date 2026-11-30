@@ -11,10 +11,16 @@ const ASSIGNMENT_DIALOGUE_SCENE: PackedScene = preload(
 const OPEN_FILE_DIALOGUE_BALLOON_SCENE: String = "res://src/ui/dialogue/soe_dialogue_balloon.tscn"
 const EPIC_DOSSIER_SCENE: PackedScene = preload("res://src/ui/desk/epic_dossier_panel.tscn")
 const DESK_STAGE_PATH: NodePath = ^"Scroll/Margin/Page/StageContainer/SubViewport/DeskStage"
-const ASSIGNMENT_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/AssignmentColumn/AssignmentHandMargin/AssignmentHand"
-const CHALLENGE_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeHandMargin/ChallengeHand"
+const ASSIGNMENT_HAND_PATH: NodePath = (
+	^"Scroll/Margin/Page/Columns/AssignmentColumn/AssignmentHandMargin/AssignmentHand"
+)
+const CHALLENGE_HAND_PATH: NodePath = (
+	^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeHandMargin/ChallengeHand"
+)
 const CHALLENGE_SLOT_PATH: NodePath = ^"Scroll/Margin/Page/Columns/ChallengeColumn/ChallengeSlot"
-const ACTIVE_EPIC_HAND_PATH: NodePath = ^"Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHandMargin/ActiveEpicHand"
+const ACTIVE_EPIC_HAND_PATH: NodePath = (
+	^"Scroll/Margin/Page/Columns/EpicColumn/ActiveEpicHandMargin/ActiveEpicHand"
+)
 const STATUS_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/StatusPanel/StatusLabel"
 const CAREER_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/Hud/CareerLabel"
 const RESOURCE_LABEL_PATH: NodePath = ^"Scroll/Margin/Page/Hud/ResourceLabel"
