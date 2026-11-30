@@ -545,7 +545,7 @@ func test_descendant_succession_starts_with_fresh_skill_tree() -> void:
 	)
 	assert_bool(database._set_campaign_period("skill_succession", 10)).is_true()
 	var succession_assignment: ActionCommand = _assignment_command(context)
-	succession_assignment.payload["assignment_id"] = "storehouse"
+	succession_assignment.payload["assignment_id"] = "grain_reckoning"
 	assert_bool(resolver.resolve_assignment(succession_assignment).accepted).is_true()
 	var rows: Array[Dictionary] = database.query(
 		"SELECT id FROM challenges WHERE campaign_id = ?;", ["skill_succession"]
