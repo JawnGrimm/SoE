@@ -118,7 +118,11 @@ func test_minor_npc_generation_is_repeatable_and_persists_on_resolution() -> voi
 	)
 	assert_str(str(first.get("id", ""))).is_equal(str(second.get("id", "")))
 	assert_str(str(first.get("display_name", ""))).is_equal(str(second.get("display_name", "")))
-	assert_bool(["Nanni", "Puzur", "Zuzu", "Ahu", "Dada", "Lugal-kug", "Ses-kalla", "Ur-abzu", "Ahaha", "Dushshuptu", "Immertu", "Aya", "Nin-kalla", "Geme-Sin", "Tabatu"].has(str(first.get("display_name", "")))).is_true()
+	var authentic_names: Array[String] = [
+		"Nanni", "Puzur", "Zuzu", "Ahu", "Dada", "Lugal-kug", "Ses-kalla", "Ur-abzu",
+		"Ahaha", "Dushshuptu", "Immertu", "Aya", "Nin-kalla", "Geme-Sin", "Tabatu"
+	]
+	assert_bool(authentic_names.has(str(first.get("display_name", "")))).is_true()
 
 	var resolver: ActionResolver = ActionResolver.new()
 	assert_bool(resolver.configure(database, catalog, options["rng"], options["clock"])).is_true()
@@ -144,7 +148,9 @@ func test_minor_npc_generation_is_repeatable_and_persists_on_resolution() -> voi
 	var before: float = resolver._world_engine.get_resource(
 		campaign_id, str(options["institution_id"]), resource_key
 	)
-	var result: ResolutionResult = _resolve(resolver, options, intake, &"stamp", "minor-npc-resolution")
+	var result: ResolutionResult = _resolve(
+		resolver, options, intake, &"stamp", "minor-npc-resolution"
+	)
 	assert_bool(result.accepted).is_true()
 	var after: float = resolver._world_engine.get_resource(
 		campaign_id, str(options["institution_id"]), resource_key
@@ -245,8 +251,12 @@ func test_flagship_errand_and_commission_collect_evidence_and_resolve() -> void:
 	var errand_file: Dictionary = service.get_open_file(campaign_id, career_id, errand.id)
 	assert_int(commission_file.get("collected_pieces", []).size()).is_equal(3)
 	assert_int(errand_file.get("collected_pieces", []).size()).is_equal(2)
-	assert_bool(_resolve(resolver, options, commission, &"stamp", "commission-evidence-resolution").accepted).is_true()
-	assert_bool(_resolve(resolver, options, errand, &"ally", "errand-evidence-resolution").accepted).is_true()
+	assert_bool(
+		_resolve(resolver, options, commission, &"stamp", "commission-evidence-resolution").accepted
+	).is_true()
+	assert_bool(
+		_resolve(resolver, options, errand, &"ally", "errand-evidence-resolution").accepted
+	).is_true()
 	resolver.dispose()
 	assert_bool(database.close_database()).is_true()
 	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
