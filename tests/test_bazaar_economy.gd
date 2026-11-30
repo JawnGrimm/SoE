@@ -293,10 +293,10 @@ func test_storehouse_desk_bazaar_toggle_purchase_and_teardown_has_no_orphans() -
 	add_child(desk)
 	await get_tree().process_frame
 	assert_bool(desk.configure(context)).is_true()
-	var bazaar_panel: BazaarPanel = desk.get_node("Scroll/Margin/Page/BazaarPanel") as BazaarPanel
+	var bazaar_panel: BazaarPanel = desk.get_node("DrawerOverlay/DrawerSurface/DrawerColumn/DrawerContent/BazaarPanel") as BazaarPanel
 	assert_bool(bazaar_panel.visible).is_false()
 	var toggle: Button = (
-		desk.get_node("Scroll/Margin/Page/Header/DrawerGroup/BazaarToggle") as Button
+		desk.get_node("Margin/Page/Header/DrawerGroup/BazaarToggle") as Button
 	)
 	toggle.pressed.emit()
 	assert_bool(bazaar_panel.visible).is_true()
