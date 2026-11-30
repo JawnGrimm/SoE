@@ -149,6 +149,16 @@ func _resolve_campaign_loop(context: Dictionary) -> void:
 		resolution_button = desk.get_challenge_option_button("succession")
 	assert_object(resolution_button).is_not_null()
 	assert_bool(resolution_button.disabled).is_false()
+	var work_rows: Array[Dictionary] = database.query(
+		"SELECT COUNT(*) AS count FROM work_records WHERE campaign_id = ?;", [campaign_id]
+	)
+	print(
+		"PR34 desk final: career=", career_id,
+		" period=", database._get_campaign_period(campaign_id),
+		" attempts=", record_count,
+		" work_rows=", work_rows[0].get("count", -1),
+		" assignments=", desk._assignment_cards.keys()
+	)
 	assert_bool(database._set_campaign_period(campaign_id, 24)).is_true()
 	assert_bool(desk._career_engine.add_xp(campaign_id, career_id, 1200)).is_true()
 	resolution_button.pressed.emit()
