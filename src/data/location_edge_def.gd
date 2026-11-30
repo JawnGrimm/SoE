@@ -2,9 +2,6 @@
 class_name LocationEdgeDef
 extends LocationEdgeData
 
-var _from_node_id: StringName = &""
-var _to_node_id: StringName = &""
-
 @export var from_node_id: StringName:
 	set(value):
 		_from_node_id = value
@@ -18,3 +15,6 @@ var _to_node_id: StringName = &""
 		to_id = value
 	get:
 		return _to_node_id
+
+var _from_node_id: StringName = &""
+var _to_node_id: StringName = &""
