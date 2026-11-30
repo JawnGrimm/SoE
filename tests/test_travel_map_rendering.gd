@@ -20,7 +20,7 @@ func test_travel_map_renders_texture_and_normalized_landmark_pins() -> void:
 	var viewport_size: Vector2 = Vector2(700.0, 700.0)
 	var bounds: Rect2 = overlay.map_bounds_for_size(viewport_size)
 	assert_bool(bounds.size.x > 0.0 and bounds.size.y > 0.0).is_true()
-	assert_bool(bounds.size.is_equal(Vector2(700.0, 700.0))).is_true()
+	assert_bool(bounds.size.is_equal_approx(Vector2(700.0, 700.0))).is_true()
 	assert_that(overlay.location_position("royal_palace")).is_equal(
 		bounds.position + graph.get_node(&"royal_palace").map_coords * bounds.size
 	)
