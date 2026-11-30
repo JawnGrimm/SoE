@@ -10,6 +10,7 @@ extends LocationNodeData
 		return _display_name
 
 @export var map_coords: Vector2 = Vector2.ZERO
+@export var aliases: PackedStringArray = PackedStringArray()
 
 var _display_name: String = ""
 
