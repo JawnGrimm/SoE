@@ -85,7 +85,8 @@ func _make_slip(
 	var silver: int = ActionValue.to_int(ActionValue.to_float(stock.get("silver", 0.0)))
 	var assignment: AssignmentDef = AssignmentDef.new()
 	assignment.id = StringName(
-		"dynamic_%s_%d_%s" % [category, period, str(location_id.hash() & 0x7fffffff)]
+		"dynamic_%s_%s_%d_%s"
+		% [str(campaign_id.hash() & 0x7fffffff), category, period, str(location_id.hash() & 0x7fffffff)]
 	)
 	assignment.display_name = _display_name(category)
 	assignment.era_ids = [era.id]
@@ -95,6 +96,7 @@ func _make_slip(
 	assignment.precondition_expr = "true"
 	assignment.metadata = {
 		"dynamic_slip": true,
+		"generated_campaign_id": campaign_id,
 		"dynamic_category": category,
 		"generated_period": period,
 		"generated_location_id": location_id,
