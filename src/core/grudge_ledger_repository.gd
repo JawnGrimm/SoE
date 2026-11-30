@@ -111,6 +111,8 @@ func get_unresolved_grudges(
 
 
 func get_unresolved_grudge_count(campaign_id: String) -> int:
+	if not _is_available() or campaign_id.is_empty():
+		return 0
 	var rows: Array[Dictionary] = (
 		_database
 		. query(
@@ -172,7 +174,7 @@ func mark_grudge_redressed(
 
 
 func get_cumulative_audit_heat(campaign_id: String) -> int:
-	if campaign_id.is_empty():
+	if not _is_available() or campaign_id.is_empty():
 		return 0
 	var rows: Array[Dictionary] = _database.query(
 		"SELECT meta_value FROM schema_meta WHERE meta_key = ?;",
