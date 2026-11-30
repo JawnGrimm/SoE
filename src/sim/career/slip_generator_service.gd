@@ -39,7 +39,9 @@ func generate_dynamic_slips(
 		var minor: Dictionary = _npc_generator.generate_minor_actor(
 			campaign_id, era, location_id, trade
 		)
-		var slip: AssignmentDef = _make_slip(era, location_id, period, category, stock, minor, rng)
+		var slip: AssignmentDef = _make_slip(
+			campaign_id, era, location_id, period, category, stock, minor, rng
+		)
 		if slip != null:
 			result.append(slip)
 	return result
@@ -69,6 +71,7 @@ func _trade_for(rng: SimRng, era: EraDef) -> String:
 
 
 func _make_slip(
+	campaign_id: String,
 	era: EraDef,
 	location_id: String,
 	period: int,
