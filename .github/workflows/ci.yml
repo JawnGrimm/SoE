@@ -44,7 +44,7 @@ jobs:
       - name: Check GDScript formatting
         shell: bash
         run: |
-          gdformat --diff src/ui/map/location_graph_map_overlay.gd src/ui/map/travel_map_view.gd || true
+          gdformat --check "${gd_files[@]}"
 
   godot-and-tests:
     name: Godot import, script check, and gdUnit4

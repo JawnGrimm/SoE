@@ -35,6 +35,7 @@ func _ready() -> void:
 	_bribe_toggle.hide()
 	visibility_changed.connect(_on_visibility_changed)
 
+
 func _on_map_viewport_resized() -> void:
 	var container_size: Vector2 = _map_viewport_container.size
 	if container_size.x <= 0.0 or container_size.y <= 0.0:
@@ -42,10 +43,12 @@ func _on_map_viewport_resized() -> void:
 	_viewport.size = Vector2i(maxi(1, int(container_size.x)), maxi(1, int(container_size.y)))
 	_map_camera.position = Vector2.ZERO
 
+
 func _on_visibility_changed() -> void:
 	if visible:
 		_map_camera.position = Vector2.ZERO
 		_on_map_viewport_resized()
+
 
 func configure(
 	era: EraDef,
