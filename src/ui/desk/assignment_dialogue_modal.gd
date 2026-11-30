@@ -3,8 +3,8 @@ extends Control
 signal action_selected(action_id: String)
 signal dismissed
 const ACTION_MARKERS: Dictionary = {"stamp": "𒁹", "forge": "𒈫", "silence": "𒐈", "ally": "𒐉"}
-const PETITIONER_FONT: FontFile = preload("res://assets/fonts/AtkinsonHyperlegible-Regular.ttf")
-const CUNEIFORM_FONT: FontFile = preload("res://assets/fonts/NotoSansCuneiform-Regular.ttf")
+const PETITIONER_FONT_PATH: String = "res://assets/fonts/AtkinsonHyperlegible-Regular.ttf"
+const CUNEIFORM_FONT_PATH: String = "res://assets/fonts/NotoSansCuneiform-Regular.ttf"
 var _action_buttons: Dictionary = {}
 var _margin_buttons: Dictionary = {}
 var _margin_group: ButtonGroup = ButtonGroup.new()
@@ -26,13 +26,6 @@ var _margin_group: ButtonGroup = ButtonGroup.new()
 
 func _ready() -> void:
 	_close_button.pressed.connect(_on_close_pressed)
-	_petitioner_name.add_theme_font_override("font", PETITIONER_FONT)
-	_petitioner_speech.add_theme_font_override("font", PETITIONER_FONT)
-	_dialog_title.add_theme_font_override("font", PETITIONER_FONT)
-	_document_type.add_theme_font_override("font", PETITIONER_FONT)
-	_message_label.add_theme_font_override("font", PETITIONER_FONT)
-	_skill_check_summary.add_theme_font_override("font", PETITIONER_FONT)
-	_ability_preview.add_theme_font_override("font", PETITIONER_FONT)
 
 
 func configure(assignment: AssignmentDef, preview: Dictionary, open_file: Dictionary = {}) -> bool:
@@ -51,7 +44,6 @@ func configure(assignment: AssignmentDef, preview: Dictionary, open_file: Dictio
 	var document_name: String = str(assignment.metadata.get("document_type", "record"))
 	_document_type.text = document_name.replace("_", " ").capitalize()
 	_tablet_body.text = tablet_text
-	_tablet_body.add_theme_font_override("font", CUNEIFORM_FONT)
 	var actions_value: Variant = preview.get("actions", [])
 	var labels_value: Variant = assignment.metadata.get("action_labels", {})
 	var action_labels: Dictionary = labels_value if labels_value is Dictionary else {}
@@ -91,7 +83,6 @@ func configure_challenge(
 		challenge.metadata.get("dialogue_document_type", challenge.display_name)
 	)
 	_tablet_body.text = evidence
-	_tablet_body.add_theme_font_override("font", CUNEIFORM_FONT)
 	var options_value: Variant = preview.get("options", [])
 	_render_preview_context(preview, options_value)
 	_render_actions(options_value)
@@ -277,8 +268,8 @@ func _render_actions(actions_value: Variant) -> void:
 			var marker := Label.new()
 			marker.text = str(ACTION_MARKERS[action_id])
 			marker.custom_minimum_size = Vector2(38.0, 0.0)
+			marker.add_theme_font_override("font", load(CUNEIFORM_FONT_PATH) as Font)
 			marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			marker.add_theme_font_override("font", CUNEIFORM_FONT)
 			marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			row.add_child(marker)
 		var description := Label.new()
@@ -299,10 +290,10 @@ func _render_actions(actions_value: Variant) -> void:
 			if not check_labels.is_empty():
 				description.text += "  ·  " + " ".join(check_labels)
 		description.custom_minimum_size = Vector2(0.0, 52.0)
+		description.add_theme_font_override("font", load(PETITIONER_FONT_PATH) as Font)
 		description.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		description.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		description.add_theme_font_override("font", PETITIONER_FONT)
 		description.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(description)
 		button.add_child(row)

@@ -305,6 +305,16 @@ func tick_open_files(
 				):
 					success = false
 					break
+				var assignment_id: StringName = StringName(str(file.get("assignment_id", "")))
+				var assignment: AssignmentDef = _catalog.assignments.get(assignment_id)
+				if assignment != null:
+					var expiry_flags_value: Variant = assignment.metadata.get(
+						"on_expire_career_flags", {}
+					)
+					if expiry_flags_value is Dictionary:
+						var expiry_flags: Dictionary = expiry_flags_value
+						for flag_key: Variant in expiry_flags:
+							state[str(flag_key)] = expiry_flags[flag_key]
 			if success:
 				state["open_files"] = next_files
 				success = _save_state(campaign_id, career_id, state)

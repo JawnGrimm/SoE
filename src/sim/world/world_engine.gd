@@ -235,13 +235,7 @@ func _spawn_descendant_career_in_transaction(
 	if lineage_id.is_empty() or descendant_name.is_empty():
 		return false
 	var suffix: int = 2
-	while not (
-		_database
-		. query(
-			"SELECT id FROM actors WHERE campaign_id = ? AND id = ?;", [campaign_id, descendant_id]
-		)
-		. is_empty()
-	):
+	while not _database.query("SELECT id FROM actors WHERE id = ?;", [descendant_id]).is_empty():
 		descendant_id = "%s_%d" % [base_actor_id, suffix]
 		suffix += 1
 	var descendant_payload: Dictionary = {
@@ -276,6 +270,24 @@ func _spawn_descendant_career_in_transaction(
 		return false
 	var parent_career_id: String = str(parent_career_rows[0].get("id", ""))
 	if not _record_career_end_summary(campaign_id, parent_actor_id, parent_career_id):
+		return false
+	# Successors are fresh careers, not continuations of a predecessor's Day-1 onboarding.
+	# Close transient parent files and gates in this transaction; no onboarding state is copied.
+	var parent_career_state_value: Variant = JSON.parse_string(
+		str(parent_career_rows[0].get("career_state_json", "{}"))
+	)
+	var parent_career_state: Dictionary = (
+		parent_career_state_value if parent_career_state_value is Dictionary else {}
+	)
+	parent_career_state["open_files"] = []
+	parent_career_state["current_docket"] = []
+	parent_career_state["gate_curfew_active"] = false
+	parent_career_state["pending_nabu_milestone"] = ""
+	parent_career_state["pending_nabu_milestones"] = []
+	if not _database.execute(
+		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+		[JSON.stringify(parent_career_state), campaign_id, parent_career_id]
+	):
 		return false
 	var lineage_rows: Array[Dictionary] = _database.query(
 		"SELECT lineage_payload_json FROM lineages WHERE campaign_id = ? AND id = ?;",
@@ -511,13 +523,22 @@ func set_resource(
 
 
 func apply_resource_deltas(campaign_id: String, institution_id: String, deltas: Dictionary) -> bool:
+	if not _ready() or campaign_id.is_empty() or institution_id.is_empty():
+		return false
 	for key: Variant in deltas:
 		var resource_key: String = str(key)
 		var delta: Variant = deltas[key]
 		if not delta is int and not delta is float:
 			return false
 		var current: float = get_resource(campaign_id, institution_id, resource_key)
-		if not set_resource(campaign_id, institution_id, resource_key, current + float(str(delta))):
+		if current + float(str(delta)) < 0.0:
+			return false
+	for key: Variant in deltas:
+		var resource_key: String = str(key)
+		var current: float = get_resource(campaign_id, institution_id, resource_key)
+		if not set_resource(
+			campaign_id, institution_id, resource_key, current + float(str(deltas[key]))
+		):
 			return false
 	return true
 

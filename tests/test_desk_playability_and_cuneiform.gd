@@ -67,6 +67,40 @@ func _instantiate_desk() -> StorehouseDeskPresenter:
 	return scene.instantiate() as StorehouseDeskPresenter
 
 
+func test_all_era_one_assignments_use_pay_profiles_without_silver_stamp_grants() -> void:
+	var catalog: ContentCatalog = _load_catalog()
+	var era: EraDef = catalog.eras[&"uruk"]
+	var pay_profiles: Dictionary = ActionValue.to_dictionary(era.metadata.get("pay_profiles", {}))
+	var era_assignment_count: int = 0
+	for assignment_id: StringName in catalog.assignments:
+		var assignment: AssignmentDef = catalog.assignments.get(assignment_id)
+		if assignment == null or not assignment.era_ids.has(&"uruk"):
+			continue
+		era_assignment_count += 1
+		var profile_id: String = str(assignment.metadata.get("pay_profile", "")).strip_edges()
+		assert_bool(not profile_id.is_empty()).is_true()
+		assert_bool(pay_profiles.has(profile_id)).is_true()
+		var stamp: Dictionary = ActionValue.to_dictionary(
+			assignment.action_outcomes.get(&"stamp", {})
+		)
+		var official: Dictionary = ActionValue.to_dictionary(stamp.get("official", {}))
+		var grant_value: Variant = official.get("grant_item", null)
+		if grant_value is Dictionary:
+			var grant: Dictionary = grant_value
+			var item_id: String = str(grant.get("id", grant.get("item_id", "")))
+			assert_bool(item_id != "silver_shekel").is_true()
+		elif grant_value is Array:
+			for grant_value_entry: Variant in grant_value:
+				if not grant_value_entry is Dictionary:
+					continue
+				var grant_entry: Dictionary = grant_value_entry
+				var item_id_entry: String = str(
+					grant_entry.get("id", grant_entry.get("item_id", ""))
+				)
+				assert_bool(item_id_entry != "silver_shekel").is_true()
+	assert_int(era_assignment_count).is_equal(20)
+
+
 func test_shared_civic_docket_rotates_through_eight_assignments_for_all_careers() -> void:
 	var catalog := _load_catalog()
 	assert_int(catalog.assignments.size()).is_equal(20)
@@ -157,6 +191,7 @@ func test_shared_civic_docket_rotates_through_eight_assignments_for_all_careers(
 
 func test_assignment_card_opens_cuneiform_dialogue_and_stamp_grants_shekel() -> void:
 	var catalog := _load_catalog()
+	catalog.eras[&"uruk"].metadata["dynamic_slip_slots"] = 0
 	var database := CampaignDB.new()
 	assert_bool(database.open_database(":memory:")).is_true()
 	var context: Dictionary = _create_context(catalog, database, &"civil", "dialogue")

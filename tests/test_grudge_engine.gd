@@ -1,6 +1,23 @@
 extends GdUnitTestSuite
 
 
+func test_campaign_db_close_releases_grudge_repository_back_reference() -> void:
+	var database: CampaignDB = CampaignDB.new()
+	assert_bool(database.open_database()).is_true()
+	var repository: GrudgeLedgerRepository = database.get_grudge_ledger_repository()
+	assert_object(repository).is_not_null()
+	assert_bool(database.close_database()).is_true()
+	assert_bool(repository.get_recent_history("closed-campaign", 1, 1).is_empty()).is_true()
+	assert_int(repository.get_cumulative_audit_heat("closed-campaign")).is_equal(0)
+	assert_int(repository.get_unresolved_grudge_count("closed-campaign")).is_equal(0)
+	assert_bool(database.get_grudge_ledger_repository() == null).is_true()
+	assert_bool(database.open_database()).is_true()
+	var reopened_repository: GrudgeLedgerRepository = database.get_grudge_ledger_repository()
+	assert_object(reopened_repository).is_not_null()
+	assert_bool(reopened_repository != repository).is_true()
+	assert_bool(database.close_database()).is_true()
+
+
 func test_recent_grievance_creates_one_personalized_encounter_and_heat_is_idempotent() -> void:
 	var setup: Dictionary = _create_fixture(2, false)
 	var database: CampaignDB = setup["database"]
