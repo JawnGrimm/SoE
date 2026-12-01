@@ -112,12 +112,16 @@ func test_travel_to_city_location_is_free_and_instant() -> void:
 		_make_travel_command(context, "marsh_reed_post")
 	)
 	assert_bool(result.accepted).is_true()
-	assert_str(
-		database._get_current_location(str(options["campaign_id"]), str(options["actor_id"]))
-	).is_equal("marsh_reed_post")
+	(
+		assert_str(
+			database._get_current_location(str(options["campaign_id"]), str(options["actor_id"]))
+		)
+		. is_equal("marsh_reed_post")
+	)
 	assert_int(clock.tick).is_equal(0)
 	assert_bool(rng.save_state() == rng_before).is_true()
 	database.close_database()
+
 
 func test_route_override_then_travel_remains_instant() -> void:
 	var database: CampaignDB = CampaignDB.new()
