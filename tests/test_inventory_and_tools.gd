@@ -187,6 +187,7 @@ func test_city_and_bit_akitu_travel_is_instant_without_gate_pass() -> void:
 	assert_str(database._get_current_location(campaign_id, actor_id)).is_equal("outer_village")
 	assert_bool(database.close_database()).is_true()
 
+
 func test_counterfeit_seal_reduces_forgery_exposure_modifier() -> void:
 	var catalog: ContentCatalog = _load_catalog()
 	var database: CampaignDB = CampaignDB.new()
