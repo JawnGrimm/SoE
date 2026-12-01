@@ -245,9 +245,9 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 	var campaign_career: Dictionary = career_engine.get_career(
 		"uruk-content-campaign", "uruk-content-career"
 	)
-	var campaign_state: Dictionary = ActionValue.to_dictionary(
-		campaign_career.get("career_state", {})
-	).duplicate(true)
+	var campaign_state: Dictionary = (
+		ActionValue.to_dictionary(campaign_career.get("career_state", {})).duplicate(true)
+	)
 	campaign_state["current_docket"] = ["grain_reckoning"]
 	campaign_state["docket_period"] = database._get_campaign_period("uruk-content-campaign")
 	campaign_state["docket_era_id"] = "uruk"
