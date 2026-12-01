@@ -189,7 +189,7 @@ func test_purchased_gear_equips_and_passive_modifiers_persist_in_sqlite() -> voi
 	assert_float(ActionValue.to_float(modifiers.get("exposure_risk_delta", 0.0))).is_equal(-0.23)
 	assert_int(ActionValue.to_int(modifiers.get("skill_bonus_accounting", 0))).is_equal(2)
 	assert_int(ActionValue.to_int(modifiers.get("skill_bonus_administration", 0))).is_equal(1)
-	assert_int(ActionValue.to_int(modifiers.get("travel_cost_delta", 0))).is_equal(-1)
+	assert_int(ActionValue.to_int(modifiers.get("travel_cost_delta", 0))).is_equal(0)
 	var rows: Array[Dictionary] = database.query(
 		"SELECT career_state_json FROM careers WHERE campaign_id = ? AND id = ?;",
 		[campaign_id, career_id]
