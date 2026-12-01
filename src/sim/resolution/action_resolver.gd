@@ -776,7 +776,7 @@ func _preview_travel_route(
 			campaign_id, career_id, era_id, actor_id, institution_id
 		)
 		if (
-			destination_id in ["outer_village", "marsh_reed_post"]
+			destination_id == "bit_akitu"
 			and ActionValue.to_bool(context.get("gate_curfew_active", false))
 		):
 			var carries_counterfeit_seal: bool = (
@@ -853,17 +853,12 @@ func _preview_travel_route(
 
 
 func _unlock_gate_route(
-	runtime: LocationGraphRuntime, overrides: Dictionary, destination_id: String
+	runtime: LocationGraphRuntime, overrides: Dictionary, _destination_id: String
 ) -> void:
-	runtime.unlock_edge("city_garrison", "outer_village")
-	runtime.unlock_edge("outer_village", "city_garrison")
-	overrides["city_garrison|outer_village"] = false
-	overrides["outer_village|city_garrison"] = false
-	if destination_id == "marsh_reed_post":
-		runtime.unlock_edge("outer_village", "marsh_reed_post")
-		runtime.unlock_edge("marsh_reed_post", "outer_village")
-		overrides["outer_village|marsh_reed_post"] = false
-		overrides["marsh_reed_post|outer_village"] = false
+	runtime.unlock_edge("city_garrison", "bit_akitu")
+	runtime.unlock_edge("bit_akitu", "city_garrison")
+	overrides["city_garrison|bit_akitu"] = false
+	overrides["bit_akitu|city_garrison"] = false
 
 
 # gdlint: disable=max-returns
@@ -936,29 +931,8 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 			break
 		var path_value: Variant = preview.get("path", [])
 		var path: Array = path_value if path_value is Array else []
-		var era: EraDef = _catalog.eras.get(era_id)
-		var travel_costs: Dictionary = ActionValue.to_dictionary(
-			era.metadata.get("travel_costs", {})
-		)
-		var default_cost: int = maxi(1, ActionValue.to_int(travel_costs.get("default", 1)))
-		var total_travel_cost: int = 0
-		for hop_index: int in range(1, path.size()):
-			var route_key: String = str(path[hop_index - 1]) + "|" + str(path[hop_index])
-			var reverse_key: String = str(path[hop_index]) + "|" + str(path[hop_index - 1])
-			var hop_cost: int = maxi(
-				1,
-				ActionValue.to_int(
-					travel_costs.get(route_key, travel_costs.get(reverse_key, default_cost))
-				)
-			)
-			total_travel_cost += hop_cost
-		var equipment_modifiers: Dictionary = _inventory_service.get_passive_modifiers(
-			campaign_id, career_id
-		)
-		var travel_cost_delta: int = ActionValue.to_int(
-			equipment_modifiers.get("travel_cost_delta", 0)
-		)
-		_clock.advance(maxi(1, total_travel_cost + travel_cost_delta))
+		# Uruk movement is currently free and instantaneous. Location graph edges
+		# describe access only; they do not consume time or apply equipment costs.
 		if not _database._set_current_location(campaign_id, command.actor_id, destination_id):
 			failure_code = &"location_save_failed"
 			failure_message = "Could not update the actor's location."
@@ -968,7 +942,7 @@ func resolve_travel(command: ActionCommand) -> ResolutionResult:
 		)
 		context["travel_origin_location_id"] = current_id
 		context["travel_destination_location_id"] = destination_id
-		context["travel_hops"] = maxi(0, path.size() - 1)
+		context["travel_hops"] = 0
 		created_challenges = _world_engine.evaluate_challenge_triggers(campaign_id, era_id, context)
 		if (
 			not created_challenges.is_empty()

@@ -544,9 +544,40 @@ func test_descendant_succession_starts_with_fresh_skill_tree() -> void:
 		24
 	)
 	assert_bool(database._set_campaign_period("skill_succession", 10)).is_true()
+	var succession_career: Dictionary = career_engine.get_career(
+		"skill_succession", "skill_succession_career"
+	)
+	var succession_state: Dictionary = (
+		ActionValue.to_dictionary(succession_career.get("career_state", {})).duplicate(true)
+	)
+	succession_state["current_docket"] = ["grain_reckoning"]
+	succession_state["docket_period"] = 10
+	succession_state["docket_era_id"] = "uruk"
+	succession_state["docket_institution_id"] = "skill_succession_institution"
+	var succession_location: String = database._get_current_location(
+		"skill_succession", "skill_succession_actor"
+	)
+	succession_state["docket_location_id"] = succession_location
+	var succession_update: bool = database.execute(
+		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+		[JSON.stringify(succession_state), "skill_succession", "skill_succession_career"]
+	)
+	assert_bool(succession_update).is_true()
+	resolver._world_engine.set_resource(
+		"skill_succession", "skill_succession_institution", "grain", 1.0
+	)
 	var succession_assignment: ActionCommand = _assignment_command(context)
-	succession_assignment.payload["assignment_id"] = "storehouse"
-	assert_bool(resolver.resolve_assignment(succession_assignment).accepted).is_true()
+	succession_assignment.payload["assignment_id"] = "grain_reckoning"
+	var succession_assignment_result: ResolutionResult = resolver.resolve_assignment(
+		succession_assignment
+	)
+	print(
+		"SUCCESSION ASSIGNMENT DIAGNOSTIC: ",
+		succession_assignment_result.result_code,
+		" | ",
+		succession_assignment_result.message
+	)
+	assert_bool(succession_assignment_result.accepted).is_true()
 	var rows: Array[Dictionary] = database.query(
 		"SELECT id FROM challenges WHERE campaign_id = ?;", ["skill_succession"]
 	)

@@ -189,7 +189,7 @@ func test_purchased_gear_equips_and_passive_modifiers_persist_in_sqlite() -> voi
 	assert_float(ActionValue.to_float(modifiers.get("exposure_risk_delta", 0.0))).is_equal(-0.23)
 	assert_int(ActionValue.to_int(modifiers.get("skill_bonus_accounting", 0))).is_equal(2)
 	assert_int(ActionValue.to_int(modifiers.get("skill_bonus_administration", 0))).is_equal(1)
-	assert_int(ActionValue.to_int(modifiers.get("travel_cost_delta", 0))).is_equal(-1)
+	assert_int(ActionValue.to_int(modifiers.get("travel_cost_delta", 0))).is_equal(0)
 	var rows: Array[Dictionary] = database.query(
 		"SELECT career_state_json FROM careers WHERE campaign_id = ? AND id = ?;",
 		[campaign_id, career_id]
@@ -213,7 +213,7 @@ func test_purchased_gear_equips_and_passive_modifiers_persist_in_sqlite() -> voi
 	assert_bool(database.close_database()).is_true()
 
 
-func test_reinforced_sandals_reduce_multi_hop_travel_cost() -> void:
+func test_reinforced_sandals_do_not_affect_instant_travel() -> void:
 	var catalog := _load_catalog()
 	var database := CampaignDB.new()
 	assert_bool(database.open_database(":memory:")).is_true()
@@ -229,6 +229,7 @@ func test_reinforced_sandals_reduce_multi_hop_travel_cost() -> void:
 	assert_bool(sandals_slot >= 0).is_true()
 	if sandals_slot >= 0:
 		assert_bool(service.equip(campaign_id, career_id, sandals_slot)).is_true()
+	# Travel to Bit Akitu is instant; footwear has no travel-time effect.
 	assert_bool(database._set_current_location(campaign_id, actor_id, "city_garrison")).is_true()
 	var resolver := ActionResolver.new()
 	var rng := SimRng.new()
@@ -244,11 +245,12 @@ func test_reinforced_sandals_reduce_multi_hop_travel_cost() -> void:
 		"career_id": career_id,
 		"era_id": "uruk",
 		"institution_id": "institution-" + campaign_id,
-		"destination_location_id": "outer_village",
+		"destination_location_id": "bit_akitu",
 	}
 	var result: ResolutionResult = resolver.resolve_travel(command)
 	assert_bool(result.accepted).is_true()
-	assert_int(clock.tick).is_equal(2)
+	assert_int(clock.tick).is_equal(0)
+	assert_str(database._get_current_location(campaign_id, actor_id)).is_equal("bit_akitu")
 	assert_bool(database.close_database()).is_true()
 
 

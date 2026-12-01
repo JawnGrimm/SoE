@@ -242,6 +242,25 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 			"amount": 1,
 		}
 		assert_bool(resolver.advance_period(early_period).accepted).is_true()
+	var campaign_career: Dictionary = career_engine.get_career(
+		"uruk-content-campaign", "uruk-content-career"
+	)
+	var campaign_state: Dictionary = (
+		ActionValue.to_dictionary(campaign_career.get("career_state", {})).duplicate(true)
+	)
+	campaign_state["current_docket"] = ["grain_reckoning"]
+	campaign_state["docket_period"] = database._get_campaign_period("uruk-content-campaign")
+	campaign_state["docket_era_id"] = "uruk"
+	campaign_state["docket_institution_id"] = "uruk-content-storehouse"
+	var campaign_location: String = database._get_current_location(
+		"uruk-content-campaign", "uruk-content-scribe"
+	)
+	campaign_state["docket_location_id"] = campaign_location
+	var campaign_update: bool = database.execute(
+		"UPDATE careers SET career_state_json = ? WHERE campaign_id = ? AND id = ?;",
+		[JSON.stringify(campaign_state), "uruk-content-campaign", "uruk-content-career"]
+	)
+	assert_bool(campaign_update).is_true()
 	var assignment_command: ActionCommand = ActionCommand.new()
 	assignment_command.command_id = "uruk-content-grain-record"
 	assignment_command.actor_id = "uruk-content-scribe"
@@ -257,6 +276,10 @@ func test_campaign_setup_and_real_era_1_cascade_execute_headlessly() -> void:
 		"subject": "Household grain tally",
 		"has_authority": true
 	}
+	# The stamp consumes one grain; leave one for the challenge condition.
+	resolver._world_engine.set_resource(
+		"uruk-content-campaign", "uruk-content-storehouse", "grain", 3.0
+	)
 	var assignment_result: ResolutionResult = resolver.resolve_assignment(assignment_command)
 	assert_bool(assignment_result.accepted).is_true()
 	var challenge_rows: Array[Dictionary] = database.query(

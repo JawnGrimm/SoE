@@ -43,7 +43,6 @@ metadata = {
 "outer_village": "outer_village",
 "marsh_reed_post": "marsh_reed_post"
 },
-"travel_costs": {"default": 1},
 "audit_heat_difficulty_curve": [
 {"minimum_heat": 0, "modifier": 0},
 {"minimum_heat": 5, "modifier": 1},

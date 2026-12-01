@@ -11,7 +11,7 @@ func test_uruk_graph_def_preserves_landmarks_and_normalized_coordinates() -> voi
 		return
 	var graph: LocationGraphDef = graph_resource as LocationGraphDef
 	assert_int(graph.nodes.size()).is_equal(9)
-	assert_int(graph.edges.size()).is_equal(9)
+	assert_int(graph.edges.size()).is_equal(10)
 	assert_bool(graph.has_node(&"storehouse")).is_true()
 	assert_bool(graph.has_node(&"temple_granary")).is_true()
 	assert_bool(graph.has_node(&"city_garrison")).is_true()
@@ -30,6 +30,7 @@ func test_uruk_graph_def_preserves_landmarks_and_normalized_coordinates() -> voi
 	assert_bool(graph.get_node(&"storehouse").aliases.has("Storehouse")).is_true()
 	assert_bool(graph.has_edge(&"storehouse", &"temple_granary")).is_true()
 	assert_bool(graph.has_edge(&"city_garrison", &"outer_village")).is_true()
+	assert_bool(graph.has_edge(&"city_garrison", &"bit_akitu")).is_true()
 	assert_bool(graph.has_edge(&"outer_village", &"marsh_reed_post")).is_true()
 	for node: LocationNodeDef in graph.nodes:
 		assert_bool(node.has_valid_map_coords()).is_true()
@@ -57,12 +58,12 @@ func test_overlay_adapts_project_graph_to_runtime_navigation_contract() -> void:
 	assert_that(overlay.location_position("storehouse")).is_equal(expected_storehouse_position)
 	assert_bool(overlay.location_position("storehouse") != storehouse.position).is_true()
 	assert_str(overlay.travel_status("storehouse", "temple_granary")).is_equal("Reachable")
-	assert_str(overlay.travel_status("storehouse", "marsh_reed_post")).is_equal(
-		"Locked or unreachable"
-	)
-	assert_bool(overlay._runtime.unlock_edge("city_garrison", "outer_village")).is_true()
-	assert_bool(overlay._runtime.unlock_edge("outer_village", "marsh_reed_post")).is_true()
 	assert_str(overlay.travel_status("storehouse", "marsh_reed_post")).is_equal("Reachable")
+	assert_str(overlay.travel_status("storehouse", "bit_akitu")).is_equal("Reachable")
+	for location_id: StringName in graph_resource.get_node_ids():
+		assert_str(overlay.travel_status("storehouse", str(location_id))).is_not_equal(
+			"Locked or unreachable"
+		)
 	overlay.free()
 	await get_tree().process_frame
 	assert_int(Node.get_orphan_node_ids().size()).is_equal(0)
