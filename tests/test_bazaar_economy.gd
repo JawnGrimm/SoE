@@ -213,7 +213,7 @@ func test_purchased_gear_equips_and_passive_modifiers_persist_in_sqlite() -> voi
 	assert_bool(database.close_database()).is_true()
 
 
-func test_reinforced_sandals_reduce_multi_hop_travel_cost() -> void:
+func test_reinforced_sandals_do_not_affect_instant_travel() -> void:
 	var catalog := _load_catalog()
 	var database := CampaignDB.new()
 	assert_bool(database.open_database(":memory:")).is_true()
@@ -229,8 +229,7 @@ func test_reinforced_sandals_reduce_multi_hop_travel_cost() -> void:
 	assert_bool(sandals_slot >= 0).is_true()
 	if sandals_slot >= 0:
 		assert_bool(service.equip(campaign_id, career_id, sandals_slot)).is_true()
-	# Use the two-hop garrison -> wharf -> Bit Akitu route so sandals reduce
-	# the base two ticks to one; a one-hop gate route cannot show the modifier.
+	# Travel to Bit Akitu is instant; footwear has no travel-time effect.
 	assert_bool(database._set_current_location(campaign_id, actor_id, "city_garrison")).is_true()
 	var resolver := ActionResolver.new()
 	var rng := SimRng.new()
@@ -250,7 +249,8 @@ func test_reinforced_sandals_reduce_multi_hop_travel_cost() -> void:
 	}
 	var result: ResolutionResult = resolver.resolve_travel(command)
 	assert_bool(result.accepted).is_true()
-	assert_int(clock.tick).is_equal(1)
+	assert_int(clock.tick).is_equal(0)
+	assert_str(database._get_current_location(campaign_id, actor_id)).is_equal("bit_akitu")
 	assert_bool(database.close_database()).is_true()
 
 
