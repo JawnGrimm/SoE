@@ -122,6 +122,17 @@ label = "Quay road"
 travel_cost = 1
 bidirectional = true
 
+[sub_resource type="Resource" id="Edge_Garrison_BitAkitu"]
+script = ExtResource("3_edge")
+from_node_id = &"city_garrison"
+to_node_id = &"bit_akitu"
+from_id = &"city_garrison"
+to_id = &"bit_akitu"
+label = "North Gate"
+travel_cost = 0
+locked = false
+bidirectional = true
+
 [sub_resource type="Resource" id="Edge_Garrison_Village"]
 script = ExtResource("3_edge")
 from_node_id = &"city_garrison"
@@ -129,8 +140,8 @@ to_node_id = &"outer_village"
 from_id = &"city_garrison"
 to_id = &"outer_village"
 label = "City gate"
-travel_cost = 1
-locked = true
+travel_cost = 0
+locked = false
 bidirectional = true
 
 [sub_resource type="Resource" id="Edge_Village_Marsh"]
@@ -140,8 +151,8 @@ to_node_id = &"marsh_reed_post"
 from_id = &"outer_village"
 to_id = &"marsh_reed_post"
 label = "Marsh causeway"
-travel_cost = 1
-locked = true
+travel_cost = 0
+locked = false
 bidirectional = true
 
 [sub_resource type="Resource" id="Edge_Marsh_UrukGate"]
@@ -187,5 +198,5 @@ bidirectional = true
 [resource]
 script = ExtResource("1_graph")
 nodes = [SubResource("Node_Garrison"), SubResource("Node_Wharf"), SubResource("Node_BitAkitu"), SubResource("Node_RoyalPalace"), SubResource("Node_Storehouse"), SubResource("Node_TempleGranary"), SubResource("Node_Village"), SubResource("Node_MarshShrine"), SubResource("Node_UrukGate")]
-edges = [SubResource("Edge_Storehouse_TempleGranary"), SubResource("Edge_Storehouse_Wharf"), SubResource("Edge_Garrison_Wharf"), SubResource("Edge_Garrison_Village"), SubResource("Edge_Village_Marsh"), SubResource("Edge_Marsh_UrukGate"), SubResource("Edge_Wharf_BitAkitu"), SubResource("Edge_Wharf_Palace"), SubResource("Edge_Palace_TempleGranary")]
+edges = [SubResource("Edge_Storehouse_TempleGranary"), SubResource("Edge_Storehouse_Wharf"), SubResource("Edge_Garrison_Wharf"), SubResource("Edge_Garrison_BitAkitu"), SubResource("Edge_Garrison_Village"), SubResource("Edge_Village_Marsh"), SubResource("Edge_Marsh_UrukGate"), SubResource("Edge_Wharf_BitAkitu"), SubResource("Edge_Wharf_Palace"), SubResource("Edge_Palace_TempleGranary")]
 start_node_id = &"storehouse"
