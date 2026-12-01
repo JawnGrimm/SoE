@@ -59,13 +59,13 @@ func _make_travel_command(context: Dictionary, destination_id: String) -> Action
 	return command
 
 
-func test_location_graph_addon_runtime_and_locked_gate() -> void:
+func test_location_graph_runtime_has_open_city_connections() -> void:
 	var runtime: LocationGraphRuntime = LocationGraphRuntime.new()
 	add_child(runtime)
 	runtime.load_graph_instanced(URUK_GRAPH_PATH)
 	assert_object(runtime.location_graph).is_not_null()
-	assert_bool(runtime.is_edge_locked("city_garrison", "outer_village")).is_true()
-	assert_bool(runtime.is_edge_locked("outer_village", "marsh_reed_post")).is_true()
+	assert_bool(runtime.is_edge_locked("city_garrison", "outer_village")).is_false()
+	assert_bool(runtime.is_edge_locked("outer_village", "marsh_reed_post")).is_false()
 	assert_bool(runtime.unlock_edge("city_garrison", "outer_village")).is_true()
 	assert_bool(runtime.get_neighbors("city_garrison").has("outer_village")).is_true()
 	runtime.free()
@@ -97,10 +97,10 @@ func test_travel_to_current_location_is_rejected_without_advancing_clock() -> vo
 	database.close_database()
 
 
-func test_travel_locked_route_fails_without_mutation() -> void:
+func test_travel_to_city_location_is_free_and_instant() -> void:
 	var database: CampaignDB = CampaignDB.new()
 	assert_bool(database.open_database(":memory:")).is_true()
-	var context: Dictionary = _create_campaign(database, "locked_travel")
+	var context: Dictionary = _create_campaign(database, "free_city_travel")
 	var catalog: ContentCatalog = context["catalog"]
 	var rng: SimRng = context["rng"]
 	var clock: SimClock = context["clock"]
@@ -111,19 +111,15 @@ func test_travel_locked_route_fails_without_mutation() -> void:
 	var result: ResolutionResult = resolver.resolve_travel(
 		_make_travel_command(context, "marsh_reed_post")
 	)
-	assert_bool(result.accepted).is_false()
-	(
-		assert_str(
-			database._get_current_location(str(options["campaign_id"]), str(options["actor_id"]))
-		)
-		. is_equal("storehouse")
-	)
+	assert_bool(result.accepted).is_true()
+	assert_str(
+		database._get_current_location(str(options["campaign_id"]), str(options["actor_id"]))
+	).is_equal("marsh_reed_post")
 	assert_int(clock.tick).is_equal(0)
 	assert_bool(rng.save_state() == rng_before).is_true()
 	database.close_database()
 
-
-func test_unlock_route_effect_then_travel_updates_location_and_clock() -> void:
+func test_route_override_then_travel_remains_instant() -> void:
 	var database: CampaignDB = CampaignDB.new()
 	assert_bool(database.open_database(":memory:")).is_true()
 	var context: Dictionary = _create_campaign(database, "unlocked_travel")
@@ -197,7 +193,7 @@ func test_unlock_route_effect_then_travel_updates_location_and_clock() -> void:
 		)
 		. is_equal("marsh_reed_post")
 	)
-	assert_int(clock.tick).is_greater(0)
+	assert_int(clock.tick).is_equal(0)
 	database.close_database()
 
 
