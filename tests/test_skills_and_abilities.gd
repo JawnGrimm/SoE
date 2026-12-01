@@ -568,7 +568,16 @@ func test_descendant_succession_starts_with_fresh_skill_tree() -> void:
 	)
 	var succession_assignment: ActionCommand = _assignment_command(context)
 	succession_assignment.payload["assignment_id"] = "grain_reckoning"
-	assert_bool(resolver.resolve_assignment(succession_assignment).accepted).is_true()
+	var succession_assignment_result: ResolutionResult = resolver.resolve_assignment(
+		succession_assignment
+	)
+	print(
+		"SUCCESSION ASSIGNMENT DIAGNOSTIC: ",
+		succession_assignment_result.result_code,
+		" | ",
+		succession_assignment_result.message
+	)
+	assert_bool(succession_assignment_result.accepted).is_true()
 	var rows: Array[Dictionary] = database.query(
 		"SELECT id FROM challenges WHERE campaign_id = ?;", ["skill_succession"]
 	)
