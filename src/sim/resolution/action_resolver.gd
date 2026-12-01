@@ -853,7 +853,7 @@ func _preview_travel_route(
 
 
 func _unlock_gate_route(
-	runtime: LocationGraphRuntime, overrides: Dictionary, destination_id: String
+	runtime: LocationGraphRuntime, overrides: Dictionary, _destination_id: String
 ) -> void:
 	runtime.unlock_edge("city_garrison", "bit_akitu")
 	runtime.unlock_edge("bit_akitu", "city_garrison")
