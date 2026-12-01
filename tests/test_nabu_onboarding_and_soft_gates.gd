@@ -279,7 +279,7 @@ func test_curfew_blocks_routine_travel_and_counterfeit_bypass_is_logged() -> voi
 	var inventory: InventoryService = resolver.get_inventory_service()
 	assert_bool(inventory.consume_item(campaign_id, career_id, &"silver_shekel", 3, true)).is_true()
 	var blocked: ResolutionResult = resolver.resolve_travel(
-		_travel_command(context, "outer_village")
+		_travel_command(context, "bit_akitu")
 	)
 	assert_bool(blocked.accepted).is_false()
 	assert_str(str(blocked.result_code)).is_equal("gate_curfew_active")
@@ -288,7 +288,7 @@ func test_curfew_blocks_routine_travel_and_counterfeit_bypass_is_logged() -> voi
 		. is_true()
 	)
 	var bypassed: ResolutionResult = resolver.resolve_travel(
-		_travel_command(context, "outer_village")
+		_travel_command(context, "bit_akitu")
 	)
 	assert_bool(bypassed.accepted).is_true()
 	var career: Dictionary = resolver._career_engine.get_career(campaign_id, career_id)
@@ -322,7 +322,7 @@ func test_gate_bribe_requires_explicit_choice_and_costs_two_shekels() -> void:
 		str(context["actor_id"]),
 		&"uruk",
 		str(context["institution_id"]),
-		"outer_village",
+		"bit_akitu",
 		false
 	)
 	assert_bool(ActionValue.to_bool(preview_unchosen.get("reachable", true))).is_false()
@@ -334,18 +334,18 @@ func test_gate_bribe_requires_explicit_choice_and_costs_two_shekels() -> void:
 		str(context["actor_id"]),
 		&"uruk",
 		str(context["institution_id"]),
-		"outer_village",
+		"bit_akitu",
 		true
 	)
 	assert_bool(ActionValue.to_bool(preview_chosen.get("reachable", false))).is_true()
 	var before: int = inventory.item_count(campaign_id, career_id, &"silver_shekel")
 	var unchosen: ResolutionResult = resolver.resolve_travel(
-		_travel_command(context, "outer_village")
+		_travel_command(context, "bit_akitu")
 	)
 	assert_bool(unchosen.accepted).is_false()
 	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(before)
 	var chosen: ResolutionResult = resolver.resolve_travel(
-		_travel_command(context, "outer_village", true)
+		_travel_command(context, "bit_akitu", true)
 	)
 	assert_bool(chosen.accepted).is_true()
 	assert_int(inventory.item_count(campaign_id, career_id, &"silver_shekel")).is_equal(before - 2)
@@ -393,7 +393,7 @@ func test_travel_map_preview_requires_explicit_two_shekel_bribe() -> void:
 		)
 		. is_true()
 	)
-	travel_map._on_location_selected("outer_village")
+	travel_map._on_location_selected("bit_akitu")
 	assert_bool(travel_map._bribe_toggle.visible).is_true()
 	assert_bool(travel_map._travel_button.disabled).is_true()
 	assert_bool(travel_map._selected_label.text.contains("Bribe required")).is_true()
