@@ -547,9 +547,9 @@ func test_descendant_succession_starts_with_fresh_skill_tree() -> void:
 	var succession_career: Dictionary = career_engine.get_career(
 		"skill_succession", "skill_succession_career"
 	)
-	var succession_state: Dictionary = ActionValue.to_dictionary(
-		succession_career.get("career_state", {})
-	).duplicate(true)
+	var succession_state: Dictionary = (
+		ActionValue.to_dictionary(succession_career.get("career_state", {})).duplicate(true)
+	)
 	succession_state["current_docket"] = ["grain_reckoning"]
 	succession_state["docket_period"] = 10
 	succession_state["docket_era_id"] = "uruk"
