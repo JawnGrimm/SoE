@@ -60,7 +60,7 @@ func test_overlay_adapts_project_graph_to_runtime_navigation_contract() -> void:
 	assert_str(overlay.travel_status("storehouse", "temple_granary")).is_equal("Reachable")
 	assert_str(overlay.travel_status("storehouse", "marsh_reed_post")).is_equal("Reachable")
 	assert_str(overlay.travel_status("storehouse", "bit_akitu")).is_equal("Reachable")
-	for location_id: StringName in graph.get_node_ids():
+	for location_id: StringName in graph_resource.get_node_ids():
 		assert_str(overlay.travel_status("storehouse", str(location_id))).is_not_equal(
 			"Locked or unreachable"
 		)
